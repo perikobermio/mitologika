@@ -196,10 +196,13 @@ px0, py0, px1, py1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
 Image.fromarray(pp[py0:py1, px0:px1]).save(OUT + '/delante.png')
 
 # ---------------------------------------------------------------- suelo transitable
+# el vacío negro que rodea la iglesia (conectado con el borde de la imagen);
+# así las baldosas en sombra junto a los muros siguen siendo suelo
 dark = floor.astype(int).max(axis=2) < 40
-floor_m = ~dark
-floor_m = nd.binary_closing(floor_m, iterations=3)
-floor_m = nd.binary_fill_holes(floor_m)
+lab, n = nd.label(dark)
+borde = set(np.unique(np.concatenate([lab[0], lab[:, 0], lab[:, -1]]))) - {0}
+vacio = np.isin(lab, list(borde))
+floor_m = ~nd.binary_dilation(vacio, iterations=2)
 walk = floor_m & ~top_a & ~nd.binary_dilation(parapet & (pp[..., 3] > 0), iterations=1)
 # pared del murete: lo que hay por encima del murete hasta su cara superior también es muro
 # (wall.jpeg da la silueta completa del murete)
@@ -252,6 +255,9 @@ MANUAL = {  # nombre -> (xl, xf, yf, xr): esquina izq., x e y de la esquina fron
     'Banco11': (659, 695, 599, 713), 'Banco12': (668, 727, 560, 731), 'TumbaRota': (838, 870, 660, 934),
     'Banco10': (584, 655, 622, 670), 'Banco13': (713, 800, 557, 836), 'Banco6': (556, 622, 487, 641), 'Cubo': (958, 972, 612, 987),
 }
+# objetos macizos: no se puede caminar por detrás de su silueta (altares, muebles bajos...)
+MACIZO = {'AltarGrande', 'AltarMayor', 'Hornacina1', 'Hornacina2', 'Hornacina3', 'Mesa',
+          'Candelero', 'Arca', 'TumbaAbierta', 'TumbaRota', 'Caja1', 'Cubo'}
 FP = {}      # nombre -> (L, F, R, B) esquinas de la huella
 
 
@@ -290,7 +296,7 @@ for i, (name, _, t) in enumerate(OBJ):
         Bc = Lc + Rc - F
         FP[name] = (Lc, F, Rc, Bc)
         c = (Lc + Rc) / 2
-        k = 0.8
+        k = 1.0
         poly = [tuple(c + (p - c) * k) for p in (Lc, F, Rc, Bc)]
         im_ = Image.new('L', (W, H), 0)
         ImageDraw.Draw(im_).polygon(poly, fill=1)
@@ -302,6 +308,24 @@ for i, (name, _, t) in enumerate(OBJ):
         footprints[name] = fp
         walk &= ~fp
         print('%-13s xl=%d xf=%.0f yf=%d xr=%d' % (name, xl, xf, yf, xr))
+        if name in MACIZO:
+            # todo lo que el dibujo tapa por detrás de la cara frontal también es sólido
+            # (no se puede pasar entre el objeto y la pared ni por encima de él)
+            sil = nd.binary_fill_holes(m & (alpha > 128))
+            Lc_, F_, Rc_ = Lc, F, Rc
+            xs_ = np.arange(W)
+            base = np.where(xs_ <= F_[0], Lc_[1] + (xs_ - Lc_[0]) * 0.5, F_[1] - (xs_ - F_[0]) * 0.5)
+            col = np.zeros((H, W), bool)
+            x_in = (xs_ >= Lc_[0]) & (xs_ <= Rc_[0])
+            col[:, x_in] = True
+            detras = sil & col & (yy <= base[None, :])
+            # rellenar cada columna desde la base hasta lo más alto de la silueta
+            for x in np.nonzero(detras.any(axis=0))[0]:
+                ys_c = np.nonzero(detras[:, x])[0]
+                detras[ys_c.min():int(base[x]) + 1, x] = True
+            fp |= detras
+            footprints[name] = fp
+            walk &= ~fp
     elif t == 'hoyo':
         fp = nd.binary_erosion(m, iterations=4)
         footprints[name] = fp
@@ -436,3 +460,11 @@ for i, (name, (x0, y0, x1, y1), t) in enumerate(OBJ):
 dbg.save(SCR + '/debug.png')
 print(len(sprites), 'sprites', sum(len(s[6]) for s in sprites), 'tiras', len(rects), 'rects', len(lights), 'luces')
 
+
+if os.environ.get('DBG_WALK'):
+    o = np.array(Image.open(OUT + '/fondo.png').convert('RGB'))
+    o[vacio] = (o[vacio] * 0.4 + [0, 0, 150]).astype(np.uint8)
+    for fp in footprints.values():
+        o[fp] = (o[fp] * 0.4 + [150, 0, 0]).astype(np.uint8)
+    o[top_a] = (o[top_a] * 0.5 + [0, 100, 0]).astype(np.uint8)
+    Image.fromarray(o).save(os.environ['DBG_WALK'])

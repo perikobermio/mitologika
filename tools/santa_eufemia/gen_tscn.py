@@ -85,7 +85,7 @@ for i, (x, y, cnt, n) in enumerate(sorted(D['lights'], key=lambda l: l[1]), 1):
         'script = ExtResource("%s")' % e_vela])
 node('SalidaPlaza', 'Area2D', '.', ['script = ExtResource("%s")' % e_salida,
                                     'escena = "res://scenes/plaza.tscn"',
-                                    'llegada = Vector2(372, 395)', 'mirando = 3'])
+                                    'llegada = Vector2(359, 394)', 'mirando = 3'])
 node('Zona', 'CollisionPolygon2D', 'SalidaPlaza',
      ['polygon = PackedVector2Array(1200, 418, 1252, 438, 1246, 452, 1194, 432)'])
 open(os.path.join(PROJ, 'scenes', 'santa_eufemia.tscn'), 'w').write('\n'.join(out) + '\n' + '\n'.join(N))
