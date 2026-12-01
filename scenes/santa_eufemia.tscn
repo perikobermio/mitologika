@@ -203,7 +203,7 @@ y_sort_enabled = true
 [node name="Abade" parent="Mundo" instance=ExtResource("3")]
 position = Vector2(300, 640)
 scale = Vector2(1.5, 1.5)
-speed = 150.0
+walk_speed = 150.0
 
 [node name="AltarGrande" type="Node2D" parent="Mundo"]
 y_sort_enabled = true
