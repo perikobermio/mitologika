@@ -6577,8 +6577,8 @@ shape = SubResource("RectangleShape2D_xoojv")
 [node name="EntradaIglesia" type="Area2D" parent="." unique_id=163111661]
 script = ExtResource("46_erylb")
 escena = "res://scenes/santa_eufemia.tscn"
-llegada = Vector2(262, 478)
-mirando = 1
+llegada = Vector2(1225, 462)
+mirando = 5
 
 [node name="@CollisionPolygon2D@2" type="CollisionPolygon2D" parent="EntradaIglesia" unique_id=1604141992]
 polygon = PackedVector2Array(318, 352, 366, 352, 392, 368, 380, 382, 326, 374)

@@ -1,0 +1,66 @@
+"""Paso 1: quita el fondo blanco de las capas y une los objetos.
+
+Lee capas/{top,wall,items,interactive}.jpeg y deja en build/ las versiones
+con transparencia (top.png, wall.png) y la unión de objetos (objs.png).
+"""
+import os
+import numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+CAPAS = os.path.join(AQUI, 'capas')
+BUILD = os.path.join(AQUI, 'build')
+os.makedirs(BUILD, exist_ok=True)
+
+
+def recorta(nombre):
+    a = np.array(Image.open(os.path.join(CAPAS, nombre + '.jpeg')).convert('RGB'))
+    mn = a.min(axis=2).astype(int)
+    mx = a.max(axis=2).astype(int)
+    lum = a.mean(axis=2)
+    sat_px = mx - mn
+
+    # fondo: blanco conectado con los bordes de la imagen
+    claro = mn > 228
+    lab, n = nd.label(claro)
+    borde = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    fondo = np.isin(lab, list(borde))
+    # huecos cerrados de blanco puro (entre patas de bancos, etc.)
+    idx = range(n + 1)
+    tam = nd.sum(claro, lab, idx)
+    media = nd.mean(mn, lab, idx)
+    sat = nd.mean(sat_px, lab, idx)
+    huecos = [i for i in range(1, n + 1)
+              if tam[i] > 1500 or (tam[i] > 5 and media[i] > 238 and sat[i] < 10)]
+    fondo |= np.isin(lab, huecos)
+    # sombras grises pintadas sobre el blanco
+    gris = (mn > 192) & (sat_px < 18)
+    fondo = nd.binary_propagation(fondo, mask=fondo | gris)
+
+    obj = nd.binary_opening(~fondo, iterations=1)
+    # halo: el dibujo trae una línea clara por fuera del trazo negro.
+    # Se pela desde fuera todo píxel claro y poco saturado hasta topar con el trazo.
+    # (sólo junto a un trazo oscuro: así no se comen las velas, que no lo tienen)
+    for _ in range(5):
+        orilla = obj & ~nd.binary_erosion(obj)
+        trazo = nd.binary_dilation(obj & (lum < 80), iterations=2)
+        obj &= ~(orilla & trazo & (lum > 85) & (sat_px < 45))
+    obj = nd.binary_opening(obj, iterations=1)
+
+    alfa = np.where(obj, 255, 0).astype(np.uint8)
+    orilla = obj & ~nd.binary_erosion(obj)
+    alfa[orilla] = 210  # suaviza un poco el canto
+    rgba = np.dstack([a, alfa])
+    Image.fromarray(rgba).save(os.path.join(BUILD, nombre + '.png'))
+    return rgba
+
+
+if __name__ == '__main__':
+    L = {n: recorta(n) for n in ['wall', 'top', 'items', 'interactive']}
+    # unión de objetos: items por encima de interactive (muchos salen en las dos)
+    u = L['interactive'].copy()
+    m = L['items'][..., 3] > 0
+    u[m] = L['items'][m]
+    Image.fromarray(u).save(os.path.join(BUILD, 'objs.png'))
+    print('capas recortadas en', BUILD)

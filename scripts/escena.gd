@@ -22,7 +22,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var caja := Rect2(_abade.global_position + CAJA_ABADE.position, CAJA_ABADE.size)
+	var esc: Vector2 = _abade.scale
+	var caja := Rect2(_abade.global_position + CAJA_ABADE.position * esc, CAJA_ABADE.size * esc)
 	for nodo in get_tree().get_nodes_in_group("ocluye"):
 		var detras := false
 		if nodo is Sprite2D:
