@@ -39,6 +39,8 @@ const ESTATURA := 46.0
 @export var duracion_min_rayo := 0.45
 ## Al girarse, lo que tardan en apagarse los rayos de la dirección anterior.
 @export var retirada_al_girar := 0.22
+## Segundos de rayo que ya paga el coste inicial; a partir de ahí gasta por segundo.
+@export var rayo_tiempo_incluido := 0.45
 
 @export_group("Apariencia")
 ## Escala visual del héroe (1 = tamaño base).
@@ -124,6 +126,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _empezar_lanzamiento() -> void:
+	var estado := _estado()
+	if estado and not estado.gastar_magia(estado.coste_rayo):
+		return   # sin magia suficiente: la barra parpadea
 	_lanzando = true
 	_t_lanzando = 0.0
 	_sprite.play("idle_" + DIRS[_dir])   # (más adelante, su propio movimiento)
@@ -148,12 +153,21 @@ func _seguir_lanzando(delta: float) -> void:
 	if _t_lanzando >= duracion_min_rayo and not Input.is_action_pressed("rayo"):
 		_terminar_lanzamiento()
 		return
+	var estado := _estado()
+	if estado and _t_lanzando > rayo_tiempo_incluido and not estado.consumir_magia(estado.coste_rayo_por_segundo * delta):
+		_terminar_lanzamiento()   # se acabó la magia
+		return
 	var input := _leer_movimiento()
 	if input != Vector2.ZERO and _dir_de(input) != _dir:
 		_dir = _dir_de(input)
 		_sprite.play("idle_" + DIRS[_dir])
 		_soltar_rayos(retirada_al_girar)
 		_lanzar_rayos()
+
+
+## Autoload con PS y magia (scenes/estado.tscn); null si no está cargado.
+func _estado() -> Node:
+	return get_node_or_null("/root/Estado")
 
 
 func _terminar_lanzamiento() -> void:

@@ -14,6 +14,10 @@ config/name="Mitologika"
 run/main_scene="res://scenes/plaza.tscn"
 config/features=PackedStringArray("4.7")
 
+[autoload]
+
+Estado="*res://scenes/estado.tscn"
+
 [display]
 
 window/size/viewport_width=1344
