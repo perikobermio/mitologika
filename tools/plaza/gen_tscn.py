@@ -66,7 +66,7 @@ N.append('[node name="Abade" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(%d, %d)\nusar_perspectiva = true\n' % ((e_abade,) + tuple(D['llegada'])))
 N.append('[node name="Enemigo" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(900, 620)\nscript = ExtResource("%s")\nusar_perspectiva = true\n'
-         'escala_heroe = 2.0\nwalk_speed = 70.0\n' % (e_abade, e_enemigo))
+         'escala_heroe = 2.0\nwalk_speed = 70.0\nmodelo_3d = null\n' % (e_abade, e_enemigo))
 # casas (por manzanas) y quiosco se difuminan cuando el abade pasa por detrás
 for name, fn, x0, y0, w, h, strips in todos:
     ocluye = name == 'Quiosco' or name.startswith('Manzana')

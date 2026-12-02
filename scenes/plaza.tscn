@@ -239,6 +239,7 @@ script = ExtResource("4")
 usar_perspectiva = true
 escala_heroe = 2.0
 walk_speed = 70.0
+modelo_3d = null
 
 [node name="Manzana1" type="Node2D" parent="Mundo" groups=["ocluye"]]
 y_sort_enabled = true

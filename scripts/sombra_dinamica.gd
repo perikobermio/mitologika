@@ -25,7 +25,7 @@ const SUAVIZADO := 4.0
 
 @export var sprite_path: NodePath = ^"../Sprite"
 
-var _sprite: AnimatedSprite2D
+var _sprite: Node2D   # AnimatedSprite2D o Sprite2D (cuerpo 3D)
 var _luces: Array[PointLight2D] = []
 var _sombras := {}   # luz -> Sprite2D
 
@@ -33,6 +33,11 @@ var _sombras := {}   # luz -> Sprite2D
 func _ready() -> void:
 	_sprite = get_node(sprite_path)
 	_buscar_luces.call_deferred()
+
+
+## Proyecta la sombra de otro sprite (p. ej. el del modelo 3D).
+func fijar_sprite(s: Node2D) -> void:
+	_sprite = s
 
 
 func _buscar_luces() -> void:
@@ -45,8 +50,11 @@ func _buscar_luces() -> void:
 
 func _process(delta: float) -> void:
 	var tex: Texture2D = null
-	if _sprite.sprite_frames:
-		tex = _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
+	if _sprite is AnimatedSprite2D:
+		if _sprite.sprite_frames:
+			tex = _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
+	elif _sprite is Sprite2D:
+		tex = _sprite.texture
 	var intensidad := 1.0
 	var escena := get_tree().current_scene
 	if escena and "intensidad_sombras" in escena:

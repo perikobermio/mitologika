@@ -1,11 +1,13 @@
 extends CharacterBody2D
-## ABADEA: camina en 8 direcciones con los cursores, ataca con espacio y lanza
-## rayos mágicos con Z (scripts/rayo.gd).
+## El héroe: camina en 8 direcciones con los cursores (Mayús: corre), ataca con
+## espacio, lanza rayos mágicos con Z (scripts/rayo.gd), bloquea con C, rueda
+## con X y usa objetos con E. recibir_golpe() le quita PS (scripts/estado.gd).
 ## El origen del nodo son sus pies (para el Y Sort) y la colisión es una pequeña
 ## forma en los pies.
 ##
-## Sprites en res://assets/characters/ABADEA/<anim>/ABADEA_<anim>_<dir>.png, cada
-## uno con su .json (PixelOver) que da los rectángulos de frame y los fps.
+## Cuerpo: un modelo 3D (`modelo_3d`, dibujado por scripts/cuerpo_3d.gd) o, si
+## no hay modelo, los sprites de res://assets/characters/ABADEA/<anim>/
+## ABADEA_<anim>_<dir>.png con su .json (PixelOver) de frames y fps.
 
 const DIRS: Array[String] = ["n", "ne", "e", "se", "s", "so", "o", "no"]  # sentido horario
 const RUTA := "res://assets/characters/ABADEA/%s/ABADEA_%s_%s"
@@ -16,12 +18,43 @@ const PIES := Vector2(256, 264)
 const VELOCIDAD_BASE := 110.0
 const RAYO := preload("res://scripts/rayo.gd")
 const AURA := preload("res://shaders/aura.gdshader")
+const CUERPO_3D := preload("res://scripts/cuerpo_3d.gd")
 ## Estatura del abade en píxeles a escala 1 (la misma caja que usa escena.gd).
 const ESTATURA := 46.0
+
+@export_group("Modelo 3D")
+## Modelo del héroe (.glb). Vacío: usa los sprites de ABADEA.
+@export var modelo_3d: PackedScene
+## Nombre lógico -> animación del modelo ("" si no la tiene). En reposo, sin
+## animación "idle", usa la pose de reposo del esqueleto (o, con pose_reposo >= 0,
+## la de caminar congelada en ese segundo).
+@export var animaciones_3d := {
+	"idle": "", "walk": "Caminar", "run": "Correr", "attack": "Ataque_Espada",
+	"cast": "Lanzar_Magia", "hurt": "Recibir_Dano", "die": "Morir",
+	"block": "Bloquear", "roll": "Esquivar_Rodando", "item": "Activar_Item",
+}
+@export var pose_reposo := -1.0
+## Píxeles de pantalla por metro del modelo (a escala 1).
+@export var px_por_metro := 25.5
+## Velocidad de la animación de caminar (para que los pies no patinen).
+@export var velocidad_anim_caminar := 1.0
 
 @export_group("Movimiento")
 ## Velocidad de caminar en píxeles por segundo.
 @export var walk_speed := VELOCIDAD_BASE
+## Al correr (Mayús), la velocidad se multiplica por esto.
+@export var multiplicador_correr := 1.9
+## Velocidad de la animación de correr (para que los pies no patinen).
+@export var velocidad_anim_correr := 1.0
+
+@export_group("Defensa")
+## Fracción del daño que se para bloqueando (1 = todo).
+@export_range(0.0, 1.0) var reduccion_bloqueo := 0.8
+## Segundo de la animación de bloqueo en el que se queda con la espada en alto.
+@export var pose_bloqueo := 0.35
+## Velocidad de la voltereta en px/s y si durante ella no recibe daño.
+@export var velocidad_voltereta := 120.0
+@export var invulnerable_rodando := true
 
 @export_group("Ataque")
 ## Multiplicador de la velocidad de la animación de ataque.
@@ -41,6 +74,10 @@ const ESTATURA := 46.0
 @export var retirada_al_girar := 0.22
 ## Segundos de rayo que ya paga el coste inicial; a partir de ahí gasta por segundo.
 @export var rayo_tiempo_incluido := 0.45
+## Con modelo 3D: segundo de "Lanzar_Magia" en el que salen los rayos, y en el que
+## se congela (brazo extendido) mientras se mantiene Z.
+@export var retardo_rayo := 0.32
+@export var pose_lanzar := 0.55
 
 @export_group("Apariencia")
 ## Escala visual del héroe (1 = tamaño base).
@@ -60,14 +97,18 @@ const ESTATURA := 46.0
 @export var suavizado := 8.0
 
 var _dir := 4  # mirando al sur
-var _atacando := false
+## Acción que bloquea el movimiento hasta que acaba su animación
+## ("attack", "cast", "block", "roll", "item", "hurt", "die"); "" = libre.
+var _accion := ""
+var _muerto := false
+var _rayos_fuera := false
 ## Lanzando rayos (mientras, el abade no anda, pero puede girarse).
 var _lanzando := false
 var _t_lanzando := 0.0
 ## Rayos que se están alimentando ahora (el principal y los del suelo).
 var _rayos: Array[Node2D] = []
 var _tw_aura: Tween
-var _aura: AnimatedSprite2D
+var _aura: Node2D
 var _aura_mat: ShaderMaterial
 var _aura_luz: PointLight2D
 var _chispa_t := 0.0
@@ -77,16 +118,23 @@ var factor_perspectiva := 1.0
 
 @onready var _sprite: AnimatedSprite2D = $Visual/Sprite
 @onready var _visual: Node2D = $Visual
+var _cuerpo: Sprite2D   # con modelo 3D
 
 
 func _ready() -> void:
-	_build_frames()
 	_add_inputs()
-	_sprite.centered = false
-	_sprite.offset = Vector2(RECORTE.position) - PIES
-	_sprite.animation_finished.connect(func(): _atacando = false)
-	_sprite.play("idle_" + DIRS[_dir])
+	if modelo_3d:
+		_crear_cuerpo_3d()
+	else:
+		_build_frames()
+		_sprite.centered = false
+		_sprite.offset = Vector2(RECORTE.position) - PIES
+		_sprite.animation_finished.connect(func(): _fin_accion(_accion))
+	_anim("idle")
 	_crear_aura()
+	var estado := _estado()
+	if estado and estado.has_signal("danado"):
+		estado.danado.connect(_al_recibir_dano)
 	_alto_mundo = _alto_del_mundo()
 	factor_perspectiva = (_escala_para(global_position.y) if usar_perspectiva else 1.0) * escala_heroe
 	_visual.scale = Vector2.ONE * factor_perspectiva
@@ -95,34 +143,102 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if usar_perspectiva:
 		_actualizar_perspectiva(delta)
-	if _atacando:
+	if _muerto:
 		velocity = Vector2.ZERO
 		return
 	if _lanzando:
 		_seguir_lanzando(delta)
 		return
+	if _accion != "":
+		_seguir_accion()
+		return
 	var input := _leer_movimiento()
+	if input != Vector2.ZERO:
+		_dir = _dir_de(input)
 	if Input.is_action_just_pressed("atacar"):
-		if input != Vector2.ZERO:
-			_dir = _dir_de(input)
-		_atacando = true
-		_sprite.play("attack_" + DIRS[_dir])
+		_empezar_accion("attack")
 		return
 	if Input.is_action_just_pressed("rayo"):
-		if input != Vector2.ZERO:
-			_dir = _dir_de(input)
 		_empezar_lanzamiento()
 		return
+	if Input.is_action_just_pressed("bloquear"):
+		_empezar_accion("block")
+		return
+	if Input.is_action_just_pressed("rodar"):
+		_empezar_accion("roll")
+		return
+	if Input.is_action_just_pressed("usar"):
+		_empezar_accion("item")
+		return
 
+	var corre := Input.is_action_pressed("correr") and _puede("run")
 	# Proyección isométrica 2:1: las diagonales siguen las calles del dibujo.
-	velocity = Vector2(input.x, input.y * 0.5).normalized() * walk_speed
+	velocity = Vector2(input.x, input.y * 0.5).normalized() * walk_speed * (multiplicador_correr if corre else 1.0)
 	move_and_slide()
-
 	if input == Vector2.ZERO:
-		_sprite.play("idle_" + DIRS[_dir])
+		_anim("idle")
 	else:
-		_dir = _dir_de(input)
-		_sprite.play("walk_" + DIRS[_dir])
+		_anim("run" if corre else "walk")
+
+
+## Acciones que paran al héroe hasta que acaba su animación.
+func _empezar_accion(nombre: String) -> void:
+	if not _puede(nombre):
+		return
+	_accion = nombre
+	_anim(nombre)
+	if nombre == "block" and _cuerpo:
+		_cuerpo.retener(pose_bloqueo)
+
+
+func _seguir_accion() -> void:
+	velocity = Vector2.ZERO
+	match _accion:
+		"roll":
+			var a := _dir * PI / 4.0
+			velocity = Vector2(sin(a), -cos(a) * 0.5).normalized() * velocidad_voltereta
+			move_and_slide()
+		"block":
+			if not Input.is_action_pressed("bloquear") and _cuerpo:
+				_cuerpo.liberar()   # baja la espada y acaba
+
+
+func _fin_accion(nombre: String) -> void:
+	if nombre == _accion and nombre != "die":
+		_accion = ""
+
+
+## ¿Hay animación para esto? (con sprites sólo atacar; el resto no se hace)
+func _puede(nombre: String) -> bool:
+	if _cuerpo:
+		return _cuerpo.tiene(nombre)
+	return nombre in ["attack", "walk", "idle"]
+
+
+## Golpe al héroe: lo para el bloqueo (en parte) y la voltereta; el resto va a los PS.
+func recibir_golpe(cantidad: float) -> void:
+	if _muerto:
+		return
+	if _accion == "roll" and invulnerable_rodando:
+		return
+	if _accion == "block":
+		cantidad *= 1.0 - reduccion_bloqueo
+	var estado := _estado()
+	if estado:
+		estado.danar(cantidad)
+
+
+func _al_recibir_dano(_cantidad: float) -> void:
+	var estado := _estado()
+	if _lanzando:
+		_terminar_lanzamiento()
+	if estado and estado.ps <= 0.0:
+		_muerto = true
+		_accion = "die"
+		_anim("die")
+	elif _accion != "block" and _puede("hurt"):
+		_accion = "hurt"
+		_anim("hurt")
 
 
 func _empezar_lanzamiento() -> void:
@@ -131,8 +247,14 @@ func _empezar_lanzamiento() -> void:
 		return   # sin magia suficiente: la barra parpadea
 	_lanzando = true
 	_t_lanzando = 0.0
-	_sprite.play("idle_" + DIRS[_dir])   # (más adelante, su propio movimiento)
-	_lanzar_rayos()
+	if _puede("cast"):
+		_anim("cast")
+		_cuerpo.retener(pose_lanzar)   # brazo extendido mientras se mantenga Z
+		_rayos_fuera = false
+	else:
+		_anim("idle")
+		_lanzar_rayos()
+		_rayos_fuera = true
 	# el abade irradia mientras dura
 	_aura.visible = true
 	if _tw_aura:
@@ -146,6 +268,12 @@ func _empezar_lanzamiento() -> void:
 func _seguir_lanzando(delta: float) -> void:
 	velocity = Vector2.ZERO
 	_t_lanzando += delta
+	if not _rayos_fuera:
+		if _t_lanzando < retardo_rayo:
+			return
+		_lanzar_rayos()
+		_rayos_fuera = true
+		_t_lanzando = 0.0   # desde aquí cuentan la duración mínima y el gasto
 	_chispa_t += delta * chispas_por_segundo
 	while _chispa_t >= 1.0:
 		_chispa_t -= 1.0
@@ -160,7 +288,7 @@ func _seguir_lanzando(delta: float) -> void:
 	var input := _leer_movimiento()
 	if input != Vector2.ZERO and _dir_de(input) != _dir:
 		_dir = _dir_de(input)
-		_sprite.play("idle_" + DIRS[_dir])
+		_anim("cast" if _puede("cast") else "idle")
 		_soltar_rayos(retirada_al_girar)
 		_lanzar_rayos()
 
@@ -173,6 +301,9 @@ func _estado() -> Node:
 func _terminar_lanzamiento() -> void:
 	_lanzando = false
 	_soltar_rayos()
+	if _puede("cast"):
+		_accion = "cast"    # termina la animación (baja el brazo) antes de moverse
+		_cuerpo.liberar()
 	if _tw_aura:
 		_tw_aura.kill()
 	_tw_aura = create_tween()
@@ -246,16 +377,27 @@ func _lanzar_chispa() -> void:
 
 ## Copia del sprite con el shader de aura encima, y una luz en el pecho.
 func _crear_aura() -> void:
-	_aura = AnimatedSprite2D.new()
-	_aura.name = "Aura"
-	_aura.sprite_frames = _sprite.sprite_frames
-	_aura.centered = false
-	_aura.offset = _sprite.offset
-	_aura.scale = _sprite.scale
-	_aura.speed_scale = 0.0
 	_aura_mat = ShaderMaterial.new()
 	_aura_mat.shader = AURA
 	_aura_mat.set_shader_parameter("intensidad", 0.0)
+	if _cuerpo:
+		var s := Sprite2D.new()   # comparte la textura viva del viewport
+		s.texture = _cuerpo.texture
+		s.centered = false
+		s.offset = _cuerpo.offset
+		s.scale = _cuerpo.scale
+		# radio del halo en píxeles de la textura: el mismo en pantalla que con los sprites
+		_aura_mat.set_shader_parameter("radio", 9.0 * 0.42 / _cuerpo.scale.x)
+		_aura = s
+	else:
+		var a := AnimatedSprite2D.new()
+		a.sprite_frames = _sprite.sprite_frames
+		a.centered = false
+		a.offset = _sprite.offset
+		a.scale = _sprite.scale
+		a.speed_scale = 0.0
+		_aura = a
+	_aura.name = "Aura"
 	_aura.material = _aura_mat
 	_aura.visible = false
 	_visual.add_child(_aura)
@@ -274,7 +416,7 @@ func _brillo(v: float) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _aura and _aura.visible:
+	if _aura is AnimatedSprite2D and _aura.visible:
 		_aura.animation = _sprite.animation
 		_aura.frame = _sprite.frame
 
@@ -282,8 +424,41 @@ func _process(_delta: float) -> void:
 ## Orienta al abade (0 n ... 7 no) sin moverlo.
 func mirar(dir: int) -> void:
 	_dir = wrapi(dir, 0, 8)
-	if _sprite.sprite_frames:
-		_sprite.play("idle_" + DIRS[_dir])
+	if _cuerpo or _sprite.sprite_frames:
+		_anim("idle", true)
+
+
+## Pone una animación (nombre lógico) mirando a _dir. Con sprites sólo hay
+## "idle", "walk" y "attack".
+func _anim(nombre: String, al_instante := false) -> void:
+	if _cuerpo:
+		_cuerpo.poner(nombre, _dir, al_instante)
+	else:
+		if not nombre in ANIMS:
+			nombre = "walk" if nombre == "run" else "idle"
+		_sprite.play(nombre + "_" + DIRS[_dir])
+
+
+## Cuerpo con el modelo 3D: sustituye al AnimatedSprite2D (que queda oculto) y
+## hereda su material (el tono apagado de la noche).
+func _crear_cuerpo_3d() -> void:
+	_cuerpo = CUERPO_3D.new()
+	_cuerpo.name = "Cuerpo3D"
+	_cuerpo.modelo = modelo_3d
+	_cuerpo.animaciones = animaciones_3d
+	_cuerpo.pose_reposo = pose_reposo
+	_cuerpo.px_por_metro = px_por_metro
+	_cuerpo.velocidades = {
+		"walk": velocidad_anim_caminar * walk_speed / VELOCIDAD_BASE,
+		"run": velocidad_anim_correr * walk_speed / VELOCIDAD_BASE,
+		"attack": attack_speed,
+	}
+	_cuerpo.material = _sprite.material
+	_cuerpo.accion_terminada.connect(_fin_accion)
+	_sprite.visible = false
+	_visual.add_child(_cuerpo)
+	_visual.move_child(_cuerpo, _sprite.get_index())
+	_visual.get_node("Sombras").fijar_sprite(_cuerpo)
 
 
 func _dir_de(input: Vector2) -> int:
@@ -366,8 +541,10 @@ func _add_inputs() -> void:
 		var esp := InputEventKey.new()
 		esp.physical_keycode = KEY_SPACE
 		InputMap.action_add_event("atacar", esp)
-	if not InputMap.has_action("rayo"):
-		InputMap.add_action("rayo")
-		var z := InputEventKey.new()
-		z.physical_keycode = KEY_Z
-		InputMap.action_add_event("rayo", z)
+	var acciones := {"rayo": KEY_Z, "correr": KEY_SHIFT, "bloquear": KEY_C, "rodar": KEY_X, "usar": KEY_E}
+	for nombre in acciones:
+		if not InputMap.has_action(nombre):
+			InputMap.add_action(nombre)
+			var ev := InputEventKey.new()
+			ev.physical_keycode = acciones[nombre]
+			InputMap.action_add_event(nombre, ev)

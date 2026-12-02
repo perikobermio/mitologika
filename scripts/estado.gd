@@ -8,6 +8,8 @@ extends CanvasLayer
 ## con el máximo, para que se note que el abade es más fuerte.
 
 signal cambio
+## Al perder PS (el héroe reacciona: golpe o muerte).
+signal danado(cantidad: float)
 
 @export_group("Nivel")
 ## Nivel del abade. Al cambiarlo se recalculan los máximos (sin perder la proporción).
@@ -99,8 +101,11 @@ func consumir_magia(cantidad: float) -> bool:
 
 
 func danar(cantidad: float) -> void:
+	if cantidad <= 0.0 or ps <= 0.0:
+		return
 	ps = maxf(ps - cantidad, 0.0)
 	cambio.emit()
+	danado.emit(cantidad)
 
 
 func curar(cantidad: float) -> void:
