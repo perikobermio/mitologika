@@ -1,5 +1,6 @@
 extends CharacterBody2D
-## ABADEA: camina en 8 direcciones con los cursores y ataca con espacio.
+## ABADEA: camina en 8 direcciones con los cursores, ataca con espacio y lanza
+## rayos mágicos con Z (scripts/rayo.gd).
 ## El origen del nodo son sus pies (para el Y Sort) y la colisión es una pequeña
 ## forma en los pies.
 ##
@@ -13,6 +14,10 @@ const ANIMS := {"idle": true, "walk": true, "attack": false}  # nombre -> en buc
 const RECORTE := Rect2i(128, 96, 256, 208)
 const PIES := Vector2(256, 264)
 const VELOCIDAD_BASE := 110.0
+const RAYO := preload("res://scripts/rayo.gd")
+const AURA := preload("res://shaders/aura.gdshader")
+## Estatura del abade en píxeles a escala 1 (la misma caja que usa escena.gd).
+const ESTATURA := 46.0
 
 @export_group("Movimiento")
 ## Velocidad de caminar en píxeles por segundo.
@@ -22,6 +27,18 @@ const VELOCIDAD_BASE := 110.0
 ## Multiplicador de la velocidad de la animación de ataque.
 ## 1.0 = normal, 2.0 = el doble de rápido, 0.5 = la mitad.
 @export_range(0.1, 5.0, 0.05) var attack_speed := 1.0
+
+@export_group("Rayo")
+## Alcance del rayo en estaturas del abade.
+@export var alcance_rayo := 4.8
+## Chispas por segundo que salen del cuerpo mientras dura el rayo.
+@export var chispas_por_segundo := 28.0
+## Rayos que corren por el suelo desde los pies, abiertos en abanico.
+@export var rayos_suelo := 2
+## Un toque de Z dura al menos esto; manteniéndola, el lanzamiento sigue.
+@export var duracion_min_rayo := 0.45
+## Al girarse, lo que tardan en apagarse los rayos de la dirección anterior.
+@export var retirada_al_girar := 0.22
 
 @export_group("Apariencia")
 ## Escala visual del héroe (1 = tamaño base).
@@ -42,6 +59,16 @@ const VELOCIDAD_BASE := 110.0
 
 var _dir := 4  # mirando al sur
 var _atacando := false
+## Lanzando rayos (mientras, el abade no anda, pero puede girarse).
+var _lanzando := false
+var _t_lanzando := 0.0
+## Rayos que se están alimentando ahora (el principal y los del suelo).
+var _rayos: Array[Node2D] = []
+var _tw_aura: Tween
+var _aura: AnimatedSprite2D
+var _aura_mat: ShaderMaterial
+var _aura_luz: PointLight2D
+var _chispa_t := 0.0
 var _alto_mundo := 576.0
 ## Escala actual por perspectiva (la usa escena.gd para la caja de oclusión).
 var factor_perspectiva := 1.0
@@ -57,6 +84,7 @@ func _ready() -> void:
 	_sprite.offset = Vector2(RECORTE.position) - PIES
 	_sprite.animation_finished.connect(func(): _atacando = false)
 	_sprite.play("idle_" + DIRS[_dir])
+	_crear_aura()
 	_alto_mundo = _alto_del_mundo()
 	factor_perspectiva = (_escala_para(global_position.y) if usar_perspectiva else 1.0) * escala_heroe
 	_visual.scale = Vector2.ONE * factor_perspectiva
@@ -68,12 +96,20 @@ func _physics_process(delta: float) -> void:
 	if _atacando:
 		velocity = Vector2.ZERO
 		return
+	if _lanzando:
+		_seguir_lanzando(delta)
+		return
 	var input := _leer_movimiento()
 	if Input.is_action_just_pressed("atacar"):
 		if input != Vector2.ZERO:
 			_dir = _dir_de(input)
 		_atacando = true
 		_sprite.play("attack_" + DIRS[_dir])
+		return
+	if Input.is_action_just_pressed("rayo"):
+		if input != Vector2.ZERO:
+			_dir = _dir_de(input)
+		_empezar_lanzamiento()
 		return
 
 	# Proyección isométrica 2:1: las diagonales siguen las calles del dibujo.
@@ -85,6 +121,148 @@ func _physics_process(delta: float) -> void:
 	else:
 		_dir = _dir_de(input)
 		_sprite.play("walk_" + DIRS[_dir])
+
+
+func _empezar_lanzamiento() -> void:
+	_lanzando = true
+	_t_lanzando = 0.0
+	_sprite.play("idle_" + DIRS[_dir])   # (más adelante, su propio movimiento)
+	_lanzar_rayos()
+	# el abade irradia mientras dura
+	_aura.visible = true
+	if _tw_aura:
+		_tw_aura.kill()
+	_tw_aura = create_tween()
+	_tw_aura.tween_method(_brillo, float(_aura_mat.get_shader_parameter("intensidad")), 1.0, 0.12)
+
+
+## Mientras se mantiene Z (o hasta la duración mínima): no anda, pero con los
+## cursores se gira; los rayos de antes se apagan y salen otros hacia donde mira.
+func _seguir_lanzando(delta: float) -> void:
+	velocity = Vector2.ZERO
+	_t_lanzando += delta
+	_chispa_t += delta * chispas_por_segundo
+	while _chispa_t >= 1.0:
+		_chispa_t -= 1.0
+		_lanzar_chispa()
+	if _t_lanzando >= duracion_min_rayo and not Input.is_action_pressed("rayo"):
+		_terminar_lanzamiento()
+		return
+	var input := _leer_movimiento()
+	if input != Vector2.ZERO and _dir_de(input) != _dir:
+		_dir = _dir_de(input)
+		_sprite.play("idle_" + DIRS[_dir])
+		_soltar_rayos(retirada_al_girar)
+		_lanzar_rayos()
+
+
+func _terminar_lanzamiento() -> void:
+	_lanzando = false
+	_soltar_rayos()
+	if _tw_aura:
+		_tw_aura.kill()
+	_tw_aura = create_tween()
+	_tw_aura.tween_method(_brillo, float(_aura_mat.get_shader_parameter("intensidad")), 0.0, 0.4)
+	_tw_aura.tween_callback(func(): _aura.visible = false)
+
+
+func _soltar_rayos(tiempo := -1.0) -> void:
+	for r in _rayos:
+		if is_instance_valid(r):
+			r.soltar(tiempo)
+	_rayos.clear()
+
+
+## Rayo hacia donde mira, sobre el plano del suelo (isométrico 2:1: hacia el
+## norte o el sur se ve más corto) y saliendo a la altura del pecho; y unos
+## cuantos más finos que corren por el suelo desde los pies.
+func _lanzar_rayos() -> void:
+	var a := _dir * PI / 4.0
+	var f := factor_perspectiva
+	var suelo := Vector2(sin(a), -cos(a) * 0.5)
+	var rayo: Node2D = RAYO.new()
+	rayo.largo = alcance_rayo * ESTATURA * f * suelo.length()
+	rayo.ancho = 30.0 * f
+	rayo.ramas = 7
+	rayo.margen = 2.2
+	rayo.rotation = suelo.angle()
+	rayo.position = Vector2(0, -ESTATURA * 0.55 * f) + suelo.normalized() * 8.0 * f
+	add_child(rayo)
+	_rayos.append(rayo)
+	for k in rayos_suelo:
+		var abre := 0.0 if rayos_suelo == 1 else lerpf(-0.35, 0.35, float(k) / (rayos_suelo - 1))
+		var b := a + abre + randf_range(-0.08, 0.08)
+		var dir_suelo := Vector2(sin(b), -cos(b) * 0.5)
+		var r: Node2D = RAYO.new()
+		r.largo = alcance_rayo * ESTATURA * f * dir_suelo.length() * randf_range(0.55, 0.8)
+		r.ancho = 16.0 * f
+		r.hilos = 1
+		r.con_luz = false
+		r.fuerza = 0.6
+		r.t_avance = 0.18 + 0.06 * k
+		r.rotation = dir_suelo.angle()
+		r.position = Vector2(0, -1.0) + dir_suelo.normalized() * 4.0 * f
+		add_child(r)
+		move_child(r, 0)   # por debajo del abade: van por el suelo
+		_rayos.append(r)
+
+
+## Rayito corto que sale de un punto del cuerpo hacia fuera.
+func _lanzar_chispa() -> void:
+	var f := factor_perspectiva
+	var desde := Vector2(randf_range(-9, 9), randf_range(-42, -6)) * f
+	var centro := Vector2(0, -ESTATURA * 0.5) * f
+	var hacia := (desde - centro).normalized().rotated(randf_range(-0.6, 0.6))
+	if hacia == Vector2.ZERO:
+		hacia = Vector2.RIGHT.rotated(randf() * TAU)
+	var c: Node2D = RAYO.new()
+	c.largo = randf_range(18, 38) * f
+	c.ancho = 12.0 * f
+	c.hilos = 1 + randi() % 2
+	c.ramas = 2
+	c.margen = 2.0
+	c.con_luz = false
+	c.t_avance = 0.04
+	c.duracion = randf_range(0.03, 0.09)
+	c.t_retirada = 0.08
+	c.rotation = hacia.angle()
+	c.position = desde
+	add_child(c)
+
+
+## Copia del sprite con el shader de aura encima, y una luz en el pecho.
+func _crear_aura() -> void:
+	_aura = AnimatedSprite2D.new()
+	_aura.name = "Aura"
+	_aura.sprite_frames = _sprite.sprite_frames
+	_aura.centered = false
+	_aura.offset = _sprite.offset
+	_aura.scale = _sprite.scale
+	_aura.speed_scale = 0.0
+	_aura_mat = ShaderMaterial.new()
+	_aura_mat.shader = AURA
+	_aura_mat.set_shader_parameter("intensidad", 0.0)
+	_aura.material = _aura_mat
+	_aura.visible = false
+	_visual.add_child(_aura)
+	_aura_luz = PointLight2D.new()
+	_aura_luz.texture = RAYO._textura_luz()
+	_aura_luz.color = Color(0.45, 0.7, 1.0)
+	_aura_luz.texture_scale = 0.45
+	_aura_luz.position = Vector2(0, -ESTATURA * 0.55)
+	_aura_luz.energy = 0.0
+	_visual.add_child(_aura_luz)
+
+
+func _brillo(v: float) -> void:
+	_aura_mat.set_shader_parameter("intensidad", v)
+	_aura_luz.energy = 1.3 * v
+
+
+func _process(_delta: float) -> void:
+	if _aura and _aura.visible:
+		_aura.animation = _sprite.animation
+		_aura.frame = _sprite.frame
 
 
 ## Orienta al abade (0 n ... 7 no) sin moverlo.
@@ -174,3 +352,8 @@ func _add_inputs() -> void:
 		var esp := InputEventKey.new()
 		esp.physical_keycode = KEY_SPACE
 		InputMap.action_add_event("atacar", esp)
+	if not InputMap.has_action("rayo"):
+		InputMap.add_action("rayo")
+		var z := InputEventKey.new()
+		z.physical_keycode = KEY_Z
+		InputMap.action_add_event("rayo", z)
