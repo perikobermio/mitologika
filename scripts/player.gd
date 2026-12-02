@@ -76,8 +76,8 @@ func _physics_process(delta: float) -> void:
 		_sprite.play("attack_" + DIRS[_dir])
 		return
 
-	# Proyección isométrica: el movimiento vertical se ve más corto.
-	velocity = Vector2(input.x, input.y * 0.75).normalized() * walk_speed
+	# Proyección isométrica 2:1: las diagonales siguen las calles del dibujo.
+	velocity = Vector2(input.x, input.y * 0.5).normalized() * walk_speed
 	move_and_slide()
 
 	if input == Vector2.ZERO:

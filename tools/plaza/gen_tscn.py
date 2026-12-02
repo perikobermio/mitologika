@@ -18,7 +18,8 @@ e_abade = E('PackedScene', 'res://scenes/abade.tscn')
 e_enemigo = E('Script', 'res://scripts/enemigo.gd')
 e_farola = E('Script', 'res://scripts/luz_farola.gd')
 e_salida = E('Script', 'res://scripts/salida.gd')
-e_spr = {s[0]: E('Texture2D', R + s[1]) for s in D['sprites']}
+todos = D['manzanas'] + D['sprites']
+e_spr = {s[0]: E('Texture2D', R + s[1]) for s in todos}
 
 sub = []
 shape_id = {}
@@ -66,18 +67,19 @@ N.append('[node name="Abade" parent="Mundo" instance=ExtResource("%s")]\n'
 N.append('[node name="Enemigo" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(900, 620)\nscript = ExtResource("%s")\nusar_perspectiva = true\n'
          'escala_heroe = 2.0\nwalk_speed = 70.0\n' % (e_abade, e_enemigo))
-for name, fn, x0, y0, w, h, strips in D['sprites']:
-    node(name, 'Node2D', 'Mundo', ['y_sort_enabled = true'],
-         ' groups=["ocluye"]' if name == 'Quiosco' else '')
-    for cx, base in strips:
+# casas (por manzanas) y quiosco se difuminan cuando el abade pasa por detrás
+for name, fn, x0, y0, w, h, strips in todos:
+    ocluye = name == 'Quiosco' or name.startswith('Manzana')
+    node(name, 'Node2D', 'Mundo', ['y_sort_enabled = true'], ' groups=["ocluye"]' if ocluye else '')
+    for cx, ry, rh, base in strips:
         sw = min(6, w - cx)
-        node('T%d' % cx, 'Sprite2D', 'Mundo/' + name, [
+        node('T%d_%d' % (cx, ry), 'Sprite2D', 'Mundo/' + name, [
             'position = Vector2(%d, %d)' % (x0 + cx, base),
             'texture = ExtResource("%s")' % e_spr[name],
             'centered = false',
-            'offset = Vector2(0, %d)' % (y0 - base),
+            'offset = Vector2(0, %d)' % (y0 + ry - base),
             'region_enabled = true',
-            'region_rect = Rect2(%d, 0, %d, %d)' % (cx, sw, h)])
+            'region_rect = Rect2(%d, %d, %d, %d)' % (cx, ry, sw, rh)])
     if name in luces:
         x, y = luces[name]
         node('Luz', 'PointLight2D', 'Mundo/' + name, [
@@ -97,5 +99,11 @@ node('EntradaIglesia', 'Area2D', '.', ['script = ExtResource("%s")' % e_salida,
                                        'llegada = Vector2(1225, 462)', 'mirando = 5'])
 node('Zona', 'CollisionPolygon2D', 'EntradaIglesia',
      ['polygon = PackedVector2Array(%s)' % ', '.join('%d, %d' % tuple(p) for p in D['salida'])])
+# a Nardiz por la calle del noreste (arriba a la derecha): aparece en la entrada de arriba de su calle
+node('SalidaNardiz', 'Area2D', '.', ['script = ExtResource("%s")' % e_salida,
+                                    'escena = "res://scenes/nardiz.tscn"',
+                                    'llegada = Vector2(540, 328)', 'mirando = 3'])
+node('Zona', 'CollisionPolygon2D', 'SalidaNardiz',
+     ['polygon = PackedVector2Array(%s)' % ', '.join('%d, %d' % tuple(p) for p in D['salida_ne'])])
 open(os.path.join(PROJ, 'scenes', 'plaza.tscn'), 'w').write('\n'.join(out) + '\n' + '\n'.join(N))
 print(len(N), 'nodos')

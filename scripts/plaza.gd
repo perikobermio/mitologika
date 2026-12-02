@@ -1,5 +1,6 @@
 extends "res://scripts/escena.gd"
-## Plaza de Goiko: además de lo común, cada partida una farola al azar falla.
+## Exteriores con farolas (plaza de Goiko, Nardiz): además de lo común,
+## cada partida una farola al azar falla.
 
 
 func _init() -> void:

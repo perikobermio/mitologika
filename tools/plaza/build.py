@@ -11,11 +11,14 @@ Capas (1344x756, mismo encuadre), en capas/:
   items.jpeg        farolas, barriles, cajas, carros, banco...
   interactive.jpeg  puertas y objetos con los que se podrá interactuar
 
-Los edificios se hornean en el fondo y bloquean toda su silueta: no hay calle
-visible por detrás de ellos, así que nunca tapan al abade. El quiosco y los
-objetos sueltos van con Y-sort en tiras verticales y colisión en su base.
+Las calles siguen por detrás de las casas (floor.jpeg las trae enteras): sólo
+los solares (el azul oscuro) y la base de los objetos bloquean el paso. Las casas
+son sprites con Y-sort agrupados por manzana (un solar = una manzana) y se
+difuminan cuando el abade pasa por detrás. Cada columna de 6 px de una casa se
+parte en tramos verticales; la base de cada tramo es donde la casa toca el suelo
+visible. El quiosco y los objetos sueltos van igual, con colisión en su base.
 """
-import json, os
+import json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
@@ -175,7 +178,36 @@ for o in objetos:
     huellas |= fp
 
 # ---------------------------------------------------------------- suelo transitable
-walk = ~vacio & ~nd.binary_dilation(edif, iterations=2) & ~huellas
+# Faldón: el dibujo de algunas casas (la catedral) sobresale de su solar. El
+# suelo oculto entre la base visible de la casa y su solar, si está cerca, es
+# parte del edificio; si el solar queda lejos, sólo se bloquea un zócalo junto
+# a la base para no atravesar la fachada. Lo de más allá es calle por detrás.
+FALDON_MAX, FALDON_MIN = 70, 16
+cerrado = nd.binary_closing(edif, structure=np.ones((5, 1)))
+faldon = np.zeros((H, W), bool)
+for x in range(W):
+    col = cerrado[:, x]
+    y = H - 1
+    while y >= 0:
+        if not col[y]:
+            y -= 1
+            continue
+        e = y
+        while y >= 0 and col[y]:
+            y -= 1
+        s0 = y + 1
+        if e >= H - 3:          # cortada por el borde: no hay base a la vista
+            continue
+        yy_ = e
+        while yy_ >= max(s0, e - FALDON_MAX) and not vacio[yy_, x]:
+            yy_ -= 1
+        if yy_ >= max(s0, e - FALDON_MAX):   # su solar está cerca: lo de en medio es casa
+            faldon[yy_:e + 1, x] = True
+        else:                                # dibujo encima de la calle: sólo el zócalo
+            faldon[max(s0, e - FALDON_MIN):e + 1, x] = True
+faldon = nd.binary_opening(faldon, iterations=1)
+# cierre: tapa muescas del contorno de los solares donde se engancharía el abade
+walk = nd.binary_closing(~vacio & ~faldon, iterations=12, border_value=1) & ~huellas
 walk &= (xx > 6) & (xx < W - 6) & (yy > 6) & (yy < H - 10)   # sin salir de cámara
 lab, n = nd.label(walk)
 tam = nd.sum(walk, lab, range(n + 1))
@@ -209,8 +241,14 @@ for r_ in rects:
 rects = merged
 
 # ---------------------------------------------------------------- fondo
-# La ilustración completa, salvo bajo los objetos con Y-sort: ahí va el suelo
-# por capas (suelo + fachadas + tejados) para que no queden dobles.
+# Fuera de las casas, la ilustración completa; bajo los objetos con Y-sort, el
+# suelo por capas para que no queden dobles. Bajo las casas, el suelo con sus
+# bordillos: es lo que se ve cuando se difuminan.
+suelo = Image.fromarray(floor).convert('RGBA')
+bord = wall.copy()
+bord[edif, 3] = 0
+suelo.alpha_composite(Image.fromarray(bord))
+suelo = np.array(suelo.convert('RGB'))
 capas = Image.fromarray(floor).convert('RGBA')
 capas.alpha_composite(Image.fromarray(wall))
 t2 = top.copy()
@@ -224,7 +262,60 @@ for o in objetos:
 tapa = nd.binary_dilation(tapa, iterations=4)
 fondo = goiko.copy()
 fondo[tapa] = capas[tapa]
+# los solares bajo las casas, con enlosado (si no, al difuminarse se ve oscuro)
+sys.path.insert(0, os.path.dirname(AQUI))
+from rellena import rellena
+# parche de acera limpia; las losas repiten cada (36, 18) px
+suelo = rellena(suelo, nd.binary_dilation(vacio, iterations=3) & nd.binary_dilation(edif, iterations=3),
+                (1229, 434), (72, 36))
+fondo[edif] = suelo[edif]
 Image.fromarray(fondo).save(OUT + '/fondo.png')
+
+# ---------------------------------------------------------------- casas por manzanas
+# Imagen de las casas: la ilustración, pero sin los objetos que tienen delante
+# (esos van en su propio sprite).
+casas = goiko.copy()
+casas[tapa] = capas[tapa]
+# tramos verticales de cada columna de STRIP px; cada uno a la manzana del solar
+# que tiene justo encima de su base
+solares, n_sol = nd.label(vacio)
+_, (iy_s, ix_s) = nd.distance_transform_edt(solares == 0, return_indices=True)
+cols_b = nd.binary_closing(edif, structure=np.ones((5, 1)))   # cose cortes de 1-2 px
+tramos = {}   # solar -> [(x, y0, y1)]
+for x in range(0, W, STRIP):
+    col = cols_b[:, x:x + STRIP].any(axis=1)
+    y = 0
+    while y < H:
+        if not col[y]:
+            y += 1
+            continue
+        s0 = y
+        while y < H and col[y]:
+            y += 1
+        if y - s0 < 3:
+            continue
+        xc = min(x + STRIP // 2, W - 1)
+        yb = max(y - 4, s0)
+        sol = solares[iy_s[yb, xc], ix_s[yb, xc]]
+        tramos.setdefault(int(sol), []).append((x, s0, y))
+manzanas = []
+for k, sol in enumerate(sorted(tramos, key=lambda s_: min(t[1] for t in tramos[s_])), 1):
+    ts = tramos[sol]
+    x0 = min(t[0] for t in ts)
+    x1 = min(W, max(t[0] for t in ts) + STRIP)
+    y0 = min(t[1] for t in ts)
+    y1 = max(t[2] for t in ts)
+    img = np.zeros((y1 - y0, x1 - x0, 4), np.uint8)
+    for x, a_, b_ in ts:
+        xe = min(x + STRIP, W)
+        m = edif[a_:b_, x:xe]
+        img[a_ - y0:b_ - y0, x - x0:xe - x0][m] = np.dstack([casas[a_:b_, x:xe], np.full(m.shape, 255, np.uint8)])[m]
+    nombre = 'Manzana%d' % k
+    fn = 'casas_%d.png' % k
+    Image.fromarray(img).save(OUT + '/' + fn)
+    # (x relativo, y relativo, alto, base)
+    strips = [(int(x - x0), int(a_ - y0), int(b_ - a_), int(b_)) for x, a_, b_ in ts]
+    manzanas.append((nombre, fn, int(x0), int(y0), int(x1 - x0), int(y1 - y0), strips))
 
 # ---------------------------------------------------------------- sprites en tiras
 sprites = []
@@ -253,7 +344,7 @@ for o in objetos:
         if not sub[:, cx:cx + STRIP].any():
             continue
         bb = max(fbase[min(max(x, fx[0]), fx[-1])] for x in range(x0 + cx, min(x1, x0 + cx + STRIP)))
-        strips.append((int(cx), int(bb)))
+        strips.append((int(cx), 0, int(y1 - y0), int(bb)))
     sprites.append((o['nombre'], fn, int(x0), int(y0), int(x1 - x0), int(y1 - y0), strips))
 
 # ---------------------------------------------------------------- farolas: luz en el cristal
@@ -275,22 +366,39 @@ ys_, xs_ = np.nonzero(portal['mask'])
 px0, px1 = int(xs_.min()) + 12, int(xs_.max()) - 12
 borde = []
 for x in range(px0, px1 + 1, 4):
-    col = np.nonzero(walk[:, x])[0]
+    col = np.nonzero(walk[ys_.max() - 25:, x])[0] + ys_.max() - 25
     borde.append((x, int(col.min()) if len(col) else int(ys_.max())))
 zona_salida = [(x, y - 8) for x, y in borde] + [(x, y + 10) for x, y in borde[::-1]]
 mx = (px0 + px1) // 2
-col = np.nonzero(walk[:, mx])[0]
+col = np.nonzero(walk[ys_.max() - 25:, mx])[0] + ys_.max() - 25
 llegada = (mx, int(col.min()) + 28)
+
+# ---------------------------------------------------------------- calle del noreste (a Nardiz)
+# La calle que sale por la esquina superior derecha (detrás del ayuntamiento):
+# la salida es su boca, todo lo transitable a menos de SAL_O px del borde.
+SAL_O = 16
+boca = walk & (yy < 200) & (xx > W - 260) & ((xx > W - SAL_O) | (yy < SAL_O))
+ys_, xs_ = np.nonzero(boca)
+x0_ = int(xs_.min()) - 4
+zona_ne = [(W, 0), (W, int(ys_.max()) + 4), (W - SAL_O, int(ys_.max()) + 4),
+           (W - SAL_O, SAL_O), (x0_, SAL_O), (x0_, 0)]
+# llegada desde Nardiz: unos pasos calle abajo (hacia el suroeste)
+cy_, cx_ = int(np.median(ys_)), int(np.median(xs_))
+llegada_ne = (cx_ - 120, cy_ + 60)
+while not walk[llegada_ne[1], llegada_ne[0]]:
+    llegada_ne = (llegada_ne[0] - 2, llegada_ne[1] + 1)
 
 json.dump({
     'sprites': sprites, 'rects': rects, 'luces': luces,
-    'salida': zona_salida, 'llegada': llegada,
+    'salida': zona_salida, 'llegada': llegada, 'salida_ne': zona_ne, 'llegada_ne': llegada_ne, 'manzanas': manzanas,
 }, open(SCR + '/scene.json', 'w'), default=lambda o: o.item())
 
 # ---------------------------------------------------------------- imagen de control
 dbg = Image.fromarray(fondo).convert('RGBA')
 ov = np.zeros((H, W, 4), np.uint8)
 ov[edif] = [0, 255, 0, 50]
+ov[~vacio & edif] = [255, 255, 0, 60]
+ov[faldon] = [255, 120, 0, 120]
 ov[huellas] = [255, 0, 0, 160]
 ov[blocked] = [0, 0, 255, 110]
 dbg.alpha_composite(Image.fromarray(ov))
@@ -299,9 +407,12 @@ for o in objetos:
     ys_, xs_ = np.nonzero(o['mask'])
     d.text((xs_.min(), ys_.min() - 10), o['nombre'], fill=(255, 255, 0))
 d.polygon(zona_salida, outline=(255, 0, 255))
+d.polygon(zona_ne, outline=(255, 0, 255))
+d.ellipse([llegada_ne[0] - 3, llegada_ne[1] - 3, llegada_ne[0] + 3, llegada_ne[1] + 3], fill=(255, 0, 255))
 d.ellipse([llegada[0] - 3, llegada[1] - 3, llegada[0] + 3, llegada[1] + 3], fill=(255, 0, 255))
 for _, x, y in luces:
     d.ellipse([x - 4, y - 4, x + 4, y + 4], outline=(255, 255, 0))
 dbg.save(SCR + '/debug.png')
+print(len(manzanas), 'manzanas', sum(len(m[6]) for m in manzanas), 'tramos', 'llegada NE', llegada_ne)
 print(len(sprites), 'sprites', sum(len(s[6]) for s in sprites), 'tiras', len(rects), 'rects',
       len(luces), 'farolas', 'llegada', llegada)

@@ -1,8 +1,11 @@
 extends Node2D
 ## Base de las escenas jugables: coloca al abade si viene de otra escena y
-## difumina lo que lo tapa (nodos del grupo "ocluye").
+## difumina lo que lo tapa (nodos del grupo "ocluye"): abre en ello una
+## ventana transparente alrededor del abade (scripts/ventana.gdshader).
 
-const ALFA_OCULTO := 0.3
+const VENTANA := preload("res://scripts/ventana.gdshader")
+## Radio de la ventana (a escala 1 del abade).
+const RADIO := Vector2(56, 72)
 const VELOCIDAD := 6.0
 ## Caja del abade respecto a sus pies (origen).
 const CAJA_ABADE := Rect2(-12, -46, 24, 44)
@@ -19,6 +22,15 @@ func _ready() -> void:
 		_abade.global_position = Viaje.llegada
 		_abade.mirar(Viaje.mirando)
 		Viaje.llegada = Vector2.INF
+	for nodo in get_tree().get_nodes_in_group("ocluye"):
+		if nodo.material != null:
+			continue
+		var mat := ShaderMaterial.new()
+		mat.shader = VENTANA
+		nodo.material = mat
+		for hijo in nodo.get_children():
+			if hijo is CanvasItem and hijo.material == null:
+				hijo.use_parent_material = true
 
 
 func _process(delta: float) -> void:
@@ -36,8 +48,15 @@ func _process(delta: float) -> void:
 				if hijo is Sprite2D and _tapa(hijo, caja):
 					detras = true
 					break
-		var objetivo := ALFA_OCULTO if detras else 1.0
-		nodo.modulate.a = move_toward(nodo.modulate.a, objetivo, VELOCIDAD * delta)
+		var mat := nodo.material as ShaderMaterial
+		if mat == null:
+			continue
+		var v = mat.get_shader_parameter("fuerza")
+		var fuerza: float = v if v != null else 0.0
+		fuerza = move_toward(fuerza, 1.0 if detras else 0.0, VELOCIDAD * delta)
+		mat.set_shader_parameter("fuerza", fuerza)
+		mat.set_shader_parameter("centro", caja.get_center())
+		mat.set_shader_parameter("radio", RADIO * f)
 
 
 ## ¿El sprite se dibuja delante del abade y tiene píxeles opacos encima de él?
