@@ -1,5 +1,6 @@
 extends SceneTree
-## Prueba del rayo: alcance +40 % y daño al enemigo.
+## Prueba del rayo: alcance +10 % y daño al enemigo (a 280 px, fuera del
+## alcance anterior y dentro del nuevo).
 
 func _initialize() -> void:
 	var escena: Node = load("res://scenes/plaza.tscn").instantiate()

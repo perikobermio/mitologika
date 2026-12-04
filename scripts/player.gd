@@ -92,11 +92,19 @@ const ESTATURA := 46.0
 @export var retardo_golpe := 0.16
 
 @export_group("Rayo")
-## Alcance del rayo en estaturas del abade (4.8 base +40 %).
-@export var alcance_rayo := 6.72
-## Daño del rayo a cada enemigo, cada cuánto lo aplica y apertura del cono.
+## Alcance del rayo en estaturas del abade (4.8 base +40 % +10 %).
+@export var alcance_rayo := 7.392
+## Radio base del imán como fracción del alcance. Se le suma un margen
+## proporcional al radio del cuerpo del enemigo.
+@export_range(0.0, 1.0) var radio_iman := 0.30
+## Margen extra del imán, en fracción del radio del enemigo (0.5 = 50 %).
+@export_range(0.0, 2.0) var margen_radio_enemigo := 0.50
+## Fracción final del tramo hasta el enemigo que se curva al impactar.
+@export_range(0.0, 0.5) var fraccion_curva := 0.15
+## Daño del rayo a cada enemigo y cada cuánto lo aplica.
 @export var dano_rayo := 18.0
 @export var intervalo_dano_rayo := 0.30
+## Apertura del cono de daño frontal (se suma al corredor del imán).
 @export var angulo_rayo := 0.55
 ## Chispas por segundo que salen del cuerpo mientras dura el rayo.
 @export var chispas_por_segundo := 28.0
@@ -153,6 +161,8 @@ var _t_lanzando := 0.0
 var _t_dano_rayo := 0.0
 ## Rayos que se están alimentando ahora (el principal y los del suelo).
 var _rayos: Array[Node2D] = []
+## Rayo grande al que se aplica el imán hacia enemigos cercanos.
+var _rayo_principal: Node2D = null
 var _tw_aura: Tween
 var _aura: Node2D
 var _aura_mat: ShaderMaterial
@@ -380,6 +390,8 @@ func _seguir_lanzando(delta: float) -> void:
 		# El apuntado es continuo: al cambiar de ángulo se renuevan los rayos.
 		_soltar_rayos(retirada_al_girar)
 		_lanzar_rayos()
+	# El rayo grande se curva hacia el enemigo más cercano dentro del imán.
+	_imantar_rayo()
 	# Daño del rayo mientras se mantiene la invocación.
 	_t_dano_rayo += delta
 	if _t_dano_rayo >= intervalo_dano_rayo:
@@ -425,9 +437,72 @@ func _soltar_rayos(tiempo := -1.0) -> void:
 		if is_instance_valid(r):
 			r.soltar(tiempo)
 	_rayos.clear()
+	_rayo_principal = null
 
 
-## Aplica el daño del rayo a los enemigos que caen dentro del cono y el alcance.
+## Radio aproximado del cuerpo del enemigo, en píxeles de pantalla.
+func _radio_enemigo(objetivo: Node2D) -> float:
+	var f := factor_perspectiva
+	var fp = objetivo.get("factor_perspectiva")
+	if fp != null:
+		f = float(fp)
+	return ESTATURA * f * 0.30
+
+
+## Enemigo más pegado al haz que esté dentro del radio del imán (o null).
+func _enemigo_iman() -> Node2D:
+	var dir := Vector2(sin(_mira), -cos(_mira) * 0.5)
+	if dir.length() < 0.001:
+		return null
+	var dir_n := dir.normalized()
+	var perp := Vector2(-dir_n.y, dir_n.x)
+	var alcance := alcance_rayo * ESTATURA * factor_perspectiva * dir.length()
+	var mejor: Node2D = null
+	var mejor_lateral := INF
+	var mejor_avance := INF
+	for enemigo in get_tree().get_nodes_in_group("enemigos"):
+		if not is_instance_valid(enemigo) or not (enemigo is Node2D):
+			continue
+		if enemigo.get("_muerto"):
+			continue
+		var objetivo := enemigo as Node2D
+		var v: Vector2 = objetivo.global_position - global_position
+		var avance := v.dot(dir_n)
+		if avance < 0.0 or avance > alcance + 14.0:
+			continue
+		var radio := radio_iman * alcance + margen_radio_enemigo * _radio_enemigo(objetivo)
+		var lateral := absf(v.dot(perp))
+		if lateral > radio:
+			continue
+		# El más pegado al haz; a igualdad, el más cercano al abade.
+		if lateral < mejor_lateral - 0.5 or (absf(lateral - mejor_lateral) <= 0.5 and avance < mejor_avance):
+			mejor = objetivo
+			mejor_lateral = lateral
+			mejor_avance = avance
+	return mejor
+
+
+## Curva el rayo principal para que pase por el enemigo más cercano que esté
+## dentro del radio del imán. Si no hay ninguno, lo deja recto.
+func _imantar_rayo() -> void:
+	if not is_instance_valid(_rayo_principal) or not _rayos_fuera:
+		return
+	var rayo := _rayo_principal
+	var objetivo := _enemigo_iman()
+	if objetivo:
+		# Apunta al centro del cuerpo del enemigo, no a los pies.
+		var f_obj := factor_perspectiva
+		var fp = objetivo.get("factor_perspectiva")
+		if fp != null:
+			f_obj = float(fp)
+		var centro := objetivo.global_position + Vector2(0.0, -ESTATURA * 0.5 * f_obj)
+		rayo.call("apuntar_a", rayo.to_local(centro), fraccion_curva)
+	else:
+		rayo.call("apuntar_a", Vector2(float(rayo.get("largo")), 0.0), fraccion_curva)
+
+
+## Aplica el daño del rayo: a los enemigos dentro del cono frontal y a los que
+## pasan cerca del haz, dentro del radio del imán.
 func _dano_rayo() -> void:
 	var a := _mira
 	var dir := Vector2(sin(a), -cos(a) * 0.5)
@@ -435,16 +510,23 @@ func _dano_rayo() -> void:
 		return
 	var alcance := alcance_rayo * ESTATURA * factor_perspectiva * dir.length()
 	var dir_n := dir.normalized()
+	var perp := Vector2(-dir_n.y, dir_n.x)
 	var cos_limite := cos(angulo_rayo)
 	for enemigo in get_tree().get_nodes_in_group("enemigos"):
 		if not is_instance_valid(enemigo) or not (enemigo is Node2D):
+			continue
+		if enemigo.get("_muerto"):
 			continue
 		var objetivo := enemigo as Node2D
 		var v: Vector2 = objetivo.global_position - global_position
 		var dist := v.length()
 		if dist < 1.0 or dist > alcance + 14.0:
 			continue
-		if dir_n.dot(v / dist) < cos_limite:
+		var avance := v.dot(dir_n)
+		var radio := radio_iman * alcance + margen_radio_enemigo * _radio_enemigo(objetivo)
+		var en_cono := dir_n.dot(v / dist) >= cos_limite
+		var en_iman := avance >= 0.0 and absf(v.dot(perp)) <= radio
+		if not (en_cono or en_iman):
 			continue
 		if enemigo.has_method("recibir_golpe"):
 			enemigo.recibir_golpe(dano_rayo)
@@ -467,6 +549,7 @@ func _lanzar_rayos() -> void:
 	rayo.position = Vector2(0, -ESTATURA * 0.55 * f) + suelo.normalized() * 8.0 * f
 	add_child(rayo)
 	_rayos.append(rayo)
+	_rayo_principal = rayo
 	for k in rayos_suelo:
 		var abre := 0.0 if rayos_suelo == 1 else lerpf(-0.35, 0.35, float(k) / (rayos_suelo - 1))
 		var b := a + abre + randf_range(-0.08, 0.08)

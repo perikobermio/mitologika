@@ -13,6 +13,10 @@ uniform float hilos = 3.0;
 uniform float ramas = 0.0;       // ramificaciones fractales del hilo principal
 uniform float aspecto = 7.0;     // largo / ancho del haz (para el ángulo de las ramas)
 uniform float margen = 1.0;      // el rectángulo es "margen" veces más ancho que el haz
+uniform float desvio = 0.0;      // desplazamiento lateral del haz (en anchos)
+uniform float objetivo = 1.0;    // punto (0..1) en el que el haz alcanza el desvío
+uniform float curva_inicio = 0.0; // punto (0..1) en el que empieza a girar
+uniform float fin_rayo = 1.0;    // punto (0..1) en el que impacta y termina el haz
 
 float hash(float n) { return fract(sin(n) * 43758.5453); }
 
@@ -53,6 +57,9 @@ vec2 rama(float x, float y, float x0, float y0, float lb, float pend, float sb, 
 void fragment() {
 	float x = UV.x;
 	float y = (UV.y - 0.5) * margen;
+	// el haz va recto y sólo gira en su tramo final hacia el enemigo imantado
+	float curva = smoothstep(curva_inicio, max(objetivo, curva_inicio + 0.001), x);
+	y -= desvio * curva;
 	float ancho = anchura(x);
 	float t = TIME * 9.0;
 	float tick = floor(TIME * 24.0);   // los quiebros cambian a saltos, como un relámpago
@@ -97,13 +104,19 @@ void fragment() {
 	// cabeza del rayo: se corta en el alcance con un borde que chisporrotea
 	float corte = alcance + ruido(y * 30.0 + t * 3.0) * 0.03;
 	float frente = smoothstep(corte, corte - 0.06, x);
+	// si el rayo está imantado, termina justo en el impacto
+	float golpe = 0.0;
+	if (fin_rayo < 0.999) {
+		frente *= smoothstep(fin_rayo + 0.02, fin_rayo - 0.02, x);
+		golpe = exp(-length(vec2((x - fin_rayo) * 6.0, y * 2.0)) * 6.0);
+	}
 	// fogonazo en la punta mientras avanza
 	float punta = exp(-length(vec2((x - alcance) * 6.0, y * 2.0)) * 6.0) * (1.0 - alcance * 0.8);
-	vec3 col = color_halo.rgb * luz + color_nucleo.rgb * clamp(nucleo, 0.0, 1.0) + color_nucleo.rgb * punta;
+	vec3 col = color_halo.rgb * luz + color_nucleo.rgb * clamp(nucleo, 0.0, 1.0) + color_nucleo.rgb * (punta + golpe * 1.2);
 	// el conjunto pierde fuerza hacia el final
 	float caida = mix(1.0, 0.35, smoothstep(0.4, 1.0, x));
 	col *= caida;
-	float a = clamp(luz + nucleo + punta, 0.0, 1.0) * frente * intensidad * caida;
+	float a = clamp(luz + nucleo + punta + golpe, 0.0, 1.0) * frente * intensidad * caida;
 	// al soltarlo se apaga desde la mano: la punta es lo último en irse
 	a *= smoothstep(retirada - 0.35, retirada, x);
 	// bordes del rectángulo suaves para que no se note la caja

@@ -23,6 +23,8 @@ var margen := 1.0
 
 var _mat: ShaderMaterial
 var _luz: PointLight2D
+var _haz: ColorRect
+var _margen_base := 1.0
 var _energia := 0.0
 var _soltado := false
 
@@ -32,6 +34,8 @@ func _ready() -> void:
 	haz.size = Vector2(largo, ancho * margen)
 	haz.position = Vector2(0, -ancho * margen / 2.0)
 	haz.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_haz = haz
+	_margen_base = margen
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
 	_mat.set_shader_parameter("semilla", randf() * 100.0)
@@ -63,6 +67,32 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	# parpadeo de la luz, como una descarga
 	_luz.energy = _energia * randf_range(0.7, 1.15)
+
+
+## Curva el haz para que pase por "destino" (coordenadas locales del rayo, en
+## píxeles). Va recto hasta el último "fraccion_curva" del tramo y allí gira
+## hacia el objetivo. Con (largo, 0) queda recto. El rectángulo crece para que
+## la curva quepa sin recortarse.
+func apuntar_a(destino: Vector2, fraccion_curva := 0.15) -> void:
+	if _mat == null or _haz == null:
+		return
+	var x := clampf(destino.x / maxf(largo, 1.0), 0.04, 1.0)
+	var desvio := destino.y / maxf(ancho, 1.0)
+	var hay_objetivo := absf(desvio) >= 0.01
+	# medio alto del rectángulo debe cubrir el desplazamiento lateral
+	var margen_nuevo := maxf(_margen_base, absf(desvio) * 2.0 + 1.6)
+	if absf(margen_nuevo - margen) > 0.05:
+		margen = margen_nuevo
+		_haz.size.y = ancho * margen
+		_haz.position.y = -ancho * margen / 2.0
+		_mat.set_shader_parameter("margen", margen)
+	_mat.set_shader_parameter("objetivo", x)
+	_mat.set_shader_parameter("desvio", desvio if hay_objetivo else 0.0)
+	# el giro ocupa sólo el tramo final antes del enemigo
+	var tramo := clampf(fraccion_curva, 0.0, 0.5)
+	_mat.set_shader_parameter("curva_inicio", maxf(0.0, x * (1.0 - tramo)))
+	# el haz termina visualmente en el impacto
+	_mat.set_shader_parameter("fin_rayo", x if hay_objetivo else 1.0)
 
 
 ## Deja de alimentar el rayo: se apaga desde la mano hacia la punta en
