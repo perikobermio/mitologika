@@ -1,7 +1,10 @@
 extends CharacterBody2D
-## El héroe: camina en 8 direcciones con los cursores (Mayús: corre), ataca con
-## espacio, lanza rayos mágicos con Z (scripts/rayo.gd), bloquea con C, rueda
-## con X y usa objetos con E. recibir_golpe() le quita PS (scripts/estado.gd).
+## El héroe: camina en todas direcciones con los cursores (Mayús: corre; la
+## postura usa 8 direcciones), ataca con espacio, lanza rayos mágicos con Z
+## (scripts/rayo.gd), bloquea con C, rueda con X y usa objetos con E. También
+## se juega con mando: stick/cruceta para moverse, A (verde) ataca, X (azul)
+## lanza magia, B (rojo) esquiva, Y (amarillo) usa objetos, LB bloquea y RB corre.
+## recibir_golpe() le quita PS (scripts/estado.gd).
 ## El origen del nodo son sus pies (para el Y Sort) y la colisión es una pequeña
 ## forma en los pies.
 ##
@@ -12,6 +15,22 @@ extends CharacterBody2D
 const DIRS: Array[String] = ["n", "ne", "e", "se", "s", "so", "o", "no"]  # sentido horario
 const RUTA := "res://assets/characters/ABADEA/%s/ABADEA_%s_%s"
 const ANIMS := {"idle": true, "walk": true, "attack": false}  # nombre -> en bucle
+## Botones del mando (Xbox): A es el verde, X el azul y B el rojo.
+const MANDO_BOTONES := {
+	"atacar": JOY_BUTTON_A,
+	"rayo": JOY_BUTTON_X,
+	"rodar": JOY_BUTTON_B,
+	"usar": JOY_BUTTON_Y,
+	"bloquear": JOY_BUTTON_LEFT_SHOULDER,
+	"correr": JOY_BUTTON_RIGHT_SHOULDER,
+}
+## Movimiento del mando: stick izquierdo (eje, valor) y cruceta (botón).
+const MANDO_MOVIMIENTO := {
+	"mando_izquierda": [JOY_AXIS_LEFT_X, -1.0, JOY_BUTTON_DPAD_LEFT],
+	"mando_derecha": [JOY_AXIS_LEFT_X, 1.0, JOY_BUTTON_DPAD_RIGHT],
+	"mando_arriba": [JOY_AXIS_LEFT_Y, -1.0, JOY_BUTTON_DPAD_UP],
+	"mando_abajo": [JOY_AXIS_LEFT_Y, 1.0, JOY_BUTTON_DPAD_DOWN],
+}
 ## Zona útil de cada frame de 512x512 (el resto es transparente) y punto de los pies.
 const RECORTE := Rect2i(128, 96, 256, 208)
 const PIES := Vector2(256, 264)
@@ -54,16 +73,31 @@ const ESTATURA := 46.0
 @export var pose_bloqueo := 0.35
 ## Velocidad de la voltereta en px/s y si durante ella no recibe daño.
 @export var velocidad_voltereta := 120.0
+## Multiplicador de la velocidad de la animación de esquiva.
+@export var velocidad_anim_esquivar := 1.0
 @export var invulnerable_rodando := true
 
 @export_group("Ataque")
-## Multiplicador de la velocidad de la animación de ataque.
+## Multiplicador de la velocidad de la animación de ataque de los sprites.
 ## 1.0 = normal, 2.0 = el doble de rápido, 0.5 = la mitad.
 @export_range(0.1, 5.0, 0.05) var attack_speed := 1.0
+## Multiplicador de la velocidad de la animación de ataque del modelo 3D.
+@export_range(0.1, 5.0, 0.05) var velocidad_anim_ataque := 1.0
+
+@export_group("Combate")
+## Radio del bastonazo, en píxeles, y daño que hace a cada enemigo.
+@export var alcance_golpe := 140.0
+@export var danio_golpe := 25.0
+## Momento del impacto dentro del ataque (segundos desde que empieza).
+@export var retardo_golpe := 0.16
 
 @export_group("Rayo")
-## Alcance del rayo en estaturas del abade.
-@export var alcance_rayo := 4.8
+## Alcance del rayo en estaturas del abade (4.8 base +40 %).
+@export var alcance_rayo := 6.72
+## Daño del rayo a cada enemigo, cada cuánto lo aplica y apertura del cono.
+@export var dano_rayo := 18.0
+@export var intervalo_dano_rayo := 0.30
+@export var angulo_rayo := 0.55
 ## Chispas por segundo que salen del cuerpo mientras dura el rayo.
 @export var chispas_por_segundo := 28.0
 ## Rayos que corren por el suelo desde los pies, abiertos en abanico.
@@ -97,14 +131,26 @@ const ESTATURA := 46.0
 @export var suavizado := 8.0
 
 var _dir := 4  # mirando al sur
+## Ángulo continuo (radianes) de apuntado. La postura usa 8 direcciones, pero
+## el movimiento y los rayos no están limitados a ellas.
+var _mira := PI
 ## Acción que bloquea el movimiento hasta que acaba su animación
 ## ("attack", "cast", "block", "roll", "item", "hurt", "die"); "" = libre.
 var _accion := ""
 var _muerto := false
+## Cronómetro del ataque y si este ya ha repartido su golpe.
+var _t_ataque := 0.0
+var _golpe_dado := false
 var _rayos_fuera := false
-## Lanzando rayos (mientras, el abade no anda, pero puede girarse).
+## Ángulo con el que se lanzaron los rayos actuales (para renovarlos al girar).
+var _rayo_mira := PI
+## Lanzando rayos (mientras, el abade puede andar y apuntar).
 var _lanzando := false
+## Si el lanzamiento usa la animación de andar lanzando (cast_walk).
+var _cast_movil := false
 var _t_lanzando := 0.0
+## Cronómetro para aplicar el daño del rayo por ticks.
+var _t_dano_rayo := 0.0
 ## Rayos que se están alimentando ahora (el principal y los del suelo).
 var _rayos: Array[Node2D] = []
 var _tw_aura: Tween
@@ -122,6 +168,8 @@ var _cuerpo: Sprite2D   # con modelo 3D
 
 
 func _ready() -> void:
+	if not is_in_group("enemigos"):
+		add_to_group("heroe")
 	_add_inputs()
 	if modelo_3d:
 		_crear_cuerpo_3d()
@@ -155,6 +203,7 @@ func _physics_process(delta: float) -> void:
 	var input := _leer_movimiento()
 	if input != Vector2.ZERO:
 		_dir = _dir_de(input)
+		_mira = _angulo_de(input)
 	if Input.is_action_just_pressed("atacar"):
 		_empezar_accion("attack")
 		return
@@ -179,6 +228,8 @@ func _physics_process(delta: float) -> void:
 		_anim("idle")
 	else:
 		_anim("run" if corre else "walk")
+	if _cuerpo:
+		_cuerpo.orientar(_mira)
 
 
 ## Acciones que paran al héroe hasta que acaba su animación.
@@ -186,6 +237,8 @@ func _empezar_accion(nombre: String) -> void:
 	if not _puede(nombre):
 		return
 	_accion = nombre
+	_t_ataque = 0.0
+	_golpe_dado = false
 	_anim(nombre)
 	if nombre == "block" and _cuerpo:
 		_cuerpo.retener(pose_bloqueo)
@@ -194,13 +247,28 @@ func _empezar_accion(nombre: String) -> void:
 func _seguir_accion() -> void:
 	velocity = Vector2.ZERO
 	match _accion:
+		"attack":
+			_t_ataque += get_physics_process_delta_time()
+			if not _golpe_dado and _t_ataque >= retardo_golpe:
+				_golpe_dado = true
+				_golpear()
 		"roll":
-			var a := _dir * PI / 4.0
+			var a := _mira
 			velocity = Vector2(sin(a), -cos(a) * 0.5).normalized() * velocidad_voltereta
 			move_and_slide()
 		"block":
 			if not Input.is_action_pressed("bloquear") and _cuerpo:
 				_cuerpo.liberar()   # baja la espada y acaba
+
+
+## Reparte el bastonazo a los enemigos que estén dentro del radio.
+func _golpear() -> void:
+	for enemigo in get_tree().get_nodes_in_group("enemigos"):
+		if not is_instance_valid(enemigo) or not (enemigo is Node2D):
+			continue
+		if enemigo.global_position.distance_to(global_position) <= alcance_golpe:
+			if enemigo.has_method("recibir_golpe"):
+				enemigo.recibir_golpe(danio_golpe)
 
 
 func _fin_accion(nombre: String) -> void:
@@ -247,12 +315,22 @@ func _empezar_lanzamiento() -> void:
 		return   # sin magia suficiente: la barra parpadea
 	_lanzando = true
 	_t_lanzando = 0.0
-	if _puede("cast"):
+	_t_dano_rayo = 0.0
+	var en_movimiento := _leer_movimiento() != Vector2.ZERO
+	if en_movimiento and _puede("cast_walk"):
+		_anim("cast_walk")
+		_cuerpo.orientar(_mira)
+		_cast_movil = true
+		_rayos_fuera = false
+	elif _puede("cast"):
 		_anim("cast")
 		_cuerpo.retener(pose_lanzar)   # brazo extendido mientras se mantenga Z
+		_cuerpo.orientar(_mira)
+		_cast_movil = false
 		_rayos_fuera = false
 	else:
 		_anim("idle")
+		_cast_movil = false
 		_lanzar_rayos()
 		_rayos_fuera = true
 	# el abade irradia mientras dura
@@ -263,17 +341,50 @@ func _empezar_lanzamiento() -> void:
 	_tw_aura.tween_method(_brillo, float(_aura_mat.get_shader_parameter("intensidad")), 1.0, 0.12)
 
 
-## Mientras se mantiene Z (o hasta la duración mínima): no anda, pero con los
-## cursores se gira; los rayos de antes se apagan y salen otros hacia donde mira.
+## Mientras se mantiene Z (o hasta la duración mínima): se puede andar y
+## apuntar; los rayos de antes se apagan y salen otros hacia donde apunta.
 func _seguir_lanzando(delta: float) -> void:
-	velocity = Vector2.ZERO
 	_t_lanzando += delta
+	var input := _leer_movimiento()
+	var en_movimiento := input != Vector2.ZERO
+	if en_movimiento:
+		_mira = _angulo_de(input)
+		_dir = _dir_de(input)
+	# Alterna entre la pose de casteo quieto y el ciclo de andar lanzando.
+	if en_movimiento != _cast_movil:
+		if en_movimiento and _puede("cast_walk"):
+			_anim("cast_walk")
+			_cast_movil = true
+		elif not en_movimiento and _puede("cast"):
+			_anim("cast")
+			_cuerpo.retener(pose_lanzar)
+			_cast_movil = false
+	if _cuerpo:
+		_cuerpo.orientar(_mira)
+	# Mientras lanza también se mueve (a velocidad de caminar).
+	if input == Vector2.ZERO:
+		velocity = Vector2.ZERO
+	else:
+		velocity = Vector2(input.x, input.y * 0.5).normalized() * walk_speed
+	move_and_slide()
+
 	if not _rayos_fuera:
 		if _t_lanzando < retardo_rayo:
 			return
 		_lanzar_rayos()
 		_rayos_fuera = true
 		_t_lanzando = 0.0   # desde aquí cuentan la duración mínima y el gasto
+		_t_dano_rayo = 0.0
+		_dano_rayo()
+	elif input != Vector2.ZERO and absf(wrapf(_mira - _rayo_mira, -PI, PI)) > 0.08:
+		# El apuntado es continuo: al cambiar de ángulo se renuevan los rayos.
+		_soltar_rayos(retirada_al_girar)
+		_lanzar_rayos()
+	# Daño del rayo mientras se mantiene la invocación.
+	_t_dano_rayo += delta
+	if _t_dano_rayo >= intervalo_dano_rayo:
+		_t_dano_rayo = 0.0
+		_dano_rayo()
 	_chispa_t += delta * chispas_por_segundo
 	while _chispa_t >= 1.0:
 		_chispa_t -= 1.0
@@ -284,13 +395,6 @@ func _seguir_lanzando(delta: float) -> void:
 	var estado := _estado()
 	if estado and _t_lanzando > rayo_tiempo_incluido and not estado.consumir_magia(estado.coste_rayo_por_segundo * delta):
 		_terminar_lanzamiento()   # se acabó la magia
-		return
-	var input := _leer_movimiento()
-	if input != Vector2.ZERO and _dir_de(input) != _dir:
-		_dir = _dir_de(input)
-		_anim("cast" if _puede("cast") else "idle")
-		_soltar_rayos(retirada_al_girar)
-		_lanzar_rayos()
 
 
 ## Autoload con PS y magia (scenes/estado.tscn); null si no está cargado.
@@ -299,10 +403,15 @@ func _estado() -> Node:
 
 
 func _terminar_lanzamiento() -> void:
+	var estaba_movil := _cast_movil
 	_lanzando = false
+	_cast_movil = false
+	_t_dano_rayo = 0.0
 	_soltar_rayos()
-	if _puede("cast"):
+	# La pose de invocación quieta solo se remata si no nos estábamos moviendo.
+	if not estaba_movil and _puede("cast"):
 		_accion = "cast"    # termina la animación (baja el brazo) antes de moverse
+		_anim("cast")
 		_cuerpo.liberar()
 	if _tw_aura:
 		_tw_aura.kill()
@@ -318,11 +427,35 @@ func _soltar_rayos(tiempo := -1.0) -> void:
 	_rayos.clear()
 
 
-## Rayo hacia donde mira, sobre el plano del suelo (isométrico 2:1: hacia el
+## Aplica el daño del rayo a los enemigos que caen dentro del cono y el alcance.
+func _dano_rayo() -> void:
+	var a := _mira
+	var dir := Vector2(sin(a), -cos(a) * 0.5)
+	if dir.length() < 0.001:
+		return
+	var alcance := alcance_rayo * ESTATURA * factor_perspectiva * dir.length()
+	var dir_n := dir.normalized()
+	var cos_limite := cos(angulo_rayo)
+	for enemigo in get_tree().get_nodes_in_group("enemigos"):
+		if not is_instance_valid(enemigo) or not (enemigo is Node2D):
+			continue
+		var objetivo := enemigo as Node2D
+		var v: Vector2 = objetivo.global_position - global_position
+		var dist := v.length()
+		if dist < 1.0 or dist > alcance + 14.0:
+			continue
+		if dir_n.dot(v / dist) < cos_limite:
+			continue
+		if enemigo.has_method("recibir_golpe"):
+			enemigo.recibir_golpe(dano_rayo)
+
+
+## Rayo hacia donde apunta, sobre el plano del suelo (isométrico 2:1: hacia el
 ## norte o el sur se ve más corto) y saliendo a la altura del pecho; y unos
 ## cuantos más finos que corren por el suelo desde los pies.
 func _lanzar_rayos() -> void:
-	var a := _dir * PI / 4.0
+	var a := _mira
+	_rayo_mira = a
 	var f := factor_perspectiva
 	var suelo := Vector2(sin(a), -cos(a) * 0.5)
 	var rayo: Node2D = RAYO.new()
@@ -424,6 +557,7 @@ func _process(_delta: float) -> void:
 ## Orienta al abade (0 n ... 7 no) sin moverlo.
 func mirar(dir: int) -> void:
 	_dir = wrapi(dir, 0, 8)
+	_mira = _dir * PI / 4.0
 	if _cuerpo or _sprite.sprite_frames:
 		_anim("idle", true)
 
@@ -451,7 +585,9 @@ func _crear_cuerpo_3d() -> void:
 	_cuerpo.velocidades = {
 		"walk": velocidad_anim_caminar * walk_speed / VELOCIDAD_BASE,
 		"run": velocidad_anim_correr * walk_speed / VELOCIDAD_BASE,
-		"attack": attack_speed,
+		"cast_walk": velocidad_anim_caminar * walk_speed / VELOCIDAD_BASE,
+		"attack": velocidad_anim_ataque,
+		"roll": velocidad_anim_esquivar,
 	}
 	_cuerpo.material = _sprite.material
 	_cuerpo.accion_terminada.connect(_fin_accion)
@@ -461,12 +597,18 @@ func _crear_cuerpo_3d() -> void:
 	_visual.get_node("Sombras").fijar_sprite(_cuerpo)
 
 
+## Ángulo continuo de una dirección de entrada (sin cuantizar a 8).
+func _angulo_de(input: Vector2) -> float:
+	return atan2(input.x, -input.y)
+
+
 func _dir_de(input: Vector2) -> int:
-	return wrapi(roundi(atan2(input.x, -input.y) / (PI / 4.0)), 0, 8)
+	return wrapi(roundi(_angulo_de(input) / (PI / 4.0)), 0, 8)
 
 
-## Lee el movimiento con teclas físicas (flechas y WASD). Así no le afectan
-## teclas lógicas que X11 pueda dejar pulsadas, como el 6 del teclado numérico.
+## Lee el movimiento con teclas físicas (flechas y WASD) y con el mando (stick
+## izquierdo o cruceta). Las teclas físicas evitan que afecten teclas lógicas que
+## X11 pueda dejar pulsadas, como el 6 del teclado numérico.
 func _leer_movimiento() -> Vector2:
 	var v := Vector2.ZERO
 	if Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A):
@@ -477,7 +619,9 @@ func _leer_movimiento() -> Vector2:
 		v.y -= 1.0
 	if Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S):
 		v.y += 1.0
-	return v
+	# Con mando, get_vector normaliza y aplica la zona muerta de las acciones.
+	v += Input.get_vector("mando_izquierda", "mando_derecha", "mando_arriba", "mando_abajo")
+	return v.limit_length(1.0)
 
 
 ## Ajusta el tamaño del abade a la profundidad del punto del suelo donde está.
@@ -535,16 +679,45 @@ func _add_inputs() -> void:
 	for action in keys:
 		var ev := InputEventKey.new()
 		ev.physical_keycode = keys[action]
-		InputMap.action_add_event(action, ev)
-	if not InputMap.has_action("atacar"):
-		InputMap.add_action("atacar")
-		var esp := InputEventKey.new()
-		esp.physical_keycode = KEY_SPACE
-		InputMap.action_add_event("atacar", esp)
-	var acciones := {"rayo": KEY_Z, "correr": KEY_SHIFT, "bloquear": KEY_C, "rodar": KEY_X, "usar": KEY_E}
+		_agregar_evento(action, ev)
+
+	# Teclado: espacio ataca, Z magia, Mayús corre, C bloquea, X rueda, E usa.
+	var acciones := {"atacar": KEY_SPACE, "rayo": KEY_Z, "correr": KEY_SHIFT, "bloquear": KEY_C, "rodar": KEY_X, "usar": KEY_E}
 	for nombre in acciones:
-		if not InputMap.has_action(nombre):
-			InputMap.add_action(nombre)
-			var ev := InputEventKey.new()
-			ev.physical_keycode = acciones[nombre]
-			InputMap.action_add_event(nombre, ev)
+		_preparar_accion(nombre, 0.2)
+		var ev := InputEventKey.new()
+		ev.physical_keycode = acciones[nombre]
+		_agregar_evento(nombre, ev)
+
+	# Mando: los mismos botones para las acciones y el stick/cruceta para andar.
+	for nombre in MANDO_BOTONES:
+		_preparar_accion(nombre, 0.2)
+		var boton := InputEventJoypadButton.new()
+		boton.button_index = MANDO_BOTONES[nombre]
+		_agregar_evento(nombre, boton)
+	for nombre in MANDO_MOVIMIENTO:
+		_preparar_accion(nombre, 0.25)
+		var datos: Array = MANDO_MOVIMIENTO[nombre]
+		var eje := InputEventJoypadMotion.new()
+		eje.axis = datos[0]
+		eje.axis_value = datos[1]
+		_agregar_evento(nombre, eje)
+		var cruceta := InputEventJoypadButton.new()
+		cruceta.button_index = datos[2]
+		_agregar_evento(nombre, cruceta)
+
+
+## Crea la acción si no existe y fija su zona muerta (para el stick).
+func _preparar_accion(nombre: String, deadzone: float) -> void:
+	if not InputMap.has_action(nombre):
+		InputMap.add_action(nombre, deadzone)
+	else:
+		InputMap.action_set_deadzone(nombre, deadzone)
+
+
+## Añade un evento a una acción sin duplicarlo (las escenas recargan el héroe).
+func _agregar_evento(nombre: String, ev: InputEvent) -> void:
+	for existente in InputMap.action_get_events(nombre):
+		if existente.is_match(ev, true):
+			return
+	InputMap.action_add_event(nombre, ev)

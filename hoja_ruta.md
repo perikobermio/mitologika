@@ -1,15 +1,15 @@
-# Hoja de ruta — Juego isométrico Pixel Art en Godot 4
+# hoja de ruta — juego isométrico pixel art en godot 4
 
-## Fase 1. Definición visual
+## fase 1. definición visual
 
-- Perspectiva: isométrica clásica 2:1 o perspectiva libre.
-- Resolución interna y tamaño de sprites.
-- Estilo: pixel art refinado, paleta, iluminación y nivel de detalle.
-- Escala coherente entre personajes, puertas, edificios y mobiliario.
-- Cámara fija, seguimiento o desplazamiento entre escenarios.
-- Movimiento en cuatro u ocho direcciones.
+- perspectiva: isométrica clásica 2:1 o perspectiva libre.
+- resolución interna y tamaño de sprites.
+- estilo: pixel art refinado, paleta, iluminación y nivel de detalle.
+- escala coherente entre personajes, puertas, edificios y mobiliario.
+- cámara fija, seguimiento o desplazamiento entre escenarios.
+- movimiento en cuatro u ocho direcciones.
 
-Establecer estas reglas antes de generar grandes cantidades de arte mediante IA.
+establecer estas reglas antes de generar grandes cantidades de arte mediante IA.
 
 ## Fase 2. Desarrollo
 

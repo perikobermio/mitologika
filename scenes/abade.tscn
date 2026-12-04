@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/player.gd" id="1"]
 [ext_resource type="Shader" path="res://shaders/abadea.gdshader" id="2"]
 [ext_resource type="Script" path="res://scripts/sombra_dinamica.gd" id="3"]
-[ext_resource type="PackedScene" path="res://assets/characters/aventurero/Aventurero_Espada.glb" id="4"]
+[ext_resource type="PackedScene" path="res://assets/characters/pastor_animado/pastor_animado.glb" id="4"]
 
 [sub_resource type="ShaderMaterial" id="mat_abadea"]
 shader = ExtResource("2")
@@ -29,6 +29,29 @@ fill_to = Vector2(0.5, 0.0)
 motion_mode = 1
 script = ExtResource("1")
 modelo_3d = ExtResource("4")
+animaciones_3d = {
+"idle": "",
+"walk": "walk",
+"run": "run",
+"attack": "attack",
+"cast": "cast_magic",
+"cast_walk": "walk_cast",
+"hurt": "dodge",
+"die": "die",
+"block": "cast_magic",
+"roll": "dodge",
+"item": "cast_magic"
+}
+pose_reposo = 0.04
+pose_bloqueo = 0.4
+pose_lanzar = 0.9
+retardo_rayo = 0.9
+duracion_min_rayo = 1.0
+velocidad_anim_caminar = 0.92
+velocidad_anim_correr = 0.81
+velocidad_anim_ataque = 4.0
+velocidad_anim_esquivar = 2.0
+velocidad_voltereta = 300.0
 
 [node name="Visual" type="Node2D" parent="."]
 
