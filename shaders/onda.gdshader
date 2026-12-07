@@ -43,9 +43,18 @@ void fragment() {
 	// Cola interior: una segunda onda más tenue que da cuerpo al golpe.
 	float cola = 1.0 - smoothstep(0.0, ancho * 1.6, abs(d - max(progreso - 0.10, 0.0)));
 	cola *= 0.34 * (1.0 - progreso);
-	// Leve niebla dentro del frente, que se apaga con la onda.
+	// Halo residual: un anillo ancho que se queda detrás del frente, como el
+	// aire desplazado, y se apaga con la propia onda.
+	float radio_halo = max(progreso - 0.18, 0.0);
+	float halo = 1.0 - smoothstep(0.0, ancho * 3.0, abs(d - radio_halo));
+	halo *= 0.24 * (1.0 - progreso);
+	// Resplandor suave alrededor del frente.
+	float resplandor = exp(-abs(d - progreso) * 7.0) * 0.20 * (1.0 - progreso);
+	// Leve niebla dentro del frente, que se apaga con la onda. Más densa para
+	// que el halo tenga cuerpo y no sea solo un borde.
 	float dentro = clamp(1.0 - d / max(progreso, 0.001), 0.0, 1.0);
-	float niebla = dentro * 0.10 * (1.0 - progreso);
+	float niebla = pow(dentro, 1.15) * 0.30 * (1.0 - progreso);
+	niebla *= 0.80 + 0.20 * n;
 	// Fogonazo en el epicentro al arrancar.
 	float flash = (1.0 - smoothstep(0.0, 0.17, d)) * (1.0 - smoothstep(0.0, 0.22, progreso));
 	// Recorte contra casas y objetos: el frente se detiene en su huella.
@@ -56,7 +65,7 @@ void fragment() {
 	// Se desvanece durante toda la expansión: al llegar al límite ya no queda.
 	float vida = pow(1.0 - progreso, 0.5);
 	float borde = 1.0 - smoothstep(0.94, 1.0, d);
-	float a = (anillo * 1.15 + cola + niebla) * visible + flash * 0.9;
+	float a = (anillo * 1.15 + cola + halo + resplandor + niebla) * visible + flash * 0.9;
 	a *= vida * borde;
 	a *= smoothstep(0.0, 0.04, progreso);   // no nace como un punto
 	COLOR = vec4(color.rgb * a, a);

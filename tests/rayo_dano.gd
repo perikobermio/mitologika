@@ -9,6 +9,7 @@ func _initialize() -> void:
 		await process_frame
 	var abade: Node = escena.get_node("Mundo/Abade")
 	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	enemigo.set_physics_process(false)
 	var estado: Node = root.get_node("Estado")
 	abade.global_position = Vector2(600, 420)
 	enemigo.global_position = Vector2(880, 420)

@@ -1,0 +1,36 @@
+class_name DefinicionMovimiento
+extends Resource
+## Movimiento y defensa propios de un personaje. Personaje copia estos valores
+## a sus campos al arrancar, de modo que cada definición puede tener su propia
+## velocidad, voltereta, bloqueo y perspectiva.
+
+@export_group("Movimiento")
+@export var walk_speed := 110.0
+@export var multiplicador_correr := 1.9
+@export var velocidad_anim_caminar := 1.0
+@export var velocidad_anim_correr := 1.0
+@export var velocidad_anim_ataque := 1.0
+@export var velocidad_anim_esquivar := 1.0
+@export var velocidad_voltereta := 120.0
+@export var invulnerable_rodando := true
+
+@export_group("Defensa")
+@export var reduccion_bloqueo := 0.8
+## Velocidad al andar cubierto, como fracción de la velocidad normal.
+@export_range(0.0, 1.0) var multiplicador_bloqueo := 0.45
+@export var pose_bloqueo := 0.35
+@export var pose_lanzar := 0.55
+## Fuerza y duración del retroceso al bloquear un golpe.
+@export var retroceso_bloqueo := 140.0
+@export var duracion_retroceso := 0.18
+
+@export_group("Aspecto")
+@export var escala_heroe := 1.0
+
+@export_group("Perspectiva")
+@export var usar_perspectiva := false
+@export var escala_lejos := 0.72
+@export var escala_cerca := 1.05
+@export_range(0.0, 1.0) var banda_lejos := 0.30
+@export_range(0.0, 1.0) var banda_cerca := 0.95
+@export var suavizado := 8.0

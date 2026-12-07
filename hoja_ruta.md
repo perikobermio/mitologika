@@ -303,3 +303,28 @@ Sincronización	AnimationPlayer
 Generaría todos los sprites del personaje sin efectos visuales incorporados, salvo aquellos que formen parte inseparable de su movimiento corporal.
 
 Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia sin tener que regenerar las animaciones del protagonista.
+## Arquitectura de personajes (implementada)
+
+Cada personaje es una definición de datos, no un script monolítico:
+
+- `scripts/definiciones/`: recursos de movimiento (`DefinicionMovimiento`), cuerpo (`DefinicionCuerpo`), hit zones (`DefinicionZona`), ataques (`DefinicionAtaque`), magias (`DefinicionMagia`) y ficha completa (`DefinicionPersonaje`).
+- `definiciones/abade.tres` y `definiciones/enemigo.tres`: ejemplos reales.
+- `scripts/personaje.gd`: base común (movimiento, cuerpo 3D/sprites, salud/magia, combo, magia genérica, hit zones y onda).
+- `scripts/jugador.gd`: control del héroe (entrada, rayo, aura, cámara, fijado de objetivo).
+- `scripts/enemigo.gd`: IA y HUD propio.
+
+Para crear un personaje nuevo:
+
+1. Duplicar un `.tres` y cambiar movimiento, cuerpo, estadísticas, hurtbox, combo y magias.
+2. Partir de `scenes/personaje.tscn` (estructura mínima: `Visual/Sprite`, `Sombras`, `Pies`), cambiar el script al controlador (`Jugador`, `Enemigo` o uno propio) y asignar `definicion`.
+3. Si necesita un efecto especial, usar `DefinicionAtaque.efecto` o `DefinicionMagia.efecto`, o sobrescribir los hooks (`_al_golpear`, `_empezar_magia`, `_actualizar_control`).
+
+Hit zones: se resuelven por datos (círculo, cono o rectángulo), sin Area2D. Cada ataque define su zona y cada personaje su hurtbox (`zona_cuerpo`).
+
+Ajustes por escena: la definición solo sobrescribe los campos que siguen en su valor por defecto; si una escena fija `walk_speed`, `usar_perspectiva`, etc., se respeta (por ejemplo, el abade de Santa Eufemia conserva 150 px/s).
+
+Fijado de objetivo: L3 (mando) o Tab (teclado) fija al enemigo visible y lo mantiene fijado hasta volver a pulsar; R3 o R pasa al siguiente enemigo visible. El héroe mira al enemigo fijado, puede moverse en cualquier dirección y dirige hacia él sus golpes y magias. Héroe y enemigo usan cuerpo 3D isométrico; el cuerpo 3D usa orientación continua de 360°.
+
+Rayo: se carga manteniendo L1 o Z; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Cubrirse: cuadrado o C; reduce el daño, se puede andar al 45 % y el golpe lanza al héroe hacia atrás. Poción: triángulo o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. Correr con R2; atacar con X/cruz; rodar con círculo. El enemigo ataca cada ~2,6 s para practicar.
+
+El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe tiene la mitad de carga que antes; los mandobles 2 y 3 conservan la suya. La onda expansiva deja un halo residual que se apaga con ella.

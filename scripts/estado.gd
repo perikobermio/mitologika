@@ -72,6 +72,30 @@ func _ready() -> void:
 	_montar_hud()
 
 
+## Aplica los valores base de una definición de personaje conservando la
+## proporción actual de PS/magia (para no curar al cambiar de escena).
+func configurar(def) -> void:
+	if def == null:
+		return
+	var p_ps := ps / ps_max if ps_max > 0.0 else 1.0
+	var p_mg := magia / magia_max if magia_max > 0.0 else 1.0
+	ps_base = def.vida_base
+	magia_base = def.magia_base
+	recarga_magia = def.recarga_magia
+	espera_recarga = def.espera_recarga
+	crecimiento_ps = def.crecimiento_vida
+	crecimiento_magia = def.crecimiento_magia
+	crecimiento_recarga = def.crecimiento_recarga
+	if def.magias.size() > 0:
+		var m = def.magias[0]
+		coste_rayo = m.coste
+		coste_rayo_por_segundo = m.coste_por_segundo
+	_recalcular()
+	ps = ps_max * p_ps
+	magia = magia_max * p_mg
+	cambio.emit()
+
+
 func _process(delta: float) -> void:
 	_sin_magia += delta
 	if _sin_magia >= espera_recarga and magia < magia_max:
@@ -79,6 +103,14 @@ func _process(delta: float) -> void:
 		cambio.emit()
 	_barra_ps.fijar(ps, ps_max, _largo(ps_max))
 	_barra_magia.fijar(magia, magia_max, _largo(magia_max))
+
+
+## Comprueba si hay magia suficiente sin gastarla. Si no, avisa en la barra.
+func tiene_magia(cantidad: float) -> bool:
+	if magia < cantidad:
+		_barra_magia.avisar()
+		return false
+	return true
 
 
 ## Gasta "cantidad" de golpe si la hay. Devuelve false (sin gastar) si no llega.

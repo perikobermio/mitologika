@@ -1,6 +1,6 @@
 [gd_scene load_steps=9 format=3]
 
-[ext_resource type="Script" path="res://scripts/player.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/jugador.gd" id="1"]
 [ext_resource type="Shader" path="res://shaders/abadea.gdshader" id="2"]
 [ext_resource type="Script" path="res://scripts/sombra_dinamica.gd" id="3"]
 [ext_resource type="PackedScene" path="res://assets/characters/pastor_animado/pastor_animado.glb" id="4"]

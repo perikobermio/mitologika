@@ -73,6 +73,13 @@ const GOLPE_ATAQUE := {
 }
 ## Fracción del tiempo que no es golpe dedicada a la carga (el resto, al reposo).
 const FRACCION_CARGA := 0.5
+## Multiplicador de la carga por ataque. El primer golpe arranca antes; los
+## mandobles 2 y 3 conservan su carga original.
+const CARGA_ATAQUE := {
+	"attack": 0.5,
+	"attack2": 1.0,
+	"attack3": 1.0,
+}
 ## Momento del impacto dentro de la animación (fracción de su duración).
 const IMPACTO_ATAQUE := {
 	"attack": 0.512,
@@ -283,7 +290,7 @@ func _datos_de_ataque(nombre: String) -> Dictionary:
 	var vel := maxf(float(velocidades.get(nombre, 1.0)), 0.001)
 	var golpe := maxf((fin - ini) * anim.length / vel, 0.001)
 	var resto := maxf(DURACION_ATAQUE - golpe, 0.0)
-	var carga := resto * FRACCION_CARGA
+	var carga := resto * FRACCION_CARGA * float(CARGA_ATAQUE.get(nombre, 1.0))
 	var reposo := resto - carga
 	var frac_impacto := float(IMPACTO_ATAQUE.get(nombre, (ini + fin) * 0.5))
 	var u := clampf((frac_impacto - ini) / maxf(fin - ini, 0.001), 0.0, 1.0)

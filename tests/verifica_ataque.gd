@@ -8,6 +8,7 @@ func _initialize() -> void:
 	for i in 3:
 		await process_frame
 	var abade: Node = escena.get_node("Mundo/Abade")
+	escena.get_node("Mundo/Enemigo").set_physics_process(false)
 	var staff: Node3D = abade.find_child("staff", true, false)
 	var estela: Node3D = abade.find_child("Estela", true, false)
 	var reposo: Transform3D = staff.transform

@@ -8,6 +8,7 @@ func _initialize() -> void:
 	for i in 3:
 		await process_frame
 	var abade: Node = escena.get_node("Mundo/Abade")
+	escena.get_node("Mundo/Enemigo").set_physics_process(false)
 	abade.global_position = Vector2(600, 420)
 	var cam := Camera2D.new()
 	escena.add_child(cam)
