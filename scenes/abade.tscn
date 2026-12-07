@@ -34,6 +34,8 @@ animaciones_3d = {
 "walk": "walk",
 "run": "run",
 "attack": "attack",
+"attack2": "attack2",
+"attack3": "attack3",
 "cast": "cast_magic",
 "cast_walk": "walk_cast",
 "hurt": "dodge",

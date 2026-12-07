@@ -11,6 +11,10 @@ extends Sprite2D
 
 ## Al acabar una animación que no va en bucle (nombre lógico).
 signal accion_terminada(nombre: String)
+## El bastón impacta (mitad del tramo de golpe de un ataque).
+signal golpe_ataque
+## Termina la parte de golpe del ataque: a partir de aquí sólo queda reponerse.
+signal fin_golpe_ataque
 
 ## Estela que se revela detras de la punta del baston.
 const ESTELA_SHADER := preload("res://shaders/estela.gdshader")
@@ -20,6 +24,7 @@ var modelo: PackedScene
 ## Nombre lógico -> animación del modelo ("" = no la tiene).
 var animaciones := {
 	"idle": "", "walk": "Caminar", "run": "Correr", "attack": "Ataque_Espada",
+	"attack2": "Ataque_Mandoble_Subida", "attack3": "Ataque_Mandoble_Bajada",
 	"cast": "Lanzar_Magia", "hurt": "Recibir_Dano", "die": "Morir",
 	"block": "Bloquear", "roll": "Esquivar_Rodando", "item": "Activar_Item",
 }
@@ -37,17 +42,57 @@ var elevacion := 30.0
 var giro := 900.0
 ## Velocidad de cada animación (nombre lógico -> multiplicador; 1 si no está).
 var velocidades := {}
+## Reproduce los ataques por fases (carga/golpe/reposo). El héroe lo usa; los
+## enemigos lo desactivan para conservar su animación de ataque de siempre.
+var usar_fases_ataque := true
 
 var _vp: SubViewport
 var _cam: Camera3D
 var _raiz: Node3D
 var _ap: AnimationPlayer
-## Estela de la espada (malla incluida en el modelo) y su material.
+## Estela del primer ataque: la malla que trae el modelo, tal cual.
 var _estela: Node3D
 var _estela_mat: ShaderMaterial
-## Tiempo que la estela sigue visible (y apagándose) después del ataque.
-var _estela_restante := 0.0
+## Estelas de los mandobles verticales: la misma rejilla (UV y colores) de la
+## malla original, recolocada sobre el arco de cada mandoble.
+var _estela_vert: MeshInstance3D
+var _estela_verts := {}
+## La estela que se está dibujando en este momento (original o de mandoble).
+var _estela_actual: MeshInstance3D
+## Tiempo que la estela tarda en apagarse tras el golpe.
 const ESTELA_LINGER := 0.22
+## Un ataque dura 1 s y se divide en carga + golpe + reposo. En la animación
+## del modelo, el tramo [inicio, fin] (fracciones de su duración) es el golpe:
+## se reproduce a la velocidad de siempre. El tiempo restante se reparte entre
+## una carga más lenta (antes) y un reposo más lento (después).
+const DURACION_ATAQUE := 1.0
+const GOLPE_ATAQUE := {
+	"attack": [13.0 / 30.0, 22.0 / 30.0],
+	"attack2": [0.26, 0.62],
+	"attack3": [0.18, 0.50],
+}
+## Fracción del tiempo que no es golpe dedicada a la carga (el resto, al reposo).
+const FRACCION_CARGA := 0.5
+## Momento del impacto dentro de la animación (fracción de su duración).
+const IMPACTO_ATAQUE := {
+	"attack": 0.512,
+	"attack2": 0.40,
+	"attack3": 0.34,
+}
+## Centro del abanico vertical (hombro derecho del modelo) y radios. El abanico
+## se dibuja en el plano de la pantalla, así que su radio es el que se ve.
+const ESTELA_PIVOTE := Vector3(-0.24, 1.41, 0.02)
+## Los mandobles 2 y 3 reutilizan la rejilla de la estela original. Estos radios
+## reproducen su alcance visual (la original llega a ~241 px de vértice desde
+## los pies): así los tres ataques se ven igual de largos, no sólo golpean igual.
+const ESTELA_RADIO_INT := 1.52
+const ESTELA_RADIO_EXT := 2.26
+## Arco de cada mandoble en grados (0 = arriba, 90 = al frente, 180 = abajo).
+const ESTELA_ARCOS := {
+	"attack2": [172.0, 8.0],
+	"attack3": [-8.0, 178.0],
+}
+
 ## Baston: guardamos su transformacion de reposo para devolverlo tras el golpe.
 var _staff: Node3D
 var _staff_rest := Transform3D.IDENTITY
@@ -55,6 +100,12 @@ var _yaw := 0.0
 var _yaw_obj := 0.0
 var _anim := ""
 var _retener := -1.0   # segundo en el que se congela la animación en curso
+## Reloj del ataque por fases que se está reproduciendo ahora mismo.
+var _ataque_nombre := ""
+var _ataque_datos := {}
+var _t_ataque := 0.0
+var _golpe_avisado := false
+var _fin_golpe_avisado := false
 
 
 func _ready() -> void:
@@ -119,6 +170,7 @@ func _ready() -> void:
 		_staff = m.find_child("staff", true, false)
 		if _staff:
 			_staff_rest = _staff.transform
+		_crear_ataques_combo()
 
 	texture = _vp.get_texture()
 	scale = Vector2.ONE / resolucion
@@ -158,6 +210,260 @@ func _preparar_estela(raiz_modelo: Node) -> void:
 		mi.set_surface_override_material(0, mat)
 		_estela_mat = mat
 	_estela.visible = false
+	_crear_estelas_verticales()
+
+
+## Crea las estelas de los mandobles verticales reutilizando la rejilla de la
+## malla original (UV, colores e índices) y llevando cada vértice a un abanico
+## que sigue el arco del bastón en el plano del mandoble.
+func _crear_estelas_verticales() -> void:
+	if _estela == null or _estela_mat == null:
+		return
+	var mi := _estela as MeshInstance3D
+	if mi == null or mi.mesh == null or mi.mesh.get_surface_count() == 0:
+		return
+	var arr := mi.mesh.surface_get_arrays(0)
+	var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	_estela_vert = MeshInstance3D.new()
+	_estela_vert.name = "EstelaMandoble"
+	_estela_vert.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_estela_vert.material_override = _estela_mat
+	_estela_vert.visible = false
+	_raiz.add_child(_estela_vert)
+	for nombre in ESTELA_ARCOS:
+		var arco: Array = ESTELA_ARCOS[nombre]
+		var posiciones := PackedVector3Array()
+		posiciones.resize(uvs.size())
+		for i in uvs.size():
+			var ang := deg_to_rad(lerpf(float(arco[0]), float(arco[1]), uvs[i].x))
+			# en la malla original v=0 es el borde exterior y v=1 el interior.
+			var radio := lerpf(ESTELA_RADIO_INT, ESTELA_RADIO_EXT, 1.0 - uvs[i].y)
+			# Abanico en el plano de la pantalla (X-Y): el efecto se dibuja
+			# siempre de cara a la cámara, como en un juego 2D.
+			var dir := Vector3(sin(ang), cos(ang), 0.0)
+			posiciones[i] = ESTELA_PIVOTE + dir * radio
+		var arrays := arr.duplicate()
+		arrays[Mesh.ARRAY_VERTEX] = posiciones
+		var malla := ArrayMesh.new()
+		malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_estela_verts[nombre] = malla
+
+
+## Deja lista la estela que corresponde a la acción (la original para el primer
+## ataque) y reinicia su revelado.
+func _usar_estela(nombre: String) -> void:
+	var nodo: MeshInstance3D = null
+	if nombre == "attack":
+		nodo = _estela as MeshInstance3D
+	elif _estela_verts.has(nombre):
+		nodo = _estela_vert
+		_estela_vert.mesh = _estela_verts[nombre]
+	_estela_actual = nodo
+	# Las dos estelas comparten material: solo puede verse la que toca.
+	if _estela:
+		_estela.visible = false
+	if _estela_vert:
+		_estela_vert.visible = false
+	if _estela_actual and _estela_mat:
+		_estela_actual.visible = true
+		_estela_mat.set_shader_parameter("progreso", 0.0)
+		_estela_mat.set_shader_parameter("intensidad", 0.0)
+
+
+## Calcula los tiempos de un ataque: duración del golpe (a la velocidad de
+## siempre), reparto de la carga y el reposo, y momento del impacto.
+func _datos_de_ataque(nombre: String) -> Dictionary:
+	var n: String = animaciones.get(nombre, "")
+	if _ap == null or n == "" or not _ap.has_animation(n):
+		return {}
+	var anim := _ap.get_animation(n)
+	var tramo: Array = GOLPE_ATAQUE.get(nombre, [0.0, 1.0])
+	var ini := float(tramo[0])
+	var fin := float(tramo[1])
+	var vel := maxf(float(velocidades.get(nombre, 1.0)), 0.001)
+	var golpe := maxf((fin - ini) * anim.length / vel, 0.001)
+	var resto := maxf(DURACION_ATAQUE - golpe, 0.0)
+	var carga := resto * FRACCION_CARGA
+	var reposo := resto - carga
+	var frac_impacto := float(IMPACTO_ATAQUE.get(nombre, (ini + fin) * 0.5))
+	var u := clampf((frac_impacto - ini) / maxf(fin - ini, 0.001), 0.0, 1.0)
+	return {
+		"ini": ini, "fin": fin, "len": anim.length,
+		"golpe": golpe, "carga": carga, "reposo": reposo,
+		"impacto": carga + u * golpe,
+	}
+
+
+## Posición de la animación (segundos) para un instante del ataque.
+## La carga acelera hacia el golpe y el reposo se va frenando.
+func _posicion_ataque(t: float) -> float:
+	var d := _ataque_datos
+	if d.is_empty():
+		return 0.0
+	var carga := float(d["carga"])
+	var golpe := float(d["golpe"])
+	var ini := float(d["ini"])
+	var fin := float(d["fin"])
+	if t <= carga:
+		var u := t / maxf(carga, 0.001)
+		return ini * u * u
+	if t <= carga + golpe:
+		var u := (t - carga) / maxf(golpe, 0.001)
+		return lerpf(ini, fin, u)
+	var u := clampf((t - carga - golpe) / maxf(float(d["reposo"]), 0.001), 0.0, 1.0)
+	return lerpf(fin, float(d["len"]), 1.0 - (1.0 - u) * (1.0 - u))
+
+
+## Arranca el reloj del ataque por fases (la animación la mueve _process).
+func _empezar_reloj_ataque(nombre: String) -> void:
+	_ataque_nombre = nombre
+	_ataque_datos = _datos_de_ataque(nombre)
+	_t_ataque = 0.0
+	_golpe_avisado = false
+	_fin_golpe_avisado = false
+	_usar_estela(nombre)
+	_ap.play(animaciones[nombre], 0.0, 1.0)
+	_ap.pause()
+	_ap.seek(0.0, true)
+
+
+## Cierra el ataque actual y avisa a quien lo pedía.
+func _terminar_reloj_ataque() -> void:
+	if _ataque_nombre == "":
+		return
+	var logico := _ataque_nombre
+	_ataque_nombre = ""
+	_ataque_datos = {}
+	_t_ataque = 0.0
+	_anim = ""
+	if _estela_actual and _estela_mat:
+		_estela_mat.set_shader_parameter("intensidad", 0.0)
+		_estela_actual.visible = false
+	accion_terminada.emit(logico)
+
+
+## Crea los mandobles 2 (subida) y 3 (bajada hasta el suelo) si el modelo no
+## los trae ya. Se añaden a la biblioteca del AnimationPlayer.
+func _crear_ataques_combo() -> void:
+	if _ap == null:
+		return
+	var lib := _ap.get_animation_library("")
+	if lib == null:
+		return
+	var nombre2: String = animaciones.get("attack2", "")
+	if nombre2 != "" and not _ap.has_animation(nombre2):
+		lib.add_animation(nombre2, _anim_mandoble(true))
+	var nombre3: String = animaciones.get("attack3", "")
+	if nombre3 != "" and not _ap.has_animation(nombre3):
+		lib.add_animation(nombre3, _anim_mandoble(false))
+
+
+## Genera un mandoble vertical: barrido del brazo derecho en el plano sagital.
+## subida = de abajo a arriba; si no, de arriba a abajo hasta el suelo.
+func _anim_mandoble(subida: bool) -> Animation:
+	var an := Animation.new()
+	an.step = 1.0 / 30.0
+	if subida:
+		# Mandoble 2: se agacha y lleva el bastón atrás para subirlo en un arco
+		# amplio que pasa por delante (a la altura del pecho) antes de acabar
+		# encima de la cabeza. El bastón se desliza en la mano para que la punta
+		# llegue tan lejos como en el primer ataque.
+		an.length = 1.10
+		_pista_rot(an, "world/root/hips", [
+			[0.0, Vector3.ZERO], [0.20, Vector3(0, 0, -7)], [0.42, Vector3(0, 0, 9)],
+			[0.64, Vector3(0, 0, 3)], [1.10, Vector3.ZERO],
+		])
+		_pista_rot(an, "world/root/hips/chest", [
+			[0.0, Vector3.ZERO], [0.12, Vector3(10, -8, 0)], [0.22, Vector3(14, -10, 0)],
+			[0.30, Vector3(0, 4, 0)], [0.40, Vector3(15, 12, 0)],
+			[0.52, Vector3(18, 16, 0)], [0.72, Vector3(4, 8, 0)], [1.10, Vector3.ZERO],
+		])
+		_pista_rot(an, "world/root/hips/chest/armR", [
+			[0.0, Vector3.ZERO], [0.10, Vector3(-32, 10, 0)], [0.22, Vector3(-50, 14, 0)],
+			[0.31, Vector3(-68, 8, 0)], [0.40, Vector3(-92, 2, 0)],
+			[0.50, Vector3(-120, -4, 0)], [0.62, Vector3(-158, -10, 0)],
+			[0.74, Vector3(-140, -6, 0)], [0.90, Vector3(-60, 0, 0)], [1.10, Vector3.ZERO],
+		])
+		_pista_rot(an, "world/root/hips/chest/armR/elbowR", [
+			[0.0, Vector3.ZERO], [0.22, Vector3(16, 0, 0)], [0.38, Vector3(4, 0, 0)],
+			[0.50, Vector3(-12, 0, 0)], [0.72, Vector3(0, 0, 0)], [1.10, Vector3.ZERO],
+		])
+		_pista_rot(an, "world/root/hips/chest/armL", [
+			[0.0, Vector3.ZERO], [0.22, Vector3(16, 0, 0)],
+			[0.44, Vector3(34, 0, 0)], [0.64, Vector3(20, 0, 0)], [1.10, Vector3.ZERO],
+		])
+		# El bastón se desliza en la mano durante el golpe (como en el ataque 1).
+		_pista_pos(an, "world/root/hips/chest/armR/elbowR/staff", [
+			[0.0, Vector3(0, -0.045, -0.23)], [0.22, Vector3(0, -0.045, -0.30)],
+			[0.38, Vector3(0, -0.045, -0.78)], [0.48, Vector3(0, -0.045, -0.80)],
+			[0.62, Vector3(0, -0.045, -0.60)], [0.86, Vector3(0, -0.045, -0.28)],
+			[1.10, Vector3(0, -0.045, -0.23)],
+		])
+		_pista_rot(an, "world/root/hips/chest/armR/elbowR/staff", [
+			[0.0, Vector3.ZERO], [0.22, Vector3(10, 0, 0)], [0.38, Vector3(-16, 0, 0)],
+			[0.50, Vector3(-12, 0, 0)], [0.72, Vector3(4, 0, 0)], [1.10, Vector3.ZERO],
+		])
+	else:
+		# Mandoble 3: sube el bastón sobre la cabeza y lo deja caer en diagonal
+		# hasta clavarlo en el suelo, lo más lejos posible del cuerpo. El pecho
+		# acompaña la bajada y el bastón se desliza en la mano para alcanzar la
+		# misma distancia que el primer ataque.
+		an.length = 1.40
+		_pista_rot(an, "world/root/hips", [
+			[0.0, Vector3.ZERO], [0.24, Vector3(0, 0, -9)], [0.48, Vector3(0, 0, 7)],
+			[0.74, Vector3(0, 0, 3)], [1.40, Vector3.ZERO],
+		])
+		_pista_rot(an, "world/root/hips/chest", [
+			[0.0, Vector3.ZERO], [0.14, Vector3(-14, -7, 0)], [0.26, Vector3(-20, -9, 0)],
+			[0.34, Vector3(8, 4, 0)], [0.44, Vector3(26, 10, 0)],
+			[0.52, Vector3(34, 12, 0)], [0.64, Vector3(22, 8, 0)],
+			[0.88, Vector3(8, 3, 0)], [1.40, Vector3.ZERO],
+		])
+		_pista_rot(an, "world/root/hips/chest/armR", [
+			[0.0, Vector3.ZERO], [0.14, Vector3(-150, 8, 0)], [0.26, Vector3(-172, 6, 0)],
+			[0.34, Vector3(-134, 0, 0)], [0.42, Vector3(-104, 0, 0)],
+			[0.48, Vector3(-90, 0, 0)], [0.56, Vector3(-76, 0, 0)],
+			[0.70, Vector3(-40, 0, 0)], [0.88, Vector3(-14, 0, 0)],
+			[1.40, Vector3.ZERO],
+		])
+		_pista_rot(an, "world/root/hips/chest/armR/elbowR", [
+			[0.0, Vector3.ZERO], [0.14, Vector3(28, 0, 0)], [0.26, Vector3(20, 0, 0)],
+			[0.44, Vector3(0, 0, 0)], [0.48, Vector3(-8, 0, 0)],
+			[0.72, Vector3(4, 0, 0)], [1.40, Vector3.ZERO],
+		])
+		_pista_rot(an, "world/root/hips/chest/armL", [
+			[0.0, Vector3.ZERO], [0.14, Vector3(40, 0, 0)], [0.36, Vector3(-14, 0, 0)],
+			[0.50, Vector3(16, 0, 0)], [0.82, Vector3(8, 0, 0)], [1.40, Vector3.ZERO],
+		])
+		# El bastón se desliza en la mano para que la punta llegue lejos y al suelo.
+		_pista_pos(an, "world/root/hips/chest/armR/elbowR/staff", [
+			[0.0, Vector3(0, -0.045, -0.23)], [0.26, Vector3(0, -0.045, -0.30)],
+			[0.36, Vector3(0, -0.045, -0.62)], [0.48, Vector3(0, -0.045, -0.80)],
+			[0.56, Vector3(0, -0.045, -0.74)], [0.72, Vector3(0, -0.045, -0.48)],
+			[0.94, Vector3(0, -0.045, -0.28)], [1.40, Vector3(0, -0.045, -0.23)],
+		])
+		_pista_rot(an, "world/root/hips/chest/armR/elbowR/staff", [
+			[0.0, Vector3.ZERO], [0.26, Vector3.ZERO], [0.36, Vector3(-10, 0, 0)],
+			[0.46, Vector3(-18, 0, 0)], [0.54, Vector3(-14, 0, 0)],
+			[0.72, Vector3(-4, 0, 0)], [0.94, Vector3.ZERO], [1.40, Vector3.ZERO],
+		])
+	return an
+
+
+func _pista_rot(an: Animation, ruta: String, claves: Array) -> void:
+	var t := an.add_track(Animation.TYPE_ROTATION_3D)
+	an.track_set_path(t, NodePath(ruta))
+	for c in claves:
+		var e: Vector3 = c[1]
+		var q := Quaternion.from_euler(Vector3(deg_to_rad(e.x), deg_to_rad(e.y), deg_to_rad(e.z)))
+		an.track_insert_key(t, float(c[0]), q)
+
+
+func _pista_pos(an: Animation, ruta: String, claves: Array) -> void:
+	var t := an.add_track(Animation.TYPE_POSITION_3D)
+	an.track_set_path(t, NodePath(ruta))
+	for c in claves:
+		an.track_insert_key(t, float(c[0]), c[1])
 
 
 func _process(delta: float) -> void:
@@ -165,30 +471,58 @@ func _process(delta: float) -> void:
 	var paso := deg_to_rad(giro) * delta
 	_yaw = _yaw_obj if absf(dif) <= paso else _yaw + signf(dif) * paso
 	_raiz.rotation.y = _yaw
+	# El abanico de los mandobles se queda de cara a la cámara (2.5D) y se
+	# refleja hacia el lado al que mira el abade: mirando a la izquierda el
+	# golpe no puede dibujarse a la derecha.
+	if _estela_vert:
+		_estela_vert.rotation.y = -_yaw
+		_estela_vert.scale.x = -1.0 if sin(_yaw) < -0.03 else 1.0
 	if _ap and _retener >= 0.0 and _ap.is_playing() and _ap.current_animation_position >= _retener:
 		_ap.pause()
-	# La estela se enciende durante la parte central del ataque y se apaga.
-	if _estela and _estela_mat and _anim == "attack" and _ap:
-		var anim := _ap.get_animation(animaciones["attack"])
-		if anim:
-			var dur := anim.length
-			var t := _ap.current_animation_position / dur
-			# La cinta cubre los fotogramas 13..22 del ataque: la punta avanza
-			# con el baston y la cola se va apagando desde el inicio.
-			var p := clampf((t - 13.0 / 30.0) / (9.0 / 30.0), 0.0, 1.0)
+	if _ataque_nombre != "" and _ap:
+		_t_ataque += delta
+		var datos := _ataque_datos
+		var carga := float(datos.get("carga", 0.0))
+		var golpe := float(datos.get("golpe", 0.001))
+		var fin_golpe := carga + golpe
+		if not _golpe_avisado and _t_ataque >= float(datos.get("impacto", 0.0)):
+			_golpe_avisado = true
+			golpe_ataque.emit()
+		if not _fin_golpe_avisado and _t_ataque >= fin_golpe:
+			_fin_golpe_avisado = true
+			fin_golpe_ataque.emit()
+			# Puede haberse encadenado otro ataque: su reloj manda desde ya.
+			return
+		if _t_ataque >= DURACION_ATAQUE:
+			_terminar_reloj_ataque()
+		else:
+			_ap.seek(_posicion_ataque(_t_ataque), true)
+	# La estela se revela con el golpe y se apaga durante el reposo.
+	if _ataque_nombre != "" and _estela_actual and _estela_mat:
+		var carga := float(_ataque_datos.get("carga", 0.0))
+		var fin_golpe := carga + float(_ataque_datos.get("golpe", 0.001))
+		if _t_ataque <= fin_golpe:
+			var p := clampf((_t_ataque - carga) / maxf(float(_ataque_datos.get("golpe", 0.001)), 0.001), 0.0, 1.0)
+			var fuera := smoothstep(0.0, 0.05, p)
+			_estela_mat.set_shader_parameter("progreso", p)
+			_estela_mat.set_shader_parameter("intensidad", fuera)
+			_estela_actual.visible = fuera > 0.01
+		else:
+			var q := clampf((_t_ataque - fin_golpe) / ESTELA_LINGER, 0.0, 1.0)
+			_estela_mat.set_shader_parameter("progreso", 1.0)
+			_estela_mat.set_shader_parameter("intensidad", 1.0 - q)
+			_estela_actual.visible = q < 1.0
+	elif _estela_actual and _estela_mat and _anim in GOLPE_ATAQUE and _ap:
+		# Ataque sin fases (enemigos): la estela sigue la animación natural.
+		var anim := _ap.get_animation(animaciones[_anim])
+		if anim and anim.length > 0.0:
+			var tramo: Array = GOLPE_ATAQUE[_anim]
+			var f := _ap.current_animation_position / anim.length
+			var p := clampf((f - float(tramo[0])) / (float(tramo[1]) - float(tramo[0])), 0.0, 1.0)
 			var fuera := smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.92, 1.0, p))
 			_estela_mat.set_shader_parameter("progreso", p)
 			_estela_mat.set_shader_parameter("intensidad", fuera)
-			_estela.visible = fuera > 0.01
-	elif _estela and _estela_mat and _estela_restante > 0.0:
-		# El golpe ya terminó: la estela se queda un instante y se apaga.
-		_estela_restante = maxf(_estela_restante - delta, 0.0)
-		_estela_mat.set_shader_parameter("progreso", 1.0)
-		_estela_mat.set_shader_parameter("intensidad", _estela_restante / ESTELA_LINGER)
-		_estela.visible = _estela_restante > 0.01
-		if _estela_restante <= 0.0:
-			_estela_mat.set_shader_parameter("intensidad", 0.0)
-			_estela.visible = false
+			_estela_actual.visible = fuera > 0.01
 
 
 ## ¿Tiene el modelo esta animación (nombre lógico)?
@@ -219,18 +553,24 @@ func poner(nombre: String, dir: int, al_instante := false) -> void:
 	# lo devolvemos a su sitio (tambien si el ataque se interrumpe).
 	if _staff and nombre != "attack":
 		_staff.transform = _staff_rest
-	if _estela:
-		if nombre == "attack":
-			_estela_restante = 0.0
-			_estela.visible = true
-			if _estela_mat:
-				_estela_mat.set_shader_parameter("progreso", 0.0)
-				_estela_mat.set_shader_parameter("intensidad", 0.0)
-		elif _estela_restante <= 0.0:
-			# Si viene de un golpe, deja que la estela termine de apagarse.
-			_estela.visible = false
-			if _estela_mat:
-				_estela_mat.set_shader_parameter("intensidad", 0.0)
+	var es_ataque := nombre in GOLPE_ATAQUE and tiene(nombre)
+	if es_ataque and usar_fases_ataque:
+		_empezar_reloj_ataque(nombre)
+		return
+	# Cualquier otra animación corta el ataque por fases.
+	_ataque_nombre = ""
+	_ataque_datos = {}
+	_t_ataque = 0.0
+	if es_ataque:
+		# Ataque sin fases (enemigos): estela sobre la animación natural.
+		_usar_estela(nombre)
+	elif _estela:
+		_estela_actual = null
+		_estela.visible = false
+		if _estela_vert:
+			_estela_vert.visible = false
+		if _estela_mat:
+			_estela_mat.set_shader_parameter("intensidad", 0.0)
 	if tiene(nombre):
 		var mezcla := 0.15 if nombre in ["walk", "run", "idle", "cast_walk"] else 0.08
 		_ap.play(animaciones[nombre], mezcla, velocidades.get(nombre, 1.0))
@@ -260,6 +600,9 @@ func liberar() -> void:
 
 
 func _fin_animacion(nombre: StringName) -> void:
+	# Los ataques los cierra su propio reloj por fases (_process).
+	if _ataque_nombre != "":
+		return
 	# Puede haber varias acciones lógicas que compartan una animación del modelo
 	# (p. ej. bloqueo y magia): manda la acción que está en curso, no la primera
 	# del diccionario.
@@ -267,11 +610,4 @@ func _fin_animacion(nombre: StringName) -> void:
 		return
 	var logico := _anim
 	_anim = ""
-	if logico == "attack" and _estela:
-		# Deja la estela un poco más de tiempo, apagándose desde el inicio.
-		_estela_restante = ESTELA_LINGER
-		_estela.visible = true
-		if _estela_mat:
-			_estela_mat.set_shader_parameter("progreso", 1.0)
-			_estela_mat.set_shader_parameter("intensidad", 1.0)
 	accion_terminada.emit(logico)

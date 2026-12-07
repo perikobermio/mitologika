@@ -16,6 +16,9 @@ extends "res://scripts/player.gd"
 @export var distancia_persecucion := 300.0
 ## Tiempo entre ataques.
 @export var cooldown_ataque := 1.15
+## Modo sparring: se queda quieto, no ataca y no pierde PS; sólo se marca en
+## rojo cuando el héroe le golpea. Desactívalo para un enemigo de verdad.
+@export var sparring := true
 
 @export_group("Movimiento aleatorio")
 ## Tiempo mínimo y máximo, en segundos, antes de elegir otra dirección.
@@ -73,6 +76,11 @@ func _physics_process(delta: float) -> void:
 		_actualizar_perspectiva(delta)
 
 	if _muerto:
+		velocity = Vector2.ZERO
+		return
+
+	# Sparring: se queda plantado y no ataca ni persigue.
+	if sparring:
 		velocity = Vector2.ZERO
 		return
 
@@ -171,8 +179,12 @@ func _golpear_heroe() -> void:
 
 
 ## Golpe recibido del héroe: baja PS, parpadea y, si llega a 0, muere.
+## En modo sparring sólo parpadea en rojo y no pierde PS.
 func recibir_golpe(cantidad: float) -> void:
 	if _muerto_enemigo or _muerto:
+		return
+	if sparring:
+		_parpadear()
 		return
 	_ps = maxf(_ps - cantidad, 0.0)
 	_actualizar_hud()
@@ -184,9 +196,10 @@ func recibir_golpe(cantidad: float) -> void:
 func _parpadear() -> void:
 	if _tw_flash and _tw_flash.is_valid():
 		_tw_flash.kill()
-	_visual.modulate = Color(1.0, 0.35, 0.35, 1.0)
+	# Rojo intenso para que se note claramente que el golpe ha entrado.
+	_visual.modulate = Color(1.0, 0.12, 0.12, 1.0)
 	_tw_flash = create_tween()
-	_tw_flash.tween_property(_visual, "modulate", Color.WHITE, 0.20)
+	_tw_flash.tween_property(_visual, "modulate", Color.WHITE, 0.25)
 
 
 func _morir() -> void:
@@ -238,7 +251,7 @@ func _crear_hud() -> void:
 	_hud_raiz.add_child(panel)
 
 	var titulo := Label.new()
-	titulo.text = "ENEMIGO"
+	titulo.text = "SPARRING" if sparring else "ENEMIGO"
 	titulo.position = Vector2(12, 6)
 	titulo.add_theme_font_size_override("font_size", 14)
 	titulo.add_theme_color_override("font_color", Color(0.95, 0.75, 0.55))

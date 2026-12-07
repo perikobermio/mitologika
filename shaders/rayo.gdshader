@@ -57,8 +57,11 @@ vec2 rama(float x, float y, float x0, float y0, float lb, float pend, float sb, 
 void fragment() {
 	float x = UV.x;
 	float y = (UV.y - 0.5) * margen;
-	// el haz va recto y sólo gira en su tramo final hacia el enemigo imantado
-	float curva = smoothstep(curva_inicio, max(objetivo, curva_inicio + 0.001), x);
+	// el haz va recto y sólo gira en su tramo final hacia el enemigo imantado;
+	// la curva es quintica (derivadas primera y segunda nulas en los extremos)
+	// para que el giro tenga un radio grande y no se note ningún quiebro
+	float u = clamp((x - curva_inicio) / max(objetivo - curva_inicio, 0.001), 0.0, 1.0);
+	float curva = u * u * u * (u * (u * 6.0 - 15.0) + 10.0);
 	y -= desvio * curva;
 	float ancho = anchura(x);
 	float t = TIME * 9.0;

@@ -88,8 +88,9 @@ func apuntar_a(destino: Vector2, fraccion_curva := 0.15) -> void:
 		_mat.set_shader_parameter("margen", margen)
 	_mat.set_shader_parameter("objetivo", x)
 	_mat.set_shader_parameter("desvio", desvio if hay_objetivo else 0.0)
-	# el giro ocupa sólo el tramo final antes del enemigo
-	var tramo := clampf(fraccion_curva, 0.0, 0.5)
+	# el giro ocupa el tramo final antes del enemigo (cuanto más largo, más
+	# suave y con más radio resulta la curva)
+	var tramo := clampf(fraccion_curva, 0.0, 0.8)
 	_mat.set_shader_parameter("curva_inicio", maxf(0.0, x * (1.0 - tramo)))
 	# el haz termina visualmente en el impacto
 	_mat.set_shader_parameter("fin_rayo", x if hay_objetivo else 1.0)

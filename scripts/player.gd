@@ -4,6 +4,8 @@ extends CharacterBody2D
 ## (scripts/rayo.gd), bloquea con C, rueda con X y usa objetos con E. También
 ## se juega con mando: stick/cruceta para moverse, A (verde) ataca, X (azul)
 ## lanza magia, B (rojo) esquiva, Y (amarillo) usa objetos, LB bloquea y RB corre.
+## El tercer golpe del combo remata con una onda expansiva (scripts/onda.gd) y
+## deja al abade un segundo expuesto en recuperación.
 ## recibir_golpe() le quita PS (scripts/estado.gd).
 ## El origen del nodo son sus pies (para el Y Sort) y la colisión es una pequeña
 ## forma en los pies.
@@ -36,6 +38,7 @@ const RECORTE := Rect2i(128, 96, 256, 208)
 const PIES := Vector2(256, 264)
 const VELOCIDAD_BASE := 110.0
 const RAYO := preload("res://scripts/rayo.gd")
+const ONDA := preload("res://scripts/onda.gd")
 const AURA := preload("res://shaders/aura.gdshader")
 const CUERPO_3D := preload("res://scripts/cuerpo_3d.gd")
 ## Estatura del abade en píxeles a escala 1 (la misma caja que usa escena.gd).
@@ -86,10 +89,19 @@ const ESTATURA := 46.0
 
 @export_group("Combate")
 ## Radio del bastonazo, en píxeles, y daño que hace a cada enemigo.
-@export var alcance_golpe := 140.0
+## Es cuerpo a cuerpo: hay que acercarse (no usa el alcance de la magia).
+@export var alcance_golpe := 70.0
 @export var danio_golpe := 25.0
 ## Momento del impacto dentro del ataque (segundos desde que empieza).
 @export var retardo_golpe := 0.16
+
+@export_group("Onda del combo")
+## Radio de la onda del tercer golpe como múltiplo del alcance del bastón.
+@export var multiplicador_radio_onda := 2.0
+## Daño de la onda a cada enemigo dentro de su radio.
+@export var danio_onda := 20.0
+## Segundos extra que el héroe queda expuesto tras el tercer golpe.
+@export var recuperacion_tras_combo := 1.0
 
 @export_group("Rayo")
 ## Alcance del rayo en estaturas del abade (4.8 base +40 % +10 %).
@@ -100,7 +112,7 @@ const ESTATURA := 46.0
 ## Margen extra del imán, en fracción del radio del enemigo (0.5 = 50 %).
 @export_range(0.0, 2.0) var margen_radio_enemigo := 0.50
 ## Fracción final del tramo hasta el enemigo que se curva al impactar.
-@export_range(0.0, 0.5) var fraccion_curva := 0.15
+@export_range(0.0, 0.8) var fraccion_curva := 0.42
 ## Daño del rayo a cada enemigo y cada cuánto lo aplica.
 @export var dano_rayo := 18.0
 @export var intervalo_dano_rayo := 0.30
@@ -149,6 +161,15 @@ var _muerto := false
 ## Cronómetro del ataque y si este ya ha repartido su golpe.
 var _t_ataque := 0.0
 var _golpe_dado := false
+## Tiempo que lleva el héroe expuesto al acabar el combo de tres golpes.
+var _t_recuperacion := 0.0
+## Siguiente ataque encolado: si se vuelve a pulsar "atacar" durante el ataque
+## actual, al terminar su golpe se encadena el siguiente sin gastar el reposo.
+var _cola_ataque := false
+## Golpe del combo en curso (0 = ninguno, 1..3). El cuerpo 3D avisa del
+## impacto y del final del golpe; sin modelo, el impacto va por retardo_golpe.
+var _ataque_actual := 0
+var _impacto_sincronizado := false
 var _rayos_fuera := false
 ## Ángulo con el que se lanzaron los rayos actuales (para renovarlos al girar).
 var _rayo_mira := PI
@@ -167,6 +188,11 @@ var _tw_aura: Tween
 var _aura: Node2D
 var _aura_mat: ShaderMaterial
 var _aura_luz: PointLight2D
+## Temblor de cámara del remate (se reutiliza la cámara de la escena o se crea
+## una centrada en pantalla si la escena usa la vista fija).
+var _tw_camara: Tween
+var _cam_sacudida: Camera2D
+var _cam_base := Vector2.ZERO
 var _chispa_t := 0.0
 var _alto_mundo := 576.0
 ## Escala actual por perspectiva (la usa escena.gd para la caja de oclusión).
@@ -207,6 +233,10 @@ func _physics_process(delta: float) -> void:
 	if _lanzando:
 		_seguir_lanzando(delta)
 		return
+	# Pulsaciones extra durante un ataque: se encola el siguiente golpe del
+	# combo (hasta 3) y se encadena al terminar el golpe actual.
+	if _accion == "attack" and _ataque_actual < 3 and _puede("attack") and Input.is_action_just_pressed("atacar"):
+		_cola_ataque = true
 	if _accion != "":
 		_seguir_accion()
 		return
@@ -215,7 +245,7 @@ func _physics_process(delta: float) -> void:
 		_dir = _dir_de(input)
 		_mira = _angulo_de(input)
 	if Input.is_action_just_pressed("atacar"):
-		_empezar_accion("attack")
+		_empezar_ataque(1)
 		return
 	if Input.is_action_just_pressed("rayo"):
 		_empezar_lanzamiento()
@@ -244,6 +274,9 @@ func _physics_process(delta: float) -> void:
 
 ## Acciones que paran al héroe hasta que acaba su animación.
 func _empezar_accion(nombre: String) -> void:
+	if nombre == "attack":
+		_empezar_ataque(1)
+		return
 	if not _puede(nombre):
 		return
 	_accion = nombre
@@ -254,14 +287,27 @@ func _empezar_accion(nombre: String) -> void:
 		_cuerpo.retener(pose_bloqueo)
 
 
+## Arranca el golpe 1..3 del combo. La acción sigue siendo "attack" (bloquea
+## el movimiento); sólo cambia la animación y el momento del impacto.
+func _empezar_ataque(indice: int) -> void:
+	var nombre := "attack" if indice <= 1 else "attack%d" % indice
+	if not _puede(nombre):
+		nombre = "attack"
+		indice = 1
+	_ataque_actual = indice
+	_accion = "attack"
+	_t_ataque = 0.0
+	_golpe_dado = false
+	_anim(nombre)
+
+
 func _seguir_accion() -> void:
 	velocity = Vector2.ZERO
 	match _accion:
 		"attack":
 			_t_ataque += get_physics_process_delta_time()
-			if not _golpe_dado and _t_ataque >= retardo_golpe:
-				_golpe_dado = true
-				_golpear()
+			if not _impacto_sincronizado and not _golpe_dado and _t_ataque >= retardo_golpe:
+				_al_golpear()
 		"roll":
 			var a := _mira
 			velocity = Vector2(sin(a), -cos(a) * 0.5).normalized() * velocidad_voltereta
@@ -269,21 +315,131 @@ func _seguir_accion() -> void:
 		"block":
 			if not Input.is_action_pressed("bloquear") and _cuerpo:
 				_cuerpo.liberar()   # baja la espada y acaba
+		"recuperacion":
+			# Tras el tercer golpe se queda un segundo sin control y expuesto:
+			# cualquier golpe entra y le corta la recuperación (pasa a "hurt").
+			_t_recuperacion += get_physics_process_delta_time()
+			if _t_recuperacion >= recuperacion_tras_combo:
+				_accion = ""
+				_t_recuperacion = 0.0
+				_anim("idle")
 
 
-## Reparte el bastonazo a los enemigos que estén dentro del radio.
+## Reparte el bastonazo a los enemigos cercanos y en la dirección de la mirada.
 func _golpear() -> void:
+	var dir := Vector2(sin(_mira), -cos(_mira))
+	if dir.length() < 0.001:
+		dir = Vector2.DOWN
+	dir = dir.normalized()
 	for enemigo in get_tree().get_nodes_in_group("enemigos"):
 		if not is_instance_valid(enemigo) or not (enemigo is Node2D):
 			continue
-		if enemigo.global_position.distance_to(global_position) <= alcance_golpe:
-			if enemigo.has_method("recibir_golpe"):
-				enemigo.recibir_golpe(danio_golpe)
+		var v: Vector2 = enemigo.global_position - global_position
+		var dist := v.length()
+		if dist > alcance_golpe:
+			continue
+		# No golpear a lo que está claramente a la espalda.
+		if dist > 1.0 and dir.dot(v / dist) < -0.15:
+			continue
+		if enemigo.has_method("recibir_golpe"):
+			enemigo.recibir_golpe(danio_golpe)
+
+
+## Onda del tercer golpe: crea el anillo de aire en los pies del abade. El
+## propio anillo reparte el daño cuando su frente alcanza a cada enemigo.
+func _onda_expansiva() -> void:
+	_crear_onda(alcance_golpe * multiplicador_radio_onda)
+	_sacudir_camara()
+
+
+## Anillo de aire a ras de suelo, con el epicentro en los pies del abade.
+func _crear_onda(radio: float) -> void:
+	var padre := get_parent()
+	if padre == null:
+		return
+	var onda: Node2D = ONDA.new()
+	onda.set("radio", radio)
+	onda.set("danio", danio_onda)
+	onda.position = position
+	padre.add_child(onda)
+	padre.move_child(onda, 0)
+
+
+## Mini terremoto: desplaza la cámara unos píxeles con un temblor que se apaga.
+## En la plaza y Nardiz no hay Camera2D (vista fija), así que se crea una
+## centrada en la pantalla para poder sacudirla sin cambiar el encuadre.
+func _sacudir_camara(fuerza := 9.0, duracion := 0.32) -> void:
+	if _cam_sacudida == null or not is_instance_valid(_cam_sacudida):
+		_cam_sacudida = get_viewport().get_camera_2d()
+		if _cam_sacudida == null:
+			_cam_sacudida = Camera2D.new()
+			_cam_sacudida.position = get_viewport().get_visible_rect().size * 0.5
+			var raiz := get_tree().current_scene
+			if raiz == null:
+				raiz = get_tree().root
+			raiz.add_child(_cam_sacudida)
+			_cam_sacudida.make_current()
+		_cam_base = _cam_sacudida.offset
+	if _tw_camara and _tw_camara.is_valid():
+		_tw_camara.kill()
+		_cam_sacudida.offset = _cam_base
+	_tw_camara = create_tween()
+	var pasos := 9
+	for i in pasos:
+		var f := 1.0 - float(i) / float(pasos)
+		var desvio := Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * fuerza * f
+		_tw_camara.tween_property(_cam_sacudida, "offset", _cam_base + desvio, duracion / pasos)
+	_tw_camara.tween_property(_cam_sacudida, "offset", _cam_base, 0.04)
 
 
 func _fin_accion(nombre: String) -> void:
-	if nombre == _accion and nombre != "die":
+	if nombre == "die":
+		return
+	var es_ataque := nombre in ["attack", "attack2", "attack3"]
+	if not (nombre == _accion or (es_ataque and _accion == "attack")):
+		return
+	if not es_ataque:
 		_accion = ""
+		_cola_ataque = false
+		_ataque_actual = 0
+		return
+	# El tercer golpe deja al abade plantado un segundo más: es el precio del
+	# remate y la ventana en la que los enemigos pueden devolverle el golpe.
+	if nombre == "attack3":
+		_accion = "recuperacion"
+		_t_recuperacion = 0.0
+		_cola_ataque = false
+		_ataque_actual = 0
+		return
+	# El ataque terminó del todo: si hay otro encolado (pulsado durante el
+	# reposo), empieza ya; si no, vuelve a la libertad de movimiento.
+	if _cola_ataque and _ataque_actual < 3:
+		_cola_ataque = false
+		_empezar_ataque(_ataque_actual + 1)
+		return
+	_accion = ""
+	_cola_ataque = false
+	_ataque_actual = 0
+
+
+## El cuerpo 3D avisa de que el bastón impacta: reparte el golpe una sola vez.
+func _al_golpear() -> void:
+	if _golpe_dado:
+		return
+	_golpe_dado = true
+	_golpear()
+	if _ataque_actual == 3 and not is_in_group("enemigos"):
+		_onda_expansiva()
+
+
+## El cuerpo 3D avisa de que el golpe terminó. Si ya hay otro pulsado, se
+## encadena sin gastar el reposo; el combo sólo se repone al final.
+func _fin_golpe_ataque() -> void:
+	if _accion != "attack":
+		return
+	if _cola_ataque and _ataque_actual < 3:
+		_cola_ataque = false
+		_empezar_ataque(_ataque_actual + 1)
 
 
 ## ¿Hay animación para esto? (con sprites sólo atacar; el resto no se hace)
@@ -670,10 +826,19 @@ func _crear_cuerpo_3d() -> void:
 		"run": velocidad_anim_correr * walk_speed / VELOCIDAD_BASE,
 		"cast_walk": velocidad_anim_caminar * walk_speed / VELOCIDAD_BASE,
 		"attack": velocidad_anim_ataque,
+		"attack2": velocidad_anim_ataque * 0.8,
+		"attack3": velocidad_anim_ataque * 0.75,
 		"roll": velocidad_anim_esquivar,
 	}
 	_cuerpo.material = _sprite.material
 	_cuerpo.accion_terminada.connect(_fin_accion)
+	# Los enemigos conservan su ataque de siempre (sin fases ni combo).
+	var con_fases := not is_in_group("enemigos")
+	_cuerpo.usar_fases_ataque = con_fases
+	if con_fases and _cuerpo.has_signal("golpe_ataque") and _cuerpo.has_signal("fin_golpe_ataque"):
+		_cuerpo.golpe_ataque.connect(_al_golpear)
+		_cuerpo.fin_golpe_ataque.connect(_fin_golpe_ataque)
+		_impacto_sincronizado = true
 	_sprite.visible = false
 	_visual.add_child(_cuerpo)
 	_visual.move_child(_cuerpo, _sprite.get_index())
