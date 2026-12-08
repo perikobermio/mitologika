@@ -90,6 +90,11 @@ var _cam_base := Vector2.ZERO
 var _debug_capa: CanvasLayer
 var _debug_label: Label
 var _debug_visible := false
+## Ataque pedido durante la voltereta: se ejecuta al terminar de rodar.
+var _ataque_tras_rodar := false
+## El ataque actual es el encadenado tras la voltereta: mantiene su dirección
+## y no deja mover al héroe.
+var _ataque_rodar_activo := false
 
 ## Enemigo fijado con L3/Tab. Mientras `_fijado` sea true, el héroe lo mira y
 ## dirige allí todos sus ataques y magias hasta volver a pulsar el botón.
@@ -143,15 +148,20 @@ func _configurar_control() -> void:
 ## Antes de la lógica común, si hay objetivo fijado se actualiza la mirada
 ## hacia él cada frame (también mientras ataca o lanza magia).
 func _physics_process(delta: float) -> void:
+	if _ataque_rodar_activo and _accion != "attack":
+		_ataque_rodar_activo = false
+	if _accion == "roll" and Input.is_action_just_pressed("atacar"):
+		_ataque_tras_rodar = true
 	if not _muerto and Input.is_action_just_pressed("fijar"):
 		_alternar_fijado()
 	if not _muerto and Input.is_action_just_pressed("fijar_siguiente"):
 		_fijar_siguiente()
 	if _fijado:
 		if _objetivo_activo():
-			# Durante la voltereta manda el stick izquierdo: no se vuelve a mirar
-			# al objetivo hasta que termina el rodar.
-			if _accion != "roll":
+			# Durante la voltereta manda el stick izquierdo y, en el ataque
+			# encadenado, se conserva la dirección de la rodada: no se vuelve
+			# a mirar al objetivo hasta que termina.
+			if _accion != "roll" and not _ataque_rodar_activo:
 				_mira = _angulo_hacia(_objetivo.global_position)
 				_dir = _dir_de(Vector2(sin(_mira), -cos(_mira)))
 				if _cuerpo:
@@ -207,20 +217,39 @@ func _quiere_encadenar_ataque() -> bool:
 
 
 ## El primer golpe se puede hacer sin dejar de moverse; el segundo y el
-## tercero paran al héroe para atacar.
+## tercero paran al héroe para atacar. El ataque encadenado tras la voltereta
+## también lo deja quieto.
 func _permite_movimiento_ataque(indice: int) -> bool:
-	return indice <= 1
+	return indice <= 1 and not _ataque_rodar_activo
 
 
 ## Arranca la voltereta. La dirección la elige el stick izquierdo; si está
 ## centrado, se mantiene la mirada actual (objetivo fijado o última dirección).
 func _empezar_rodar(direccion := Vector2.ZERO) -> void:
+	_ataque_tras_rodar = false
+	_ataque_rodar_activo = false
 	if direccion == Vector2.ZERO:
 		direccion = _leer_movimiento()
 	if direccion != Vector2.ZERO:
 		_mira = _angulo_de(direccion)
 		_dir = _dir_de(direccion)
 	_empezar_accion("roll")
+
+
+## Al acabar la voltereta: si se pidió ataque, arranca un golpe en la misma
+## dirección de la rodada y con fase de reposo al final.
+func _fin_accion(nombre: String) -> void:
+	if nombre == "roll" and _ataque_tras_rodar:
+		_ataque_tras_rodar = false
+		_ataque_rodar_activo = true
+		_accion = ""
+		_cola_ataque = false
+		_empezar_ataque(1, true)
+		return
+	var era_rodar := _ataque_rodar_activo
+	super._fin_accion(nombre)
+	if era_rodar and _accion != "attack":
+		_ataque_rodar_activo = false
 
 
 func _mantiene_bloqueo() -> bool:
@@ -422,11 +451,15 @@ func _al_recibir_dano(_cantidad: float) -> void:
 	var estado := _estado()
 	if _magia_activa:
 		_terminar_lanzamiento()
-	if estado and estado.ps <= 0.0:
+	var sin_ps: bool = (estado.ps <= 0.0) if estado else (vida <= 0.0)
+	if sin_ps:
 		_aplicar_agachado(false)
-		_muerto = true
-		_accion = "die"
-		_anim("die")
+		if sparring:
+			_morir_sparring()
+		else:
+			_muerto = true
+			_accion = "die"
+			_anim("die")
 	elif _accion == "pocima":
 		# Bebiendo: sigue indefenso y bebiendo aunque reciba daño. Si muere,
 		# no llega a curarse.
@@ -435,6 +468,23 @@ func _al_recibir_dano(_cantidad: float) -> void:
 		_aplicar_agachado(false)
 		_accion = "hurt"
 		_anim("hurt")
+
+
+## Al revivir en sparring, restaura los PS globales y limpia el rayo/aura.
+func _al_revivir() -> void:
+	var estado := _estado()
+	if estado:
+		estado.curar(estado.ps_max)
+		vida = estado.ps
+		vida_max = estado.ps_max
+	_magia_activa = false
+	_cast_movil = false
+	_rayos_fuera = false
+	_t_lanzando = 0.0
+	_ataque_tras_rodar = false
+	_ataque_rodar_activo = false
+	_soltar_rayos()
+	_apagar_aura()
 
 
 ## Autoload con PS y magia (scenes/estado.tscn); null si no está cargado.

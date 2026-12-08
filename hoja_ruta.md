@@ -332,3 +332,7 @@ El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conse
 Ajustes de combate en el inspector del Abade: `walk_speed = 85`, `multiplicador_velocidad_ataque = 1.15`, `duracion_ataque = 0.85` s (base; el primer golpe queda en ~0.23 s por la carga recortada y el seguimiento) y `recuperacion_tras_combo = 0.8` s. El enemigo de la plaza mantiene su propio multiplicador a `1.0`.
 
 Oclusión: la ventana de transparencia vuelve a aplicarse al edificio entero (no tira a tira). No se abre hasta que el abade está al menos `margen_oclusion = 12` px (a escala 1) por detrás de la base del edificio, para no transparentar casas que quedan detrás del héroe.
+
+Sparring: activo en la plaza con `sparring = true` en el héroe y en el enemigo. Al llegar a 0 PS ambos reproducen el move de muerte y, tras `tiempo_revivir = 1.4` s, vuelven a la vida con la barra llena; no desaparecen. El enemigo sigue luchando en este modo.
+
+Ataque tras voltereta: si se pulsa ataque mientras se rueda, al terminar el rodar el héroe ejecuta el primer golpe en la misma dirección de la rodada. Ese golpe tiene una fase de reposo forzada, no deja mover al héroe y usa la estela normal del ataque.

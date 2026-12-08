@@ -117,6 +117,13 @@ const ESTATURA := 46.0
 @export var recarga_magia := 8.0
 @export var espera_recarga := 1.2
 
+@export_group("Sparring")
+## En sparring nadie muere de forma permanente: al llegar a 0 PS se reproduce
+## la animación de muerte y después recupera toda la vida.
+@export var sparring := false
+## Segundos que permanece caído antes de volver a la vida.
+@export var tiempo_revivir := 1.4
+
 @export_group("Apariencia")
 ## Escala visual del personaje (1 = tamaño base).
 @export var escala_heroe := 1.0
@@ -136,6 +143,8 @@ var _mira := PI
 ## "pocima", "item", "hurt", "die", "recuperacion"); "" = libre.
 var _accion := ""
 var _muerto := false
+## Muerte de sparring en curso: impide repetirla y controla el revivir.
+var _reviviendo := false
 ## Ataque en curso y su definición.
 var _ataque_actual := 0
 var _ataque_def: DefinicionAtaque
@@ -390,7 +399,9 @@ func _empezar_accion(nombre: String) -> void:
 
 
 ## Arranca el golpe 1..n del combo. La acción sigue siendo "attack".
-func _empezar_ataque(indice: int) -> void:
+## `forzar_reposo` deja la fase de reposo aunque el golpe no la tenga por
+## defecto (lo usa el ataque encadenado al final de la voltereta).
+func _empezar_ataque(indice: int, forzar_reposo := false) -> void:
 	var def := _ataque_por_indice(indice)
 	if def == null:
 		return
@@ -402,6 +413,8 @@ func _empezar_ataque(indice: int) -> void:
 	_accion = "attack"
 	_t_ataque = 0.0
 	_golpe_dado = false
+	if _cuerpo:
+		_cuerpo.reposo_forzado = def.animacion if forzar_reposo else ""
 	_anim(def.animacion)
 
 
@@ -699,7 +712,10 @@ func aturdir(tiempo: float) -> void:
 func _al_recibir_dano(_cantidad: float) -> void:
 	if vida <= 0.0:
 		_aplicar_agachado(false)
-		_morir()
+		if sparring:
+			_morir_sparring()
+		else:
+			_morir()
 	elif _accion != "block" and _puede("hurt"):
 		_aplicar_agachado(false)
 		_accion = "hurt"
@@ -720,6 +736,58 @@ func _morir() -> void:
 	await get_tree().create_timer(1.15).timeout
 	if is_instance_valid(self):
 		queue_free()
+
+
+## Muerte de sparring: reproduce la animación de muerte y, al cabo de
+## `tiempo_revivir`, devuelve al personaje con toda la vida. No libera el nodo.
+func _morir_sparring() -> void:
+	if _muerto or _reviviendo:
+		return
+	_muerto = true
+	_reviviendo = true
+	_accion = "die"
+	_ataque_actual = 0
+	_golpe_dado = false
+	_cola_ataque = false
+	_aturdido = 0.0
+	if _cuerpo:
+		_cuerpo.liberar()
+	_anim("die")
+	var pies := get_node_or_null("Pies")
+	if pies:
+		pies.set_deferred("disabled", true)
+	velocity = Vector2.ZERO
+	await get_tree().create_timer(tiempo_revivir).timeout
+	if not is_instance_valid(self) or not _reviviendo:
+		return
+	_revivir()
+
+
+## Vuelve a la vida en el sitio con la vida llena y el control libre.
+func _revivir() -> void:
+	_reviviendo = false
+	_muerto = false
+	_accion = ""
+	_ataque_actual = 0
+	_golpe_dado = false
+	_cola_ataque = false
+	_aturdido = 0.0
+	_t_retroceso = 0.0
+	_retroceso = Vector2.ZERO
+	vida = vida_max
+	vida_cambiada.emit(vida, vida_max)
+	var pies := get_node_or_null("Pies")
+	if pies:
+		pies.set_deferred("disabled", false)
+	if _visual:
+		_visual.modulate = Color.WHITE
+	_anim("idle")
+	_al_revivir()
+
+
+## Hook para que el controlador restaure su propia salud (el Jugador usa Estado).
+func _al_revivir() -> void:
+	pass
 
 
 ## Gasta magia de golpe. Devuelve false (sin gastar) si no llega.

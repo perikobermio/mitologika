@@ -10,6 +10,9 @@ func _initialize() -> void:
 	var heroe: Node = escena.get_node("Mundo/Abade")
 	var enemigo: Node = escena.get_node("Mundo/Enemigo")
 	var estado: Node = root.get_node("Estado")
+	# Esta prueba comprueba la muerte definitiva, no el modo sparring.
+	heroe.set("sparring", false)
+	enemigo.set("sparring", false)
 	heroe.global_position = Vector2(820, 520)
 	enemigo.global_position = Vector2(900, 600)
 

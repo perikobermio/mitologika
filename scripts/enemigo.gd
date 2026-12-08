@@ -14,9 +14,6 @@ class_name Enemigo
 @export var distancia_persecucion := 300.0
 ## Tiempo entre ataques.
 @export var cooldown_ataque := 2.6
-## Modo sparring: se queda quieto, no ataca y no pierde PS; sólo se marca en
-## rojo cuando el héroe le golpea. Desactívalo para un enemigo de verdad.
-@export var sparring := false
 
 @export_group("Movimiento aleatorio")
 ## Tiempo mínimo y máximo, en segundos, antes de elegir otra dirección.
@@ -77,9 +74,6 @@ func _configurar_control() -> void:
 
 ## La IA sustituye al control del jugador.
 func _actualizar_control(delta: float) -> void:
-	if sparring:
-		velocity = Vector2.ZERO
-		return
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	var heroe := _heroe()
 	if heroe and not heroe.get("_muerto"):
@@ -150,18 +144,25 @@ func _elegir_direccion() -> void:
 		_direccion = Vector2(cos(angulo), sin(angulo))
 
 
-## Golpe recibido: baja PS, parpadea y, si llega a 0, muere.
-## En modo sparring sólo parpadea en rojo y no pierde PS.
+## Golpe recibido: baja PS, parpadea y, si llega a 0, muere. En sparring la
+## muerte es temporal: reproduce el move de muerte y luego revive.
 func recibir_golpe(cantidad: float, atacante: Node = null) -> void:
 	if _muerto_enemigo or _muerto:
-		return
-	if sparring:
-		_parpadear()
 		return
 	super.recibir_golpe(cantidad, atacante)
 	_parpadear()
 	if vida <= 0.0:
-		_morir()
+		if sparring:
+			_morir_sparring()
+		else:
+			_morir()
+
+
+func _al_revivir() -> void:
+	_muerto_enemigo = false
+	_cooldown = cooldown_ataque
+	_tiempo_decision = randf_range(0.0, pausa_max)
+	_elegir_direccion()
 
 
 func _al_cambiar_vida(_actual: float, _maxima: float) -> void:

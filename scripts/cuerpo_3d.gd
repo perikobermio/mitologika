@@ -88,6 +88,8 @@ var reposo_ataque := {
 	"attack2": false,
 	"attack3": true,
 }
+## Golpe al que se le fuerza una fase de reposo (el ataque tras la voltereta).
+var reposo_forzado := ""
 ## Momento del impacto dentro de la animación (fracción de su duración).
 const IMPACTO_ATAQUE := {
 	"attack": 0.512,
@@ -303,7 +305,7 @@ func _datos_de_ataque(nombre: String) -> Dictionary:
 	var resto := maxf(duracion_ataque - golpe, 0.0)
 	var carga_base := resto * FRACCION_CARGA
 	var carga := carga_base * float(carga_ataque.get(nombre, 1.0))
-	var con_reposo := bool(reposo_ataque.get(nombre, true))
+	var con_reposo := bool(reposo_ataque.get(nombre, true)) or nombre == reposo_forzado
 	var reposo := (resto - carga_base) if con_reposo else 0.0
 	var seguimiento := 0.0
 	if not con_reposo:

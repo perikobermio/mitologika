@@ -82,6 +82,7 @@ y_sort_enabled = true
 [node name="Abade" parent="Mundo" unique_id=25471676 instance=ExtResource("3")]
 position = Vector2(359, 401)
 usar_perspectiva = true
+sparring = true
 
 [node name="Enemigo" parent="Mundo" unique_id=2017112434 instance=ExtResource("3")]
 position = Vector2(900, 620)
@@ -94,6 +95,7 @@ velocidad_anim_ataque = 2.0
 multiplicador_velocidad_ataque = 1.0
 escala_heroe = 2.0
 usar_perspectiva = true
+sparring = true
 
 [node name="Manzana1" type="Node2D" parent="Mundo" unique_id=525870499 groups=["ocluye"]]
 y_sort_enabled = true
