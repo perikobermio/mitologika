@@ -1,0 +1,4278 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/escena.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/fondo.png" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/abade.tscn" id="3"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/delante.png" id="4"]
+[ext_resource type="Script" path="res://scripts/vela.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/salida.gd" id="6"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_altargrande.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_columna1.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_hornacina1.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_pilar1.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_mesa.png" id="11"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_pilar2.png" id="12"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_hornacina2.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_pilar3.png" id="14"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_hornacina3.png" id="15"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_columna2.png" id="16"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_candelabro1.png" id="17"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_altarmayor.png" id="18"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_candelero.png" id="19"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_candelabro2.png" id="20"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_pilar4.png" id="21"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_atril.png" id="22"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_columna3.png" id="23"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_pilarroto1.png" id="24"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_pilarroto2.png" id="25"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_pilarroto3.png" id="26"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_arca.png" id="27"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco1.png" id="28"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco2.png" id="29"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco3.png" id="30"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco4.png" id="31"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco5.png" id="32"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco6.png" id="33"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco7.png" id="34"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco8.png" id="35"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco9.png" id="36"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco10.png" id="37"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco11.png" id="38"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco12.png" id="39"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_banco13.png" id="40"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_tumbaabierta.png" id="41"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_caja1.png" id="42"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_cubo.png" id="43"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_tumbarota.png" id="44"]
+[ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/obj_silla.png" id="45"]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[sub_resource type="Gradient" id="grad_vela"]
+offsets = PackedFloat32Array(0, 0.3, 0.65, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.7, 0.7, 0.7, 1, 0.22, 0.22, 0.22, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="tex_vela"]
+gradient = SubResource("grad_vela")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[node name="SantaEufemia" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Camara" type="Camera2D" parent="."]
+position = Vector2(672, 378)
+
+[node name="Fondo" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+centered = false
+
+[node name="Penumbra" type="CanvasModulate" parent="."]
+color = Color(0.55, 0.55, 0.65, 1)
+
+[node name="Mundo" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Abade" parent="Mundo" instance=ExtResource("3")]
+position = Vector2(300, 640)
+scale = Vector2(1.5, 1.5)
+walk_speed = 150.0
+
+[node name="AltarGrande" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(81, 520)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -143)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 163)
+
+[node name="T6" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(87, 524)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -147)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 163)
+
+[node name="T12" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(93, 526)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -149)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 163)
+
+[node name="T18" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(99, 530)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -153)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 163)
+
+[node name="T24" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(105, 532)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -155)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 163)
+
+[node name="T30" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(111, 535)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -158)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 163)
+
+[node name="T36" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(117, 534)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 163)
+
+[node name="T42" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(123, 531)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -154)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 163)
+
+[node name="T48" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(129, 528)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -151)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 163)
+
+[node name="T54" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(135, 525)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -148)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 163)
+
+[node name="T60" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(141, 522)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -145)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 163)
+
+[node name="T66" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(147, 519)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -142)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 163)
+
+[node name="T72" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(153, 516)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -139)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 163)
+
+[node name="T78" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(159, 513)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -136)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 163)
+
+[node name="T84" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(165, 510)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -133)
+region_enabled = true
+region_rect = Rect2(84, 0, 6, 163)
+
+[node name="T90" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(171, 507)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -130)
+region_enabled = true
+region_rect = Rect2(90, 0, 6, 163)
+
+[node name="T96" type="Sprite2D" parent="Mundo/AltarGrande"]
+position = Vector2(177, 504)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -127)
+region_enabled = true
+region_rect = Rect2(96, 0, 3, 163)
+
+[node name="Columna1" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Columna1"]
+position = Vector2(178, 476)
+texture = ExtResource("8")
+centered = false
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 164)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Columna1"]
+position = Vector2(184, 480)
+texture = ExtResource("8")
+centered = false
+offset = Vector2(0, -161)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 164)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Columna1"]
+position = Vector2(190, 482)
+texture = ExtResource("8")
+centered = false
+offset = Vector2(0, -163)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 164)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Columna1"]
+position = Vector2(196, 483)
+texture = ExtResource("8")
+centered = false
+offset = Vector2(0, -164)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 164)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Columna1"]
+position = Vector2(202, 480)
+texture = ExtResource("8")
+centered = false
+offset = Vector2(0, -161)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 164)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Columna1"]
+position = Vector2(208, 477)
+texture = ExtResource("8")
+centered = false
+offset = Vector2(0, -158)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 164)
+
+[node name="Hornacina1" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Hornacina1"]
+position = Vector2(222, 458)
+texture = ExtResource("9")
+centered = false
+offset = Vector2(0, -107)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 116)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Hornacina1"]
+position = Vector2(228, 460)
+texture = ExtResource("9")
+centered = false
+offset = Vector2(0, -109)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 116)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Hornacina1"]
+position = Vector2(234, 464)
+texture = ExtResource("9")
+centered = false
+offset = Vector2(0, -113)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 116)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Hornacina1"]
+position = Vector2(240, 466)
+texture = ExtResource("9")
+centered = false
+offset = Vector2(0, -115)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 116)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Hornacina1"]
+position = Vector2(246, 465)
+texture = ExtResource("9")
+centered = false
+offset = Vector2(0, -114)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 116)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Hornacina1"]
+position = Vector2(252, 462)
+texture = ExtResource("9")
+centered = false
+offset = Vector2(0, -111)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 116)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Hornacina1"]
+position = Vector2(258, 459)
+texture = ExtResource("9")
+centered = false
+offset = Vector2(0, -108)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 116)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Hornacina1"]
+position = Vector2(264, 456)
+texture = ExtResource("9")
+centered = false
+offset = Vector2(0, -105)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 116)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Hornacina1"]
+position = Vector2(270, 453)
+texture = ExtResource("9")
+centered = false
+offset = Vector2(0, -102)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 116)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Hornacina1"]
+position = Vector2(276, 450)
+texture = ExtResource("9")
+centered = false
+offset = Vector2(0, -99)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 116)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Hornacina1"]
+position = Vector2(282, 447)
+texture = ExtResource("9")
+centered = false
+offset = Vector2(0, -96)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 116)
+
+[node name="Pilar1" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Pilar1"]
+position = Vector2(275, 534)
+texture = ExtResource("10")
+centered = false
+offset = Vector2(0, -174)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 195)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Pilar1"]
+position = Vector2(281, 538)
+texture = ExtResource("10")
+centered = false
+offset = Vector2(0, -178)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 195)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Pilar1"]
+position = Vector2(287, 540)
+texture = ExtResource("10")
+centered = false
+offset = Vector2(0, -180)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 195)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Pilar1"]
+position = Vector2(293, 544)
+texture = ExtResource("10")
+centered = false
+offset = Vector2(0, -184)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 195)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Pilar1"]
+position = Vector2(299, 546)
+texture = ExtResource("10")
+centered = false
+offset = Vector2(0, -186)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 195)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Pilar1"]
+position = Vector2(305, 550)
+texture = ExtResource("10")
+centered = false
+offset = Vector2(0, -190)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 195)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Pilar1"]
+position = Vector2(311, 550)
+texture = ExtResource("10")
+centered = false
+offset = Vector2(0, -190)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 195)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Pilar1"]
+position = Vector2(317, 547)
+texture = ExtResource("10")
+centered = false
+offset = Vector2(0, -187)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 195)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Pilar1"]
+position = Vector2(323, 544)
+texture = ExtResource("10")
+centered = false
+offset = Vector2(0, -184)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 195)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Pilar1"]
+position = Vector2(329, 541)
+texture = ExtResource("10")
+centered = false
+offset = Vector2(0, -181)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 195)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Pilar1"]
+position = Vector2(335, 538)
+texture = ExtResource("10")
+centered = false
+offset = Vector2(0, -178)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 195)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Pilar1"]
+position = Vector2(341, 535)
+texture = ExtResource("10")
+centered = false
+offset = Vector2(0, -175)
+region_enabled = true
+region_rect = Rect2(66, 0, 2, 195)
+
+[node name="Mesa" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(347, 392)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -68)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 79)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(353, 394)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 79)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(359, 398)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -74)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 79)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(365, 400)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -76)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 79)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(371, 403)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -79)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 79)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(377, 402)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -78)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 79)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(383, 399)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -75)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 79)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(389, 396)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -72)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 79)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(395, 393)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -69)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 79)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(401, 390)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -66)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 79)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(407, 387)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 79)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(413, 384)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -60)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 79)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(419, 381)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -57)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 79)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Mesa"]
+position = Vector2(425, 379)
+texture = ExtResource("11")
+centered = false
+offset = Vector2(0, -55)
+region_enabled = true
+region_rect = Rect2(78, 0, 2, 79)
+
+[node name="Pilar2" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(411, 467)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -173)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 190)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(417, 470)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -176)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 190)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(423, 473)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -179)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 190)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(429, 476)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 190)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(435, 479)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -185)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 190)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(441, 482)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -188)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 190)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(447, 482)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -188)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 190)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(453, 478)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -184)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 190)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(459, 476)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 190)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(465, 472)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -178)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 190)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(471, 470)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -176)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 190)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(477, 466)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -172)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 190)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Pilar2"]
+position = Vector2(483, 466)
+texture = ExtResource("12")
+centered = false
+offset = Vector2(0, -172)
+region_enabled = true
+region_rect = Rect2(72, 0, 1, 190)
+
+[node name="Hornacina2" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Hornacina2"]
+position = Vector2(494, 328)
+texture = ExtResource("13")
+centered = false
+offset = Vector2(0, -104)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 112)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Hornacina2"]
+position = Vector2(500, 330)
+texture = ExtResource("13")
+centered = false
+offset = Vector2(0, -106)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 112)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Hornacina2"]
+position = Vector2(506, 334)
+texture = ExtResource("13")
+centered = false
+offset = Vector2(0, -110)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 112)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Hornacina2"]
+position = Vector2(512, 335)
+texture = ExtResource("13")
+centered = false
+offset = Vector2(0, -111)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 112)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Hornacina2"]
+position = Vector2(518, 333)
+texture = ExtResource("13")
+centered = false
+offset = Vector2(0, -109)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 112)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Hornacina2"]
+position = Vector2(524, 330)
+texture = ExtResource("13")
+centered = false
+offset = Vector2(0, -106)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 112)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Hornacina2"]
+position = Vector2(530, 327)
+texture = ExtResource("13")
+centered = false
+offset = Vector2(0, -103)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 112)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Hornacina2"]
+position = Vector2(536, 324)
+texture = ExtResource("13")
+centered = false
+offset = Vector2(0, -100)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 112)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Hornacina2"]
+position = Vector2(542, 321)
+texture = ExtResource("13")
+centered = false
+offset = Vector2(0, -97)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 112)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Hornacina2"]
+position = Vector2(548, 318)
+texture = ExtResource("13")
+centered = false
+offset = Vector2(0, -94)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 112)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Hornacina2"]
+position = Vector2(554, 315)
+texture = ExtResource("13")
+centered = false
+offset = Vector2(0, -91)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 112)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Hornacina2"]
+position = Vector2(560, 312)
+texture = ExtResource("13")
+centered = false
+offset = Vector2(0, -88)
+region_enabled = true
+region_rect = Rect2(66, 0, 1, 112)
+
+[node name="Pilar3" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Pilar3"]
+position = Vector2(550, 404)
+texture = ExtResource("14")
+centered = false
+offset = Vector2(0, -178)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 191)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Pilar3"]
+position = Vector2(556, 407)
+texture = ExtResource("14")
+centered = false
+offset = Vector2(0, -181)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 191)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Pilar3"]
+position = Vector2(562, 410)
+texture = ExtResource("14")
+centered = false
+offset = Vector2(0, -184)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 191)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Pilar3"]
+position = Vector2(568, 413)
+texture = ExtResource("14")
+centered = false
+offset = Vector2(0, -187)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 191)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Pilar3"]
+position = Vector2(574, 416)
+texture = ExtResource("14")
+centered = false
+offset = Vector2(0, -190)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 191)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Pilar3"]
+position = Vector2(580, 417)
+texture = ExtResource("14")
+centered = false
+offset = Vector2(0, -191)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 191)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Pilar3"]
+position = Vector2(586, 414)
+texture = ExtResource("14")
+centered = false
+offset = Vector2(0, -188)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 191)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Pilar3"]
+position = Vector2(592, 412)
+texture = ExtResource("14")
+centered = false
+offset = Vector2(0, -186)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 191)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Pilar3"]
+position = Vector2(598, 408)
+texture = ExtResource("14")
+centered = false
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 191)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Pilar3"]
+position = Vector2(604, 406)
+texture = ExtResource("14")
+centered = false
+offset = Vector2(0, -180)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 191)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Pilar3"]
+position = Vector2(610, 402)
+texture = ExtResource("14")
+centered = false
+offset = Vector2(0, -176)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 191)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Pilar3"]
+position = Vector2(616, 401)
+texture = ExtResource("14")
+centered = false
+offset = Vector2(0, -175)
+region_enabled = true
+region_rect = Rect2(66, 0, 2, 191)
+
+[node name="Hornacina3" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Hornacina3"]
+position = Vector2(638, 296)
+texture = ExtResource("15")
+centered = false
+offset = Vector2(0, -109)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 136)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Hornacina3"]
+position = Vector2(644, 298)
+texture = ExtResource("15")
+centered = false
+offset = Vector2(0, -111)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 136)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Hornacina3"]
+position = Vector2(650, 302)
+texture = ExtResource("15")
+centered = false
+offset = Vector2(0, -115)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 136)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Hornacina3"]
+position = Vector2(656, 304)
+texture = ExtResource("15")
+centered = false
+offset = Vector2(0, -117)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 136)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Hornacina3"]
+position = Vector2(662, 308)
+texture = ExtResource("15")
+centered = false
+offset = Vector2(0, -121)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 136)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Hornacina3"]
+position = Vector2(668, 310)
+texture = ExtResource("15")
+centered = false
+offset = Vector2(0, -123)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 136)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Hornacina3"]
+position = Vector2(674, 309)
+texture = ExtResource("15")
+centered = false
+offset = Vector2(0, -122)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 136)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Hornacina3"]
+position = Vector2(680, 306)
+texture = ExtResource("15")
+centered = false
+offset = Vector2(0, -119)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 136)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Hornacina3"]
+position = Vector2(686, 303)
+texture = ExtResource("15")
+centered = false
+offset = Vector2(0, -116)
+region_enabled = true
+region_rect = Rect2(48, 0, 5, 136)
+
+[node name="Columna2" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Columna2"]
+position = Vector2(684, 328)
+texture = ExtResource("16")
+centered = false
+offset = Vector2(0, -152)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 166)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Columna2"]
+position = Vector2(690, 331)
+texture = ExtResource("16")
+centered = false
+offset = Vector2(0, -155)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 166)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Columna2"]
+position = Vector2(696, 334)
+texture = ExtResource("16")
+centered = false
+offset = Vector2(0, -158)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 166)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Columna2"]
+position = Vector2(702, 337)
+texture = ExtResource("16")
+centered = false
+offset = Vector2(0, -161)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 166)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Columna2"]
+position = Vector2(708, 336)
+texture = ExtResource("16")
+centered = false
+offset = Vector2(0, -160)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 166)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Columna2"]
+position = Vector2(714, 334)
+texture = ExtResource("16")
+centered = false
+offset = Vector2(0, -158)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 166)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Columna2"]
+position = Vector2(720, 330)
+texture = ExtResource("16")
+centered = false
+offset = Vector2(0, -154)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 166)
+
+[node name="Candelabro1" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Candelabro1"]
+position = Vector2(729, 364)
+texture = ExtResource("17")
+centered = false
+offset = Vector2(0, -83)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 86)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Candelabro1"]
+position = Vector2(735, 366)
+texture = ExtResource("17")
+centered = false
+offset = Vector2(0, -85)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 86)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Candelabro1"]
+position = Vector2(741, 368)
+texture = ExtResource("17")
+centered = false
+offset = Vector2(0, -87)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 86)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Candelabro1"]
+position = Vector2(747, 366)
+texture = ExtResource("17")
+centered = false
+offset = Vector2(0, -85)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 86)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Candelabro1"]
+position = Vector2(753, 363)
+texture = ExtResource("17")
+centered = false
+offset = Vector2(0, -82)
+region_enabled = true
+region_rect = Rect2(24, 0, 5, 86)
+
+[node name="AltarMayor" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(828, 367)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -92)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 131)
+
+[node name="T6" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(834, 370)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -95)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 131)
+
+[node name="T12" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(840, 373)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -98)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 131)
+
+[node name="T18" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(846, 376)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -101)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 131)
+
+[node name="T24" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(852, 379)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -104)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 131)
+
+[node name="T30" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(858, 382)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -107)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 131)
+
+[node name="T36" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(864, 385)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -110)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 131)
+
+[node name="T42" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(870, 388)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -113)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 131)
+
+[node name="T48" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(876, 391)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -116)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 131)
+
+[node name="T54" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(882, 394)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -119)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 131)
+
+[node name="T60" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(888, 397)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -122)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 131)
+
+[node name="T66" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(894, 400)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -125)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 131)
+
+[node name="T72" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(900, 401)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -126)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 131)
+
+[node name="T78" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(906, 398)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -123)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 131)
+
+[node name="T84" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(912, 396)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -121)
+region_enabled = true
+region_rect = Rect2(84, 0, 6, 131)
+
+[node name="T90" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(918, 392)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -117)
+region_enabled = true
+region_rect = Rect2(90, 0, 6, 131)
+
+[node name="T96" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(924, 390)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -115)
+region_enabled = true
+region_rect = Rect2(96, 0, 6, 131)
+
+[node name="T102" type="Sprite2D" parent="Mundo/AltarMayor"]
+position = Vector2(930, 386)
+texture = ExtResource("18")
+centered = false
+offset = Vector2(0, -111)
+region_enabled = true
+region_rect = Rect2(102, 0, 6, 131)
+
+[node name="Candelero" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Candelero"]
+position = Vector2(921, 330)
+texture = ExtResource("19")
+centered = false
+offset = Vector2(0, -62)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 88)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Candelero"]
+position = Vector2(927, 333)
+texture = ExtResource("19")
+centered = false
+offset = Vector2(0, -65)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 88)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Candelero"]
+position = Vector2(933, 336)
+texture = ExtResource("19")
+centered = false
+offset = Vector2(0, -68)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 88)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Candelero"]
+position = Vector2(939, 339)
+texture = ExtResource("19")
+centered = false
+offset = Vector2(0, -71)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 88)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Candelero"]
+position = Vector2(945, 342)
+texture = ExtResource("19")
+centered = false
+offset = Vector2(0, -74)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 88)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Candelero"]
+position = Vector2(951, 345)
+texture = ExtResource("19")
+centered = false
+offset = Vector2(0, -77)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 88)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Candelero"]
+position = Vector2(957, 348)
+texture = ExtResource("19")
+centered = false
+offset = Vector2(0, -80)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 88)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Candelero"]
+position = Vector2(963, 351)
+texture = ExtResource("19")
+centered = false
+offset = Vector2(0, -83)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 88)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Candelero"]
+position = Vector2(969, 354)
+texture = ExtResource("19")
+centered = false
+offset = Vector2(0, -86)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 88)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Candelero"]
+position = Vector2(975, 355)
+texture = ExtResource("19")
+centered = false
+offset = Vector2(0, -87)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 88)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Candelero"]
+position = Vector2(981, 352)
+texture = ExtResource("19")
+centered = false
+offset = Vector2(0, -84)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 88)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Candelero"]
+position = Vector2(987, 350)
+texture = ExtResource("19")
+centered = false
+offset = Vector2(0, -82)
+region_enabled = true
+region_rect = Rect2(66, 0, 3, 88)
+
+[node name="Candelabro2" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Candelabro2"]
+position = Vector2(976, 488)
+texture = ExtResource("20")
+centered = false
+offset = Vector2(0, -86)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 76)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Candelabro2"]
+position = Vector2(982, 490)
+texture = ExtResource("20")
+centered = false
+offset = Vector2(0, -88)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 76)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Candelabro2"]
+position = Vector2(988, 492)
+texture = ExtResource("20")
+centered = false
+offset = Vector2(0, -90)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 76)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Candelabro2"]
+position = Vector2(994, 490)
+texture = ExtResource("20")
+centered = false
+offset = Vector2(0, -88)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 76)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Candelabro2"]
+position = Vector2(1000, 487)
+texture = ExtResource("20")
+centered = false
+offset = Vector2(0, -85)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 76)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Candelabro2"]
+position = Vector2(1006, 486)
+texture = ExtResource("20")
+centered = false
+offset = Vector2(0, -84)
+region_enabled = true
+region_rect = Rect2(30, 0, 3, 76)
+
+[node name="Pilar4" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(979, 468)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -169)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 198)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(985, 468)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -169)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 198)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(991, 468)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -169)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 198)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(997, 472)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -173)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 198)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(1003, 474)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -175)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 198)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(1009, 478)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -179)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 198)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(1015, 480)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -181)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 198)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(1021, 484)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -185)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 198)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(1027, 484)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -185)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 198)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(1033, 481)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 198)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(1039, 478)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -179)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 198)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(1045, 475)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -176)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 198)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(1051, 472)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -173)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 198)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Pilar4"]
+position = Vector2(1057, 469)
+texture = ExtResource("21")
+centered = false
+offset = Vector2(0, -170)
+region_enabled = true
+region_rect = Rect2(78, 0, 5, 198)
+
+[node name="Atril" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Atril"]
+position = Vector2(1099, 400)
+texture = ExtResource("22")
+centered = false
+offset = Vector2(0, -57)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 60)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Atril"]
+position = Vector2(1105, 403)
+texture = ExtResource("22")
+centered = false
+offset = Vector2(0, -60)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 60)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Atril"]
+position = Vector2(1111, 402)
+texture = ExtResource("22")
+centered = false
+offset = Vector2(0, -59)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 60)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Atril"]
+position = Vector2(1117, 400)
+texture = ExtResource("22")
+centered = false
+offset = Vector2(0, -57)
+region_enabled = true
+region_rect = Rect2(18, 0, 5, 60)
+
+[node name="Columna3" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Columna3"]
+position = Vector2(1120, 408)
+texture = ExtResource("23")
+centered = false
+offset = Vector2(0, -152)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 159)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Columna3"]
+position = Vector2(1126, 412)
+texture = ExtResource("23")
+centered = false
+offset = Vector2(0, -156)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 159)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Columna3"]
+position = Vector2(1132, 414)
+texture = ExtResource("23")
+centered = false
+offset = Vector2(0, -158)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 159)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Columna3"]
+position = Vector2(1138, 415)
+texture = ExtResource("23")
+centered = false
+offset = Vector2(0, -159)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 159)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Columna3"]
+position = Vector2(1144, 412)
+texture = ExtResource("23")
+centered = false
+offset = Vector2(0, -156)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 159)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Columna3"]
+position = Vector2(1150, 409)
+texture = ExtResource("23")
+centered = false
+offset = Vector2(0, -153)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 159)
+
+[node name="PilarRoto1" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/PilarRoto1"]
+position = Vector2(856, 546)
+texture = ExtResource("24")
+centered = false
+offset = Vector2(0, -101)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 117)
+
+[node name="T6" type="Sprite2D" parent="Mundo/PilarRoto1"]
+position = Vector2(862, 550)
+texture = ExtResource("24")
+centered = false
+offset = Vector2(0, -105)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 117)
+
+[node name="T12" type="Sprite2D" parent="Mundo/PilarRoto1"]
+position = Vector2(868, 552)
+texture = ExtResource("24")
+centered = false
+offset = Vector2(0, -107)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 117)
+
+[node name="T18" type="Sprite2D" parent="Mundo/PilarRoto1"]
+position = Vector2(874, 556)
+texture = ExtResource("24")
+centered = false
+offset = Vector2(0, -111)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 117)
+
+[node name="T24" type="Sprite2D" parent="Mundo/PilarRoto1"]
+position = Vector2(880, 558)
+texture = ExtResource("24")
+centered = false
+offset = Vector2(0, -113)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 117)
+
+[node name="T30" type="Sprite2D" parent="Mundo/PilarRoto1"]
+position = Vector2(886, 562)
+texture = ExtResource("24")
+centered = false
+offset = Vector2(0, -117)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 117)
+
+[node name="T36" type="Sprite2D" parent="Mundo/PilarRoto1"]
+position = Vector2(892, 562)
+texture = ExtResource("24")
+centered = false
+offset = Vector2(0, -117)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 117)
+
+[node name="T42" type="Sprite2D" parent="Mundo/PilarRoto1"]
+position = Vector2(898, 559)
+texture = ExtResource("24")
+centered = false
+offset = Vector2(0, -114)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 117)
+
+[node name="T48" type="Sprite2D" parent="Mundo/PilarRoto1"]
+position = Vector2(904, 556)
+texture = ExtResource("24")
+centered = false
+offset = Vector2(0, -111)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 117)
+
+[node name="T54" type="Sprite2D" parent="Mundo/PilarRoto1"]
+position = Vector2(910, 553)
+texture = ExtResource("24")
+centered = false
+offset = Vector2(0, -108)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 117)
+
+[node name="T60" type="Sprite2D" parent="Mundo/PilarRoto1"]
+position = Vector2(916, 550)
+texture = ExtResource("24")
+centered = false
+offset = Vector2(0, -105)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 117)
+
+[node name="T66" type="Sprite2D" parent="Mundo/PilarRoto1"]
+position = Vector2(922, 547)
+texture = ExtResource("24")
+centered = false
+offset = Vector2(0, -102)
+region_enabled = true
+region_rect = Rect2(66, 0, 5, 117)
+
+[node name="PilarRoto2" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(708, 602)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -143)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 163)
+
+[node name="T6" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(714, 602)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -143)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 163)
+
+[node name="T12" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(720, 605)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -146)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 163)
+
+[node name="T18" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(726, 608)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -149)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 163)
+
+[node name="T24" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(732, 611)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -152)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 163)
+
+[node name="T30" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(738, 614)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -155)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 163)
+
+[node name="T36" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(744, 617)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -158)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 163)
+
+[node name="T42" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(750, 618)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -159)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 163)
+
+[node name="T48" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(756, 616)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 163)
+
+[node name="T54" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(762, 612)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -153)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 163)
+
+[node name="T60" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(768, 610)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -151)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 163)
+
+[node name="T66" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(774, 606)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -147)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 163)
+
+[node name="T72" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(780, 604)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -145)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 163)
+
+[node name="T78" type="Sprite2D" parent="Mundo/PilarRoto2"]
+position = Vector2(786, 602)
+texture = ExtResource("25")
+centered = false
+offset = Vector2(0, -143)
+region_enabled = true
+region_rect = Rect2(78, 0, 3, 163)
+
+[node name="PilarRoto3" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(577, 668)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -132)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 154)
+
+[node name="T6" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(583, 669)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -133)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 154)
+
+[node name="T12" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(589, 672)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -136)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 154)
+
+[node name="T18" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(595, 675)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -139)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 154)
+
+[node name="T24" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(601, 678)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -142)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 154)
+
+[node name="T30" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(607, 681)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -145)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 154)
+
+[node name="T36" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(613, 684)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -148)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 154)
+
+[node name="T42" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(619, 684)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -148)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 154)
+
+[node name="T48" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(625, 680)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -144)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 154)
+
+[node name="T54" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(631, 678)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -142)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 154)
+
+[node name="T60" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(637, 674)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -138)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 154)
+
+[node name="T66" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(643, 672)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -136)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 154)
+
+[node name="T72" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(649, 668)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -132)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 154)
+
+[node name="T78" type="Sprite2D" parent="Mundo/PilarRoto3"]
+position = Vector2(655, 668)
+texture = ExtResource("26")
+centered = false
+offset = Vector2(0, -132)
+region_enabled = true
+region_rect = Rect2(78, 0, 2, 154)
+
+[node name="Arca" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Arca"]
+position = Vector2(484, 434)
+texture = ExtResource("27")
+centered = false
+offset = Vector2(0, -37)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 55)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Arca"]
+position = Vector2(490, 436)
+texture = ExtResource("27")
+centered = false
+offset = Vector2(0, -39)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 55)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Arca"]
+position = Vector2(496, 440)
+texture = ExtResource("27")
+centered = false
+offset = Vector2(0, -43)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 55)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Arca"]
+position = Vector2(502, 442)
+texture = ExtResource("27")
+centered = false
+offset = Vector2(0, -45)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 55)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Arca"]
+position = Vector2(508, 446)
+texture = ExtResource("27")
+centered = false
+offset = Vector2(0, -49)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 55)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Arca"]
+position = Vector2(514, 448)
+texture = ExtResource("27")
+centered = false
+offset = Vector2(0, -51)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 55)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Arca"]
+position = Vector2(520, 451)
+texture = ExtResource("27")
+centered = false
+offset = Vector2(0, -54)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 55)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Arca"]
+position = Vector2(526, 450)
+texture = ExtResource("27")
+centered = false
+offset = Vector2(0, -53)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 55)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Arca"]
+position = Vector2(532, 447)
+texture = ExtResource("27")
+centered = false
+offset = Vector2(0, -50)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 55)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Arca"]
+position = Vector2(538, 447)
+texture = ExtResource("27")
+centered = false
+offset = Vector2(0, -50)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 55)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Arca"]
+position = Vector2(544, 447)
+texture = ExtResource("27")
+centered = false
+offset = Vector2(0, -50)
+region_enabled = true
+region_rect = Rect2(60, 0, 1, 55)
+
+[node name="Banco1" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(338, 566)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -42)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 72)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(344, 568)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -44)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 72)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(350, 572)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -48)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 72)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(356, 574)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -50)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 72)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(362, 578)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -54)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 72)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(368, 580)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -56)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 72)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(374, 584)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -60)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 72)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(380, 586)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -62)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 72)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(386, 590)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -66)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 72)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(392, 592)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -68)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 72)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(398, 595)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -71)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 72)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(404, 594)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 72)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(410, 591)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -67)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 72)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Banco1"]
+position = Vector2(416, 588)
+texture = ExtResource("28")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(78, 0, 4, 72)
+
+[node name="Banco2" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(387, 541)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -39)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 70)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(393, 544)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -42)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 70)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(399, 547)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -45)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 70)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(405, 550)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -48)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 70)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(411, 553)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -51)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 70)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(417, 556)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -54)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 70)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(423, 559)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -57)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 70)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(429, 562)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -60)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 70)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(435, 565)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 70)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(441, 568)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -66)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 70)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(447, 571)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -69)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 70)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(453, 570)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -68)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 70)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(459, 568)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -66)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 70)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(465, 564)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -62)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 70)
+
+[node name="T84" type="Sprite2D" parent="Mundo/Banco2"]
+position = Vector2(471, 562)
+texture = ExtResource("29")
+centered = false
+offset = Vector2(0, -60)
+region_enabled = true
+region_rect = Rect2(84, 0, 1, 70)
+
+[node name="Banco3" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(429, 519)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -39)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 71)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(435, 522)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -42)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 71)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(441, 525)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -45)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 71)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(447, 528)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -48)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 71)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(453, 531)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -51)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 71)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(459, 534)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -54)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 71)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(465, 537)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -57)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 71)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(471, 540)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -60)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 71)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(477, 543)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 71)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(483, 546)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -66)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 71)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(489, 549)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -69)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 71)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(495, 550)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 71)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(501, 548)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -68)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 71)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(507, 544)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 71)
+
+[node name="T84" type="Sprite2D" parent="Mundo/Banco3"]
+position = Vector2(513, 542)
+texture = ExtResource("30")
+centered = false
+offset = Vector2(0, -62)
+region_enabled = true
+region_rect = Rect2(84, 0, 1, 71)
+
+[node name="Banco4" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(473, 502)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -44)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 71)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(479, 502)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -44)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 71)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(485, 504)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -46)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 71)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(491, 507)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -49)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 71)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(497, 510)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -52)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 71)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(503, 513)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -55)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 71)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(509, 516)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -58)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 71)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(515, 519)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -61)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 71)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(521, 522)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 71)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(527, 525)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -67)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 71)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(533, 528)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 71)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(539, 529)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -71)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 71)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(545, 526)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -68)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 71)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(551, 524)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -66)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 71)
+
+[node name="T84" type="Sprite2D" parent="Mundo/Banco4"]
+position = Vector2(557, 520)
+texture = ExtResource("31")
+centered = false
+offset = Vector2(0, -62)
+region_enabled = true
+region_rect = Rect2(84, 0, 1, 71)
+
+[node name="Banco5" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(514, 478)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -42)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 73)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(520, 482)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -46)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 73)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(526, 484)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -48)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 73)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(532, 488)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -52)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 73)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(538, 490)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -54)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 73)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(544, 494)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -58)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 73)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(550, 496)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -60)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 73)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(556, 500)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 73)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(562, 502)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -66)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 73)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(568, 506)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 73)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(574, 508)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -72)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 73)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(580, 509)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -73)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 73)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(586, 506)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 73)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(592, 503)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -67)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 73)
+
+[node name="T84" type="Sprite2D" parent="Mundo/Banco5"]
+position = Vector2(598, 500)
+texture = ExtResource("32")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(84, 0, 3, 73)
+
+[node name="Banco6" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(556, 456)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -39)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 71)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(562, 460)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -43)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 71)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(568, 462)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -45)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 71)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(574, 466)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -49)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 71)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(580, 468)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -51)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 71)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(586, 472)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -55)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 71)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(592, 474)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -57)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 71)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(598, 478)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -61)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 71)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(604, 480)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 71)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(610, 484)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -67)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 71)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(616, 486)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -69)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 71)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(622, 487)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 71)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(628, 484)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -67)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 71)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(634, 481)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 71)
+
+[node name="T84" type="Sprite2D" parent="Mundo/Banco6"]
+position = Vector2(640, 478)
+texture = ExtResource("33")
+centered = false
+offset = Vector2(0, -61)
+region_enabled = true
+region_rect = Rect2(84, 0, 4, 71)
+
+[node name="Banco7" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(590, 457)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 76)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(596, 457)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 76)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(602, 457)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 76)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(608, 457)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 76)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(614, 457)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 76)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(620, 457)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 76)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(626, 457)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 76)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(632, 457)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 76)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(638, 458)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 76)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(644, 462)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -68)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 76)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(650, 464)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 76)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(656, 468)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -74)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 76)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(662, 469)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -75)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 76)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(668, 467)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -73)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 76)
+
+[node name="T84" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(674, 464)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(84, 0, 6, 76)
+
+[node name="T90" type="Sprite2D" parent="Mundo/Banco7"]
+position = Vector2(680, 461)
+texture = ExtResource("34")
+centered = false
+offset = Vector2(0, -67)
+region_enabled = true
+region_rect = Rect2(90, 0, 3, 76)
+
+[node name="Banco8" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(485, 637)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -40)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 73)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(491, 640)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -43)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 73)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(497, 643)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -46)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 73)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(503, 646)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -49)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 73)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(509, 649)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -52)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 73)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(515, 652)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -55)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 73)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(521, 655)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -58)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 73)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(527, 658)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -61)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 73)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(533, 661)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 73)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(539, 664)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -67)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 73)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(545, 667)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 73)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(551, 669)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -72)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 73)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(557, 668)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -71)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 73)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(563, 664)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -67)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 73)
+
+[node name="T84" type="Sprite2D" parent="Mundo/Banco8"]
+position = Vector2(569, 662)
+texture = ExtResource("35")
+centered = false
+offset = Vector2(0, -65)
+region_enabled = true
+region_rect = Rect2(84, 0, 4, 73)
+
+[node name="Banco9" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco9"]
+position = Vector2(539, 609)
+texture = ExtResource("36")
+centered = false
+offset = Vector2(0, -36)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 59)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco9"]
+position = Vector2(545, 612)
+texture = ExtResource("36")
+centered = false
+offset = Vector2(0, -39)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 59)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco9"]
+position = Vector2(551, 615)
+texture = ExtResource("36")
+centered = false
+offset = Vector2(0, -42)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 59)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Banco9"]
+position = Vector2(557, 618)
+texture = ExtResource("36")
+centered = false
+offset = Vector2(0, -45)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 59)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Banco9"]
+position = Vector2(563, 621)
+texture = ExtResource("36")
+centered = false
+offset = Vector2(0, -48)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 59)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Banco9"]
+position = Vector2(569, 624)
+texture = ExtResource("36")
+centered = false
+offset = Vector2(0, -51)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 59)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Banco9"]
+position = Vector2(575, 625)
+texture = ExtResource("36")
+centered = false
+offset = Vector2(0, -52)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 59)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Banco9"]
+position = Vector2(581, 622)
+texture = ExtResource("36")
+centered = false
+offset = Vector2(0, -49)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 59)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Banco9"]
+position = Vector2(587, 620)
+texture = ExtResource("36")
+centered = false
+offset = Vector2(0, -47)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 59)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco9"]
+position = Vector2(593, 616)
+texture = ExtResource("36")
+centered = false
+offset = Vector2(0, -43)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 59)
+
+[node name="Banco10" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco10"]
+position = Vector2(583, 588)
+texture = ExtResource("37")
+centered = false
+offset = Vector2(0, -36)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 71)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco10"]
+position = Vector2(589, 592)
+texture = ExtResource("37")
+centered = false
+offset = Vector2(0, -40)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 71)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco10"]
+position = Vector2(595, 594)
+texture = ExtResource("37")
+centered = false
+offset = Vector2(0, -42)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 71)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco10"]
+position = Vector2(637, 616)
+texture = ExtResource("37")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 71)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Banco10"]
+position = Vector2(643, 618)
+texture = ExtResource("37")
+centered = false
+offset = Vector2(0, -66)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 71)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Banco10"]
+position = Vector2(649, 622)
+texture = ExtResource("37")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 71)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Banco10"]
+position = Vector2(655, 622)
+texture = ExtResource("37")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 71)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Banco10"]
+position = Vector2(661, 619)
+texture = ExtResource("37")
+centered = false
+offset = Vector2(0, -67)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 71)
+
+[node name="T84" type="Sprite2D" parent="Mundo/Banco10"]
+position = Vector2(667, 616)
+texture = ExtResource("37")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(84, 0, 3, 71)
+
+[node name="Banco11" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(627, 581)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -52)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 71)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(633, 581)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -52)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 71)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(639, 581)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -52)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 71)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(645, 581)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -52)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 71)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(651, 581)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -52)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 71)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(657, 582)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -53)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 71)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(663, 586)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -57)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 71)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(669, 588)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -59)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 71)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(675, 592)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -63)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 71)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(681, 594)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -65)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 71)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(687, 598)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -69)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 71)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(693, 599)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 71)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(699, 597)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -68)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 71)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(705, 594)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -65)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 71)
+
+[node name="T84" type="Sprite2D" parent="Mundo/Banco11"]
+position = Vector2(711, 591)
+texture = ExtResource("38")
+centered = false
+offset = Vector2(0, -62)
+region_enabled = true
+region_rect = Rect2(84, 0, 2, 71)
+
+[node name="Banco12" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco12"]
+position = Vector2(669, 534)
+texture = ExtResource("39")
+centered = false
+offset = Vector2(0, -25)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 52)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco12"]
+position = Vector2(675, 536)
+texture = ExtResource("39")
+centered = false
+offset = Vector2(0, -27)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 52)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco12"]
+position = Vector2(681, 540)
+texture = ExtResource("39")
+centered = false
+offset = Vector2(0, -31)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 52)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Banco12"]
+position = Vector2(687, 542)
+texture = ExtResource("39")
+centered = false
+offset = Vector2(0, -33)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 52)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Banco12"]
+position = Vector2(693, 546)
+texture = ExtResource("39")
+centered = false
+offset = Vector2(0, -37)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 52)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Banco12"]
+position = Vector2(699, 548)
+texture = ExtResource("39")
+centered = false
+offset = Vector2(0, -39)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 52)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Banco12"]
+position = Vector2(705, 552)
+texture = ExtResource("39")
+centered = false
+offset = Vector2(0, -43)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 52)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Banco12"]
+position = Vector2(711, 554)
+texture = ExtResource("39")
+centered = false
+offset = Vector2(0, -45)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 52)
+
+[node name="T48" type="Sprite2D" parent="Mundo/Banco12"]
+position = Vector2(717, 558)
+texture = ExtResource("39")
+centered = false
+offset = Vector2(0, -49)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 52)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco12"]
+position = Vector2(723, 560)
+texture = ExtResource("39")
+centered = false
+offset = Vector2(0, -51)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 52)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Banco12"]
+position = Vector2(729, 559)
+texture = ExtResource("39")
+centered = false
+offset = Vector2(0, -50)
+region_enabled = true
+region_rect = Rect2(60, 0, 4, 52)
+
+[node name="Banco13" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(711, 515)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -49)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 94)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(717, 518)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -52)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 94)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(723, 521)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -55)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 94)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(729, 524)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -58)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 94)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(735, 527)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -61)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 94)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(741, 530)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 94)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(747, 533)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -67)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 94)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(753, 536)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 94)
+
+[node name="T54" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(765, 542)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -76)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 94)
+
+[node name="T60" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(771, 545)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -79)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 94)
+
+[node name="T66" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(777, 548)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -82)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 94)
+
+[node name="T72" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(783, 551)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -85)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 94)
+
+[node name="T78" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(789, 554)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -88)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 94)
+
+[node name="T84" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(795, 557)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -91)
+region_enabled = true
+region_rect = Rect2(84, 0, 6, 94)
+
+[node name="T90" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(801, 556)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -90)
+region_enabled = true
+region_rect = Rect2(90, 0, 6, 94)
+
+[node name="T96" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(807, 554)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -88)
+region_enabled = true
+region_rect = Rect2(96, 0, 6, 94)
+
+[node name="T102" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(813, 550)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -84)
+region_enabled = true
+region_rect = Rect2(102, 0, 6, 94)
+
+[node name="T108" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(819, 548)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -82)
+region_enabled = true
+region_rect = Rect2(108, 0, 6, 94)
+
+[node name="T114" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(825, 544)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -78)
+region_enabled = true
+region_rect = Rect2(114, 0, 6, 94)
+
+[node name="T120" type="Sprite2D" parent="Mundo/Banco13"]
+position = Vector2(831, 542)
+texture = ExtResource("40")
+centered = false
+offset = Vector2(0, -76)
+region_enabled = true
+region_rect = Rect2(120, 0, 5, 94)
+
+[node name="TumbaAbierta" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(984, 576)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -60)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 79)
+
+[node name="T6" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(990, 580)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 79)
+
+[node name="T12" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(996, 582)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -66)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 79)
+
+[node name="T18" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1002, 586)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 79)
+
+[node name="T24" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1008, 588)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -72)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 79)
+
+[node name="T30" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1014, 589)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -73)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 79)
+
+[node name="T36" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1020, 586)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 79)
+
+[node name="T42" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1026, 583)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -67)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 79)
+
+[node name="T48" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1032, 580)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 79)
+
+[node name="T54" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1038, 577)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -61)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 79)
+
+[node name="T60" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1044, 574)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -58)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 79)
+
+[node name="T66" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1050, 571)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -55)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 79)
+
+[node name="T72" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1056, 568)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -52)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 79)
+
+[node name="T78" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1062, 565)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -49)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 79)
+
+[node name="T84" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1068, 562)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -46)
+region_enabled = true
+region_rect = Rect2(84, 0, 6, 79)
+
+[node name="T90" type="Sprite2D" parent="Mundo/TumbaAbierta"]
+position = Vector2(1074, 559)
+texture = ExtResource("41")
+centered = false
+offset = Vector2(0, -43)
+region_enabled = true
+region_rect = Rect2(90, 0, 5, 79)
+
+[node name="Caja1" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Caja1"]
+position = Vector2(1082, 542)
+texture = ExtResource("42")
+centered = false
+offset = Vector2(0, -36)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 42)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Caja1"]
+position = Vector2(1088, 545)
+texture = ExtResource("42")
+centered = false
+offset = Vector2(0, -39)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 42)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Caja1"]
+position = Vector2(1094, 547)
+texture = ExtResource("42")
+centered = false
+offset = Vector2(0, -41)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 42)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Caja1"]
+position = Vector2(1100, 546)
+texture = ExtResource("42")
+centered = false
+offset = Vector2(0, -40)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 42)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Caja1"]
+position = Vector2(1106, 542)
+texture = ExtResource("42")
+centered = false
+offset = Vector2(0, -36)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 42)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Caja1"]
+position = Vector2(1112, 540)
+texture = ExtResource("42")
+centered = false
+offset = Vector2(0, -34)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 42)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Caja1"]
+position = Vector2(1118, 536)
+texture = ExtResource("42")
+centered = false
+offset = Vector2(0, -30)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 42)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Caja1"]
+position = Vector2(1124, 534)
+texture = ExtResource("42")
+centered = false
+offset = Vector2(0, -28)
+region_enabled = true
+region_rect = Rect2(42, 0, 3, 42)
+
+[node name="Cubo" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Cubo"]
+position = Vector2(957, 607)
+texture = ExtResource("43")
+centered = false
+offset = Vector2(0, -33)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 39)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Cubo"]
+position = Vector2(963, 610)
+texture = ExtResource("43")
+centered = false
+offset = Vector2(0, -36)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 39)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Cubo"]
+position = Vector2(969, 612)
+texture = ExtResource("43")
+centered = false
+offset = Vector2(0, -38)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 39)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Cubo"]
+position = Vector2(975, 610)
+texture = ExtResource("43")
+centered = false
+offset = Vector2(0, -36)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 39)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Cubo"]
+position = Vector2(981, 608)
+texture = ExtResource("43")
+centered = false
+offset = Vector2(0, -34)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 39)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Cubo"]
+position = Vector2(987, 604)
+texture = ExtResource("43")
+centered = false
+offset = Vector2(0, -30)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 39)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Cubo"]
+position = Vector2(993, 604)
+texture = ExtResource("43")
+centered = false
+offset = Vector2(0, -30)
+region_enabled = true
+region_rect = Rect2(36, 0, 1, 39)
+
+[node name="TumbaRota" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(836, 646)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -60)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 81)
+
+[node name="T6" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(842, 648)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -62)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 81)
+
+[node name="T12" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(848, 652)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -66)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 81)
+
+[node name="T18" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(854, 654)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -68)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 81)
+
+[node name="T24" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(860, 658)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -72)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 81)
+
+[node name="T30" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(866, 660)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -74)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 81)
+
+[node name="T36" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(872, 659)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -73)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 81)
+
+[node name="T42" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(878, 656)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -70)
+region_enabled = true
+region_rect = Rect2(42, 0, 6, 81)
+
+[node name="T48" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(884, 653)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -67)
+region_enabled = true
+region_rect = Rect2(48, 0, 6, 81)
+
+[node name="T54" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(890, 650)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(54, 0, 6, 81)
+
+[node name="T60" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(896, 647)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -61)
+region_enabled = true
+region_rect = Rect2(60, 0, 6, 81)
+
+[node name="T66" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(902, 644)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -58)
+region_enabled = true
+region_rect = Rect2(66, 0, 6, 81)
+
+[node name="T72" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(908, 641)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -55)
+region_enabled = true
+region_rect = Rect2(72, 0, 6, 81)
+
+[node name="T78" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(914, 638)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -52)
+region_enabled = true
+region_rect = Rect2(78, 0, 6, 81)
+
+[node name="T84" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(920, 635)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -49)
+region_enabled = true
+region_rect = Rect2(84, 0, 6, 81)
+
+[node name="T90" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(926, 632)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -46)
+region_enabled = true
+region_rect = Rect2(90, 0, 6, 81)
+
+[node name="T96" type="Sprite2D" parent="Mundo/TumbaRota"]
+position = Vector2(932, 629)
+texture = ExtResource("44")
+centered = false
+offset = Vector2(0, -43)
+region_enabled = true
+region_rect = Rect2(96, 0, 2, 81)
+
+[node name="Silla" type="Node2D" parent="Mundo"]
+y_sort_enabled = true
+
+[node name="T0" type="Sprite2D" parent="Mundo/Silla"]
+position = Vector2(193, 600)
+texture = ExtResource("45")
+centered = false
+offset = Vector2(0, -37)
+region_enabled = true
+region_rect = Rect2(0, 0, 6, 50)
+
+[node name="T6" type="Sprite2D" parent="Mundo/Silla"]
+position = Vector2(199, 602)
+texture = ExtResource("45")
+centered = false
+offset = Vector2(0, -39)
+region_enabled = true
+region_rect = Rect2(6, 0, 6, 50)
+
+[node name="T12" type="Sprite2D" parent="Mundo/Silla"]
+position = Vector2(205, 606)
+texture = ExtResource("45")
+centered = false
+offset = Vector2(0, -43)
+region_enabled = true
+region_rect = Rect2(12, 0, 6, 50)
+
+[node name="T18" type="Sprite2D" parent="Mundo/Silla"]
+position = Vector2(211, 608)
+texture = ExtResource("45")
+centered = false
+offset = Vector2(0, -45)
+region_enabled = true
+region_rect = Rect2(18, 0, 6, 50)
+
+[node name="T24" type="Sprite2D" parent="Mundo/Silla"]
+position = Vector2(217, 612)
+texture = ExtResource("45")
+centered = false
+offset = Vector2(0, -49)
+region_enabled = true
+region_rect = Rect2(24, 0, 6, 50)
+
+[node name="T30" type="Sprite2D" parent="Mundo/Silla"]
+position = Vector2(223, 612)
+texture = ExtResource("45")
+centered = false
+offset = Vector2(0, -49)
+region_enabled = true
+region_rect = Rect2(30, 0, 6, 50)
+
+[node name="T36" type="Sprite2D" parent="Mundo/Silla"]
+position = Vector2(229, 609)
+texture = ExtResource("45")
+centered = false
+offset = Vector2(0, -46)
+region_enabled = true
+region_rect = Rect2(36, 0, 6, 50)
+
+[node name="T42" type="Sprite2D" parent="Mundo/Silla"]
+position = Vector2(235, 606)
+texture = ExtResource("45")
+centered = false
+offset = Vector2(0, -43)
+region_enabled = true
+region_rect = Rect2(42, 0, 3, 50)
+
+[node name="Delante" type="Sprite2D" parent="."]
+position = Vector2(21, 456)
+texture = ExtResource("4")
+centered = false
+
+[node name="Muros" type="StaticBody2D" parent="."]
+[node name="C0" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(596.5, 276, 587.5, 280, 568.5, 277, 568, 293.5, 564, 294.5, 564, 312.5, 519.5, 335, 512.5, 336, 496.5, 328, 492, 330.5, 492, 342.5, 475.5, 350, 468.5, 349, 463.5, 344, 451.5, 347, 428.5, 345, 428, 358.5, 424, 359.5, 424, 380.5, 379.5, 403, 372.5, 404, 352.5, 394, 352, 408.5, 339.5, 415, 332.5, 415, 327.5, 410, 315.5, 413, 300.5, 413, 299.5, 411, 292.5, 410, 292, 420.5, 288, 421.5, 288, 446.5, 247.5, 467, 240.5, 466, 223.5, 456, 216.5, 456, 215.5, 459, 212, 459.5, 216, 461.5, 216, 475.5, 199.5, 484, 188.5, 482, 183.5, 478, 164.5, 478, 164, 497.5, 180, 504.5, 148.5, 519, 147.5, 524, 123.5, 536, 112.5, 536, 83.5, 520, 72.5, 524, 72, 528.5, 68, 529.5, 83.5, 537, 84.5, 540, 91.5, 541, 123.5, 557, 124.5, 560, 143.5, 567, 144.5, 570, 151.5, 571, 175.5, 583, 176.5, 586, 196.5, 596, 211.5, 591, 240, 605.5, 232, 608.5, 232.5, 614, 263.5, 628, 264.5, 631, 275.5, 633, 287.5, 639, 288, 642.5, 292, 643.5, 292, 659.5, 296, 660.5, 295.5, 665, 288.5, 667, 287.5, 671, 271.5, 678, 252.5, 672, 236.5, 680, 235.5, 683, 228.5, 684, 227.5, 687, 224, 687.5, 235.5, 689, 236, 692.5, 239.5, 693, 244.5, 701, 251.5, 700, 252, 703.5, 256.5, 706, 263.5, 705, 267.5, 707, 268, 714.5, 272.5, 717, 283.5, 713, 284, 719.5, 291.5, 722, 299.5, 719, 300.5, 716, 311.5, 715, 312.5, 712, 316, 711.5, 316.5, 708, 323.5, 707, 324.5, 704, 328, 703.5, 328, 677.5, 344.5, 669, 351.5, 669, 363.5, 675, 364.5, 679, 379.5, 685, 380.5, 688, 387.5, 689, 411.5, 701, 412.5, 704, 419.5, 705, 427.5, 709, 428.5, 712, 435.5, 713, 440.5, 718, 447.5, 719, 455.5, 723, 456.5, 726, 475.5, 733, 476.5, 736, 480, 735.5, 480.5, 720, 500.5, 709, 511.5, 708, 523.5, 714, 524.5, 717, 539.5, 723, 540, 734.5, 548.5, 738, 655.5, 738, 671.5, 730, 672.5, 725, 679.5, 726, 683.5, 724, 684, 718.5, 688.5, 717, 692, 717.5, 692, 734.5, 695.5, 735, 696, 716.5, 707.5, 712, 712.5, 707, 731.5, 714, 732, 726.5, 735.5, 727, 787.5, 701, 788.5, 698, 795.5, 697, 800.5, 692, 815.5, 687, 816.5, 684, 852.5, 666, 859.5, 665, 860.5, 662, 864, 661.5, 863.5, 657, 836, 644.5, 836, 640.5, 840, 639.5, 840, 615.5, 856.5, 607, 863.5, 606, 868.5, 601, 875.5, 600, 880.5, 595, 887.5, 594, 900.5, 586, 907.5, 586, 932, 598.5, 932.5, 624, 939.5, 623, 964, 609.5, 956, 605.5, 956.5, 576, 979.5, 574, 980, 582.5, 988, 585.5, 988.5, 597, 1003.5, 592, 1004, 588.5, 1007.5, 587, 984, 575.5, 984, 568.5, 988, 567.5, 988, 544.5, 1003.5, 538, 1004.5, 535, 1019.5, 530, 1020.5, 527, 1040.5, 517, 1055.5, 518, 1075.5, 528, 1076, 549.5, 1083.5, 551, 1088, 548.5, 1088, 543.5, 1080, 540.5, 1080, 521.5, 1095.5, 514, 1096.5, 511, 1103.5, 510, 1108.5, 506, 1115.5, 507, 1128, 513.5, 1128, 525.5, 1131.5, 526, 1167.5, 508, 1168.5, 505, 1175.5, 504, 1219.5, 482, 1220.5, 479, 1235.5, 474, 1236.5, 471, 1264, 458.5, 1263.5, 453, 1252, 449.5, 1256, 447.5, 1256, 435.5, 1248, 433.5, 1248, 419.5, 1228.5, 412, 1227.5, 409, 1219.5, 405, 1212.5, 404, 1211.5, 401, 1208, 401.5, 1208, 414.5, 1200.5, 416, 1192.5, 414, 1191.5, 421, 1184.5, 420, 1167.5, 411, 1148.5, 412, 1147.5, 414, 1136.5, 416, 1120.5, 408, 1115.5, 403, 1108.5, 404, 1100.5, 400, 1100.5, 397, 1108, 394.5, 1107.5, 389, 1075.5, 373, 1060.5, 377, 1044.5, 370, 1043.5, 349, 1031.5, 352, 1012.5, 351, 1004, 346.5, 1003.5, 339, 988.5, 332, 988, 346.5, 991.5, 347, 992, 349.5, 979.5, 356, 972.5, 355, 920.5, 329, 920, 324.5, 924, 323.5, 924, 312.5, 919.5, 310, 912, 310.5, 912, 323.5, 916, 324.5, 916, 339.5, 932, 347.5, 932, 387.5, 900.5, 402, 828.5, 367, 827.5, 332, 824, 332.5, 823.5, 343, 811.5, 349, 800.5, 349, 792.5, 353, 791.5, 356, 784.5, 356, 739.5, 332, 732.5, 332, 731.5, 334, 720.5, 333, 716.5, 334, 715.5, 337, 704.5, 338, 688, 329.5, 688, 317.5, 696, 312.5, 696, 309.5, 692.5, 309, 691.5, 306, 684.5, 305, 675.5, 311, 668.5, 310, 636.5, 294, 635.5, 279, 624.5, 281, 616.5, 278, 607.5, 284, 600.5, 284, 600, 276.5)
+
+[node name="C1" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(740, 358.5, 747.5, 359, 756, 363.5, 743.5, 369, 732, 364.5, 732.5, 362)
+
+[node name="C2" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(580, 385.5, 583.5, 385, 616, 401.5, 583.5, 418, 576.5, 417, 548, 402.5, 548.5, 400)
+
+[node name="C3" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(528, 397.5, 536, 398.5, 535.5, 448, 527.5, 452, 520.5, 451, 484, 432.5, 484, 429.5, 488, 428.5, 488.5, 417)
+
+[node name="C4" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(572, 444.5, 579.5, 445, 644, 477.5, 632.5, 482, 627.5, 487, 620.5, 488, 556, 455.5, 556.5, 453, 563.5, 451, 564.5, 448)
+
+[node name="C5" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(1168, 446.5, 1175.5, 446, 1180.5, 449, 1187.5, 448, 1188, 451.5, 1199.5, 457, 1200, 460.5, 1192.5, 462, 1188.5, 460, 1188, 463.5, 1184, 464.5, 1183.5, 469, 1172.5, 470, 1171.5, 473, 1160.5, 475, 1159.5, 478, 1156, 478.5, 1155.5, 482, 1147.5, 486, 1120, 473.5, 1120.5, 471, 1147.5, 458, 1152.5, 452, 1163.5, 452, 1164, 448.5)
+
+[node name="C6" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(656, 448.5, 663.5, 449, 683.5, 459, 684, 461.5, 664.5, 470, 640, 458.5, 640.5, 456)
+
+[node name="C7" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(444, 449.5, 451.5, 450, 479.5, 464, 480, 466.5, 447.5, 483, 412, 466.5, 412.5, 464, 431.5, 457)
+
+[node name="C8" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(1024, 453.5, 1031.5, 454, 1040.5, 460, 1047.5, 461, 1059.5, 467, 1060, 469.5, 1027.5, 485, 996, 469.5, 996.5, 467)
+
+[node name="C9" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(532, 466.5, 535.5, 466, 599.5, 498, 600, 500.5, 592.5, 503, 591.5, 506, 583.5, 510, 576.5, 509, 512, 476.5, 512.5, 474)
+
+[node name="C10" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(988, 480.5, 995.5, 481, 1003.5, 485, 1004, 487.5, 988.5, 493, 976, 486.5)
+
+[node name="C11" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(500, 493.5, 507.5, 494, 560, 520.5, 540.5, 530, 484, 502.5, 484.5, 500)
+
+[node name="C12" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(748, 495.5, 751.5, 495, 840, 539.5, 800.5, 558, 712, 514.5, 712.5, 512)
+
+[node name="C13" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(448, 508.5, 451.5, 508, 515.5, 540, 516, 542.5, 499.5, 551, 492.5, 550, 428, 517.5)
+
+[node name="C14" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(308, 519.5, 315.5, 520, 324.5, 526, 331.5, 527, 343.5, 533, 344, 535.5, 311.5, 551, 280, 535.5, 280.5, 533)
+
+[node name="C15" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(672, 528.5, 675.5, 528, 703.5, 542, 704.5, 545, 731.5, 557, 732, 559.5, 724.5, 561, 696.5, 547, 695.5, 544, 668, 531.5, 668.5, 529)
+
+[node name="C16" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(892, 528.5, 895.5, 528, 927.5, 544, 928, 546.5, 892.5, 563, 856, 545.5)
+
+[node name="C17" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(408, 530.5, 411.5, 530, 471.5, 560, 472, 562.5, 464.5, 565, 463.5, 568, 455.5, 572, 448.5, 571, 388, 540.5, 388.5, 538)
+
+[node name="C18" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(832, 552.5, 843.5, 554, 848.5, 558, 859.5, 559, 864, 562.5, 815.5, 588, 808.5, 587, 788, 576.5, 788.5, 574, 795.5, 575, 799.5, 573, 800, 569.5, 804.5, 567, 811.5, 568, 812.5, 565, 820, 561.5, 820.5, 558, 831.5, 557)
+
+[node name="C19" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(352, 554.5, 359.5, 555, 419.5, 585, 420, 587.5, 412.5, 590, 407.5, 595, 400.5, 596, 336, 563.5)
+
+[node name="C20" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(676, 572.5, 679.5, 572, 716, 590.5, 699.5, 599, 692.5, 600, 656, 581.5)
+
+[node name="C21" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(596, 579.5, 603.5, 580, 632.5, 596, 639.5, 597, 671.5, 613, 672, 615.5, 659.5, 622, 652.5, 623, 620.5, 607, 619.5, 604, 584, 587.5, 584.5, 585)
+
+[node name="C22" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(752, 586.5, 755.5, 586, 767.5, 592, 768.5, 595, 783.5, 601, 784, 603.5, 751.5, 619, 720, 603.5, 720.5, 601)
+
+[node name="C23" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(560, 596.5, 563.5, 596, 600, 614.5, 576.5, 626, 536, 606.5)
+
+[node name="C24" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(504, 627.5, 511.5, 628, 576, 660.5, 559.5, 669, 552.5, 670, 488, 637.5, 488.5, 635)
+
+[node name="C25" type="CollisionPolygon2D" parent="Muros"]
+build_mode = 1
+polygon = PackedVector2Array(616, 651.5, 623.5, 652, 651.5, 666, 652, 668.5, 619.5, 685, 584, 668.5, 584.5, 666, 603.5, 659)
+
+
+[node name="Velas" type="Node2D" parent="."]
+
+[node name="Vela1" type="PointLight2D" parent="Velas"]
+position = Vector2(650.5, 249.5)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 0.85
+texture = SubResource("tex_vela")
+texture_scale = 0.75
+script = ExtResource("5")
+
+[node name="Vela2" type="PointLight2D" parent="Velas"]
+position = Vector2(937.5, 276.0)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 0.85
+texture = SubResource("tex_vela")
+texture_scale = 0.75
+script = ExtResource("5")
+
+[node name="Vela3" type="PointLight2D" parent="Velas"]
+position = Vector2(742.0, 289.0)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 1.15
+texture = SubResource("tex_vela")
+texture_scale = 1.25
+script = ExtResource("5")
+
+[node name="Vela4" type="PointLight2D" parent="Velas"]
+position = Vector2(977.1, 295.0)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 1.15
+texture = SubResource("tex_vela")
+texture_scale = 1.25
+script = ExtResource("5")
+
+[node name="Vela5" type="PointLight2D" parent="Velas"]
+position = Vector2(857.8, 304.4)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 1.15
+texture = SubResource("tex_vela")
+texture_scale = 1.25
+script = ExtResource("5")
+
+[node name="Vela6" type="PointLight2D" parent="Velas"]
+position = Vector2(1168.5, 317.3)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 1.15
+texture = SubResource("tex_vela")
+texture_scale = 1.25
+script = ExtResource("5")
+
+[node name="Vela7" type="PointLight2D" parent="Velas"]
+position = Vector2(598.6, 319.2)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 1.15
+texture = SubResource("tex_vela")
+texture_scale = 1.25
+script = ExtResource("5")
+
+[node name="Vela8" type="PointLight2D" parent="Velas"]
+position = Vector2(906.2, 334.5)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 0.85
+texture = SubResource("tex_vela")
+texture_scale = 0.75
+script = ExtResource("5")
+
+[node name="Vela9" type="PointLight2D" parent="Velas"]
+position = Vector2(1269.5, 365.6)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 1.15
+texture = SubResource("tex_vela")
+texture_scale = 1.25
+script = ExtResource("5")
+
+[node name="Vela10" type="PointLight2D" parent="Velas"]
+position = Vector2(460.9, 387.5)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 1.15
+texture = SubResource("tex_vela")
+texture_scale = 1.25
+script = ExtResource("5")
+
+[node name="Vela11" type="PointLight2D" parent="Velas"]
+position = Vector2(160.4, 399.7)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 1.15
+texture = SubResource("tex_vela")
+texture_scale = 1.25
+script = ExtResource("5")
+
+[node name="Vela12" type="PointLight2D" parent="Velas"]
+position = Vector2(990.5, 412.1)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 1.15
+texture = SubResource("tex_vela")
+texture_scale = 1.25
+script = ExtResource("5")
+
+[node name="Vela13" type="PointLight2D" parent="Velas"]
+position = Vector2(75.3, 439.5)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 1.15
+texture = SubResource("tex_vela")
+texture_scale = 1.25
+script = ExtResource("5")
+
+[node name="Vela14" type="PointLight2D" parent="Velas"]
+position = Vector2(325.6, 452.9)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 1.15
+texture = SubResource("tex_vela")
+texture_scale = 1.25
+script = ExtResource("5")
+
+[node name="Vela15" type="PointLight2D" parent="Velas"]
+position = Vector2(142.6, 455.0)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 0.85
+texture = SubResource("tex_vela")
+texture_scale = 0.75
+script = ExtResource("5")
+
+[node name="Vela16" type="PointLight2D" parent="Velas"]
+position = Vector2(111.6, 475.2)
+scale = Vector2(1, 0.8)
+color = Color(1, 0.7, 0.4, 1)
+energy = 1.15
+texture = SubResource("tex_vela")
+texture_scale = 1.25
+script = ExtResource("5")
+
+[node name="SalidaPlaza" type="Area2D" parent="."]
+script = ExtResource("6")
+escena = "res://scenes/plaza.tscn"
+llegada = Vector2(359, 394)
+mirando = 3
+
+[node name="Zona" type="CollisionPolygon2D" parent="SalidaPlaza"]
+polygon = PackedVector2Array(1200, 418, 1252, 438, 1246, 452, 1194, 432)

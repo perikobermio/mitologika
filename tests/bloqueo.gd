@@ -1,0 +1,53 @@
+extends SceneTree
+## Comprueba que cubrirse reduce el daño y lanza al héroe hacia atrás.
+
+func _initialize() -> void:
+	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	root.add_child(escena)
+	for i in 5:
+		await process_frame
+	var heroe: Node = escena.get_node("Mundo/Abade")
+	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	var estado: Node = root.get_node("Estado")
+	enemigo.set("sparring", true)
+	enemigo.set_physics_process(false)
+	heroe.global_position = Vector2(600, 420)
+	enemigo.global_position = Vector2(660, 420)
+	estado.ps = estado.ps_max
+	Input.action_press("bloquear")
+	await create_timer(0.12).timeout
+	var x0: float = heroe.global_position.x
+	enemigo.call("_empezar_ataque", 1)
+	enemigo.call("_al_golpear")
+	await create_timer(0.35).timeout
+	Input.action_release("bloquear")
+	print("bloqueo: ps=", snappedf(estado.ps, 0.1), " (esperado 97.6)",
+		" retroceso=", snappedf(heroe.global_position.x - x0, 0.1), "px")
+
+	# Cubierto también se puede andar, pero más lento.
+	await create_timer(0.4).timeout
+	heroe.global_position = Vector2(600, 420)
+	estado.ps = estado.ps_max
+	Input.action_press("bloquear")
+	await create_timer(0.1).timeout
+	Input.action_press("mando_derecha", 1.0)
+	var x1: float = heroe.global_position.x
+	await create_timer(0.5).timeout
+	Input.action_release("mando_derecha")
+	Input.action_release("bloquear")
+	print("andar cubierto: avance=", snappedf(heroe.global_position.x - x1, 0.1),
+		"px en 0.5s (normal ~42, cubierto ~19)")
+
+	# Al soltar cubrirse, atacar en el mismo frame debe entrar ya.
+	enemigo.set("sparring", false)
+	enemigo.set("vida", 100.0)
+	heroe.global_position = Vector2(600, 420)
+	enemigo.global_position = Vector2(660, 420)
+	Input.action_press("bloquear")
+	await create_timer(0.12).timeout
+	Input.action_release("bloquear")
+	Input.action_press("atacar")
+	await create_timer(0.7).timeout
+	Input.action_release("atacar")
+	print("ataque tras soltar: enemigo_vida=", enemigo.get("vida"), " (esperado 75)")
+	quit()

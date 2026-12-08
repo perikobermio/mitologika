@@ -1,0 +1,101 @@
+[gd_resource type="Resource" script_class="DefinicionPersonaje" format=3]
+
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_ataque.gd" id="1_qcat1"]
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_zona.gd" id="2_llrsg"]
+[ext_resource type="PackedScene" path="res://assets/characters/pastor_animado/pastor_animado.glb" id="3_gfvh2"]
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_cuerpo.gd" id="4_65kqm"]
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_magia.gd" id="5_alvlr"]
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_movimiento.gd" id="6_qvgl1"]
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_personaje.gd" id="7_si28i"]
+
+[sub_resource type="Resource" id="Resource_p5p4j"]
+script = ExtResource("2_llrsg")
+forma = 1
+radio = 70.0
+angulo = 1.7213645995715827
+
+[sub_resource type="Resource" id="Resource_by84c"]
+script = ExtResource("1_qcat1")
+id = "attack"
+zona = SubResource("Resource_p5p4j")
+velocidad_animacion = 4.0
+
+[sub_resource type="Resource" id="Resource_yve1r"]
+script = ExtResource("2_llrsg")
+forma = 1
+radio = 70.0
+angulo = 1.7213645995715827
+
+[sub_resource type="Resource" id="Resource_pw6pe"]
+script = ExtResource("1_qcat1")
+id = "attack2"
+animacion = "attack2"
+zona = SubResource("Resource_yve1r")
+velocidad_animacion = 3.2
+
+[sub_resource type="Resource" id="Resource_5nf25"]
+script = ExtResource("2_llrsg")
+forma = 1
+radio = 70.0
+angulo = 1.7213645995715827
+
+[sub_resource type="Resource" id="Resource_yfsuk"]
+script = ExtResource("1_qcat1")
+id = "attack3"
+animacion = "attack3"
+zona = SubResource("Resource_5nf25")
+recuperacion = 1.0
+velocidad_animacion = 3.0
+onda = true
+
+[sub_resource type="Resource" id="Resource_m2qhj"]
+script = ExtResource("4_65kqm")
+modelo_3d = ExtResource("3_gfvh2")
+animaciones_3d = {
+"attack": "attack",
+"attack2": "attack2",
+"attack3": "attack3",
+"block": "cast_magic",
+"cast": "cast_magic",
+"cast_walk": "walk_cast",
+"die": "die",
+"hurt": "dodge",
+"idle": "",
+"item": "cast_magic",
+"roll": "dodge",
+"run": "run",
+"walk": "walk"
+}
+pose_reposo = 0.04
+ruta_sprites = ""
+
+[sub_resource type="Resource" id="Resource_a5dys"]
+script = ExtResource("5_alvlr")
+id = "rayo"
+duracion_min = 1.0
+retardo = 0.9
+pose = 0.9
+
+[sub_resource type="Resource" id="Resource_t25dc"]
+script = ExtResource("6_qvgl1")
+velocidad_anim_caminar = 0.92
+velocidad_anim_correr = 0.81
+velocidad_anim_ataque = 4.0
+velocidad_anim_esquivar = 2.0
+velocidad_voltereta = 300.0
+pose_bloqueo = 0.4
+pose_lanzar = 0.9
+
+[sub_resource type="Resource" id="Resource_dd0mo"]
+script = ExtResource("2_llrsg")
+radio = 5.0
+
+[resource]
+script = ExtResource("7_si28i")
+nombre = "abade"
+grupo_propio = "heroe"
+movimiento = SubResource("Resource_t25dc")
+cuerpo = SubResource("Resource_m2qhj")
+zona_cuerpo = SubResource("Resource_dd0mo")
+combo = [SubResource("Resource_by84c"), SubResource("Resource_pw6pe"), SubResource("Resource_yfsuk")]
+magias = [SubResource("Resource_a5dys")]

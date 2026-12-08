@@ -11,8 +11,12 @@ config_version=5
 [application]
 
 config/name="Mitologika"
-run/main_scene="res://escenas/combate/arena_plaza.tscn"
+run/main_scene="res://scenes/plaza.tscn"
 config/features=PackedStringArray("4.7")
+
+[autoload]
+
+Estado="*res://scenes/estado.tscn"
 
 [display]
 

@@ -1,0 +1,33 @@
+extends SceneTree
+## Captura el ataque en posiciones concretas de la animacion. Pausa el
+## AnimationPlayer y hace seek para no depender de lo rapido que vaya.
+
+func _initialize() -> void:
+	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	root.add_child(escena)
+	for i in 3:
+		await process_frame
+	var abade: Node = escena.get_node("Mundo/Abade")
+	escena.get_node("Mundo/Enemigo").set_physics_process(false)
+	abade.global_position = Vector2(600, 420)
+	var cam := Camera2D.new()
+	escena.add_child(cam)
+	cam.position = abade.global_position
+	cam.zoom = Vector2(2.4, 2.4)
+	cam.make_current()
+	await process_frame
+
+	var cuerpo: Node = abade.get_node("Visual/Cuerpo3D")
+	var ap: AnimationPlayer = cuerpo.get("_ap")
+	abade.call("_empezar_accion", "attack")
+	ap.pause()
+
+	for objetivo in [0.55, 0.65, 0.75, 0.85, 0.95, 1.05]:
+		ap.seek(objetivo, true)
+		await process_frame
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var img := root.get_texture().get_image()
+		img.save_png("/tmp/opencode/pos_%03d.png" % int(objetivo * 100))
+		print("captura pos ", objetivo, " estela ", cuerpo.get("_estela").visible)
+	quit()
