@@ -13,6 +13,7 @@ const MARCADOR := preload("res://scripts/marcador_objetivo.gd")
 ## Botones del mando, con nombres de PlayStation y su equivalente Xbox:
 ## X (cruz) ataca, L1 lanza magia, círculo rueda, triángulo bebe poción,
 ## cuadrado se cubre, R1 hace parry, L3 fija y R3 pasa de objetivo.
+## El stick derecho elige la dirección de la voltereta.
 const MANDO_BOTONES := {
 	"atacar": JOY_BUTTON_A,
 	"rayo": JOY_BUTTON_LEFT_SHOULDER,
@@ -34,6 +35,8 @@ const MANDO_MOVIMIENTO := {
 	"mando_arriba": [JOY_AXIS_LEFT_Y, -1.0, JOY_BUTTON_DPAD_UP],
 	"mando_abajo": [JOY_AXIS_LEFT_Y, 1.0, JOY_BUTTON_DPAD_DOWN],
 }
+## Zona muerta de los sticks analógicos.
+const ZONA_MUERTA_STICK := 0.2
 
 @export_group("Parry")
 ## Ventana, en segundos desde que se pulsa, en la que el parry anula el golpe.
@@ -146,10 +149,13 @@ func _physics_process(delta: float) -> void:
 		_fijar_siguiente()
 	if _fijado:
 		if _objetivo_activo():
-			_mira = _angulo_hacia(_objetivo.global_position)
-			_dir = _dir_de(Vector2(sin(_mira), -cos(_mira)))
-			if _cuerpo:
-				_cuerpo.orientar(_mira)
+			# Durante la voltereta manda el stick derecho: no se vuelve a mirar
+			# al objetivo hasta que termina el rodar.
+			if _accion != "roll":
+				_mira = _angulo_hacia(_objetivo.global_position)
+				_dir = _dir_de(Vector2(sin(_mira), -cos(_mira)))
+				if _cuerpo:
+					_cuerpo.orientar(_mira)
 		elif _objetivo != null:
 			# El objetivo murió o desapareció: se conserva el fijado hasta que
 			# el jugador pulse L3 otra vez, pero ya no hay a quién mirar.
@@ -181,7 +187,7 @@ func _actualizar_control(_delta: float) -> void:
 		_empezar_accion("block")
 		return
 	if Input.is_action_just_pressed("rodar"):
-		_empezar_accion("roll")
+		_empezar_rodar()
 		return
 	if Input.is_action_just_pressed("pocima"):
 		_empezar_pocima()
@@ -204,6 +210,17 @@ func _quiere_encadenar_ataque() -> bool:
 ## tercero paran al héroe para atacar.
 func _permite_movimiento_ataque(indice: int) -> bool:
 	return indice <= 1
+
+
+## Arranca la voltereta. La dirección la elige el stick derecho; si está
+## centrado, se mantiene la mirada actual (objetivo fijado o última dirección).
+func _empezar_rodar(direccion := Vector2.ZERO) -> void:
+	if direccion == Vector2.ZERO:
+		direccion = _leer_stick_derecho()
+	if direccion != Vector2.ZERO:
+		_mira = _angulo_de(direccion)
+		_dir = _dir_de(direccion)
+	_empezar_accion("roll")
 
 
 func _mantiene_bloqueo() -> bool:
@@ -882,10 +899,26 @@ func _leer_movimiento() -> Vector2:
 		)
 		if eje.length() > mando.length():
 			mando = eje
-	if mando.length() > 0.2:
+	if mando.length() > ZONA_MUERTA_STICK:
 		v += mando
 	else:
 		v += Input.get_vector("mando_izquierda", "mando_derecha", "mando_arriba", "mando_abajo")
+	return v.limit_length(1.0)
+
+
+## Dirección del stick derecho (para orientar la voltereta). Devuelve cero si
+## está dentro de la zona muerta.
+func _leer_stick_derecho() -> Vector2:
+	var v := Vector2.ZERO
+	for d in range(8):
+		var eje := Vector2(
+			Input.get_joy_axis(d, JOY_AXIS_RIGHT_X),
+			Input.get_joy_axis(d, JOY_AXIS_RIGHT_Y)
+		)
+		if eje.length() > v.length():
+			v = eje
+	if v.length() < ZONA_MUERTA_STICK:
+		return Vector2.ZERO
 	return v.limit_length(1.0)
 
 
