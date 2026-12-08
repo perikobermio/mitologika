@@ -39,6 +39,7 @@ signal fallo_stamina
 @onready var movimiento: ControladorMovimiento3D = $ControladorMovimiento
 @onready var combate: ControladorCombate3D = $ControladorCombate
 @onready var animador: ControladorAnimacion3D = $AnimationTree
+@onready var estela: ControladorEstela3D = $ControladorEstela
 @onready var stats: Estadisticas3D = $Estadisticas
 @onready var hitbox: Area3D = $Hitbox
 @onready var hurtbox: Area3D = $Hurtbox
@@ -54,12 +55,14 @@ func _ready() -> void:
 	stats.configurar(vida_max, stamina_max, stamina_regen, regen_espera)
 	_instanciar_modelo()
 	animador.configurar(_modelo, maquina)
+	if _modelo:
+		estela.configurar(_modelo, visual)
 	var ataques: Array[DatosAtaque] = []
 	for a in [ataque_1, ataque_2, ataque_3]:
 		if a != null:
 			ataques.append(a)
 	var cam := get_viewport().get_camera_3d()
-	combate.configurar(self, stats, maquina, animador, hitbox, forma_hitbox, ataques)
+	combate.configurar(self, stats, maquina, animador, estela, hitbox, forma_hitbox, ataques)
 	movimiento.configurar(self, maquina, cam, velocidad_caminar, velocidad_correr,
 		aceleracion, frenado, gravedad, giro)
 	stats.murio.connect(_al_morir)

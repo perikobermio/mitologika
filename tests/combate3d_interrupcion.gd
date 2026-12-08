@@ -1,17 +1,17 @@
 extends SceneTree
 
 func _initialize() -> void:
-	var escena: Node = load("res://escenas/combate/arena_combate.tscn").instantiate()
+	var escena: Node = load("res://escenas/combate/arena_plaza.tscn").instantiate()
 	root.add_child(escena)
 	for i in 8:
 		await process_frame
-	var jugador: Node = escena.get_node("Jugador")
-	var enemigo: Node = escena.get_node("Enemigo")
+	var jugador: Node = get_first_node_in_group("jugador")
+	var enemigo: Node = get_first_node_in_group("enemigo")
 	var stats_j: Estadisticas3D = jugador.get("stats")
 	var stats_e: Estadisticas3D = enemigo.get("stats")
-	jugador.global_position = Vector3(0.75, 0.0, 0.0)
+	jugador.global_position = Vector3(-4.0, 0.0, 3.5)
 	jugador.rotation.y = PI * 0.5
-	enemigo.global_position = Vector3(2.0, 0.0, 0.0)
+	enemigo.global_position = Vector3(-2.25, 0.0, 3.5)
 	enemigo.rotation.y = -PI * 0.5
 	await process_frame
 

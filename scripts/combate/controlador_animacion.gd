@@ -4,7 +4,7 @@ extends AnimationTree
 ## ataques, reacción y muerte. Aprovecha las animaciones del GLB y genera
 ## idle y los mandobles 2/3 cuando el modelo no los trae.
 
-const ESTADOS := ["idle", "walk", "run", "attack1", "attack2", "attack3", "hit", "die"]
+const ESTADOS := ["idle", "walk", "run", "attack1", "attack2", "attack3", "block", "dodge", "magic", "item", "hit", "die"]
 
 var _modelo: Node3D
 var _player: AnimationPlayer
@@ -66,6 +66,14 @@ func _al_cambiar_accion(_anterior: int, nueva: int) -> void:
 			reproducir("attack3")
 		MaquinaEstados3D.Accion.RECUPERACION:
 			pass
+		MaquinaEstados3D.Accion.BLOCK, MaquinaEstados3D.Accion.PARRY:
+			reproducir("block")
+		MaquinaEstados3D.Accion.DODGE:
+			reproducir("dodge")
+		MaquinaEstados3D.Accion.MAGIC:
+			reproducir("magic")
+		MaquinaEstados3D.Accion.ITEM:
+			reproducir("item")
 		MaquinaEstados3D.Accion.HIT, MaquinaEstados3D.Accion.STUN:
 			reproducir("hit", true)
 		MaquinaEstados3D.Accion.DEATH:
@@ -119,6 +127,14 @@ func _animacion(logico: String) -> String:
 		"attack3":
 			var a3 := _primera(["ataque3", "attack3"])
 			return a3 if a3 != "" else _animacion("attack1")
+		"block":
+			return _primera(["Bloquear", "block"])
+		"dodge":
+			return _primera(["Esquivar_Rodando", "dodge", "roll"])
+		"magic":
+			return _primera(["Lanzar_Magia", "cast_magic", "cast"])
+		"item":
+			return _primera(["Activar_Item", "item", "cast_magic"])
 		"hit":
 			return _primera(["Recibir_Dano", "dodge", "hurt"])
 		"die":

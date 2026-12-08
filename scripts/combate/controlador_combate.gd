@@ -10,6 +10,7 @@ var _cuerpo: CharacterBody3D
 var _stats: Estadisticas3D
 var _maquina: MaquinaEstados3D
 var _animador: ControladorAnimacion3D
+var _estela: ControladorEstela3D
 var _hitbox: Area3D
 var _forma: CollisionShape3D
 var _ataques: Array[DatosAtaque] = []
@@ -28,6 +29,7 @@ func configurar(
 	stats: Estadisticas3D,
 	maquina: MaquinaEstados3D,
 	animador: ControladorAnimacion3D,
+	estela: ControladorEstela3D,
 	hitbox: Area3D,
 	forma: CollisionShape3D,
 	ataques: Array[DatosAtaque]
@@ -36,6 +38,7 @@ func configurar(
 	_stats = stats
 	_maquina = maquina
 	_animador = animador
+	_estela = estela
 	_hitbox = hitbox
 	_forma = forma
 	_ataques = ataques
@@ -74,6 +77,10 @@ func procesar(delta: float) -> void:
 				_entrar_activo()
 		Fase.ACTIVO:
 			_comprobar_golpes()
+			if _estela:
+				var p := clampf(_t_fase / maxf(_datos.activo, 0.001), 0.0, 1.0)
+				var fuera := smoothstep(0.0, 0.06, p) * (1.0 - smoothstep(0.90, 1.0, p))
+				_estela.actualizar(p, fuera)
 			if _t_fase >= _datos.activo:
 				_salir_activo()
 				if _buffer and _datos.siguiente != null \
@@ -92,6 +99,8 @@ func cancelar_ataque() -> void:
 	_fase = Fase.NINGUNA
 	_datos = null
 	_buffer = false
+	if _estela:
+		_estela.ocultar()
 	if _hitbox:
 		_hitbox.set_deferred("monitoring", false)
 
@@ -119,6 +128,8 @@ func _empezar_ataque(indice: int) -> void:
 	_golpeados.clear()
 	if _hitbox:
 		_hitbox.monitoring = false
+	if _estela:
+		_estela.empezar("attack%d" % (indice + 1))
 	if _forma:
 		_forma.position = Vector3(0.0, 1.0, datos.alcance)
 		if _forma.shape is SphereShape3D:
@@ -146,6 +157,8 @@ func _salir_activo() -> void:
 func _entrar_recuperacion() -> void:
 	_fase = Fase.RECUPERACION
 	_t_fase = 0.0
+	if _estela:
+		_estela.soltar()
 	_maquina.poner_accion(MaquinaEstados3D.Accion.RECUPERACION)
 
 
@@ -153,6 +166,8 @@ func _terminar() -> void:
 	_fase = Fase.NINGUNA
 	_datos = null
 	_buffer = false
+	if _estela:
+		_estela.ocultar()
 	_maquina.poner_accion(MaquinaEstados3D.Accion.NEUTRAL)
 
 

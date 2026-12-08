@@ -7,11 +7,11 @@
 script = ExtResource("1")
 nombre = "Ataque 2"
 animacion = "attack2"
-inicio = 0.44
-activo = 0.24
-recuperacion = 0.42
-combo_inicio = 0.38
-combo_fin = 0.67
+inicio = 0.42
+activo = 0.30
+recuperacion = 0.38
+combo_inicio = 0.40
+combo_fin = 0.70
 dano = 25.0
 coste_stamina = 20.0
 siguiente = ExtResource("2")

@@ -7,7 +7,7 @@ signal cambio_locomocion(anterior: int, nuevo: int)
 signal cambio_accion(anterior: int, nuevo: int)
 
 enum Locomocion { IDLE, WALK, RUN, FALL, LAND }
-enum Accion { NEUTRAL, ATTACK1, ATTACK2, ATTACK3, RECUPERACION, BLOCK, PARRY, DODGE, HIT, STUN, DEATH }
+enum Accion { NEUTRAL, ATTACK1, ATTACK2, ATTACK3, RECUPERACION, BLOCK, PARRY, DODGE, MAGIC, ITEM, HIT, STUN, DEATH }
 
 var locomocion := Locomocion.IDLE
 var accion := Accion.NEUTRAL

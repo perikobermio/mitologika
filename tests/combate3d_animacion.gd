@@ -1,11 +1,11 @@
 extends SceneTree
 
 func _initialize() -> void:
-	var escena: Node = load("res://escenas/combate/arena_combate.tscn").instantiate()
+	var escena: Node = load("res://escenas/combate/arena_plaza.tscn").instantiate()
 	root.add_child(escena)
 	for i in 8:
 		await process_frame
-	var jugador: Node = escena.get_node("Jugador")
+	var jugador: Node = get_first_node_in_group("jugador")
 	var anim: ControladorAnimacion3D = jugador.get("animador")
 	print("inicial: ", _actual(anim))
 

@@ -1,13 +1,13 @@
 extends SceneTree
 
 func _initialize() -> void:
-	var escena: Node = load("res://escenas/combate/arena_combate.tscn").instantiate()
+	var escena: Node = load("res://escenas/combate/arena_plaza.tscn").instantiate()
 	root.add_child(escena)
 	for i in 10:
 		await process_frame
-	var jugador: Node = escena.get_node("Jugador")
-	var enemigo: Node = escena.get_node("Enemigo")
-	var camara: Camera3D = escena.get_node("Camara")
+	var jugador: Node = get_first_node_in_group("jugador")
+	var enemigo: Node = get_first_node_in_group("enemigo")
+	var camara: Camera3D = jugador.get_viewport().get_camera_3d()
 	print("jugador pos=", jugador.global_position, " grupo=", jugador.is_in_group("jugador"))
 	print("enemigo pos=", enemigo.global_position, " grupo=", enemigo.is_in_group("enemigo"))
 	print("camara=", camara.global_position, " ortogonal=", camara.projection == Camera3D.PROJECTION_ORTHOGONAL)
