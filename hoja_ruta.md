@@ -335,4 +335,6 @@ Oclusión: la ventana de transparencia vuelve a aplicarse al edificio entero (no
 
 Sparring: activo en la plaza con `sparring = true` en el héroe y en el enemigo. Al llegar a 0 PS ambos reproducen el move de muerte y, tras `tiempo_revivir = 1.4` s, vuelven a la vida con la barra llena; no desaparecen. El enemigo sigue luchando en este modo.
 
-Ataque tras voltereta: si se pulsa ataque mientras se rueda, al terminar el rodar el héroe ejecuta el primer golpe en la misma dirección de la rodada. Ese golpe tiene una fase de reposo forzada, no deja mover al héroe y usa la estela normal del ataque.
+Ataque tras voltereta: si se pulsa ataque mientras se rueda, al terminar el rodar el héroe ejecuta una estocada en la misma dirección de la rodada, con estela recta y una marca de derrape en el suelo. Ese golpe tiene una fase de reposo forzada y no deja mover al héroe.
+
+Interrupción por impacto: el primer golpe que impacta cancela el ataque que el rival tuviera en curso. Si el héroe golpea al enemigo mientras este carga un ataque, ese ataque ya no sale; y lo mismo al revés.

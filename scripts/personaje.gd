@@ -400,8 +400,9 @@ func _empezar_accion(nombre: String) -> void:
 
 ## Arranca el golpe 1..n del combo. La acción sigue siendo "attack".
 ## `forzar_reposo` deja la fase de reposo aunque el golpe no la tenga por
-## defecto (lo usa el ataque encadenado al final de la voltereta).
-func _empezar_ataque(indice: int, forzar_reposo := false) -> void:
+## defecto. `animacion` permite usar otra animación del modelo (la estocada
+## tras la voltereta) manteniendo daño y zona del golpe.
+func _empezar_ataque(indice: int, forzar_reposo := false, animacion := "") -> void:
 	var def := _ataque_por_indice(indice)
 	if def == null:
 		return
@@ -415,6 +416,7 @@ func _empezar_ataque(indice: int, forzar_reposo := false) -> void:
 	_golpe_dado = false
 	if _cuerpo:
 		_cuerpo.reposo_forzado = def.animacion if forzar_reposo else ""
+		_cuerpo.animacion_forzada = animacion
 	_anim(def.animacion)
 
 
@@ -652,12 +654,30 @@ func recibir_golpe(cantidad: float, atacante: Node = null) -> void:
 		return
 	if _accion == "roll" and invulnerable_rodando:
 		return
+	# El primer golpe que impacta corta el ataque que el rival tuviera en curso:
+	# así no puede devolvernos un golpe lanzado antes de recibir el nuestro.
+	_interrumpir_ataque()
 	if _accion == "block":
 		cantidad *= 1.0 - reduccion_bloqueo
 		_aplicar_retroceso(atacante)
 	vida = maxf(vida - cantidad, 0.0)
 	vida_cambiada.emit(vida, vida_max)
 	danado.emit(cantidad)
+
+
+## Cancela el ataque en curso al recibir un impacto y deja la reacción de daño.
+func _interrumpir_ataque() -> void:
+	if _accion != "attack":
+		return
+	_ataque_actual = 0
+	_golpe_dado = false
+	_cola_ataque = false
+	if _puede("hurt"):
+		_accion = "hurt"
+		_anim("hurt")
+	else:
+		_accion = ""
+		_anim("idle")
 
 
 ## Aplica un pequeño retroceso en dirección contraria al atacante.

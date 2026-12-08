@@ -53,6 +53,8 @@ var _ap: AnimationPlayer
 ## Estela del primer ataque: la malla que trae el modelo, tal cual.
 var _estela: Node3D
 var _estela_mat: ShaderMaterial
+## Estela recta y estrecha para la estocada.
+var _estela_estocada: MeshInstance3D
 ## Estelas de los mandobles verticales: la misma rejilla (UV y colores) de la
 ## malla original, recolocada sobre el arco de cada mandoble.
 var _estela_vert: MeshInstance3D
@@ -90,6 +92,8 @@ var reposo_ataque := {
 }
 ## Golpe al que se le fuerza una fase de reposo (el ataque tras la voltereta).
 var reposo_forzado := ""
+## Animación del modelo que sustituye a la lógica del golpe (la estocada).
+var animacion_forzada := ""
 ## Momento del impacto dentro de la animación (fracción de su duración).
 const IMPACTO_ATAQUE := {
 	"attack": 0.512,
@@ -188,6 +192,7 @@ func _ready() -> void:
 		if _staff:
 			_staff_rest = _staff.transform
 		_crear_ataques_combo()
+		_crear_estocada()
 
 	texture = _vp.get_texture()
 	scale = Vector2.ONE / resolucion
@@ -228,6 +233,43 @@ func _preparar_estela(raiz_modelo: Node) -> void:
 		_estela_mat = mat
 	_estela.visible = false
 	_crear_estelas_verticales()
+	_crear_estela_estocada()
+
+
+## Estela de la estocada: una cinta fina y larga en el plano del suelo que se
+## revela desde la mano hasta la punta. Reutiliza el material de la estela.
+func _crear_estela_estocada() -> void:
+	if _estela == null or _estela_mat == null or _raiz == null:
+		return
+	var verts := PackedVector3Array([
+		Vector3(-0.32, 1.00, 0.20),
+		Vector3(-0.10, 1.00, 2.80),
+		Vector3(0.10, 1.00, 2.80),
+		Vector3(0.32, 1.00, 0.20),
+	])
+	var uvs := PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0),
+	])
+	var colores := PackedColorArray([
+		Color(0.70, 0.88, 1.0, 1.0), Color(0.70, 0.88, 1.0, 1.0),
+		Color(0.70, 0.88, 1.0, 1.0), Color(0.70, 0.88, 1.0, 1.0),
+	])
+	var indices := PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colores
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var malla := ArrayMesh.new()
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_estela_estocada = MeshInstance3D.new()
+	_estela_estocada.name = "EstelaEstocada"
+	_estela_estocada.mesh = malla
+	_estela_estocada.material_override = _estela_mat
+	_estela_estocada.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_estela_estocada.visible = false
+	_raiz.add_child(_estela_estocada)
 
 
 ## Crea las estelas de los mandobles verticales reutilizando la rejilla de la
@@ -270,17 +312,21 @@ func _crear_estelas_verticales() -> void:
 ## ataque) y reinicia su revelado.
 func _usar_estela(nombre: String) -> void:
 	var nodo: MeshInstance3D = null
-	if nombre == "attack":
+	if animacion_forzada == "estocada":
+		nodo = _estela_estocada
+	elif nombre == "attack":
 		nodo = _estela as MeshInstance3D
 	elif _estela_verts.has(nombre):
 		nodo = _estela_vert
 		_estela_vert.mesh = _estela_verts[nombre]
 	_estela_actual = nodo
-	# Las dos estelas comparten material: solo puede verse la que toca.
+	# Las estelas comparten material: solo puede verse la que toca.
 	if _estela:
 		_estela.visible = false
 	if _estela_vert:
 		_estela_vert.visible = false
+	if _estela_estocada:
+		_estela_estocada.visible = false
 	if _estela_actual and _estela_mat:
 		_estela_actual.visible = true
 		_estela_mat.set_shader_parameter("progreso", 0.0)
@@ -293,7 +339,7 @@ func _usar_estela(nombre: String) -> void:
 ## se alarga para compensar. Sin reposo, el resto de la animación se reproduce
 ## como seguimiento rápido.
 func _datos_de_ataque(nombre: String) -> Dictionary:
-	var n: String = animaciones.get(nombre, "")
+	var n := _nombre_animacion(nombre)
 	if _ap == null or n == "" or not _ap.has_animation(n):
 		return {}
 	var anim := _ap.get_animation(n)
@@ -357,9 +403,16 @@ func _empezar_reloj_ataque(nombre: String) -> void:
 	_golpe_avisado = false
 	_fin_golpe_avisado = false
 	_usar_estela(nombre)
-	_ap.play(animaciones[nombre], 0.0, 1.0)
+	_ap.play(_nombre_animacion(nombre), 0.0, 1.0)
 	_ap.pause()
 	_ap.seek(0.0, true)
+
+
+## Nombre real de la animación del modelo para un golpe lógico.
+func _nombre_animacion(nombre: String) -> String:
+	if animacion_forzada != "" and nombre in GOLPE_ATAQUE:
+		return animacion_forzada
+	return animaciones.get(nombre, "")
 
 
 ## Cierra el ataque actual y avisa a quien lo pedía.
@@ -485,6 +538,57 @@ func _anim_mandoble(subida: bool) -> Animation:
 	return an
 
 
+## Crea la estocada si el modelo no la trae: un empuje recto del bastón hacia
+## delante, más rápido y con menos arco que los mandobles.
+func _crear_estocada() -> void:
+	if _ap == null:
+		return
+	var lib := _ap.get_animation_library("")
+	if lib == null:
+		return
+	if not _ap.has_animation("estocada"):
+		lib.add_animation("estocada", _anim_estocada())
+
+
+func _anim_estocada() -> Animation:
+	var an := Animation.new()
+	an.step = 1.0 / 30.0
+	an.length = 0.90
+	# La cadera acompaña el empuje y el pecho se echa hacia delante.
+	_pista_rot(an, "world/root/hips", [
+		[0.0, Vector3.ZERO], [0.18, Vector3(0, 0, -6)], [0.38, Vector3(0, 0, 5)],
+		[0.58, Vector3(0, 0, 2)], [0.90, Vector3.ZERO],
+	])
+	_pista_rot(an, "world/root/hips/chest", [
+		[0.0, Vector3.ZERO], [0.16, Vector3(-10, -4, 0)], [0.32, Vector3(16, 4, 0)],
+		[0.46, Vector3(20, 2, 0)], [0.62, Vector3(10, 0, 0)], [0.90, Vector3.ZERO],
+	])
+	# El brazo derecho pasa de atrás a extenderse recto hacia el frente.
+	_pista_rot(an, "world/root/hips/chest/armR", [
+		[0.0, Vector3.ZERO], [0.16, Vector3(-25, 8, 0)], [0.32, Vector3(-78, 0, 0)],
+		[0.46, Vector3(-92, 0, 0)], [0.58, Vector3(-88, 0, 0)], [0.90, Vector3.ZERO],
+	])
+	_pista_rot(an, "world/root/hips/chest/armR/elbowR", [
+		[0.0, Vector3.ZERO], [0.16, Vector3(18, 0, 0)], [0.32, Vector3(-6, 0, 0)],
+		[0.46, Vector3(-12, 0, 0)], [0.90, Vector3.ZERO],
+	])
+	_pista_rot(an, "world/root/hips/chest/armL", [
+		[0.0, Vector3.ZERO], [0.16, Vector3(18, 0, 0)], [0.36, Vector3(34, 0, 0)],
+		[0.58, Vector3(12, 0, 0)], [0.90, Vector3.ZERO],
+	])
+	# El bastón se desliza en la mano y la punta sale muy adelante.
+	_pista_pos(an, "world/root/hips/chest/armR/elbowR/staff", [
+		[0.0, Vector3(0, -0.045, -0.23)], [0.16, Vector3(0, -0.045, -0.26)],
+		[0.32, Vector3(0, -0.045, -0.78)], [0.46, Vector3(0, -0.045, -0.96)],
+		[0.58, Vector3(0, -0.045, -0.92)], [0.90, Vector3(0, -0.045, -0.23)],
+	])
+	_pista_rot(an, "world/root/hips/chest/armR/elbowR/staff", [
+		[0.0, Vector3.ZERO], [0.16, Vector3(8, 0, 0)], [0.32, Vector3(-8, 0, 0)],
+		[0.46, Vector3(-12, 0, 0)], [0.58, Vector3(-6, 0, 0)], [0.90, Vector3.ZERO],
+	])
+	return an
+
+
 func _pista_rot(an: Animation, ruta: String, claves: Array) -> void:
 	var t := an.add_track(Animation.TYPE_ROTATION_3D)
 	an.track_set_path(t, NodePath(ruta))
@@ -604,6 +708,8 @@ func poner(nombre: String, dir: int, al_instante := false) -> void:
 		_estela.visible = false
 		if _estela_vert:
 			_estela_vert.visible = false
+		if _estela_estocada:
+			_estela_estocada.visible = false
 		if _estela_mat:
 			_estela_mat.set_shader_parameter("intensidad", 0.0)
 	if tiene(nombre):

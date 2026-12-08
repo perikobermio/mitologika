@@ -9,6 +9,7 @@ class_name Jugador
 const RAYO := preload("res://scripts/rayo.gd")
 const AURA := preload("res://shaders/aura.gdshader")
 const MARCADOR := preload("res://scripts/marcador_objetivo.gd")
+const DERRAPE := preload("res://scripts/derrape.gd")
 
 ## Botones del mando, con nombres de PlayStation y su equivalente Xbox:
 ## X (cruz) ataca, L1 lanza magia, círculo rueda, triángulo bebe poción,
@@ -244,12 +245,22 @@ func _fin_accion(nombre: String) -> void:
 		_ataque_rodar_activo = true
 		_accion = ""
 		_cola_ataque = false
-		_empezar_ataque(1, true)
+		_dejar_derrape()
+		_empezar_ataque(1, true, "estocada")
 		return
 	var era_rodar := _ataque_rodar_activo
 	super._fin_accion(nombre)
 	if era_rodar and _accion != "attack":
 		_ataque_rodar_activo = false
+
+
+## Deja la marca de derrape en el suelo, justo detrás de la estocada.
+func _dejar_derrape() -> void:
+	var dir := Vector2(sin(_mira), -cos(_mira) * 0.5).normalized()
+	var d := DERRAPE.new()
+	add_child(d)
+	d.position = Vector2(0, -2)
+	d.rotation = dir.angle()
 
 
 func _mantiene_bloqueo() -> bool:
@@ -381,6 +392,8 @@ func recibir_golpe(cantidad: float, atacante: Node = null) -> void:
 		return
 	if _accion == "roll" and invulnerable_rodando:
 		return
+	# Si el héroe estaba atacando, el impacto corta su golpe pendiente.
+	_interrumpir_ataque()
 	if _accion == "block":
 		cantidad *= 1.0 - reduccion_bloqueo
 		_aplicar_retroceso(atacante)
