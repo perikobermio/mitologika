@@ -81,6 +81,13 @@ var carga_ataque := {
 	"attack2": 1.0,
 	"attack3": 1.0,
 }
+## Golpes que conservan una fase de reposo al final. Los demás terminan con un
+## seguimiento rápido del golpe y devuelven el control de inmediato.
+var reposo_ataque := {
+	"attack": false,
+	"attack2": false,
+	"attack3": true,
+}
 ## Momento del impacto dentro de la animación (fracción de su duración).
 const IMPACTO_ATAQUE := {
 	"attack": 0.512,
@@ -281,7 +288,8 @@ func _usar_estela(nombre: String) -> void:
 ## Calcula los tiempos de un ataque: duración del golpe (a la velocidad de
 ## siempre), reparto de la carga y el reposo, y momento del impacto. La carga
 ## recortada de un golpe (carga_primer_ataque) acorta el ataque; el reposo no
-## se alarga para compensar.
+## se alarga para compensar. Sin reposo, el resto de la animación se reproduce
+## como seguimiento rápido.
 func _datos_de_ataque(nombre: String) -> Dictionary:
 	var n: String = animaciones.get(nombre, "")
 	if _ap == null or n == "" or not _ap.has_animation(n):
@@ -295,19 +303,24 @@ func _datos_de_ataque(nombre: String) -> Dictionary:
 	var resto := maxf(duracion_ataque - golpe, 0.0)
 	var carga_base := resto * FRACCION_CARGA
 	var carga := carga_base * float(carga_ataque.get(nombre, 1.0))
-	var reposo := resto - carga_base
-	var total := carga + golpe + reposo
+	var con_reposo := bool(reposo_ataque.get(nombre, true))
+	var reposo := (resto - carga_base) if con_reposo else 0.0
+	var seguimiento := 0.0
+	if not con_reposo:
+		seguimiento = maxf((1.0 - fin) * anim.length / vel, 0.0)
+	var total := carga + golpe + seguimiento + reposo
 	var frac_impacto := float(IMPACTO_ATAQUE.get(nombre, (ini + fin) * 0.5))
 	var u := clampf((frac_impacto - ini) / maxf(fin - ini, 0.001), 0.0, 1.0)
 	return {
 		"ini": ini, "fin": fin, "len": anim.length,
 		"golpe": golpe, "carga": carga, "reposo": reposo,
-		"total": total, "impacto": carga + u * golpe,
+		"seguimiento": seguimiento, "total": total,
+		"impacto": carga + u * golpe,
 	}
 
 
 ## Posición de la animación (segundos) para un instante del ataque.
-## La carga acelera hacia el golpe y el reposo se va frenando.
+## La carga acelera hacia el golpe, el seguimiento remata y el reposo se frena.
 func _posicion_ataque(t: float) -> float:
 	var d := _ataque_datos
 	if d.is_empty():
@@ -322,7 +335,15 @@ func _posicion_ataque(t: float) -> float:
 	if t <= carga + golpe:
 		var u := (t - carga) / maxf(golpe, 0.001)
 		return lerpf(ini, fin, u)
-	var u := clampf((t - carga - golpe) / maxf(float(d["reposo"]), 0.001), 0.0, 1.0)
+	var t2 := t - carga - golpe
+	var seguimiento := float(d.get("seguimiento", 0.0))
+	if t2 <= seguimiento:
+		var u := t2 / maxf(seguimiento, 0.001)
+		return lerpf(fin, float(d["len"]), u)
+	var reposo := float(d["reposo"])
+	if reposo <= 0.0:
+		return float(d["len"])
+	var u := clampf((t2 - seguimiento) / reposo, 0.0, 1.0)
 	return lerpf(fin, float(d["len"]), 1.0 - (1.0 - u) * (1.0 - u))
 
 

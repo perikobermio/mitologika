@@ -200,6 +200,12 @@ func _quiere_encadenar_ataque() -> bool:
 	return Input.is_action_just_pressed("atacar")
 
 
+## El primer golpe se puede hacer sin dejar de moverse; el segundo y el
+## tercero paran al héroe para atacar.
+func _permite_movimiento_ataque(indice: int) -> bool:
+	return indice <= 1
+
+
 func _mantiene_bloqueo() -> bool:
 	return Input.is_action_pressed("bloquear")
 

@@ -1,8 +1,11 @@
 extends Node2D
 ## Base de las escenas jugables: coloca al abade si viene de otra escena y
-## difumina lo que lo tapa (nodos del grupo "ocluye"). La transparencia se
-## aplica por tira de sprite, no por edificio entero: solo se abre la parte
-## que realmente cubre al abade, y nunca si el abade está delante del edificio.
+## difumina lo que lo tapa (nodos del grupo "ocluye"): abre en ello una
+## ventana transparente alrededor del abade (scripts/ventana.gdshader).
+##
+## La ventana se aplica al edificio entero, no tira a tira, y solo empieza a
+## abrirse cuando el abade está claramente detrás de su base: así no se
+## transparentan edificios que quedan por detrás del héroe.
 
 const VENTANA := preload("res://scripts/ventana.gdshader")
 ## Radio de la ventana (a escala 1 del abade).
@@ -13,11 +16,12 @@ const CAJA_ABADE := Rect2(-12, -46, 24, 44)
 
 ## Multiplica la opacidad de las sombras que proyectan las luces sobre el abade.
 @export var intensidad_sombras := 1.0
+## Píxeles (a escala 1) que el abade debe estar por detrás de la base del
+## edificio antes de abrir la ventana. Evita transparencias prematuras.
+@export var margen_oclusion := 12.0
 
 @onready var _abade: Node2D = $Mundo/Abade
 var _imagenes := {}
-## Todas las tiras de sprites que pueden ocultar al abade.
-var _tiras: Array[Sprite2D] = []
 
 
 func _ready() -> void:
@@ -26,25 +30,14 @@ func _ready() -> void:
 		_abade.mirar(Viaje.mirando)
 		Viaje.llegada = Vector2.INF
 	for nodo in get_tree().get_nodes_in_group("ocluye"):
-		if nodo is Sprite2D:
-			_preparar_tira(nodo)
-		else:
-			for hijo in nodo.get_children():
-				if hijo is Sprite2D:
-					_preparar_tira(hijo)
-
-
-func _preparar_tira(spr: Sprite2D) -> void:
-	if _tiras.has(spr):
-		return
-	var mat := spr.material as ShaderMaterial
-	if mat == null or mat.shader != VENTANA:
-		mat = ShaderMaterial.new()
+		if nodo.material != null:
+			continue
+		var mat := ShaderMaterial.new()
 		mat.shader = VENTANA
-		spr.material = mat
-	mat.set_shader_parameter("fuerza", 0.0)
-	spr.use_parent_material = false
-	_tiras.append(spr)
+		nodo.material = mat
+		for hijo in nodo.get_children():
+			if hijo is CanvasItem and hijo.material == null:
+				hijo.use_parent_material = true
 
 
 func _process(delta: float) -> void:
@@ -53,26 +46,31 @@ func _process(delta: float) -> void:
 	if factor != null:
 		f = clampf(float(factor), 0.1, 3.0)
 	var caja := Rect2(_abade.global_position + CAJA_ABADE.position * f, CAJA_ABADE.size * f)
-	for spr in _tiras:
-		if not is_instance_valid(spr) or not spr.is_visible_in_tree():
-			continue
-		var mat := spr.material as ShaderMaterial
+	var margen := margen_oclusion * f
+	for nodo in get_tree().get_nodes_in_group("ocluye"):
+		var detras := false
+		if nodo is Sprite2D:
+			detras = _tapa(nodo, caja, margen)
+		else:
+			for hijo in nodo.get_children():
+				if hijo is Sprite2D and _tapa(hijo, caja, margen):
+					detras = true
+					break
+		var mat := nodo.material as ShaderMaterial
 		if mat == null:
 			continue
-		var detras := _tapa(spr, caja)
 		var v = mat.get_shader_parameter("fuerza")
 		var fuerza: float = v if v != null else 0.0
-		if not detras and fuerza <= 0.0:
-			continue
 		fuerza = move_toward(fuerza, 1.0 if detras else 0.0, VELOCIDAD * delta)
 		mat.set_shader_parameter("fuerza", fuerza)
 		mat.set_shader_parameter("centro", caja.get_center())
 		mat.set_shader_parameter("radio", RADIO * f)
 
 
-## ¿Esta tira se dibuja delante del abade y tiene píxeles opacos encima de él?
-func _tapa(spr: Sprite2D, caja: Rect2) -> bool:
-	if _abade.global_position.y >= spr.global_position.y:
+## ¿El sprite se dibuja delante del abade y tiene píxeles opacos encima de él?
+## El margen exige que el abade esté claramente por detrás de la base.
+func _tapa(spr: Sprite2D, caja: Rect2, margen: float) -> bool:
+	if _abade.global_position.y + margen >= spr.global_position.y:
 		return false
 	var xf := spr.get_global_transform()
 	if not (xf * spr.get_rect()).intersects(caja):

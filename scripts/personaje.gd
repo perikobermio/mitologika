@@ -103,6 +103,10 @@ const ESTATURA := 46.0
 @export_range(0.05, 1.0, 0.05) var carga_primer_ataque := 0.5
 @export_range(0.05, 1.0, 0.05) var carga_segundo_ataque := 1.0
 @export_range(0.05, 1.0, 0.05) var carga_tercer_ataque := 1.0
+## Deja una fase de reposo al final del golpe. El héroe se queda quieto en ella.
+@export var reposo_primer_ataque := false
+@export var reposo_segundo_ataque := false
+@export var reposo_tercer_ataque := true
 ## Duración base de la fase de ataque. La carga recortada del primer golpe
 ## puede acortarla.
 @export var duracion_ataque := 1.0
@@ -288,6 +292,11 @@ func _quiere_encadenar_ataque() -> bool:
 	return false
 
 
+## ¿Se puede mover durante este golpe? El jugador permite el primero.
+func _permite_movimiento_ataque(_indice: int) -> bool:
+	return false
+
+
 ## Movimiento común isométrico (la Y se reduce a la mitad).
 func _mover(input: Vector2, correr: bool) -> void:
 	velocity = Vector2(input.x, input.y * 0.5).normalized() * walk_speed * (multiplicador_correr if correr else 1.0)
@@ -404,6 +413,18 @@ func _seguir_accion() -> void:
 			var retardo := _ataque_def.retardo if _ataque_def else retardo_golpe
 			if not _impacto_sincronizado and not _golpe_dado and _t_ataque >= retardo:
 				_al_golpear()
+			# El primer golpe no frena al héroe: se puede atacar caminando.
+			if _permite_movimiento_ataque(_ataque_actual):
+				var input := _leer_movimiento()
+				if input != Vector2.ZERO:
+					if not _mirada_fija():
+						_dir = _dir_de(input)
+						_mira = _angulo_de(input)
+					_mover(input, false)
+					if _cuerpo:
+						_cuerpo.orientar(_mira)
+				else:
+					velocity = Vector2.ZERO
 		"roll":
 			var a := _mira
 			velocity = Vector2(sin(a), -cos(a) * 0.5).normalized() * velocidad_voltereta
@@ -794,6 +815,11 @@ func _crear_cuerpo_3d() -> void:
 		"attack": carga_primer_ataque,
 		"attack2": carga_segundo_ataque,
 		"attack3": carga_tercer_ataque,
+	}
+	_cuerpo.reposo_ataque = {
+		"attack": reposo_primer_ataque,
+		"attack2": reposo_segundo_ataque,
+		"attack3": reposo_tercer_ataque,
 	}
 	_cuerpo.velocidades = {
 		"walk": velocidad_anim_caminar * walk_speed / VELOCIDAD_BASE,
