@@ -1,12 +1,12 @@
 [gd_scene load_steps=11 format=3]
 
-[ext_resource type="Script" path="res://scripts/combate/combatiente_3d.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/combate/controlador_movimiento.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/combate/maquina_estados.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/combate/controlador_combate.gd" id="4"]
-[ext_resource type="Script" path="res://scripts/combate/estadisticas.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/combate/controlador_animacion.gd" id="6"]
-[ext_resource type="Script" path="res://scripts/combate/controlador_estela.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/combate/personajes/combatiente_3d.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combate/controladores/movimiento/controlador_movimiento.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/combate/controladores/estados/maquina_estados.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/combate/controladores/combate/controlador_combate.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/combate/controladores/estadisticas/estadisticas.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/combate/controladores/animacion/controlador_animacion.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combate/controladores/animacion/controlador_estela.gd" id="7"]
 
 [sub_resource type="CapsuleShape3D" id="cuerpo"]
 radius = 0.35

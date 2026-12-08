@@ -72,33 +72,49 @@ se revelan con el progreso de la ventana activa.
 
 ```
 escenas/combate/
-  arena_plaza.tscn        Plaza 2D + SubViewport 3D + HUD
-  plaza_visual.tscn       Capas 2D de la plaza (fondo, casas, objetos, luces)
-  combatiente_3d.tscn     Base CharacterBody3D con todos los componentes
+  arena_plaza.tscn              Plaza 2D + SubViewport 3D + HUD
+  personajes/
+    combatiente_3d.tscn         Base CharacterBody3D con componentes
+  visual/
+    plaza_visual.tscn           Capas 2D de la plaza
 
 scripts/combate/
-  combatiente_3d.gd       Cablea componentes y gestiona vida/muerte
-  jugador_3d.gd           Entrada del jugador
-  enemigo_3d.gd           Enemigo de pruebas (fase 1-4)
-  controlador_movimiento.gd
-  maquina_estados.gd
-  controlador_combate.gd
-  controlador_animacion.gd
-  controlador_estela.gd
-  estadisticas.gd
-  datos_ataque.gd
-  camara_isometrica.gd
-  hud_combate.gd
+  personajes/
+    combatiente_3d.gd           Cablea componentes y vida/muerte
+    jugador_3d.gd               Entrada del jugador
+    enemigo_3d.gd               Enemigo de pruebas (fase 1-4)
+  controladores/
+    movimiento/
+      controlador_movimiento.gd
+    estados/
+      maquina_estados.gd
+    combate/
+      controlador_combate.gd
+    animacion/
+      controlador_animacion.gd
+      controlador_estela.gd
+    estadisticas/
+      estadisticas.gd
+    camara/
+      camara_isometrica.gd
+    defensa/
+      LEEME.md                  Fase 5: bloqueo y parry
+    objetivo/
+      LEEME.md                  Fase 7: target lock
+  datos/
+    datos_ataque.gd             Resource AttackData
+  ui/
+    hud_combate.gd
 
-recursos/ataques/
-  ataque_1.tres           Ataque simple
-  ataque_2.tres           Segundo golpe
-  ataque_3.tres           Remate
+recursos/combate/ataques/
+  ataque_1.tres                 Ataque simple
+  ataque_2.tres                 Segundo golpe
+  ataque_3.tres                 Remate
 
 shaders/combate/
-  estela.gdshader         Estelas de los tres golpes
+  estela.gdshader               Estelas de los tres golpes
 
-tests/
+tests/combate/
   combate3d_plaza.gd
   combate3d_smoke.gd
   combate3d_movimiento.gd
@@ -107,6 +123,10 @@ tests/
   combate3d_interrupcion.gd
   combate3d_muerte.gd
 ```
+
+La estructura sigue la separación del roadmap: personajes, movimiento, estados,
+combate, animación, estadísticas, cámara y UI. Las carpetas `defensa/` y
+`objetivo/` quedan preparadas para las fases 5 y 7 sin afectar al sistema actual.
 
 ## Cómo probar
 
@@ -119,13 +139,13 @@ tests/
 Tests headless:
 
 ```
-godot --headless --path . --script res://tests/combate3d_plaza.gd
-godot --headless --path . --script res://tests/combate3d_smoke.gd
-godot --headless --path . --script res://tests/combate3d_movimiento.gd
-godot --headless --path . --script res://tests/combate3d_animacion.gd
-godot --headless --path . --script res://tests/combate3d_ataque.gd
-godot --headless --path . --script res://tests/combate3d_interrupcion.gd
-godot --headless --path . --script res://tests/combate3d_muerte.gd
+godot --headless --path . --script res://tests/combate/combate3d_plaza.gd
+godot --headless --path . --script res://tests/combate/combate3d_smoke.gd
+godot --headless --path . --script res://tests/combate/combate3d_movimiento.gd
+godot --headless --path . --script res://tests/combate/combate3d_animacion.gd
+godot --headless --path . --script res://tests/combate/combate3d_ataque.gd
+godot --headless --path . --script res://tests/combate/combate3d_interrupcion.gd
+godot --headless --path . --script res://tests/combate/combate3d_muerte.gd
 ```
 
 ## Siguientes fases del roadmap

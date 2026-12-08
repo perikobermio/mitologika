@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="DatosAtaque" load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scripts/combate/datos_ataque.gd" id="1"]
-[ext_resource type="Resource" path="res://recursos/ataques/ataque_2.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/combate/datos/datos_ataque.gd" id="1"]
+[ext_resource type="Resource" path="res://recursos/combate/ataques/ataque_2.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
