@@ -1,340 +1,114 @@
-# hoja de ruta — juego isométrico pixel art en godot 4
+# Mitologika — Combate Soulslike isométrico
 
-## fase 1. definición visual
+Documento vivo de la nueva arquitectura. La hoja de ruta original está en
+`roadmap_combate_soulslike_isometrico.pdf`.
 
-- perspectiva: isométrica clásica 2:1 o perspectiva libre.
-- resolución interna y tamaño de sprites.
-- estilo: pixel art refinado, paleta, iluminación y nivel de detalle.
-- escala coherente entre personajes, puertas, edificios y mobiliario.
-- cámara fija, seguimiento o desplazamiento entre escenarios.
-- movimiento en cuatro u ocho direcciones.
+## Estado actual
 
-establecer estas reglas antes de generar grandes cantidades de arte mediante IA.
+Implementadas las **fases 1 a 4** del roadmap:
 
-## Fase 2. Desarrollo
+1. **Movimiento y cámara**
+   - `CharacterBody3D` con movimiento relativo a la cámara isométrica.
+   - Aceleración, frenado, gravedad y colisiones 3D.
+   - Orientación automática hacia la dirección de desplazamiento.
+   - Cámara ortogonal fija con seguimiento suavizado y sacudida al impactar.
 
-### 1. Generación del arte de escenarios
+2. **Animaciones y estados**
+   - `AnimationTree` con `AnimationNodeStateMachine` y transiciones.
+   - Locomoción `idle / walk / run`.
+   - Acciones `attack1 / attack2 / attack3 / recuperación / hit / muerte`.
+   - `MaquinaEstados3D` separa locomoción y acción; las acciones tienen
+     compromiso temporal y no se cancelan libremente.
+   - Reacción al daño y cancelación del ataque propio al recibir un golpe.
 
-Separar cada escenario en:
+3. **Primer ataque**
+   - Ataque simple con datos en `DatosAtaque` (inspector).
+   - `Hitbox` y `Hurtbox` con `Area3D` y `CollisionShape3D`.
+   - Ventanas de inicio, impacto y recuperación.
+   - Daño, retroceso, aturdimiento y reacción del enemigo.
+   - La hitbox se activa solo durante la ventana activa y no repite impactos.
 
-- Suelo transitable.
-- Paredes y límites arquitectónicos.
-- Objetos independientes: mesas, sillas, árboles, armarios y columnas.
-- Elementos superiores: tejados, techos y arcos.
-- Decoración fija: alfombras, manchas y caminos.
-- Elementos interactivos: puertas, cofres y palancas.
-- Sombras integradas en el suelo o independientes.
-- Iluminación ambiental y dinámica.
+4. **Combos**
+   - Ataque doble y triple mediante `siguiente` en `DatosAtaque`.
+   - Buffer de pulsación dentro de la ventana de combo.
+   - Ventanas de encadenamiento y recuperación obligatoria del último golpe.
+   - Coste de stamina (15 / 20 / 25) y regeneración tras un descanso.
+   - Daños y recuperaciones distintos por golpe.
 
-Generar una imagen completa como referencia artística y separar posteriormente sus componentes. Evitar escenarios indivisibles.
+## Controles
 
-### 2. Personajes y sprites
+- WASD / flechas / stick izquierdo: mover.
+- Shift / R2: correr.
+- Espacio / botón X (cruz): atacar. Pulsar de nuevo durante la ventana de combo
+  encadena el siguiente golpe.
+- La cámara es isométrica y estable; el movimiento es relativo a ella.
 
-| Animación | Direcciones | Fotogramas por dirección |
-|---|---:|---:|
-| Idle | 8 | 4–6 |
-| Walk | 8 | 8 |
-| Run | 8 | 8 |
-| Interact | 8 | 4–8 |
-| Attack | 8 | 6–10 |
-| Hurt | 8 | 3–4 |
-| Death | Según necesidad | 6–10 |
+## Arquitectura de carpetas
 
-- Fondo transparente y celdas del mismo tamaño.
-- Punto de anclaje consistente en los pies.
-- Proporciones constantes y coherencia entre las ocho perspectivas.
-- Fotogramas intermedios reales, sin repeticiones innecesarias.
-- Ciclos fluidos.
+```
+escenas/combate/
+  arena_combate.tscn      Escenario de pruebas 3D con cámara y HUD
+  combatiente_3d.tscn     Base CharacterBody3D con todos los componentes
 
-Nodos y recursos: `AnimatedSprite2D`, `SpriteFrames`, `AnimationPlayer`.
+scripts/combate/
+  combatiente_3d.gd       Cablea componentes y gestiona vida/muerte
+  jugador_3d.gd           Entrada del jugador
+  enemigo_3d.gd           Enemigo de pruebas (fase 1-4)
+  controlador_movimiento.gd
+  maquina_estados.gd
+  controlador_combate.gd
+  controlador_animacion.gd
+  estadisticas.gd
+  datos_ataque.gd
+  camara_isometrica.gd
+  hud_combate.gd
 
-### 3. Movimiento del personaje
+recursos/ataques/
+  ataque_1.tres           Ataque simple
+  ataque_2.tres           Segundo golpe
+  ataque_3.tres           Remate
 
-- Movimiento en ocho direcciones.
-- Normalización de velocidad diagonal.
-- Detección de dirección y selección automática de animación.
-- Velocidad, aceleración y desaceleración si procede.
-- Control mediante teclado, mando o ratón.
+shaders/combate/
+  suelo_arena.gdshader    Suelo de pruebas con rejilla
 
-Nodo principal: `CharacterBody2D`.
-
-### 4. Colisiones
-
-| Elemento | Colisión recomendada |
-|---|---|
-| Personaje | CircleShape2D |
-| Paredes | SegmentShape2D |
-| Mobiliario rectangular | RectangleShape2D |
-| Objetos irregulares | CollisionPolygon2D |
-| Columnas | CircleShape2D |
-| Límites complejos | ConcavePolygonShape2D |
-| Zonas interactivas | Area2D |
-
-Las colisiones deben representar la superficie que ocupa el objeto sobre el suelo, no su silueta visual completa.
-
-### 5. Profundidad y perspectiva (Y Sort)
-
-- Activar `Y Sort Enabled`.
-- Situar el origen de personajes en sus pies y de objetos en su base.
-- Separar objetos que necesiten ocultar al personaje.
-- Utilizar `Z Index` para capas fijas.
-- Dividir objetos grandes cuando sea necesario.
-
-El personaje debe pasar correctamente por delante y detrás de mesas, árboles y columnas.
-
-### 6. Cámara
-
-Utilizar `Camera2D`: seguimiento, suavizado, límites, zoom, transiciones entre habitaciones y alineación de píxeles para evitar vibraciones visuales.
-
-### 7. Interacción
-
-Crear un sistema genérico para abrir puertas, hablar con personajes, recoger objetos, leer documentos, examinar mobiliario y activar mecanismos.
-
-Conceptos: `Area2D`, señales, grupos y distancia de interacción.
-
-### 8. Máquina de estados (State Machine)
-
-```text
-IDLE
-  ├── WALK
-  ├── RUN
-  ├── INTERACT
-  ├── ATTACK
-  ├── HURT
-  └── DEAD
+tests/
+  combate3d_smoke.gd
+  combate3d_movimiento.gd
+  combate3d_animacion.gd
+  combate3d_ataque.gd
+  combate3d_interrupcion.gd
+  combate3d_muerte.gd
 ```
 
-Gestionar movimientos, animaciones y acciones sin interferencias entre ellas.
+## Cómo probar
 
-### 9. NPC e inteligencia artificial
+- Escena principal: `escenas/combate/arena_combate.tscn`.
+- Enemigo de pruebas: se queda quieto, mira al jugador y reacciona a los golpes.
+- Para probar los combos, acércate al enemigo y pulsa ataque varias veces
+  dentro de las ventanas; la barra de stamina baja y el enemigo recibe daño.
+- El enemigo y el jugador reaparecen tras la animación de muerte.
 
-| Concepto | Funcionalidad |
-|---|---|
-| Pathfinding | Buscar caminos evitando obstáculos |
-| Patrullas | Recorrer rutas predefinidas |
-| Detección | Detectar al protagonista |
-| Rutinas | Realizar diferentes acciones |
-| Diálogos | Conversar con el jugador |
-| Estados | Reposo, movimiento, alerta, persecución |
+Tests headless:
 
-Nodos: `NavigationRegion2D`, `NavigationAgent2D`, `Area2D`.
-
-### 10. Iluminación y ambientación
-
-`PointLight2D`, `CanvasModulate`, `LightOccluder2D`, sombras dinámicas, niebla, partículas, lluvia, fuego, shaders y ciclos de día y noche.
-
-### 11. Gestión de escenarios
-
-Crear un sistema reutilizable que permita añadir escenarios sin reprogramar el juego.
-
-```text
-Escenario (Node2D)
-├── Suelo
-├── DecoracionSuelo
-├── Mundo (Y Sort Enabled)
-│   ├── Personaje
-│   ├── NPCs
-│   ├── Mobiliario
-│   └── Paredes
-├── ElementosSuperiores
-├── Iluminacion
-├── Navegacion
-├── ZonasInteractivas
-└── Salidas
+```
+godot --headless --path . --script res://tests/combate3d_smoke.gd
+godot --headless --path . --script res://tests/combate3d_movimiento.gd
+godot --headless --path . --script res://tests/combate3d_animacion.gd
+godot --headless --path . --script res://tests/combate3d_ataque.gd
+godot --headless --path . --script res://tests/combate3d_interrupcion.gd
+godot --headless --path . --script res://tests/combate3d_muerte.gd
 ```
 
-Utilizar `TileMapLayer` para escenarios modulares o imágenes prerenderizadas con objetos independientes para escenarios más artísticos.
+## Siguientes fases del roadmap
 
-### 12. Mecánicas de juego
+- **Fase 5**: bloqueo direccional, parry con ventana y coste de stamina.
+- **Fase 6**: esquiva con i-frames y coste de stamina.
+- **Fase 7**: target lock 3D, selección, indicador y cámara.
+- **Fase 8**: IA enemiga completa, ataques, ventanas de parry y jefe.
 
-Según el género: inventario, diálogos, misiones, combate, puzles, salud, estadísticas, decisiones, eventos narrativos y progresión.
+## Recursos reutilizados
 
-### 13. Interfaz y sonido
-
-Menú principal, HUD, inventario, ventanas de diálogo, opciones, música ambiental, pasos según superficie, efectos sonoros y sonido posicional.
-
-Nodos: `CanvasLayer`, `Control`, `AudioStreamPlayer2D`.
-
-### 14. Guardado y optimización
-
-Guardar partidas, persistencia de objetos, estado de misiones, posición del personaje, configuración, reutilización de escenas, gestión de texturas, carga de escenarios y rendimiento.
-
-## Orden de desarrollo — Checklist
-
-- [ ] 1. Definir estilo artístico y perspectiva.
-- [ ] 2. Generar escenario de prueba.
-- [ ] 3. Generar personaje con ocho direcciones.
-- [ ] 4. Implementar movimiento.
-- [ ] 5. Implementar animaciones.
-- [ ] 6. Implementar colisiones.
-- [ ] 7. Implementar Y Sort y profundidad.
-- [ ] 8. Implementar cámara.
-- [ ] 9. Crear objetos interactivos.
-- [ ] 10. Implementar máquina de estados.
-- [ ] 11. Crear un NPC.
-- [ ] 12. Implementar navegación y diálogos.
-- [ ] 13. Añadir iluminación y sonido.
-- [ ] 14. Implementar mecánicas propias del juego.
-- [ ] 15. Crear sistema de guardado.
-- [ ] 16. Generar el resto de escenarios y personajes.
-
-## Errores que evitar
-
-| Error | Consecuencia |
-|---|---|
-| Escenarios indivisibles | Problemas de profundidad |
-| Sprites sin plantilla común | Incoherencia visual |
-| Colisiones basadas en silueta completa | Perspectiva incorrecta |
-| Origen de sprites en el centro | Problemas con Y Sort |
-| Programar cada objeto individualmente | Código difícil de mantener |
-| Escalar sprites arbitrariamente | Pérdida de calidad del pixel art |
-| Generar todo el arte antes de probarlo | Trabajo que posiblemente haya que rehacer |
-| Mezclar perspectivas | Incoherencia visual |
-
-## Primer objetivo: prototipo jugable
-
-- [ ] Una habitación.
-- [ ] Un protagonista con ocho direcciones.
-- [ ] Una mesa.
-- [ ] Una columna.
-- [ ] Un armario.
-- [ ] Una puerta interactiva.
-- [ ] Un NPC.
-- [ ] Una fuente de luz.
-- [ ] Una salida hacia otro escenario.
-
-Validar que el personaje se mueve fluidamente, respeta las colisiones, pasa correctamente por detrás de los objetos, interactúa con ellos y puede cambiar de escenario.
-
-**No empezar creando el juego entero, sino construyendo un sistema que permita crear el juego entero.**
-
-
-Para tu juego isométrico de pixel art, te recomiendo separar las animaciones del personaje de los efectos visuales de los ataques (VFX).
-
-No necesitas que los efectos estén integrados en los sprites del personaje. Puedes crearlos posteriormente en Blender o directamente en Godot.
-1. Tres formas de generar los efectos
-Método	Ventajas	Desventajas
-Integrados en el sprite del personaje	Coherencia visual y sincronización directa.	Poco reutilizables. Multiplica la cantidad de sprites.
-Generados en Blender y exportados como sprites 2D	Gran calidad visual, volumen y control de la perspectiva.	Requiere renderizar las animaciones.
-Generados directamente en Godot	Dinámicos, configurables y reutilizables.	Hay que cuidar que encajen con la estética pixel art.
-
-
-Yo combinaría principalmente las dos últimas opciones.
-2. Qué elementos generaría por separado
-Elemento	Herramienta recomendada
-Movimiento corporal del ataque	Sprite del personaje
-Estela de una espada	Blender → Sprite 2D
-Bola de fuego	Blender → Sprite 2D o Godot
-Explosiones	Blender → Sprite 2D
-Rayos mágicos	Godot / Shaders
-Humo	GPUParticles2D
-Chispas	GPUParticles2D
-Sangre	Partículas o sprites independientes
-Ondas expansivas	Shaders de Godot
-Destellos de luz	PointLight2D
-Temblor de pantalla	Camera2D
-Impacto contra un enemigo	Sprite independiente
-
-
-3. Utilizar Blender para generar efectos 2D
-Es una opción especialmente interesante para conseguir el pixel art refinado que buscas.
-
-El flujo de trabajo sería:
-1. Crear el efecto en Blender en tres dimensiones.
-2. Animarlo mediante partículas, geometrías, materiales o simulaciones.
-3. Configurar una cámara ortográfica con la misma perspectiva que tu juego.
-4. Renderizar la animación con fondo transparente.
-5. Adaptar la resolución y el acabado al estilo pixel art.
-6. Convertir los fotogramas en un spritesheet.
-7. Importarlo en Godot como AnimatedSprite2D.
-De esta forma, aprovechas las posibilidades del 3D sin tener que convertir tu juego en un juego 3D.
-4. Cómo estructuraría el personaje en Godot
-Player (CharacterBody2D)
-├── AnimatedSprite2D
-├── CollisionShape2D
-├── AnimationPlayer
-├── AttackOrigin (Marker2D)
-├── Hitbox (Area2D)
-├── Effects (Node2D)
-├── GPUParticles2D
-├── PointLight2D
-└── AudioStreamPlayer2D
-
-Cada elemento tiene una responsabilidad diferente. El personaje realiza el movimiento, el efecto aporta espectacularidad y la hitbox determina si el ataque causa daño.
-5. Sincronización de los ataques
-Imagina un ataque de espada de ocho fotogramas:
-Fotograma	Personaje	Efectos
-1	Posición inicial	—
-2	Prepara el ataque	—
-3	Levanta el arma	—
-4	Comienza el golpe	Aparece la estela
-5	Ejecuta el golpe	Estela, hitbox y destello
-6	Termina el golpe	Partículas de impacto si acierta
-7	Recupera la postura	Desaparece la estela
-8	Posición final	—
-
-
-Con AnimationPlayer puedes sincronizar todos estos elementos con precisión.
-6. Ventajas de separar los efectos
-Imagina que tienes un ataque con espada y quieres crear cinco variantes:
-- Espada normal.
-- Espada de fuego.
-- Espada de hielo.
-- Espada eléctrica.
-- Espada envenenada.
-Si integras los efectos en el personaje, con ocho direcciones y ocho fotogramas por ataque necesitarías 320 fotogramas del personaje.
-
-Si los separas, solo necesitas 64 fotogramas del personaje, más los efectos independientes correspondientes, que además podrás reutilizar con otros personajes.
-7. ¿Puedo utilizar efectos 3D reales dentro de Godot 2D?
-Sí. Puedes renderizar una escena 3D mediante un SubViewport y mostrar su textura dentro del mundo 2D. Esto permite incorporar efectos tridimensionales en tiempo real.
-
-Sin embargo, añade complejidad en cuanto a perspectiva, profundidad, iluminación y rendimiento. No empezaría por ahí.
-Mi recomendación para tu proyecto
-Componente	Tecnología
-Personajes	Sprites 2D
-Escenarios	Arte 2D por capas
-Animaciones corporales	Spritesheets
-Efectos visuales complejos	Blender prerenderizado a 2D
-Efectos visuales dinámicos	Partículas de Godot
-Distorsiones y efectos mágicos	Shaders
-Iluminación dinámica	Godot
-Sincronización	AnimationPlayer
-
-
-Generaría todos los sprites del personaje sin efectos visuales incorporados, salvo aquellos que formen parte inseparable de su movimiento corporal.
-
-Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia sin tener que regenerar las animaciones del protagonista.
-## Arquitectura de personajes (implementada)
-
-Cada personaje es una definición de datos, no un script monolítico:
-
-- `scripts/definiciones/`: recursos de movimiento (`DefinicionMovimiento`), cuerpo (`DefinicionCuerpo`), hit zones (`DefinicionZona`), ataques (`DefinicionAtaque`), magias (`DefinicionMagia`) y ficha completa (`DefinicionPersonaje`).
-- `definiciones/abade.tres` y `definiciones/enemigo.tres`: ejemplos reales.
-- `scripts/personaje.gd`: base común (movimiento, cuerpo 3D/sprites, salud/magia, combo, magia genérica, hit zones y onda).
-- `scripts/jugador.gd`: control del héroe (entrada, rayo, aura, cámara, fijado de objetivo).
-- `scripts/enemigo.gd`: IA y HUD propio.
-
-Para crear un personaje nuevo:
-
-1. Duplicar un `.tres` y cambiar movimiento, cuerpo, estadísticas, hurtbox, combo y magias.
-2. Partir de `scenes/personaje.tscn` (estructura mínima: `Visual/Sprite`, `Sombras`, `Pies`), cambiar el script al controlador (`Jugador`, `Enemigo` o uno propio) y asignar `definicion`.
-3. Si necesita un efecto especial, usar `DefinicionAtaque.efecto` o `DefinicionMagia.efecto`, o sobrescribir los hooks (`_al_golpear`, `_empezar_magia`, `_actualizar_control`).
-
-Hit zones: se resuelven por datos (círculo, cono o rectángulo), sin Area2D. Cada ataque define su zona y cada personaje su hurtbox (`zona_cuerpo`).
-
-Ajustes por escena: la definición solo sobrescribe los campos que siguen en su valor por defecto; si una escena fija `walk_speed`, `usar_perspectiva`, etc., se respeta (por ejemplo, el abade de Santa Eufemia conserva 150 px/s).
-
-Fijado de objetivo: L3 (mando) o Tab (teclado) fija al enemigo visible y lo mantiene fijado hasta volver a pulsar; R3 o R pasa al siguiente enemigo visible. El héroe mira al enemigo fijado, puede moverse en cualquier dirección y dirige hacia él sus golpes y magias. Héroe y enemigo usan cuerpo 3D isométrico; el cuerpo 3D usa orientación continua de 360°.
-
-Rayo: se carga manteniendo L1 o Z; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Cubrirse: cuadrado o C; reduce el daño, se puede andar al 45 % y el golpe lanza al héroe hacia atrás. Poción: triángulo o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. Correr con R2; atacar con X/cruz; rodar con círculo (la dirección la elige el stick izquierdo, aunque haya objetivo fijado; si está centrado, rueda hacia donde mira). El enemigo ataca cada ~2,6 s para practicar.
-
-El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe arranca con una quinta parte de la carga (`carga_primer_ataque = 0.2`) y se puede ejecutar sin dejar de caminar; si se encadena el segundo o el tercero, el héroe se para para atacar. Solo el tercer golpe conserva reposo (`reposo_tercer_ataque`); los dos primeros terminan con un seguimiento rápido y devuelven el control. La onda expansiva deja un halo residual que se apaga con ella.
-
-Ajustes de combate en el inspector del Abade: `walk_speed = 85`, `multiplicador_velocidad_ataque = 1.15`, `duracion_ataque = 0.85` s (base; el primer golpe queda en ~0.23 s por la carga recortada y el seguimiento) y `recuperacion_tras_combo = 0.8` s. El enemigo de la plaza mantiene su propio multiplicador a `1.0`.
-
-Oclusión: la ventana de transparencia vuelve a aplicarse al edificio entero (no tira a tira). No se abre hasta que el abade está al menos `margen_oclusion = 12` px (a escala 1) por detrás de la base del edificio, para no transparentar casas que quedan detrás del héroe.
-
-Sparring: activo en la plaza con `sparring = true` en el héroe y en el enemigo. Al llegar a 0 PS ambos reproducen el move de muerte y, tras `tiempo_revivir = 1.4` s, vuelven a la vida con la barra llena; no desaparecen. El enemigo sigue luchando en este modo.
-
-Ataque tras voltereta: si se pulsa ataque mientras se rueda, al terminar el rodar el héroe ejecuta una estocada en la misma dirección de la rodada, con estela recta y una marca de derrape en el suelo. Ese golpe tiene una fase de reposo forzada y no deja mover al héroe.
-
-Interrupción por impacto: el primer golpe que impacta cancela el ataque que el rival tuviera en curso. Si el héroe golpea al enemigo mientras este carga un ataque, ese ataque ya no sale; y lo mismo al revés.
+- `assets/characters/pastor_animado/pastor_animado.glb` como jugador.
+- `assets/characters/aventurero/Aventurero_Espada.glb` como enemigo.
+- Animaciones del GLB y generación procedural de los mandobles 2 y 3.
+- Avatar del HUD: `assets/ui/avatar_abade.png`.

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DatosAtaque" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combate/datos_ataque.gd" id="1"]
+[ext_resource type="Resource" path="res://recursos/ataques/ataque_2.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Ataque 1"
+animacion = "attack1"
+inicio = 0.64
+activo = 0.28
+recuperacion = 0.33
+combo_inicio = 0.55
+combo_fin = 0.90
+dano = 20.0
+coste_stamina = 15.0
+siguiente = ExtResource("2")
+alcance = 1.1
+radio_golpe = 0.8
+retroceso = 2.0
+aturdimiento = 0.35

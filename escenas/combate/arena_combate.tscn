@@ -1,0 +1,144 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="PackedScene" path="res://escenas/combate/combatiente_3d.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/combate/jugador_3d.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/combate/enemigo_3d.gd" id="3"]
+[ext_resource type="PackedScene" path="res://assets/characters/pastor_animado/pastor_animado.glb" id="4"]
+[ext_resource type="PackedScene" path="res://assets/characters/aventurero/Aventurero_Espada.glb" id="5"]
+[ext_resource type="Resource" path="res://recursos/ataques/ataque_1.tres" id="6"]
+[ext_resource type="Resource" path="res://recursos/ataques/ataque_2.tres" id="7"]
+[ext_resource type="Resource" path="res://recursos/ataques/ataque_3.tres" id="8"]
+[ext_resource type="Script" path="res://scripts/combate/camara_isometrica.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/combate/hud_combate.gd" id="10"]
+[ext_resource type="Shader" path="res://shaders/combate/suelo_arena.gdshader" id="11"]
+
+[sub_resource type="Environment" id="ambiente"]
+background_mode = 1
+background_color = Color(0.03, 0.035, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.48, 0.58, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+
+[sub_resource type="ShaderMaterial" id="mat_suelo"]
+shader = ExtResource("11")
+shader_parameter/color_a = Color(0.1, 0.11, 0.13, 1)
+shader_parameter/color_b = Color(0.14, 0.15, 0.17, 1)
+shader_parameter/color_linea = Color(0.32, 0.34, 0.38, 1)
+shader_parameter/celdas = 40.0
+
+[sub_resource type="PlaneMesh" id="malla_suelo"]
+size = Vector2(40, 40)
+material = SubResource("mat_suelo")
+
+[sub_resource type="BoxShape3D" id="forma_suelo"]
+size = Vector3(40, 0.2, 40)
+
+[sub_resource type="StandardMaterial3D" id="mat_pilar"]
+albedo_color = Color(0.2, 0.21, 0.24, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="malla_pilar"]
+material = SubResource("mat_pilar")
+size = Vector3(1, 2, 1)
+
+[sub_resource type="BoxShape3D" id="forma_pilar"]
+size = Vector3(1, 2, 1)
+
+[node name="ArenaCombate" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("ambiente")
+
+[node name="Luz" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -35, 0)
+light_energy = 1.2
+shadow_enabled = true
+
+[node name="Suelo" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 1
+
+[node name="Malla" type="MeshInstance3D" parent="Suelo"]
+mesh = SubResource("malla_suelo")
+
+[node name="Colision" type="CollisionShape3D" parent="Suelo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+shape = SubResource("forma_suelo")
+
+[node name="Pilar1" type="StaticBody3D" parent="."]
+position = Vector3(6, 0, 6)
+
+[node name="Malla" type="MeshInstance3D" parent="Pilar1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("malla_pilar")
+
+[node name="Colision" type="CollisionShape3D" parent="Pilar1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("forma_pilar")
+
+[node name="Pilar2" type="StaticBody3D" parent="."]
+position = Vector3(-6, 0, 6)
+
+[node name="Malla" type="MeshInstance3D" parent="Pilar2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("malla_pilar")
+
+[node name="Colision" type="CollisionShape3D" parent="Pilar2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("forma_pilar")
+
+[node name="Pilar3" type="StaticBody3D" parent="."]
+position = Vector3(6, 0, -6)
+
+[node name="Malla" type="MeshInstance3D" parent="Pilar3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("malla_pilar")
+
+[node name="Colision" type="CollisionShape3D" parent="Pilar3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("forma_pilar")
+
+[node name="Pilar4" type="StaticBody3D" parent="."]
+position = Vector3(-6, 0, -6)
+
+[node name="Malla" type="MeshInstance3D" parent="Pilar4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("malla_pilar")
+
+[node name="Colision" type="CollisionShape3D" parent="Pilar4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("forma_pilar")
+
+[node name="Jugador" parent="." instance=ExtResource("1")]
+position = Vector3(-2, 0, 0)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("2")
+modelo = ExtResource("4")
+es_jugador = true
+vida_max = 100.0
+stamina_max = 100.0
+ataque_1 = ExtResource("6")
+ataque_2 = ExtResource("7")
+ataque_3 = ExtResource("8")
+
+[node name="Enemigo" parent="." instance=ExtResource("1")]
+position = Vector3(2, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("3")
+modelo = ExtResource("5")
+es_jugador = false
+vida_max = 160.0
+stamina_max = 100.0
+
+[node name="Camara" type="Camera3D" parent="."]
+current = true
+script = ExtResource("9")
+objetivo_path = NodePath("../Jugador")
+offset = Vector3(9, 11, 9)
+tamano = 11.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("10")
+jugador_path = NodePath("../Jugador")
+enemigo_path = NodePath("../Enemigo")
