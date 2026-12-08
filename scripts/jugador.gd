@@ -13,7 +13,7 @@ const MARCADOR := preload("res://scripts/marcador_objetivo.gd")
 ## Botones del mando, con nombres de PlayStation y su equivalente Xbox:
 ## X (cruz) ataca, L1 lanza magia, círculo rueda, triángulo bebe poción,
 ## cuadrado se cubre, R1 hace parry, L3 fija y R3 pasa de objetivo.
-## El stick derecho elige la dirección de la voltereta.
+## La voltereta usa la dirección del stick izquierdo.
 const MANDO_BOTONES := {
 	"atacar": JOY_BUTTON_A,
 	"rayo": JOY_BUTTON_LEFT_SHOULDER,
@@ -149,7 +149,7 @@ func _physics_process(delta: float) -> void:
 		_fijar_siguiente()
 	if _fijado:
 		if _objetivo_activo():
-			# Durante la voltereta manda el stick derecho: no se vuelve a mirar
+			# Durante la voltereta manda el stick izquierdo: no se vuelve a mirar
 			# al objetivo hasta que termina el rodar.
 			if _accion != "roll":
 				_mira = _angulo_hacia(_objetivo.global_position)
@@ -212,11 +212,11 @@ func _permite_movimiento_ataque(indice: int) -> bool:
 	return indice <= 1
 
 
-## Arranca la voltereta. La dirección la elige el stick derecho; si está
+## Arranca la voltereta. La dirección la elige el stick izquierdo; si está
 ## centrado, se mantiene la mirada actual (objetivo fijado o última dirección).
 func _empezar_rodar(direccion := Vector2.ZERO) -> void:
 	if direccion == Vector2.ZERO:
-		direccion = _leer_stick_derecho()
+		direccion = _leer_movimiento()
 	if direccion != Vector2.ZERO:
 		_mira = _angulo_de(direccion)
 		_dir = _dir_de(direccion)
@@ -903,22 +903,6 @@ func _leer_movimiento() -> Vector2:
 		v += mando
 	else:
 		v += Input.get_vector("mando_izquierda", "mando_derecha", "mando_arriba", "mando_abajo")
-	return v.limit_length(1.0)
-
-
-## Dirección del stick derecho (para orientar la voltereta). Devuelve cero si
-## está dentro de la zona muerta.
-func _leer_stick_derecho() -> Vector2:
-	var v := Vector2.ZERO
-	for d in range(8):
-		var eje := Vector2(
-			Input.get_joy_axis(d, JOY_AXIS_RIGHT_X),
-			Input.get_joy_axis(d, JOY_AXIS_RIGHT_Y)
-		)
-		if eje.length() > v.length():
-			v = eje
-	if v.length() < ZONA_MUERTA_STICK:
-		return Vector2.ZERO
 	return v.limit_length(1.0)
 
 

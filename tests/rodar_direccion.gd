@@ -1,5 +1,5 @@
 extends SceneTree
-## Comprueba que la voltereta se dirige con el stick derecho aunque haya un
+## Comprueba que la voltereta se dirige con el stick izquierdo aunque haya un
 ## enemigo fijado: al rodar a la izquierda el héroe se desplaza a la izquierda
 ## y, al terminar, vuelve a mirar al objetivo.
 
@@ -18,7 +18,7 @@ func _initialize() -> void:
 	await process_frame
 	print("fijado: mira=", snappedf(heroe.get("_mira"), 0.01), " (esperado ~1.57)")
 
-	_mover_stick_derecho(Vector2.LEFT)
+	_mover_stick_izquierdo(Vector2.LEFT)
 	await process_frame
 	heroe.call("_empezar_rodar")
 	await create_timer(0.20).timeout
@@ -30,25 +30,25 @@ func _initialize() -> void:
 		" (esperado ~1.57)")
 
 	heroe.global_position = Vector2(600, 420)
-	_mover_stick_derecho(Vector2.DOWN)
+	_mover_stick_izquierdo(Vector2.DOWN)
 	await process_frame
 	heroe.call("_empezar_rodar")
 	await create_timer(0.20).timeout
 	print("rodar abajo: dy=", snappedf(heroe.global_position.y - 420.0, 0.1),
 		" (esperado dy>0)")
-	_mover_stick_derecho(Vector2.ZERO)
+	_mover_stick_izquierdo(Vector2.ZERO)
 	quit()
 
 
-func _mover_stick_derecho(direccion: Vector2) -> void:
+func _mover_stick_izquierdo(direccion: Vector2) -> void:
 	var x := InputEventJoypadMotion.new()
 	x.device = 0
-	x.axis = JOY_AXIS_RIGHT_X
+	x.axis = JOY_AXIS_LEFT_X
 	x.axis_value = direccion.x
 	Input.parse_input_event(x)
 	var y := InputEventJoypadMotion.new()
 	y.device = 0
-	y.axis = JOY_AXIS_RIGHT_Y
+	y.axis = JOY_AXIS_LEFT_Y
 	y.axis_value = direccion.y
 	Input.parse_input_event(y)
 
