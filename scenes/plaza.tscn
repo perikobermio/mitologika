@@ -91,6 +91,7 @@ pausa_max = 2.8
 probabilidad_parar = 0.25
 walk_speed = 70.0
 velocidad_anim_ataque = 2.0
+multiplicador_velocidad_ataque = 1.0
 escala_heroe = 2.0
 usar_perspectiva = true
 

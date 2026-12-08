@@ -65,7 +65,9 @@ const ESTELA_LINGER := 0.22
 ## del modelo, el tramo [inicio, fin] (fracciones de su duración) es el golpe:
 ## se reproduce a la velocidad de siempre. El tiempo restante se reparte entre
 ## una carga más lenta (antes) y un reposo más lento (después).
-const DURACION_ATAQUE := 1.0
+## Duración base de la fase de ataque (la ajusta el personaje desde el
+## inspector). La carga recortada del primer golpe puede acortarla.
+var duracion_ataque := 1.0
 const GOLPE_ATAQUE := {
 	"attack": [13.0 / 30.0, 22.0 / 30.0],
 	"attack2": [0.26, 0.62],
@@ -73,9 +75,8 @@ const GOLPE_ATAQUE := {
 }
 ## Fracción del tiempo que no es golpe dedicada a la carga (el resto, al reposo).
 const FRACCION_CARGA := 0.5
-## Multiplicador de la carga por ataque. El primer golpe arranca antes; los
-## mandobles 2 y 3 conservan su carga original.
-const CARGA_ATAQUE := {
+## Multiplicador de la carga por ataque. El primer golpe puede arrancar antes.
+var carga_ataque := {
 	"attack": 0.5,
 	"attack2": 1.0,
 	"attack3": 1.0,
@@ -278,7 +279,9 @@ func _usar_estela(nombre: String) -> void:
 
 
 ## Calcula los tiempos de un ataque: duración del golpe (a la velocidad de
-## siempre), reparto de la carga y el reposo, y momento del impacto.
+## siempre), reparto de la carga y el reposo, y momento del impacto. La carga
+## recortada de un golpe (carga_primer_ataque) acorta el ataque; el reposo no
+## se alarga para compensar.
 func _datos_de_ataque(nombre: String) -> Dictionary:
 	var n: String = animaciones.get(nombre, "")
 	if _ap == null or n == "" or not _ap.has_animation(n):
@@ -289,15 +292,17 @@ func _datos_de_ataque(nombre: String) -> Dictionary:
 	var fin := float(tramo[1])
 	var vel := maxf(float(velocidades.get(nombre, 1.0)), 0.001)
 	var golpe := maxf((fin - ini) * anim.length / vel, 0.001)
-	var resto := maxf(DURACION_ATAQUE - golpe, 0.0)
-	var carga := resto * FRACCION_CARGA * float(CARGA_ATAQUE.get(nombre, 1.0))
-	var reposo := resto - carga
+	var resto := maxf(duracion_ataque - golpe, 0.0)
+	var carga_base := resto * FRACCION_CARGA
+	var carga := carga_base * float(carga_ataque.get(nombre, 1.0))
+	var reposo := resto - carga_base
+	var total := carga + golpe + reposo
 	var frac_impacto := float(IMPACTO_ATAQUE.get(nombre, (ini + fin) * 0.5))
 	var u := clampf((frac_impacto - ini) / maxf(fin - ini, 0.001), 0.0, 1.0)
 	return {
 		"ini": ini, "fin": fin, "len": anim.length,
 		"golpe": golpe, "carga": carga, "reposo": reposo,
-		"impacto": carga + u * golpe,
+		"total": total, "impacto": carga + u * golpe,
 	}
 
 
@@ -500,7 +505,7 @@ func _process(delta: float) -> void:
 			fin_golpe_ataque.emit()
 			# Puede haberse encadenado otro ataque: su reloj manda desde ya.
 			return
-		if _t_ataque >= DURACION_ATAQUE:
+		if _t_ataque >= float(datos.get("total", duracion_ataque)):
 			_terminar_reloj_ataque()
 		else:
 			_ap.seek(_posicion_ataque(_t_ataque), true)

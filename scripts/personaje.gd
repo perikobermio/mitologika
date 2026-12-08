@@ -87,6 +87,7 @@ const ESTATURA := 46.0
 @export var retardo_golpe := 0.16
 @export var multiplicador_radio_onda := 2.0
 @export var danio_onda := 20.0
+## Tiempo de recuperación expuesta tras el último golpe del combo.
 @export var recuperacion_tras_combo := 1.0
 ## Multiplicador de la animación de ataque de los sprites.
 @export_range(0.1, 5.0, 0.05) var attack_speed := 1.0
@@ -94,6 +95,17 @@ const ESTATURA := 46.0
 @export_range(0.1, 5.0, 0.05) var velocidad_anim_ataque := 1.0
 ## Grupo de nodos a los que dañan los ataques (normalmente "enemigos").
 @export var grupo_objetivos := "enemigos"
+
+@export_group("Ataques (tiempos)")
+## Multiplica la velocidad de las animaciones de ataque del personaje.
+@export_range(0.5, 3.0, 0.05) var multiplicador_velocidad_ataque := 1.0
+## Factores de carga de cada golpe (menor = arranca antes).
+@export_range(0.05, 1.0, 0.05) var carga_primer_ataque := 0.5
+@export_range(0.05, 1.0, 0.05) var carga_segundo_ataque := 1.0
+@export_range(0.05, 1.0, 0.05) var carga_tercer_ataque := 1.0
+## Duración base de la fase de ataque. La carga recortada del primer golpe
+## puede acortarla.
+@export var duracion_ataque := 1.0
 
 @export_group("Estadísticas")
 @export var vida_max := 100.0
@@ -128,6 +140,8 @@ var _golpe_dado := false
 var _cola_ataque := false
 var _impacto_sincronizado := false
 var _t_recuperacion := 0.0
+## Duración concreta de la recuperación en curso.
+var _recuperacion := 0.0
 ## Tiempo de la acción de parry y tiempo que queda aturdido.
 var _t_parry := 0.0
 var _aturdido := 0.0
@@ -413,7 +427,7 @@ func _seguir_accion() -> void:
 				velocity = Vector2.ZERO
 		"recuperacion":
 			_t_recuperacion += get_physics_process_delta_time()
-			if _t_recuperacion >= _recuperacion_actual():
+			if _t_recuperacion >= _recuperacion:
 				_accion = ""
 				_t_recuperacion = 0.0
 				_anim("idle")
@@ -444,12 +458,6 @@ func _mantiene_bloqueo() -> bool:
 ## ¿La mirada está fijada a un objetivo? El Jugador lo sobrescribe.
 func _mirada_fija() -> bool:
 	return false
-
-
-func _recuperacion_actual() -> float:
-	if _ataque_def and _ataque_def.recuperacion > 0.0:
-		return _ataque_def.recuperacion
-	return recuperacion_tras_combo
 
 
 ## Reparte el ataque actual a los objetivos del grupo configurado.
@@ -579,7 +587,10 @@ func _fin_accion(nombre: String) -> void:
 		_aplicar_agachado(false)
 		return
 	var rec := _ataque_def.recuperacion
+	if _ataque_actual >= _total_combo() and _total_combo() > 1:
+		rec = recuperacion_tras_combo
 	if rec > 0.0:
+		_recuperacion = rec
 		_accion = "recuperacion"
 		_t_recuperacion = 0.0
 		_cola_ataque = false
@@ -778,6 +789,12 @@ func _crear_cuerpo_3d() -> void:
 	_cuerpo.encuadre = encuadre
 	_cuerpo.elevacion = elevacion
 	_cuerpo.giro = giro
+	_cuerpo.duracion_ataque = duracion_ataque
+	_cuerpo.carga_ataque = {
+		"attack": carga_primer_ataque,
+		"attack2": carga_segundo_ataque,
+		"attack3": carga_tercer_ataque,
+	}
 	_cuerpo.velocidades = {
 		"walk": velocidad_anim_caminar * walk_speed / VELOCIDAD_BASE,
 		"run": velocidad_anim_correr * walk_speed / VELOCIDAD_BASE,
@@ -788,11 +805,11 @@ func _crear_cuerpo_3d() -> void:
 		for i in definicion.total_combo():
 			var a := definicion.ataque(i + 1)
 			if a:
-				_cuerpo.velocidades[a.animacion] = a.velocidad_animacion
+				_cuerpo.velocidades[a.animacion] = a.velocidad_animacion * multiplicador_velocidad_ataque
 	else:
-		_cuerpo.velocidades["attack"] = velocidad_anim_ataque
-		_cuerpo.velocidades["attack2"] = velocidad_anim_ataque * 0.8
-		_cuerpo.velocidades["attack3"] = velocidad_anim_ataque * 0.75
+		_cuerpo.velocidades["attack"] = velocidad_anim_ataque * multiplicador_velocidad_ataque
+		_cuerpo.velocidades["attack2"] = velocidad_anim_ataque * 0.8 * multiplicador_velocidad_ataque
+		_cuerpo.velocidades["attack3"] = velocidad_anim_ataque * 0.75 * multiplicador_velocidad_ataque
 	_cuerpo.material = _sprite.material
 	_cuerpo.accion_terminada.connect(_fin_accion)	# Los enemigos conservan su ataque de siempre: animación natural y golpe por
 	# retardo, sin fases de combo. El abade usa las fases sincronizadas.
@@ -861,7 +878,7 @@ func _build_frames() -> void:
 			sf.set_animation_loop(nombre, ANIMS[anim])
 			var fps: float = datos.meta.frameAnimations[0].fps
 			if anim == "attack":
-				fps *= attack_speed
+				fps *= attack_speed * multiplicador_velocidad_ataque
 			elif anim == "walk":
 				fps *= walk_speed / VELOCIDAD_BASE
 			sf.set_animation_speed(nombre, fps)

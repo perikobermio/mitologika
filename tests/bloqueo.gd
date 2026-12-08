@@ -36,7 +36,7 @@ func _initialize() -> void:
 	Input.action_release("mando_derecha")
 	Input.action_release("bloquear")
 	print("andar cubierto: avance=", snappedf(heroe.global_position.x - x1, 0.1),
-		"px en 0.5s (normal ~55, cubierto ~25)")
+		"px en 0.5s (normal ~42, cubierto ~19)")
 
 	# Al soltar cubrirse, atacar en el mismo frame debe entrar ya.
 	enemigo.set("sparring", false)

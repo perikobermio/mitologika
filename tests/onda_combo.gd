@@ -1,6 +1,7 @@
 extends SceneTree
 ## Comprueba el remate del combo: la onda del tercer golpe daña a distancia
-## (2x alcance del bastón) y el héroe queda un segundo en recuperación.
+## (2x alcance del bastón) y el héroe queda en recuperación antes de volver a
+## moverse. Los tiempos salen del inspector del abade.
 
 func _initialize() -> void:
 	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
@@ -23,10 +24,10 @@ func _initialize() -> void:
 	print("100 px tras impacto: ps=", enemigo.get("_ps"), " (esperado 80 = sólo onda)")
 	print("ondas en Mundo: ", _contar_ondas(escena))
 	print("t=1.25 accion=", heroe.get("_accion"), " (esperado recuperacion)")
-	await create_timer(0.45).timeout
-	print("t=1.7 accion=", heroe.get("_accion"), " (sigue recuperacion)")
-	await create_timer(0.5).timeout
-	print("t=2.2 accion=", heroe.get("_accion"), " (esperado libre)")
+	await create_timer(0.50).timeout
+	print("t=1.75 accion=", heroe.get("_accion"), " (esperado libre)")
+	await create_timer(0.4).timeout
+	print("t=2.15 accion=", heroe.get("_accion"), " (esperado libre)")
 
 	# 200 px: fuera de la onda.
 	await _esperar_libre(heroe)

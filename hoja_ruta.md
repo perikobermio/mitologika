@@ -327,4 +327,6 @@ Fijado de objetivo: L3 (mando) o Tab (teclado) fija al enemigo visible y lo mant
 
 Rayo: se carga manteniendo L1 o Z; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Cubrirse: cuadrado o C; reduce el daño, se puede andar al 45 % y el golpe lanza al héroe hacia atrás. Poción: triángulo o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. Correr con R2; atacar con X/cruz; rodar con círculo. El enemigo ataca cada ~2,6 s para practicar.
 
-El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe tiene la mitad de carga que antes; los mandobles 2 y 3 conservan la suya. La onda expansiva deja un halo residual que se apaga con ella.
+El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe arranca con una quinta parte de la carga (`carga_primer_ataque = 0.2`); los mandobles 2 y 3 conservan la suya. La onda expansiva deja un halo residual que se apaga con ella.
+
+Ajustes de combate en el inspector del Abade: `walk_speed = 85`, `multiplicador_velocidad_ataque = 1.15`, `duracion_ataque = 0.85` s (base; el primer golpe queda en ~0.54 s por la carga recortada) y `recuperacion_tras_combo = 0.8` s. El enemigo de la plaza mantiene su propio multiplicador a `1.0`.
