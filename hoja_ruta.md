@@ -303,6 +303,37 @@ Sincronización	AnimationPlayer
 Generaría todos los sprites del personaje sin efectos visuales incorporados, salvo aquellos que formen parte inseparable de su movimiento corporal.
 
 Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia sin tener que regenerar las animaciones del protagonista.
+## Progreso del roadmap de combate
+
+Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
+
+**Último punto implementado: fase 2.3, AnimationTree.**
+**Siguiente: fase 2.4, transiciones entre animaciones.**
+
+| Fase | Punto | Estado |
+|---|---|---|
+| Arquitectura | Componentes (punto 2 del PDF) | ✅ |
+| 1. Movimiento y cámara | 1.1 Movimiento relativo a cámara | ✅ |
+| | 1.2 Orientación del personaje | ✅ |
+| | 1.3 Aceleración y frenado | ✅ |
+| | 1.4 Colisiones y gravedad | ✅ |
+| | 1.5 Cámara isométrica estable | ✅ |
+| 2. Animaciones y estados | 2.1 Idle, caminar y correr | ✅ (idle de Blender pendiente) |
+| | 2.2 Máquina de estados | ✅ |
+| | 2.3 AnimationTree | ✅ **último** |
+| | 2.4 Transiciones entre animaciones | ⏳ siguiente |
+| | 2.5 Control de interrupciones | pendiente |
+| 3. Primer ataque | 3.1–3.6 | pendiente |
+| 4. Combos | 4.1–4.5 | pendiente |
+| 5. Defensa y parry | 5.1–5.5 | pendiente |
+| 6. Esquiva | 6.1–6.5 | pendiente |
+| 7. Target Lock | 7.1–7.6 | pendiente |
+| 8. IA enemiga | 8.1–8.6 | pendiente |
+
+En las fases 3 a 8 parte del comportamiento ya existía antes del roadmap (combo de tres golpes, parry, voltereta, fijado, IA básica). Cada punto se revisará y se marcará al llegar a él.
+
+Además se ha añadido un punto fuera del roadmap: el sparring estático de la plaza.
+
 ## Arquitectura de personajes (implementada)
 
 Cada personaje es una definición de datos más una raíz que coordina componentes (punto 2 del roadmap de combate), no un script monolítico:
@@ -469,6 +500,48 @@ El test es `tests/locomocion.gd`.
 - **Bloqueo → parry:** mantener C y pulsar V pasa al parry (hook `_quiere_parry` del cerebro).
 
 El test es `tests/maquina_estados.gd`.
+
+### AnimationTree (fase 2.3 del roadmap)
+
+El cuerpo 3D ya no reproduce con el `AnimationPlayer` directamente: `ArbolAnimacion` (`scripts/arbol_animacion.gd`) construye por código un `AnimationTree` a partir de las animaciones de la definición. No crea animaciones; solo organiza las del modelo.
+
+**Estructura** (BlendTree raíz):
+
+```
+[entrada por animación]  anim ─▶ seek ─▶ escala ─┐
+[reposo]                                          ├─▶ accion (Transition) ─▶ output
+```
+
+- **`accion`**: un nodo Transition con una entrada por animación del modelo (walk, run, attack, die, estocada...). Cambiar de animación es pedir otra entrada, y cada cambio usa su propio tiempo de mezcla.
+- **`seek` y `escala`**: en cada entrada, `seek` salta a un segundo concreto (el inicio, la pose de reposo o la posición del ataque por fases) y `escala` controla la velocidad (ritmo de locomoción, 0 para retener una pose).
+- **`reposo`**: mientras el modelo no traiga idle, es la pose de caminar congelada en `pose_reposo`. Al ser una entrada más, pararse se mezcla sin salto. Cuando se añada un idle hecho en Blender, se detecta solo y sustituye a esta entrada.
+
+**Mezclas:**
+- Valores por defecto en `cuerpo_3d.gd`:
+
+  | Animación | Mezcla |
+  |---|---|
+  | general (`*`) | 0,08 s |
+  | idle | 0,2 s |
+  | walk, run y cast_walk | 0,15 s |
+  | ataques | 0,05 s |
+
+- Se pueden ajustar por personaje con `mezclas_animacion` en la definición del cuerpo o en el inspector.
+
+**Comportamiento igual que antes:**
+- Los ataques por fases se siguen llevando a mano: el reloj del ataque fija la posición con `seek`.
+- `accion_terminada` sigue avisando al acabar las acciones sin bucle (voltereta, golpe recibido...).
+- `retener` y `liberar` congelan y sueltan la pose (el rayo).
+
+**Ver el árbol en el editor:** el árbol no está en ninguna escena porque se genera al arrancar. Para inspeccionarlo:
+
+```
+godot --headless --path . -s tools/exportar_arbol_animacion.gd
+```
+
+Este comando guarda `tools/arboles/abade.tscn` y `tools/arboles/enemigo.tscn`, con el modelo y su árbol, para abrirlas en el editor. Son solo copias para mirar: el juego no las usa y están en `.gitignore`.
+
+El test es `tests/arbol_animacion.gd`. `tests/captura_ataque.gd` ahora salta el árbol en vez del AnimationPlayer.
 
 ### Sparring estático (plaza)
 

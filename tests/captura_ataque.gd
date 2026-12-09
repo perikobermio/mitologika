@@ -1,6 +1,7 @@
 extends SceneTree
-## Captura el ataque en posiciones concretas de la animacion. Pausa el
-## AnimationPlayer y hace seek para no depender de lo rapido que vaya.
+## Captura el ataque en posiciones concretas de la animacion. Detiene el
+## cuerpo y salta el AnimationTree a cada segundo para no depender de lo
+## rapido que vaya.
 
 func _initialize() -> void:
 	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
@@ -18,12 +19,14 @@ func _initialize() -> void:
 	await process_frame
 
 	var cuerpo: Node = abade.get_node("Visual/Cuerpo3D")
-	var ap: AnimationPlayer = cuerpo.get("_ap")
+	var arbol: AnimationTree = cuerpo.get("_arbol")
 	abade.call("_empezar_accion", "attack")
-	ap.pause()
+	await process_frame
+	cuerpo.set_process(false)
 
 	for objetivo in [0.55, 0.65, 0.75, 0.85, 0.95, 1.05]:
-		ap.seek(objetivo, true)
+		cuerpo._buscar(objetivo)
+		arbol.advance(0.0)
 		await process_frame
 		await process_frame
 		await RenderingServer.frame_post_draw

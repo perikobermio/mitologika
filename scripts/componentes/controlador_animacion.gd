@@ -171,6 +171,10 @@ func _crear_cuerpo_3d() -> void:
 	cuerpo.elevacion = p.elevacion
 	cuerpo.giro = p.giro
 	cuerpo.giro_propio = false   # el giro lo lleva Movimiento
+	if not p.mezclas_animacion.is_empty():
+		cuerpo.mezclas = cuerpo.mezclas.duplicate()
+		for k in p.mezclas_animacion:
+			cuerpo.mezclas[k] = float(p.mezclas_animacion[k])
 	cuerpo.duracion_ataque = p.duracion_ataque
 	cuerpo.carga_ataque = {
 		"attack": p.carga_primer_ataque,

@@ -27,10 +27,10 @@ func _initialize() -> void:
 	_mover_stick_izquierdo(Vector2.RIGHT)
 	await physics_frame
 	await physics_frame
-	var ritmo_inicio := ap.speed_scale
+	var ritmo_inicio: float = cuerpo.ritmo_actual()
 	await create_timer(0.3).timeout
 	print("andar: anim=", cuerpo.animacion_actual(), " ritmo_inicio<1=", ritmo_inicio < 0.9,
-		" ritmo_tope=", snappedf(ap.speed_scale, 0.01), " (esperado walk, true, 1)")
+		" ritmo_tope=", snappedf(cuerpo.ritmo_actual(), 0.01), " (esperado walk, true, 1)")
 
 	# Correr y soltar: run -> walk -> idle según la velocidad real.
 	Input.action_press("correr")

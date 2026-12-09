@@ -19,6 +19,10 @@ extends Resource
 @export var encuadre := 7.0
 @export var elevacion := 30.0
 @export var giro := 900.0
+## Tiempo de mezcla (s) al entrar en cada animación (nombre lógico; "*" para
+## el resto). Solo hace falta poner los que cambian respecto a los de serie
+## (idle 0.2, walk/run 0.15, ataques 0.05, resto 0.08).
+@export var mezclas_animacion := {}
 
 @export_group("Sprites 2D")
 ## Plantilla de ruta: se formatea con (animación, animación, dirección).

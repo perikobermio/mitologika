@@ -60,6 +60,8 @@ const ESTATURA := 46.0
 @export var encuadre := 7.0
 @export var elevacion := 30.0
 @export var giro := 900.0
+## Mezclas de animación que cambian respecto a las de serie (ver DefinicionCuerpo).
+@export var mezclas_animacion := {}
 ## Plantilla de sprites 2D: (animación, animación, dirección).
 @export var ruta_sprites := "res://assets/characters/ABADEA/%s/ABADEA_%s_%s"
 
@@ -370,6 +372,8 @@ func _aplicar_definicion() -> void:
 		encuadre = c.encuadre
 		elevacion = c.elevacion
 		giro = c.giro
+		if mezclas_animacion.is_empty():
+			mezclas_animacion = c.mezclas_animacion
 		ruta_sprites = c.ruta_sprites
 	zona_cuerpo = definicion.zona_cuerpo
 	if is_equal_approx(vida_max, 100.0):

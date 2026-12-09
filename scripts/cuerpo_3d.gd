@@ -12,6 +12,13 @@ extends Sprite2D
 ## Idle: si el modelo trae una acción llamada "idle" (o "Idle") y la
 ## definición no indica otra, se usa sola, en bucle y con mezcla, sin tocar
 ## código ni la definición. Basta con crearla en Blender y reexportar el .glb.
+##
+## Reproducción (roadmap, fase 2.3): un AnimationTree construido a partir de
+## `animaciones` (ArbolAnimacion) en lugar de manejar el AnimationPlayer a
+## mano. Cada cambio de animación es una transición con su propia mezcla
+## (`mezclas`); el ritmo, la pose retenida, la pose de reposo y la posición
+## del ataque por fases son parámetros del árbol. El árbol lo avanza este
+## nodo en su _process, después de calcular todo lo del frame.
 
 ## Al acabar una animación que no va en bucle (nombre lógico).
 signal accion_terminada(nombre: String)
@@ -49,6 +56,15 @@ var giro := 900.0
 var giro_propio := true
 ## Velocidad de cada animación (nombre lógico -> multiplicador; 1 si no está).
 var velocidades := {}
+## Tiempo de mezcla (s) al entrar en cada animación (nombre lógico). "*" es el
+## valor por defecto. La definición del personaje puede cambiar cualquiera.
+var mezclas := {
+	"*": 0.08,
+	"idle": 0.2, "walk": 0.15, "run": 0.15, "cast_walk": 0.15,
+	"attack": 0.05, "attack2": 0.05, "attack3": 0.05,
+}
+## Animaciones lógicas cuyo ritmo sigue a la velocidad real (ajustar_ritmo).
+const CON_RITMO := ["walk", "run", "cast_walk"]
 ## Reproduce los ataques por fases (carga/golpe/reposo). El héroe lo usa; los
 ## enemigos lo desactivan para conservar su animación de ataque de siempre.
 var usar_fases_ataque := true
@@ -57,6 +73,18 @@ var _vp: SubViewport
 var _cam: Camera3D
 var _raiz: Node3D
 var _ap: AnimationPlayer
+## Árbol de animación y sus entradas {entrada: animación del modelo}.
+var _arbol: AnimationTree
+var _entradas := {}
+## Entrada activa del árbol, su escala base (velocidad de la animación) y el
+## ritmo de locomoción que se le aplica encima.
+var _entrada := ""
+var _escala := 1.0
+var _ritmo := 1.0
+## La animación en curso está congelada en `_retener`.
+var _retenida := false
+## Ya se avisó del fin de la animación en curso (o va en bucle).
+var _fin_avisado := true
 ## Estela del primer ataque: la malla que trae el modelo, tal cual.
 var _estela: Node3D
 var _estela_mat: ShaderMaterial
@@ -188,7 +216,6 @@ func _ready() -> void:
 		var aps := m.find_children("*", "AnimationPlayer", true, false)
 		if not aps.is_empty():
 			_ap = aps[0]
-			_ap.animation_finished.connect(_fin_animacion)
 			_detectar_idle()
 			# Algunos modelos traen caminar/correr sin bucle: el héroe se pararía
 			# en el último fotograma. Los ciclos siempre se repiten.
@@ -201,6 +228,10 @@ func _ready() -> void:
 			_staff_rest = _staff.transform
 		_crear_ataques_combo()
 		_crear_estocada()
+		if _ap:
+			var creado := ArbolAnimacion.crear(_ap, animaciones, pose_reposo)
+			_arbol = creado[0]
+			_entradas = creado[1]
 
 	texture = _vp.get_texture()
 	scale = Vector2.ONE / resolucion
@@ -411,9 +442,8 @@ func _empezar_reloj_ataque(nombre: String) -> void:
 	_golpe_avisado = false
 	_fin_golpe_avisado = false
 	_usar_estela(nombre)
-	_ap.play(_nombre_animacion(nombre), 0.0, 1.0)
-	_ap.pause()
-	_ap.seek(0.0, true)
+	# La posición la marca el reloj cada frame (escala 0 + seek).
+	_ir(ArbolAnimacion.entrada_de(_nombre_animacion(nombre)), _mezcla(nombre), 0.0, 0.0)
 
 
 ## Nombre real de la animación del modelo para un golpe lógico.
@@ -614,6 +644,15 @@ func _pista_pos(an: Animation, ruta: String, claves: Array) -> void:
 
 
 func _process(delta: float) -> void:
+	_actualizar(delta)
+	if _arbol and _arbol.active:
+		_arbol.advance(delta)
+		_comprobar_fin()
+
+
+## Todo lo del frame antes de avanzar el árbol: giro, pose retenida, reloj
+## del ataque por fases y estelas.
+func _actualizar(delta: float) -> void:
 	var dif := wrapf(_yaw_obj - _yaw, -PI, PI)
 	var paso := deg_to_rad(giro) * delta
 	_yaw = _yaw_obj if absf(dif) <= paso else _yaw + signf(dif) * paso
@@ -624,8 +663,10 @@ func _process(delta: float) -> void:
 	if _estela_vert:
 		_estela_vert.rotation.y = -_yaw
 		_estela_vert.scale.x = -1.0 if sin(_yaw) < -0.03 else 1.0
-	if _ap and _retener >= 0.0 and _ap.is_playing() and _ap.current_animation_position >= _retener:
-		_ap.pause()
+	if _arbol and _retener >= 0.0 and not _retenida and _entrada != "" \
+			and _posicion() >= _retener:
+		_retenida = true
+		_aplicar_escala()
 	if _ataque_nombre != "" and _ap:
 		_t_ataque += delta
 		var datos := _ataque_datos
@@ -643,7 +684,7 @@ func _process(delta: float) -> void:
 		if _t_ataque >= float(datos.get("total", duracion_ataque)):
 			_terminar_reloj_ataque()
 		else:
-			_ap.seek(_posicion_ataque(_t_ataque), true)
+			_buscar(_posicion_ataque(_t_ataque))
 	# La estela se revela con el golpe y se apaga durante el reposo.
 	if _ataque_nombre != "" and _estela_actual and _estela_mat:
 		var carga := float(_ataque_datos.get("carga", 0.0))
@@ -664,7 +705,7 @@ func _process(delta: float) -> void:
 		var anim := _ap.get_animation(animaciones[_anim])
 		if anim and anim.length > 0.0:
 			var tramo: Array = GOLPE_ATAQUE[_anim]
-			var f := _ap.current_animation_position / anim.length
+			var f := _posicion() / anim.length
 			var p := clampf((f - float(tramo[0])) / (float(tramo[1]) - float(tramo[0])), 0.0, 1.0)
 			var fuera := smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.92, 1.0, p))
 			_estela_mat.set_shader_parameter("progreso", p)
@@ -690,10 +731,100 @@ func animacion_actual() -> String:
 
 
 ## Ritmo de reproducción extra (1 = normal). La locomoción lo ajusta a la
-## velocidad real para que los pies no patinen al acelerar o frenar.
+## velocidad real para que los pies no patinen al acelerar o frenar. Solo se
+## aplica a las animaciones de CON_RITMO.
 func ajustar_ritmo(f: float) -> void:
-	if _ap:
-		_ap.speed_scale = f
+	if is_equal_approx(f, _ritmo):
+		return
+	_ritmo = f
+	_aplicar_escala()
+
+
+## Ritmo de locomoción actual (1 = normal).
+func ritmo_actual() -> float:
+	return _ritmo
+
+
+## Entrada activa del árbol ("reposo" para la pose congelada).
+func entrada_actual() -> String:
+	return _entrada
+
+
+## Guarda una escena con el modelo y su árbol para verlo en el editor.
+func exportar_arbol(ruta: String) -> int:
+	if _arbol == null:
+		return ERR_UNCONFIGURED
+	return ArbolAnimacion.exportar(_arbol, _ap, modelo, ruta)
+
+
+# ------------------------------------------------------- Árbol: control ----
+
+## Tiempo de mezcla al entrar en una animación lógica.
+func _mezcla(nombre: String) -> float:
+	return float(mezclas.get(nombre, mezclas.get("*", 0.08)))
+
+
+## Pasa a la entrada del árbol con esta mezcla, velocidad y segundo de inicio.
+func _ir(entrada: String, mezcla: float, escala: float, desde: float) -> void:
+	if _arbol == null or not _entradas.has(entrada):
+		return
+	_arbol.active = true
+	var trans := _arbol.tree_root.get_node("accion") as AnimationNodeTransition
+	trans.xfade_time = mezcla
+	_entrada = entrada
+	_escala = escala
+	_retenida = false
+	_fin_avisado = false
+	_buscar(desde)
+	_aplicar_escala()
+	_arbol.set("parameters/accion/transition_request", entrada)
+
+
+## Salta la entrada activa a este segundo de su animación.
+func _buscar(segundo: float) -> void:
+	if _arbol and _entrada != "":
+		_arbol.set("parameters/%s/seek/seek_request" % _entrada, segundo)
+
+
+## Velocidad efectiva de la entrada activa: su escala, por el ritmo si es de
+## locomoción, y 0 si está retenida.
+func _aplicar_escala() -> void:
+	if _arbol == null or _entrada == "":
+		return
+	var e := _escala
+	if _anim in CON_RITMO:
+		e *= _ritmo
+	if _retenida:
+		e = 0.0
+	_arbol.set("parameters/%s/escala/scale" % _entrada, e)
+
+
+## Segundo actual de la animación de la entrada activa.
+func _posicion() -> float:
+	if _arbol == null or _entrada == "":
+		return 0.0
+	return float(_arbol.get("parameters/%s/anim/current_position" % _entrada))
+
+
+## Avisa una vez cuando una animación sin bucle llega al final (lo que antes
+## era animation_finished del AnimationPlayer). Los ataques por fases los
+## cierra su reloj; las retenidas no acaban hasta liberarlas.
+func _comprobar_fin() -> void:
+	if _fin_avisado or _anim == "" or _ataque_nombre != "" or _retenida:
+		return
+	var anim_modelo := str(_entradas.get(_entrada, ""))
+	if anim_modelo == "" or _entrada == ArbolAnimacion.REPOSO:
+		_fin_avisado = true
+		return
+	var anim := _ap.get_animation(anim_modelo)
+	if anim == null or anim.loop_mode != Animation.LOOP_NONE:
+		_fin_avisado = true
+		return
+	if _posicion() >= anim.length - 0.001:
+		_fin_avisado = true
+		var logico := _anim
+		_anim = ""
+		accion_terminada.emit(logico)
 
 
 ## ¿Tiene el modelo esta animación (nombre lógico)?
@@ -721,7 +852,6 @@ func poner(nombre: String, dir: int, al_instante := false) -> void:
 		return
 	_anim = nombre
 	_retener = -1.0
-	_ap.active = true
 	# El ataque desplaza el baston en la mano: al volver a otra animacion,
 	# lo devolvemos a su sitio (tambien si el ataque se interrumpe).
 	if _staff and nombre != "attack":
@@ -747,16 +877,16 @@ func poner(nombre: String, dir: int, al_instante := false) -> void:
 		if _estela_mat:
 			_estela_mat.set_shader_parameter("intensidad", 0.0)
 	if tiene(nombre):
-		var mezcla := 0.15 if nombre in ["walk", "run", "idle", "cast_walk"] else 0.08
-		_ap.play(animaciones[nombre], mezcla, velocidades.get(nombre, 1.0))
-	elif pose_reposo >= 0.0 and tiene("walk"):
-		_ap.play(animaciones["walk"])
-		_ap.seek(pose_reposo, true)
-		_ap.pause()
+		_ir(ArbolAnimacion.entrada_de(str(animaciones[nombre])), _mezcla(nombre),
+			float(velocidades.get(nombre, 1.0)), 0.0)
+	elif _entradas.has(ArbolAnimacion.REPOSO):
+		# Sin animación propia: la pose de caminar congelada, con mezcla.
+		_ir(ArbolAnimacion.REPOSO, _mezcla("idle"), 0.0, pose_reposo)
 	else:
-		# el reproductor se desactiva: si no, vuelve a aplicar la última animación
-		_ap.stop()
-		_ap.active = false
+		# Sin pose de reposo: el árbol se apaga y el modelo vuelve a su pose base.
+		if _arbol:
+			_arbol.active = false
+		_entrada = ""
 		for sk in _raiz.find_children("*", "Skeleton3D", true, false):
 			sk.reset_bone_poses()
 
@@ -770,19 +900,6 @@ func retener(t: float) -> void:
 ## Deja seguir la animación congelada hasta el final.
 func liberar() -> void:
 	_retener = -1.0
-	if _ap and not _ap.is_playing() and _ap.active and _ap.assigned_animation != "":
-		_ap.play()
-
-
-func _fin_animacion(nombre: StringName) -> void:
-	# Los ataques los cierra su propio reloj por fases (_process).
-	if _ataque_nombre != "":
-		return
-	# Puede haber varias acciones lógicas que compartan una animación del modelo
-	# (p. ej. bloqueo y magia): manda la acción que está en curso, no la primera
-	# del diccionario.
-	if _anim == "" or animaciones.get(_anim, "") != String(nombre):
-		return
-	var logico := _anim
-	_anim = ""
-	accion_terminada.emit(logico)
+	if _retenida:
+		_retenida = false
+		_aplicar_escala()
