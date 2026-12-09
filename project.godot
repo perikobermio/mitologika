@@ -23,3 +23,10 @@ Estado="*res://scenes/estado.tscn"
 window/size/viewport_width=1344
 window/size/viewport_height=756
 window/stretch/mode="canvas_items"
+
+[layer_names]
+
+2d_physics/layer_1="Mundo"
+2d_physics/layer_2="Heroe"
+2d_physics/layer_3="Enemigos"
+2d_physics/layer_4="Zonas"

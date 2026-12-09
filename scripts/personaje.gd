@@ -78,6 +78,11 @@ const ESTATURA := 46.0
 @export var tiempo_aceleracion := 0.1
 ## Segundos para pararse, bajar de velocidad o invertir el sentido.
 @export var tiempo_frenado := 0.07
+
+@export_group("Colisión")
+## Radio de los pies sobre el suelo (px, antes de `escala_heroe`). En pantalla
+## es una elipse 2:1: este radio a lo ancho y la mitad a lo alto.
+@export var radio_pies := 7.0
 @export var invulnerable_rodando := true
 
 @export_group("Defensa")
@@ -227,6 +232,7 @@ func _ready() -> void:
 	_aplicar_definicion()
 	if definicion and definicion.grupo_propio != "":
 		add_to_group(definicion.grupo_propio)
+	_configurar_colisiones()
 	hurtbox.asegurar_zona()
 	estadisticas.llenar()
 	estadisticas.vida_cambiada.connect(func(a: float, m: float): vida_cambiada.emit(a, m))
@@ -239,6 +245,28 @@ func _ready() -> void:
 	estados.accion_cambiada.connect(func(_anterior: String, nueva: String):
 		if nueva != "":
 			movimiento.encarar_deseada())
+
+
+## Capas de colisión según el grupo (Capas) y pies a la medida del personaje:
+## una elipse 2:1 (el círculo del suelo visto en isométrico) de `radio_pies`
+## por su escala. Cada personaje tiene su propia forma: la de la escena es un
+## recurso compartido entre instancias.
+func _configurar_colisiones() -> void:
+	if is_in_group("heroe"):
+		collision_layer = Capas.HEROE
+		collision_mask = Capas.MUNDO | Capas.ENEMIGOS
+	else:
+		collision_layer = Capas.ENEMIGOS
+		collision_mask = Capas.MUNDO | Capas.HEROE | Capas.ENEMIGOS
+	var pies := get_node_or_null("Pies") as CollisionShape2D
+	if pies == null:
+		return
+	var r := radio_pies * escala_heroe
+	var forma := CapsuleShape2D.new()
+	forma.radius = r * ControladorMovimiento.ISO   # semieje vertical
+	forma.height = 2.0 * r
+	pies.shape = forma
+	pies.rotation = PI / 2.0   # la cápsula va a lo ancho
 
 
 ## Crea los componentes que no estén en la escena y los configura. Así una
@@ -302,6 +330,8 @@ func _aplicar_definicion() -> void:
 			tiempo_aceleracion = m.tiempo_aceleracion
 		if is_equal_approx(tiempo_frenado, 0.07):
 			tiempo_frenado = m.tiempo_frenado
+		if is_equal_approx(radio_pies, 7.0):
+			radio_pies = m.radio_pies
 		invulnerable_rodando = m.invulnerable_rodando
 		if is_equal_approx(reduccion_bloqueo, 0.8):
 			reduccion_bloqueo = m.reduccion_bloqueo

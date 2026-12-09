@@ -10,6 +10,8 @@ var _usada := false
 
 
 func _ready() -> void:
+	collision_layer = Capas.ZONAS
+	collision_mask = Capas.HEROE
 	body_entered.connect(_al_entrar)
 
 

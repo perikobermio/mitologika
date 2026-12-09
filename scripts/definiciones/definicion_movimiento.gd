@@ -18,6 +18,11 @@ extends Resource
 @export var tiempo_frenado := 0.07
 @export var invulnerable_rodando := true
 
+@export_group("Colisión")
+## Radio de los pies sobre el suelo (px, antes de `escala_heroe`). En pantalla
+## es una elipse 2:1: este radio a lo ancho y la mitad a lo alto.
+@export var radio_pies := 7.0
+
 @export_group("Defensa")
 @export var reduccion_bloqueo := 0.8
 ## Velocidad al andar cubierto, como fracción de la velocidad normal.

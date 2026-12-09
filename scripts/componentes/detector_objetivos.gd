@@ -40,7 +40,7 @@ func candidatos(grupo: String) -> Array[Node2D]:
 func linea_vision(objetivo: Node2D) -> bool:
 	var espacio: PhysicsDirectSpaceState2D = personaje.get_world_2d().direct_space_state
 	var q := PhysicsRayQueryParameters2D.create(personaje.global_position, objetivo.global_position)
-	q.collision_mask = 1
+	q.collision_mask = Capas.MUNDO   # los cuerpos de personajes no tapan
 	q.collide_with_areas = false
 	q.collide_with_bodies = true
 	q.exclude = [personaje.get_rid()]

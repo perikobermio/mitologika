@@ -106,7 +106,7 @@ func _rayo(espacio: PhysicsDirectSpaceState2D, origen: Vector2, dir: Vector2, la
 	var q := PhysicsRayQueryParameters2D.create(origen, origen + dir * largo)
 	q.collide_with_areas = false
 	q.collide_with_bodies = true
-	q.collision_mask = 1
+	q.collision_mask = Capas.MUNDO
 	q.exclude = excluir
 	var hit := espacio.intersect_ray(q)
 	if hit.is_empty():

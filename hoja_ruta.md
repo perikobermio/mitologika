@@ -388,6 +388,24 @@ La locomoción (idle/walk/run) depende de la velocidad real (`locomocion()`), de
 
 Los valores son por personaje y están en `DefinicionMovimiento`. Con 0 el cambio es instantáneo. El test es `tests/aceleracion.gd`.
 
+### Colisiones y gravedad (fase 1.4 del roadmap)
+
+Las capas de física 2D tienen nombre y están definidas en `scripts/capas.gd` (`Capas`):
+
+| Capa | Qué hay | Choca con |
+|---|---|---|
+| 1 Mundo | muros y objetos estáticos (`Muros` de cada escena) | todos |
+| 2 Heroe | pies del héroe | Mundo, Enemigos |
+| 3 Enemigos | pies de enemigos y demás personajes | Mundo, Heroe, Enemigos |
+| 4 Zonas | entradas y salidas de escena (`salida.gd`) | solo detectan al Heroe |
+
+- `Personaje._configurar_colisiones()` asigna la capa según el grupo (`heroe` o el resto). También sustituye los pies por una cápsula horizontal: una elipse 2:1, que es el círculo del suelo visto en isométrico. El radio sale de `radio_pies` (7 px en `DefinicionMovimiento`) multiplicado por `escala_heroe`, así que el enemigo grande ocupa el doble.
+- Héroe y enemigos no se atraviesan, ni andando ni rodando.
+- Los rayos de visión (`DetectorObjetivos.linea_vision`) y de la onda solo chocan con la capa Mundo: un personaje en medio no tapa.
+- **Gravedad:** el mundo es un plano sin alturas, así que no hay caída ni aterrizaje. Si el diseño incluye saltos o desniveles, habría que añadir una altura lógica y los estados Fall y Land.
+
+El test es `tests/colisiones.gd`.
+
 El mundo sigue siendo 2D (`CharacterBody2D`, colisiones 2D, Y-sort) con el cuerpo 3D renderizado en un SubViewport; el roadmap habla de `CharacterBody3D`/`Area3D`, pero se mantiene el mundo 2D para no romper escenarios ni colisiones. Las hitbox/hurtbox se resuelven por datos en lugar de con Area.
 
 Para crear un personaje nuevo:
