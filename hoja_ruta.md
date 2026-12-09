@@ -353,6 +353,26 @@ Con `velocidad_uniforme_suelo` (export del nodo Movimiento):
 
 El test es `tests/movimiento_camara.gd`.
 
+### Orientación del personaje (fase 1.2 del roadmap)
+
+`ControladorMovimiento` es también el único que gira al personaje.
+
+1. **Al inicio del frame**, `decidir_orientacion()` fija `mira_deseada` según la regla del estado actual (tabla `ORIENTACION`):
+   - **LIBRE**: mira hacia el objetivo fijado o, sin él, hacia donde se mueve.
+   - **OBJETIVO**: solo sigue al objetivo fijado.
+   - **QUIETA**: no gira (voltereta, aturdido, muerto).
+
+   El ataque lo decide `ControladorCombate.orientacion()`:
+   - el primer golpe gira al andar;
+   - los siguientes solo siguen al objetivo;
+   - el ataque tras la voltereta mantiene la dirección de la rodada.
+2. **Al final del frame**, `girar()` acerca `mira` a la deseada a `giro` grados por segundo. El modelo 3D copia `mira` (`giro_propio = false`), así que lo que se ve y lo que golpea coinciden.
+3. **Al empezar una acción** (cambio en `MaquinaEstados.accion`, o al lanzar magia), la mirada completa el giro al instante (`encarar_deseada()`).
+
+La IA no tiene entrada de jugador: marca la dirección deseada con `mirar_hacia()` / `mirar_entrada()`, y el giro lo hace el mismo componente. Para colocar a alguien mirando a un sitio al instante se usa `encarar()` o `mirar(dir)`.
+
+El test es `tests/orientacion.gd`.
+
 El mundo sigue siendo 2D (`CharacterBody2D`, colisiones 2D, Y-sort) con el cuerpo 3D renderizado en un SubViewport; el roadmap habla de `CharacterBody3D`/`Area3D`, pero se mantiene el mundo 2D para no romper escenarios ni colisiones. Las hitbox/hurtbox se resuelven por datos en lugar de con Area.
 
 Para crear un personaje nuevo:

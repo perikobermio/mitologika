@@ -89,6 +89,17 @@ func empezar_ataque(indice: int, forzar_reposo := false, animacion := "") -> voi
 	p.animacion.poner(def.animacion)
 
 
+## Regla de orientación durante el ataque: el primer golpe, que deja andar,
+## gira con el movimiento; los siguientes solo siguen al objetivo fijado; el
+## ataque tras la voltereta conserva la dirección de la rodada.
+func orientacion() -> ControladorMovimiento.Orientacion:
+	if ataque_rodar_activo:
+		return ControladorMovimiento.Orientacion.QUIETA
+	if personaje._permite_movimiento_ataque(ataque_actual):
+		return ControladorMovimiento.Orientacion.LIBRE
+	return ControladorMovimiento.Orientacion.OBJETIVO
+
+
 ## Pulsaciones extra durante un ataque: se encola el siguiente golpe.
 func encolar_si_se_pide() -> void:
 	var p = personaje

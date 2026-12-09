@@ -184,10 +184,10 @@ var _aturdido: float:
 ## Dirección cuantizada (0..7) y ángulo continuo de la mirada.
 var _dir: int:
 	get: return movimiento.dir
-	set(v): movimiento.dir = v
+	set(v): movimiento.mirar_dir(v)
 var _mira: float:
 	get: return movimiento.mira
-	set(v): movimiento.mira = v
+	set(v): movimiento.encarar(v)
 var _ataque_actual: int:
 	get: return combate.ataque_actual
 	set(v): combate.ataque_actual = v
@@ -231,6 +231,10 @@ func _ready() -> void:
 	danado.connect(_al_recibir_dano)
 	_configurar_control()
 	animacion.montar()
+	# Al empezar cualquier acción la mirada completa el giro al instante.
+	estados.accion_cambiada.connect(func(_anterior: String, nueva: String):
+		if nueva != "":
+			movimiento.encarar_deseada())
 
 
 ## Crea los componentes que no estén en la escena y los configura. Así una
@@ -349,6 +353,13 @@ func _aplicar_definicion() -> void:
 func _physics_process(delta: float) -> void:
 	if usar_perspectiva:
 		animacion.actualizar_perspectiva(delta)
+	movimiento.decidir_orientacion()
+	_paso_logico(delta)
+	movimiento.girar(delta)
+
+
+## La lógica del frame, en orden fijo de prioridad.
+func _paso_logico(delta: float) -> void:
 	if estados.muerto:
 		velocity = Vector2.ZERO
 		return

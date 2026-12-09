@@ -40,6 +40,9 @@ var encuadre := 7.0
 var elevacion := 30.0
 ## Grados por segundo a los que se gira hacia la nueva dirección.
 var giro := 900.0
+## false: el giro lo calcula quien lo controla (ControladorMovimiento) y el
+## modelo copia el ángulo de `orientar()` al instante.
+var giro_propio := true
 ## Velocidad de cada animación (nombre lógico -> multiplicador; 1 si no está).
 var velocidades := {}
 ## Reproduce los ataques por fases (carga/golpe/reposo). El héroe lo usa; los
@@ -674,6 +677,8 @@ func tiene(nombre: String) -> bool:
 ## sin pasar por las 8 direcciones de las animaciones.
 func orientar(angulo: float) -> void:
 	_yaw_obj = atan2(sin(angulo), -cos(angulo))
+	if not giro_propio:
+		_yaw = _yaw_obj
 
 
 ## Pone la animación (nombre lógico) mirando a la dirección 0..7 (n, ne, e...).

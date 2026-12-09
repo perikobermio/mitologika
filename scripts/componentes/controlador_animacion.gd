@@ -145,6 +145,7 @@ func _crear_cuerpo_3d() -> void:
 	cuerpo.encuadre = p.encuadre
 	cuerpo.elevacion = p.elevacion
 	cuerpo.giro = p.giro
+	cuerpo.giro_propio = false   # el giro lo lleva Movimiento
 	cuerpo.duracion_ataque = p.duracion_ataque
 	cuerpo.carga_ataque = {
 		"attack": p.carga_primer_ataque,

@@ -103,7 +103,6 @@ func _mirar_hacia(pos: Vector2) -> void:
 	if global_position.distance_to(pos) < 1.0:
 		return
 	movimiento.mirar_hacia(pos)
-	animacion.orientar(movimiento.mira)
 
 
 ## Avanza en línea recta (vista en pantalla) hacia un punto del mundo.
@@ -128,7 +127,6 @@ func _deambular(delta: float) -> void:
 	movimiento.mirar_entrada(_direccion)
 	movimiento.mover(_direccion, false)
 	estados.poner_locomocion("walk")
-	animacion.orientar(movimiento.mira)
 
 
 func _elegir_direccion() -> void:

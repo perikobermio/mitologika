@@ -134,8 +134,7 @@ func empezar_esquiva(direccion := Vector2.ZERO) -> void:
 	if direccion == Vector2.ZERO:
 		direccion = p._leer_movimiento()
 	if direccion != Vector2.ZERO:
-		p.movimiento.mira = ControladorMovimiento.angulo_de(direccion)
-		p.movimiento.dir = ControladorMovimiento.dir_de(direccion)
+		p.movimiento.encarar(ControladorMovimiento.angulo_de(direccion))
 	p._empezar_accion("roll")
 
 

@@ -26,6 +26,9 @@ func _initialize() -> void:
 		" mira_durante=", snappedf(heroe.get("_mira"), 0.01),
 		" (esperado dx<0, mira ~-1.57)")
 	await _esperar_libre(heroe)
+	# Vuelve a mirar al objetivo girando a `giro` grados/s (180° a 900°/s
+	# son 0.2 s), igual que el modelo: se espera a que complete el giro.
+	await create_timer(0.3).timeout
 	print("tras rodar: mira=", snappedf(heroe.get("_mira"), 0.01),
 		" (esperado ~1.57)")
 

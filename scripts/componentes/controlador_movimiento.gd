@@ -17,6 +17,20 @@ extends ComponentePersonaje
 ## y es directamente una dirección de suelo. Toda conversión entre ambos
 ## espacios pasa por las funciones de este archivo.
 ##
+## Orientación (roadmap, fase 1.2). Este componente es el único que gira al
+## personaje. Cada frame la raíz llama a `decidir_orientacion()` antes de la
+## lógica y a `girar()` al final:
+##
+## - `mira_deseada` es hacia dónde quiere mirar. La fija la regla del estado
+##   actual (tabla `ORIENTACION`) o, sin entrada del jugador, el cerebro (IA)
+##   con `mirar_hacia()` / `mirar_entrada()`.
+## - `mira` es hacia dónde mira de verdad: gira hacia la deseada a `giro`
+##   grados por segundo. El golpe, el rayo y el bloqueo usan `mira`, y el
+##   modelo 3D la copia tal cual, así lo que se ve y lo que golpea coinciden.
+## - Al empezar una acción la mirada se corrige al instante hacia la deseada
+##   (`encarar_deseada()`), para que atacar o rodar en otra dirección responda
+##   sin esperar al giro.
+##
 ## La orientación es continua (360°): `mira` es el ángulo real y `dir` su
 ## cuantización a 8 direcciones para los sprites.
 ##
@@ -33,10 +47,34 @@ const ISO := 0.5
 ## sur se ve a la mitad de velocidad que ir al este o al oeste).
 @export var velocidad_uniforme_suelo := false
 
+## Cómo se orienta el personaje según lo que esté haciendo:
+## - LIBRE: hacia el objetivo fijado o, sin él, hacia donde se mueve.
+## - OBJETIVO: hacia el objetivo fijado; sin él, no gira.
+## - QUIETA: no gira (dirección comprometida).
+enum Orientacion { LIBRE, OBJETIVO, QUIETA }
+
+## Regla de orientación de cada acción (MaquinaEstados). "magia" es la
+## invocación en curso. El ataque lo decide Combate (`orientacion()`): el
+## primer golpe deja girar al andar, los siguientes no.
+const ORIENTACION := {
+	"": Orientacion.LIBRE,
+	"block": Orientacion.LIBRE,
+	"magia": Orientacion.LIBRE,
+	"recuperacion": Orientacion.OBJETIVO,
+	"parry": Orientacion.OBJETIVO,
+	"pocima": Orientacion.OBJETIVO,
+	"cast": Orientacion.OBJETIVO,
+	"roll": Orientacion.QUIETA,
+	"hurt": Orientacion.QUIETA,
+	"die": Orientacion.QUIETA,
+}
+
 ## Dirección cuantizada 0..7 (n, ne, e, se, s, so, o, no). Empieza mirando al sur.
 var dir := 4
-## Ángulo continuo (radianes) de apuntado: 0 = norte, PI/2 = este.
+## Ángulo continuo (radianes) hacia el que mira: 0 = norte, PI/2 = este.
 var mira := PI
+## Ángulo hacia el que quiere mirar; `mira` gira hacia él.
+var mira_deseada := PI
 ## Retroceso activo (al bloquear un golpe) y tiempo que le queda.
 var retroceso := Vector2.ZERO
 var t_retroceso := 0.0
@@ -84,17 +122,14 @@ func mover(input: Vector2, correr: bool) -> void:
 
 
 ## Andar durante una acción que lo permite (primer golpe, cubrirse): solo se
-## mueve si hay entrada; con objetivo fijado la mirada no cambia.
+## mueve si hay entrada. La mirada la decide la regla de orientación.
 func andar_comprometido(input: Vector2, rapidez: float) -> void:
 	var p = personaje
 	if input == Vector2.ZERO:
 		p.velocity = Vector2.ZERO
 		return
-	if not p._mirada_fija():
-		mirar_entrada(input)
 	p.velocity = velocidad_suelo(input, rapidez)
 	p.move_and_slide()
-	p.animacion.orientar(mira)
 
 
 ## Voltereta: avanza en la dirección de la mirada a velocidad de voltereta.
@@ -131,22 +166,74 @@ func parar_retroceso() -> void:
 
 # ----------------------------------------------------------- Orientación ----
 
-## Orienta la mirada según una dirección del suelo (entrada de movimiento).
-func mirar_entrada(input: Vector2) -> void:
-	dir = dir_de(input)
-	mira = angulo_de(input)
+## Regla de orientación del estado actual.
+func modo_orientacion() -> Orientacion:
+	var p = personaje
+	if p.estados.muerto or p.estados.aturdido > 0.0:
+		return Orientacion.QUIETA
+	if p.hechizos.activa:
+		return ORIENTACION["magia"]
+	if p.estados.accion == "attack":
+		return p.combate.orientacion()
+	return ORIENTACION.get(p.estados.accion, Orientacion.OBJETIVO)
 
 
-## Orienta la mirada hacia un punto del mundo (coordenadas de pantalla).
-func mirar_hacia(pos: Vector2) -> void:
-	mira = angulo_hacia(pos)
+## Inicio del frame: fija `mira_deseada` según la regla del estado actual.
+## Sin objetivo ni entrada se conserva la que hubiera (p. ej. la de la IA).
+func decidir_orientacion() -> void:
+	var p = personaje
+	var modo := modo_orientacion()
+	if modo == Orientacion.QUIETA:
+		return
+	if p._mirada_fija():
+		mira_deseada = angulo_hacia(p.objetivo.objetivo.global_position)
+		return
+	if modo == Orientacion.LIBRE:
+		var input: Vector2 = p._leer_movimiento()
+		if input != Vector2.ZERO:
+			mira_deseada = angulo_de(input)
+
+
+## Final del frame: gira `mira` hacia `mira_deseada` a `giro` grados por
+## segundo y el modelo copia el resultado.
+func girar(delta: float) -> void:
+	var dif := wrapf(mira_deseada - mira, -PI, PI)
+	var paso := deg_to_rad(personaje.giro) * delta
+	if absf(dif) <= paso:
+		mira = mira_deseada
+	else:
+		mira = wrapf(mira + signf(dif) * paso, -PI, PI)
 	dir = dir_de(vector_de(mira))
+	personaje.animacion.orientar(mira)
 
 
-## Orienta a una de las 8 direcciones (0 n ... 7 no).
+## Gira al instante hacia un ángulo (voltereta, fijar objetivo, colocar).
+func encarar(angulo: float) -> void:
+	mira_deseada = angulo
+	encarar_deseada()
+
+
+## Completa el giro en curso al instante (al empezar una acción).
+func encarar_deseada() -> void:
+	mira = mira_deseada
+	dir = dir_de(vector_de(mira))
+	personaje.animacion.orientar(mira)
+
+
+## Quiere mirar según una dirección del suelo (la IA al moverse).
+func mirar_entrada(input: Vector2) -> void:
+	if input != Vector2.ZERO:
+		mira_deseada = angulo_de(input)
+
+
+## Quiere mirar hacia un punto del mundo (coordenadas de pantalla).
+func mirar_hacia(pos: Vector2) -> void:
+	mira_deseada = angulo_hacia(pos)
+
+
+## Mira al instante a una de las 8 direcciones (0 n ... 7 no).
 func mirar_dir(d: int) -> void:
-	dir = wrapi(d, 0, 8)
-	mira = dir * PI / 4.0
+	encarar(wrapi(d, 0, 8) * PI / 4.0)
 
 
 ## Ángulo del suelo (0 = norte, PI/2 = este) hacia un punto del mundo: el

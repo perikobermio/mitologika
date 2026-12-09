@@ -38,6 +38,8 @@ func empezar(_indice := 0) -> void:
 	activa = true
 	t_lanzando = 0.0
 	t_dano_rayo = 0.0
+	# Como al empezar cualquier acción, apunta al instante hacia donde se pide.
+	p.movimiento.encarar_deseada()
 	var anim: ControladorAnimacion = p.animacion
 	var mira: float = p.movimiento.mira
 	var en_movimiento: bool = p._leer_movimiento() != Vector2.ZERO
@@ -74,10 +76,6 @@ func seguir(delta: float) -> void:
 	t_lanzando += delta
 	var input: Vector2 = p._leer_movimiento()
 	var en_movimiento := input != Vector2.ZERO
-	if en_movimiento:
-		mov.dir = ControladorMovimiento.dir_de(input)
-		if not objetivo.activo():
-			mov.mira = ControladorMovimiento.angulo_de(input)
 	# Alterna entre la pose de casteo quieto y el ciclo de andar lanzando.
 	if en_movimiento != cast_movil:
 		if en_movimiento and anim.puede("cast_walk"):
@@ -87,7 +85,6 @@ func seguir(delta: float) -> void:
 			anim.poner("cast")
 			anim.retener(p.pose_lanzar)
 			cast_movil = false
-	anim.orientar(mov.mira)
 	# Mientras lanza también se mueve (a velocidad de caminar).
 	if input == Vector2.ZERO:
 		p.velocity = Vector2.ZERO

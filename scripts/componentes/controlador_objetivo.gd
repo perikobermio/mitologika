@@ -42,7 +42,7 @@ func siguiente() -> void:
 func fijar(nuevo: Node2D) -> void:
 	fijado = true
 	objetivo = nuevo
-	personaje.movimiento.mirar_hacia(nuevo.global_position)
+	personaje.movimiento.encarar(personaje.movimiento.angulo_hacia(nuevo.global_position))
 	_crear_marcador()
 
 
@@ -58,17 +58,12 @@ func activo() -> bool:
 	return objetivo != null and is_instance_valid(objetivo) and not objetivo.get("_muerto")
 
 
-## Cada frame: con objetivo vivo, orienta al personaje hacia él (salvo que
-## `orientar` sea false, p. ej. durante la voltereta). Si el objetivo murió, lo
-## olvida y quita el indicador, pero conserva el modo fijado.
-func actualizar(orientar: bool) -> void:
+## Cada frame: si el objetivo murió, lo olvida y quita el indicador, pero
+## conserva el modo fijado. (Mirar hacia él lo hace Movimiento.)
+func actualizar() -> void:
 	if not fijado:
 		return
-	if activo():
-		if orientar:
-			personaje.movimiento.mirar_hacia(objetivo.global_position)
-			personaje.animacion.orientar(personaje.movimiento.mira)
-	elif objetivo != null:
+	if not activo() and objetivo != null:
 		objetivo = null
 		_quitar_marcador()
 

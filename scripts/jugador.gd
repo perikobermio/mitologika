@@ -122,9 +122,8 @@ func _configurar_control() -> void:
 	_add_inputs()
 
 
-## Antes de la lógica común: ataque pedido durante la voltereta, fijado de
-## objetivo y, con objetivo vivo, mirada hacia él cada frame (también mientras
-## ataca o lanza magia).
+## Antes de la lógica común: ataque pedido durante la voltereta y fijado de
+## objetivo. Hacia dónde mira lo decide Movimiento según el estado.
 func _physics_process(delta: float) -> void:
 	if combate.ataque_rodar_activo and estados.accion != "attack":
 		combate.ataque_rodar_activo = false
@@ -134,20 +133,13 @@ func _physics_process(delta: float) -> void:
 		objetivo.alternar()
 	if not estados.muerto and Input.is_action_just_pressed("fijar_siguiente"):
 		objetivo.siguiente()
-	# Durante la voltereta manda el stick izquierdo y, en el ataque encadenado,
-	# se conserva la dirección de la rodada: no se vuelve a mirar al objetivo
-	# hasta que termina.
-	objetivo.actualizar(estados.accion != "roll" and not combate.ataque_rodar_activo)
+	objetivo.actualizar()
 	super._physics_process(delta)
 
 
 ## Personaje libre: lee la entrada y decide la siguiente acción.
 func _actualizar_control(_delta: float) -> void:
 	var input := _leer_movimiento()
-	if objetivo.activo():
-		movimiento.mirar_hacia(objetivo.objetivo.global_position)
-	elif input != Vector2.ZERO:
-		movimiento.mirar_entrada(input)
 	if Input.is_action_just_pressed("parry"):
 		defensa.empezar_parry()
 		return
@@ -172,7 +164,6 @@ func _actualizar_control(_delta: float) -> void:
 		estados.poner_locomocion("idle")
 	else:
 		estados.poner_locomocion("run" if corre else "walk")
-	animacion.orientar(movimiento.mira)
 
 
 func _quiere_encadenar_ataque() -> bool:
