@@ -35,6 +35,8 @@ func empezar(_indice := 0) -> void:
 	# Solo se comprueba: el coste se paga cuando la carga pasa a ataque.
 	if not stats.tiene_magia(coste):
 		return   # sin magia suficiente: la barra parpadea
+	if not p.estados.cambiar("magia"):
+		return
 	activa = true
 	t_lanzando = 0.0
 	t_dano_rayo = 0.0
@@ -136,9 +138,11 @@ func terminar() -> void:
 	soltar_rayos()
 	# La pose de invocación quieta solo se remata si no nos estábamos moviendo.
 	if not estaba_movil and p.animacion.puede("cast"):
-		p.estados.accion = "cast"    # termina la animación (baja el brazo) antes de moverse
+		p.estados.cambiar("cast")    # termina la animación (baja el brazo) antes de moverse
 		p.animacion.poner("cast")
 		p.animacion.liberar()
+	elif p.estados.accion == "magia":
+		p.estados.cambiar("")
 	apagar_aura()
 
 

@@ -74,6 +74,7 @@ const ORIENTACION := {
 	"pocima": Orientacion.OBJETIVO,
 	"cast": Orientacion.OBJETIVO,
 	"roll": Orientacion.QUIETA,
+	"aturdido": Orientacion.QUIETA,
 	"hurt": Orientacion.QUIETA,
 	"die": Orientacion.QUIETA,
 }

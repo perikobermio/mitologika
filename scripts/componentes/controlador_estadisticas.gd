@@ -123,9 +123,8 @@ func consumir_magia(cantidad: float) -> bool:
 ## Poción: unos segundos bebiendo e indefenso; al terminar, toda la vida.
 func empezar_pocima() -> void:
 	var p = personaje
-	if not p.estados.libre() or p.estados.muerto or p.estados.aturdido > 0.0:
+	if not p.estados.puede_actuar() or not p.estados.cambiar("pocima"):
 		return
-	p.estados.accion = "pocima"
 	t_pocima = 0.0
 	p.animacion.poner("item")
 

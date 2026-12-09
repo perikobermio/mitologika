@@ -180,8 +180,7 @@ func _morir() -> void:
 	if _muerto_enemigo:
 		return
 	_muerto_enemigo = true
-	estados.muerto = true
-	estados.accion = "die"
+	estados.morir()
 	animacion.poner("die")
 	_desactivar_pies(true)
 	velocity = Vector2.ZERO

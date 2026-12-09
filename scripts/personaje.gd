@@ -473,6 +473,11 @@ func _leer_movimiento() -> Vector2:
 	return Vector2.ZERO
 
 
+## ¿Pide parry ahora mismo? (desde el bloqueo; la IA no hace parry)
+func _quiere_parry() -> bool:
+	return false
+
+
 ## ¿Sigue manteniendo el bloqueo? El Jugador mira la tecla; la IA no bloquea.
 func _mantiene_bloqueo() -> bool:
 	return false
@@ -551,7 +556,8 @@ func _empezar_accion(nombre: String) -> void:
 		return
 	if not animacion.puede(nombre):
 		return
-	estados.accion = nombre
+	if not estados.cambiar(nombre):
+		return
 	combate.t_ataque = 0.0
 	combate.golpe_dado = false
 	animacion.poner(nombre)
@@ -600,8 +606,7 @@ func aturdir(tiempo: float) -> void:
 func _morir() -> void:
 	if estados.muerto:
 		return
-	estados.muerto = true
-	estados.accion = "die"
+	estados.morir()
 	animacion.poner("die")
 	_desactivar_pies(true)
 	velocity = Vector2.ZERO
@@ -616,9 +621,8 @@ func _morir() -> void:
 func _morir_sparring() -> void:
 	if estados.muerto or estados.reviviendo:
 		return
-	estados.muerto = true
+	estados.morir()
 	estados.reviviendo = true
-	estados.accion = "die"
 	combate.reiniciar()
 	estados.aturdido = 0.0
 	animacion.liberar()
@@ -633,11 +637,8 @@ func _morir_sparring() -> void:
 
 ## Vuelve a la vida en el sitio con la vida llena y el control libre.
 func _revivir() -> void:
-	estados.reviviendo = false
-	estados.muerto = false
-	estados.accion = ""
+	estados.revivir()
 	combate.reiniciar()
-	estados.aturdido = 0.0
 	movimiento.parar_retroceso()
 	vida = vida_max
 	vida_cambiada.emit(vida, vida_max)

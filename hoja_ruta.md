@@ -445,6 +445,31 @@ El test es `tests/camara.gd`.
 
 El test es `tests/locomocion.gd`.
 
+### Máquina de estados (fase 2.2 del roadmap)
+
+`MaquinaEstados` (`scripts/componentes/maquina_estados.gd`) es el árbitro de las acciones.
+
+**Estados de acción:** neutral (`""`), attack, recuperacion, block, parry, roll, pocima, magia, cast, hurt, aturdido y die. La magia, el aturdimiento y la muerte ya son estados de la máquina, no flags aparte.
+
+**Tabla `TRANSICIONES`** (además de las interrupciones):
+
+| Desde | Puede pasar a |
+|---|---|
+| neutral | attack, block, parry, roll, pocima, magia |
+| attack | siguiente golpe (sigue en attack), recuperacion, neutral |
+| recuperacion | neutral (no se puede atacar) |
+| block | parry, neutral |
+| parry, roll, pocima, cast, hurt, aturdido | neutral |
+| magia | cast, neutral |
+| die | nada (solo `revivir()`) |
+
+- **Interrupciones** (hurt, aturdido, die): se permiten desde cualquier acción salvo la muerte. La voltereta no recibe golpes por sus i-frames, no por la tabla.
+- **Un único punto de cambio:** todo pasa por `estados.cambiar(nueva)`; asignar `estados.accion` también se valida. Si una transición no está permitida, se rechaza, avisa con `push_warning` y se cuenta en el panel F3 (`rechazos` y la última). Para salir de la muerte se usa `forzar()` o `revivir()`.
+- **Movimiento por estado:** `permite_mover()` indica si la acción deja desplazarse (neutral, block y magia, sí; attack, solo el primer golpe).
+- **Bloqueo → parry:** mantener C y pulsar V pasa al parry (hook `_quiere_parry` del cerebro).
+
+El test es `tests/maquina_estados.gd`.
+
 El mundo sigue siendo 2D (`CharacterBody2D`, colisiones 2D, Y-sort) con el cuerpo 3D renderizado en un SubViewport; el roadmap habla de `CharacterBody3D`/`Area3D`, pero se mantiene el mundo 2D para no romper escenarios ni colisiones. Las hitbox/hurtbox se resuelven por datos en lugar de con Area.
 
 Para crear un personaje nuevo:

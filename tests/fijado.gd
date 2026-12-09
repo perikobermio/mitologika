@@ -40,6 +40,12 @@ func _initialize() -> void:
 	enemigo.global_position = Vector2(660, 420)
 	enemigo.set("vida", 100.0)
 	await create_timer(0.3).timeout
+	# Tras el rayo remata la invocación ("cast"): desde ahí no se puede atacar
+	# (máquina de estados), así que se espera a que quede libre.
+	var t := 0.0
+	while heroe.get("_accion") != "" and t < 3.0:
+		await create_timer(0.05).timeout
+		t += 0.05
 	heroe.call("_empezar_ataque", 1)
 	await create_timer(0.6).timeout
 	print("golpe fijado: vida=", enemigo.get("vida"), " (esperado < 100)")

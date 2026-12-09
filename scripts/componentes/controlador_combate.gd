@@ -77,9 +77,12 @@ func empezar_ataque(indice: int, forzar_reposo := false, animacion := "") -> voi
 	if not p.animacion.puede(def.animacion):
 		def = ataque_por_indice(1)
 		indice = 1
+	# El siguiente golpe del combo sigue en "attack" (permitido); desde otra
+	# acción, la máquina de estados decide.
+	if not p.estados.cambiar("attack"):
+		return
 	ataque_actual = indice
 	ataque_def = def
-	p.estados.accion = "attack"
 	t_ataque = 0.0
 	golpe_dado = false
 	var cuerpo: Node = p.animacion.cuerpo
@@ -116,7 +119,7 @@ func seguir_ataque() -> void:
 	if not impacto_sincronizado and not golpe_dado and t_ataque >= retardo:
 		p._al_golpear()
 	# El primer golpe no frena al héroe: se puede atacar caminando.
-	if p._permite_movimiento_ataque(ataque_actual):
+	if p.estados.permite_mover():
 		p.movimiento.andar_comprometido(p._leer_movimiento(), p.walk_speed)
 
 

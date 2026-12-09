@@ -173,6 +173,10 @@ func _permite_movimiento_ataque(indice: int) -> bool:
 	return indice <= 1 and not combate.ataque_rodar_activo
 
 
+func _quiere_parry() -> bool:
+	return Input.is_action_just_pressed("parry")
+
+
 func _mantiene_bloqueo() -> bool:
 	return Input.is_action_pressed("bloquear")
 
@@ -215,8 +219,7 @@ func _al_recibir_dano(_cantidad: float) -> void:
 		if sparring:
 			_morir_sparring()
 		else:
-			estados.muerto = true
-			estados.accion = "die"
+			estados.morir()
 			animacion.poner("die")
 	elif estados.accion == "pocima":
 		# Bebiendo: sigue indefenso y bebiendo aunque reciba daño. Si muere,
@@ -322,9 +325,10 @@ func _actualizar_debug() -> void:
 	var yaw := 0.0
 	if animacion.cuerpo:
 		yaw = float(animacion.cuerpo.get("_yaw_obj"))
-	_debug_label.text = "F3  pads=%s\nraw=%s\n%sinput=%s\nvel=%s\nmira=%.2f dir=%d yaw=%.2f\naccion=%s loco=%s" % [
+	_debug_label.text = "F3  pads=%s\nraw=%s\n%sinput=%s\nvel=%s\nmira=%.2f dir=%d yaw=%.2f\naccion=%s loco=%s\nrechazos=%d %s" % [
 		str(Input.get_connected_joypads()), raw, lineas, entrada, velocity,
-		movimiento.mira, movimiento.dir, yaw, estados.accion, estados.locomocion]
+		movimiento.mira, movimiento.dir, yaw, estados.accion, estados.locomocion,
+		estados.rechazos, estados.ultimo_rechazo]
 
 
 # --------------------------------------------------------------- Entrada ----

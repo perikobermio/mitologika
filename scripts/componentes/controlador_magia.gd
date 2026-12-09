@@ -19,8 +19,9 @@ func empezar(indice := 0) -> void:
 	var d: DefinicionMagia = p._magia_por_indice(indice)
 	if d == null:
 		return
-	if not p.estadisticas.pagar_magia(d.coste):
+	if not p.estados.puede("magia") or not p.estadisticas.pagar_magia(d.coste):
 		return
+	p.estados.cambiar("magia")
 	activa = true
 	def = d
 	t = 0.0
@@ -47,6 +48,8 @@ func seguir(delta: float) -> void:
 ## Corta la magia en curso (al recibir daño, morir...).
 func terminar() -> void:
 	activa = false
+	if personaje.estados.accion == "magia":
+		personaje.estados.cambiar("")
 
 
 ## Olvida cualquier magia en curso sin rematar animaciones (revivir).

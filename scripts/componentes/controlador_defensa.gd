@@ -32,6 +32,10 @@ func seguir_bloqueo() -> void:
 	if not p._mantiene_bloqueo():
 		salir_bloqueo()
 		return
+	# Desde el bloqueo se puede pasar directamente al parry.
+	if p._quiere_parry() and puede_parry():
+		empezar_parry()
+		return
 	p.movimiento.andar_comprometido(p._leer_movimiento(), p.walk_speed * p.multiplicador_bloqueo)
 
 
@@ -71,14 +75,20 @@ func aplicar_retroceso(atacante: Node) -> void:
 
 func puede_parry() -> bool:
 	var p = personaje
-	return p.estados.puede_actuar() and p.animacion.cuerpo != null and p.animacion.puede("block")
+	var est: MaquinaEstados = p.estados
+	return not est.muerto and est.aturdido <= 0.0 and est.puede("parry") \
+		and p.animacion.cuerpo != null and p.animacion.puede("block")
 
 
+## Parry desde neutral o desde el bloqueo (la máquina de estados lo valida).
 func empezar_parry() -> void:
 	if not puede_parry():
 		return
 	var p = personaje
-	p.estados.accion = "parry"
+	if p.estados.accion == "block":
+		p.animacion.agachar(false)
+	if not p.estados.cambiar("parry"):
+		return
 	t_parry = 0.0
 	p.animacion.poner("block")
 	p.animacion.retener(p.pose_bloqueo)
