@@ -373,6 +373,21 @@ La IA no tiene entrada de jugador: marca la dirección deseada con `mirar_hacia(
 
 El test es `tests/orientacion.gd`.
 
+### Aceleración y frenado (fase 1.3 del roadmap)
+
+El desplazamiento libre (andar, correr, andar cubierto o durante el primer golpe, andar lanzando) pasa por `ControladorMovimiento.andar()`. Ese método acerca la velocidad a la deseada:
+
+- tarda `tiempo_aceleracion` (0,1 s) al arrancar;
+- tarda `tiempo_frenado` (0,07 s) al parar, al bajar de velocidad o al invertir el sentido.
+
+El ritmo toma como referencia la velocidad de andar, así que frenar desde correr tarda algo más.
+
+Las acciones comprometidas (voltereta, retroceso del bloqueo) fijan su velocidad al instante con `desplazar()`. Cada frame queda guardada en `velocidad` la velocidad real. Si en un frame el personaje no se desplaza, vuelve a cero; así, al recuperar el control siempre se parte de lo que de verdad llevaba: salir de una voltereta andando enlaza sin parón.
+
+La locomoción (idle/walk/run) depende de la velocidad real (`locomocion()`), de modo que al soltar sigue la animación de andar mientras frena.
+
+Los valores son por personaje y están en `DefinicionMovimiento`. Con 0 el cambio es instantáneo. El test es `tests/aceleracion.gd`.
+
 El mundo sigue siendo 2D (`CharacterBody2D`, colisiones 2D, Y-sort) con el cuerpo 3D renderizado en un SubViewport; el roadmap habla de `CharacterBody3D`/`Area3D`, pero se mantiene el mundo 2D para no romper escenarios ni colisiones. Las hitbox/hurtbox se resuelven por datos en lugar de con Area.
 
 Para crear un personaje nuevo:

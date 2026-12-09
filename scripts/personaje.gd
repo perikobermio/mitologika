@@ -74,6 +74,10 @@ const ESTATURA := 46.0
 ## Velocidad de la voltereta en px/s y si durante ella no recibe daño.
 @export var velocidad_voltereta := 120.0
 @export var velocidad_anim_esquivar := 1.0
+## Segundos para pasar de parado a la velocidad máxima (0 = instantáneo).
+@export var tiempo_aceleracion := 0.1
+## Segundos para pararse, bajar de velocidad o invertir el sentido.
+@export var tiempo_frenado := 0.07
 @export var invulnerable_rodando := true
 
 @export_group("Defensa")
@@ -294,6 +298,10 @@ func _aplicar_definicion() -> void:
 			velocidad_anim_esquivar = m.velocidad_anim_esquivar
 		if is_equal_approx(velocidad_voltereta, 120.0):
 			velocidad_voltereta = m.velocidad_voltereta
+		if is_equal_approx(tiempo_aceleracion, 0.1):
+			tiempo_aceleracion = m.tiempo_aceleracion
+		if is_equal_approx(tiempo_frenado, 0.07):
+			tiempo_frenado = m.tiempo_frenado
 		invulnerable_rodando = m.invulnerable_rodando
 		if is_equal_approx(reduccion_bloqueo, 0.8):
 			reduccion_bloqueo = m.reduccion_bloqueo
@@ -353,9 +361,11 @@ func _aplicar_definicion() -> void:
 func _physics_process(delta: float) -> void:
 	if usar_perspectiva:
 		animacion.actualizar_perspectiva(delta)
+	movimiento.empezar_frame()
 	movimiento.decidir_orientacion()
 	_paso_logico(delta)
 	movimiento.girar(delta)
+	movimiento.terminar_frame()
 
 
 ## La lógica del frame, en orden fijo de prioridad.

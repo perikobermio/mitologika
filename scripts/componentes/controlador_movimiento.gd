@@ -34,6 +34,15 @@ extends ComponentePersonaje
 ## La orientación es continua (360°): `mira` es el ángulo real y `dir` su
 ## cuantización a 8 direcciones para los sprites.
 ##
+## Aceleración y frenado (roadmap, fase 1.3). El desplazamiento libre (andar,
+## correr, andar cubierto o atacando, andar lanzando) no fija la velocidad de
+## golpe: la acerca a la deseada en `tiempo_aceleracion` segundos al arrancar
+## y en `tiempo_frenado` al parar, bajar de velocidad o invertir el sentido.
+## Las acciones comprometidas (voltereta, retroceso) fijan su velocidad al
+## instante. `velocidad` guarda la velocidad real del último frame: si en un
+## frame no se desplaza (atacando quieto, aturdido...) vuelve a cero, así al
+## recuperar el control siempre se parte de lo que de verdad llevaba.
+##
 ## Quién decide hacia dónde se va (teclado, mando o IA) no vive aquí: lo aporta
 ## el controlador de la raíz (Jugador/Enemigo) con `_leer_movimiento()`.
 
@@ -75,6 +84,10 @@ var dir := 4
 var mira := PI
 ## Ángulo hacia el que quiere mirar; `mira` gira hacia él.
 var mira_deseada := PI
+## Velocidad real (px/s en pantalla) con la que se desplazó el último frame.
+var velocidad := Vector2.ZERO
+## ¿Se ha desplazado en este frame? (si no, `velocidad` vuelve a cero).
+var _desplazado := false
 ## Retroceso activo (al bloquear un golpe) y tiempo que le queda.
 var retroceso := Vector2.ZERO
 var t_retroceso := 0.0
@@ -113,30 +126,80 @@ func velocidad_suelo(direccion: Vector2, rapidez: float) -> Vector2:
 
 # ----------------------------------------------------------- Movimiento ----
 
+## Velocidad por debajo de la cual se considera parado (locomoción idle).
+const UMBRAL_PARADO := 5.0
+
+
+## Inicio del frame (lo llama la raíz).
+func empezar_frame() -> void:
+	_desplazado = false
+
+
+## Final del frame (lo llama la raíz): si no se ha desplazado, está parado.
+func terminar_frame() -> void:
+	if not _desplazado:
+		velocidad = Vector2.ZERO
+
+
+## Mueve el cuerpo con esta velocidad y guarda la que resulta tras chocar.
+func desplazar(vel: Vector2) -> void:
+	var p = personaje
+	p.velocity = vel
+	p.move_and_slide()
+	velocidad = p.velocity
+	_desplazado = true
+
+
+## Velocidad de este frame camino de `deseada`: acelera en
+## `tiempo_aceleracion` y frena (parar, ir más lento o invertir el sentido) en
+## `tiempo_frenado`. Con tiempo 0 el cambio es instantáneo.
+func acercar_velocidad(deseada: Vector2, delta: float) -> Vector2:
+	var p = personaje
+	var frena := deseada.length() < velocidad.length() or velocidad.dot(deseada) < 0.0
+	var tiempo: float = p.tiempo_frenado if frena else p.tiempo_aceleracion
+	if tiempo <= 0.0:
+		return deseada
+	# Ritmo constante: el salto entre parado y la velocidad deseada (como
+	# mínimo la de andar) se cubre en `tiempo`. Frenar desde correr tarda algo
+	# más que desde andar: lleva más impulso.
+	var ritmo: float = maxf(deseada.length(), p.walk_speed) / tiempo
+	return velocidad.move_toward(deseada, ritmo * delta)
+
+
+## Desplazamiento libre con inercia en la dirección del suelo `input` a
+## `rapidez`. Sin entrada, frena hasta pararse.
+func andar(input: Vector2, rapidez: float) -> void:
+	var deseada := velocidad_suelo(input, rapidez)
+	var vel := acercar_velocidad(deseada, personaje.get_physics_process_delta_time())
+	if vel == Vector2.ZERO and velocidad == Vector2.ZERO:
+		personaje.velocity = Vector2.ZERO
+		return
+	desplazar(vel)
+
 
 ## Movimiento normal: caminar o correr.
 func mover(input: Vector2, correr: bool) -> void:
 	var p = personaje
-	p.velocity = velocidad_suelo(input, p.walk_speed * (p.multiplicador_correr if correr else 1.0))
-	p.move_and_slide()
+	andar(input, p.walk_speed * (p.multiplicador_correr if correr else 1.0))
 
 
-## Andar durante una acción que lo permite (primer golpe, cubrirse): solo se
-## mueve si hay entrada. La mirada la decide la regla de orientación.
+## Andar durante una acción que lo permite (primer golpe, cubrirse). La mirada
+## la decide la regla de orientación.
 func andar_comprometido(input: Vector2, rapidez: float) -> void:
-	var p = personaje
-	if input == Vector2.ZERO:
-		p.velocity = Vector2.ZERO
-		return
-	p.velocity = velocidad_suelo(input, rapidez)
-	p.move_and_slide()
+	andar(input, rapidez)
 
 
-## Voltereta: avanza en la dirección de la mirada a velocidad de voltereta.
+## Locomoción según la velocidad real: al soltar sigue andando mientras frena.
+func locomocion(correr: bool) -> String:
+	if velocidad.length() < UMBRAL_PARADO:
+		return "idle"
+	return "run" if correr else "walk"
+
+
+## Voltereta: avanza en la dirección de la mirada a velocidad de voltereta
+## (sin inercia: es una acción comprometida).
 func seguir_voltereta() -> void:
-	var p = personaje
-	p.velocity = velocidad_suelo(vector_de(mira), p.velocidad_voltereta)
-	p.move_and_slide()
+	desplazar(velocidad_suelo(vector_de(mira), personaje.velocidad_voltereta))
 
 
 ## Empuja al personaje con una velocidad durante `tiempo` segundos.
@@ -149,10 +212,8 @@ func empujar(velocidad: Vector2, tiempo: float) -> void:
 func seguir_retroceso(delta: float) -> bool:
 	if t_retroceso <= 0.0:
 		return false
-	var p = personaje
 	t_retroceso -= delta
-	p.velocity = retroceso
-	p.move_and_slide()
+	desplazar(retroceso)
 	if t_retroceso <= 0.0:
 		retroceso = Vector2.ZERO
 	return true

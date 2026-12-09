@@ -12,6 +12,10 @@ extends Resource
 @export var velocidad_anim_ataque := 1.0
 @export var velocidad_anim_esquivar := 1.0
 @export var velocidad_voltereta := 120.0
+## Segundos para pasar de parado a la velocidad máxima (0 = instantáneo).
+@export var tiempo_aceleracion := 0.1
+## Segundos para pararse, bajar de velocidad o invertir el sentido.
+@export var tiempo_frenado := 0.07
 @export var invulnerable_rodando := true
 
 @export_group("Defensa")

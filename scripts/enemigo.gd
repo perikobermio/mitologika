@@ -107,26 +107,21 @@ func _mirar_hacia(pos: Vector2) -> void:
 
 ## Avanza en línea recta (vista en pantalla) hacia un punto del mundo.
 func _mover_hacia(pos: Vector2) -> void:
-	if global_position.distance_to(pos) < 1.0:
-		velocity = Vector2.ZERO
-		estados.poner_locomocion("idle")
-		return
-	_mirar_hacia(pos)
-	movimiento.mover(movimiento.direccion_hacia(pos).normalized(), false)
-	estados.poner_locomocion("walk")
+	var dir := Vector2.ZERO
+	if global_position.distance_to(pos) >= 1.0:
+		_mirar_hacia(pos)
+		dir = movimiento.direccion_hacia(pos).normalized()
+	movimiento.mover(dir, false)
+	estados.poner_locomocion(movimiento.locomocion(false))
 
 
 func _deambular(delta: float) -> void:
 	_tiempo_decision -= delta
 	if _tiempo_decision <= 0.0:
 		_elegir_direccion()
-	if _direccion == Vector2.ZERO:
-		velocity = Vector2.ZERO
-		estados.poner_locomocion("idle")
-		return
 	movimiento.mirar_entrada(_direccion)
 	movimiento.mover(_direccion, false)
-	estados.poner_locomocion("walk")
+	estados.poner_locomocion(movimiento.locomocion(false))
 
 
 func _elegir_direccion() -> void:

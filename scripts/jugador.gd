@@ -160,10 +160,7 @@ func _actualizar_control(_delta: float) -> void:
 		return
 	var corre := Input.is_action_pressed("correr") and animacion.puede("run")
 	movimiento.mover(input, corre)
-	if input == Vector2.ZERO:
-		estados.poner_locomocion("idle")
-	else:
-		estados.poner_locomocion("run" if corre else "walk")
+	estados.poner_locomocion(movimiento.locomocion(corre))
 
 
 func _quiere_encadenar_ataque() -> bool:

@@ -85,12 +85,8 @@ func seguir(delta: float) -> void:
 			anim.poner("cast")
 			anim.retener(p.pose_lanzar)
 			cast_movil = false
-	# Mientras lanza también se mueve (a velocidad de caminar).
-	if input == Vector2.ZERO:
-		p.velocity = Vector2.ZERO
-	else:
-		p.velocity = mov.velocidad_suelo(input, p.walk_speed)
-	p.move_and_slide()
+	# Mientras lanza también se mueve (a velocidad de caminar, con inercia).
+	mov.andar(input, p.walk_speed)
 
 	if not rayos_fuera:
 		# Si se suelta antes de completar la carga, no se lanza ni se gasta.
