@@ -332,6 +332,27 @@ Personaje (CharacterBody2D)      personaje.gd + cerebro: jugador.gd (entrada) / 
 - `scripts/jugador.gd`: cerebro del héroe (entrada de teclado/mando, cámara, depuración F3 y conexión con el HUD `Estado`).
 - `scripts/enemigo.gd`: cerebro de IA y HUD propio.
 
+### Movimiento relativo a cámara (fase 1.1 del roadmap)
+
+`ControladorMovimiento` es el único sitio que convierte entre dos espacios:
+
+- **Suelo**: el plano de juego visto desde arriba. Ahí viven la entrada de movimiento, `mira` (0 = norte, PI/2 = este) y `dir`.
+- **Pantalla**: las coordenadas 2D del mundo, en píxeles. Ahí están las posiciones, las velocidades y las zonas de golpe.
+
+La cámara isométrica 2:1 mira al suelo de frente, con el norte arriba de la pantalla. Por eso los ejes del suelo coinciden con los de pantalla y la proyección solo aplasta la vertical (`ISO = 0.5`): W o el stick hacia arriba son directamente "norte". Las funciones de conversión son estas:
+
+- `suelo_a_pantalla()` / `pantalla_a_suelo()`: pasan un vector de un espacio al otro.
+- `vector_de()` / `direccion_pantalla()`: dan la dirección de un ángulo, sobre el suelo o vista en pantalla.
+- `velocidad_suelo()`: convierte una dirección del suelo en la velocidad del cuerpo.
+- `angulo_hacia()` / `direccion_hacia()`: dan el ángulo o la dirección del suelo hacia un punto del mundo.
+
+Con `velocidad_uniforme_suelo` (export del nodo Movimiento):
+
+- **false** (por defecto): la velocidad es igual en píxeles de pantalla en todas las direcciones.
+- **true**: la velocidad es igual sobre el suelo, y en pantalla el movimiento vertical va a la mitad.
+
+El test es `tests/movimiento_camara.gd`.
+
 El mundo sigue siendo 2D (`CharacterBody2D`, colisiones 2D, Y-sort) con el cuerpo 3D renderizado en un SubViewport; el roadmap habla de `CharacterBody3D`/`Area3D`, pero se mantiene el mundo 2D para no romper escenarios ni colisiones. Las hitbox/hurtbox se resuelven por datos en lugar de con Area.
 
 Para crear un personaje nuevo:

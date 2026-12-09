@@ -92,7 +92,7 @@ func seguir(delta: float) -> void:
 	if input == Vector2.ZERO:
 		p.velocity = Vector2.ZERO
 	else:
-		p.velocity = ControladorMovimiento.velocidad_suelo(input, p.walk_speed)
+		p.velocity = mov.velocidad_suelo(input, p.walk_speed)
 	p.move_and_slide()
 
 	if not rayos_fuera:
@@ -213,8 +213,7 @@ func _enemigo_iman() -> Node2D:
 	# Con objetivo fijado, el rayo va directamente a él.
 	if p.objetivo.activo():
 		return p.objetivo.objetivo
-	var mira: float = p.movimiento.mira
-	var dir := Vector2(sin(mira), -cos(mira) * 0.5)
+	var dir := ControladorMovimiento.direccion_pantalla(p.movimiento.mira)
 	if dir.length() < 0.001:
 		return null
 	var dir_n := dir.normalized()
@@ -266,8 +265,7 @@ func _imantar_rayo() -> void:
 ## Aplica el daño del rayo: cono frontal y corredor del imán.
 func _dano_rayo() -> void:
 	var p = personaje
-	var a: float = p.movimiento.mira
-	var dir := Vector2(sin(a), -cos(a) * 0.5)
+	var dir := ControladorMovimiento.direccion_pantalla(p.movimiento.mira)
 	if dir.length() < 0.001:
 		return
 	var alcance: float = p.alcance_rayo * Personaje.ESTATURA * p.factor_perspectiva * dir.length()
@@ -301,7 +299,7 @@ func _lanzar_rayos() -> void:
 	rayo_mira = a
 	var f: float = p.factor_perspectiva
 	var estatura := Personaje.ESTATURA
-	var suelo := Vector2(sin(a), -cos(a) * 0.5)
+	var suelo := ControladorMovimiento.direccion_pantalla(a)
 	var rayo: Node2D = RAYO.new()
 	rayo.largo = p.alcance_rayo * estatura * f * suelo.length()
 	rayo.ancho = 30.0 * f
@@ -316,7 +314,7 @@ func _lanzar_rayos() -> void:
 	for k in n_suelo:
 		var abre := 0.0 if n_suelo == 1 else lerpf(-0.35, 0.35, float(k) / (n_suelo - 1))
 		var b := a + abre + randf_range(-0.08, 0.08)
-		var dir_suelo := Vector2(sin(b), -cos(b) * 0.5)
+		var dir_suelo := ControladorMovimiento.direccion_pantalla(b)
 		var r: Node2D = RAYO.new()
 		r.largo = p.alcance_rayo * estatura * f * dir_suelo.length() * randf_range(0.55, 0.8)
 		r.ancho = 16.0 * f

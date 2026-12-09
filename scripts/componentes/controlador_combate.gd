@@ -147,11 +147,8 @@ func golpear() -> void:
 		zona.forma = DefinicionZona.Forma.CONO
 		zona.radio = p.alcance_golpe
 		zona.angulo = acos(-0.15)
-	var mira: float = p.movimiento.mira
-	var dir := Vector2(sin(mira), -cos(mira))
-	if dir.length() < 0.001:
-		dir = Vector2.DOWN
-	dir = dir.normalized()
+	# La zona se mide en pantalla: se orienta hacia donde se ve que mira.
+	var dir := ControladorMovimiento.direccion_pantalla(p.movimiento.mira).normalized()
 	p.hitbox.golpear(def, zona, dir)
 
 
@@ -236,8 +233,7 @@ func atacar_tras_rodar() -> void:
 
 ## Deja la marca de derrape en el suelo, justo detrás de la estocada.
 func _dejar_derrape() -> void:
-	var mira: float = personaje.movimiento.mira
-	var dir := Vector2(sin(mira), -cos(mira) * 0.5).normalized()
+	var dir := ControladorMovimiento.direccion_pantalla(personaje.movimiento.mira).normalized()
 	var d: Node2D = DERRAPE.new()
 	personaje.add_child(d)
 	d.position = Vector2(0, -2)

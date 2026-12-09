@@ -55,12 +55,13 @@ func amortiguar(cantidad: float, atacante: Node) -> float:
 ## Aplica un pequeño retroceso en dirección contraria al atacante.
 func aplicar_retroceso(atacante: Node) -> void:
 	var p = personaje
-	var mira: float = p.movimiento.mira
-	var dir := -Vector2(sin(mira), -cos(mira) * 0.5)
+	# Por defecto, hacia atrás de donde mira; con atacante, alejándose de él
+	# en línea recta sobre la pantalla.
+	var dir := -ControladorMovimiento.direccion_pantalla(p.movimiento.mira)
 	if atacante is Node2D and is_instance_valid(atacante):
 		var v: Vector2 = p.global_position - (atacante as Node2D).global_position
 		if v.length() > 0.01:
-			dir = Vector2(v.x, v.y * 0.5)
+			dir = v
 	if dir.length() < 0.001:
 		dir = Vector2.DOWN
 	p.movimiento.empujar(dir.normalized() * p.retroceso_bloqueo, p.duracion_retroceso)

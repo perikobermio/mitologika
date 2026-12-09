@@ -100,21 +100,20 @@ func _heroe() -> Node2D:
 
 
 func _mirar_hacia(pos: Vector2) -> void:
-	var dir := pos - global_position
-	if dir.length() < 1.0:
+	if global_position.distance_to(pos) < 1.0:
 		return
-	movimiento.mirar_entrada(dir)
+	movimiento.mirar_hacia(pos)
 	animacion.orientar(movimiento.mira)
 
 
+## Avanza en línea recta (vista en pantalla) hacia un punto del mundo.
 func _mover_hacia(pos: Vector2) -> void:
-	var dir := pos - global_position
-	if dir.length() < 1.0:
+	if global_position.distance_to(pos) < 1.0:
 		velocity = Vector2.ZERO
 		estados.poner_locomocion("idle")
 		return
 	_mirar_hacia(pos)
-	movimiento.mover(dir.normalized(), false)
+	movimiento.mover(movimiento.direccion_hacia(pos).normalized(), false)
 	estados.poner_locomocion("walk")
 
 
