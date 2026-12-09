@@ -16,6 +16,12 @@ class_name Enemigo
 ## Tiempo entre ataques.
 @export var cooldown_ataque := 2.6
 
+@export_group("Sparring")
+## Muñeco de entrenamiento: no se mueve (solo se gira hacia el héroe) y ataca
+## a ritmo fijo, cada `intervalo_estatico` segundos, esté donde esté el héroe.
+@export var estatico := false
+@export var intervalo_estatico := 3.0
+
 @export_group("Movimiento aleatorio")
 ## Tiempo mínimo y máximo, en segundos, antes de elegir otra dirección.
 @export var pausa_min := 0.8
@@ -27,6 +33,9 @@ var _muerto_enemigo := false
 var _cooldown := 0.0
 var _direccion := Vector2.ZERO
 var _tiempo_decision := 0.0
+## Tiempo hasta el próximo ataque en modo estático (corre siempre, también
+## mientras ataca o está aturdido, para que el ritmo sea fijo).
+var _t_estatico := 0.0
 var _tw_flash: Tween
 
 var _hud_capa: CanvasLayer
@@ -63,6 +72,7 @@ func _ready() -> void:
 		pies.shape.radius = 10.0
 	_crear_hud()
 	_actualizar_hud()
+	_t_estatico = intervalo_estatico
 	_tiempo_decision = randf_range(0.0, pausa_max)
 	_elegir_direccion()
 	vida_cambiada.connect(_al_cambiar_vida)
@@ -73,8 +83,17 @@ func _configurar_control() -> void:
 	pass
 
 
+func _physics_process(delta: float) -> void:
+	if estatico and not estados.muerto:
+		_t_estatico -= delta
+	super._physics_process(delta)
+
+
 ## La IA sustituye al control del jugador.
 func _actualizar_control(delta: float) -> void:
+	if estatico:
+		_control_estatico()
+		return
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	var heroe := _heroe()
 	if heroe and not heroe.get("_muerto"):
@@ -88,6 +107,21 @@ func _actualizar_control(delta: float) -> void:
 			_mover_hacia(heroe.global_position)
 			return
 	_deambular(delta)
+
+
+## Modo estático: quieto, de cara al héroe y un ataque cada
+## `intervalo_estatico` segundos. Si al tocar está ocupado (aturdido por un
+## parry, golpeado...), ataca en cuanto queda libre y el ritmo sigue desde ahí.
+func _control_estatico() -> void:
+	var heroe := _heroe()
+	if heroe:
+		_mirar_hacia(heroe.global_position)
+	movimiento.mover(Vector2.ZERO, false)
+	estados.poner_locomocion(movimiento.locomocion())
+	if _t_estatico > 0.0 or heroe == null or heroe.get("_muerto"):
+		return
+	_t_estatico = intervalo_estatico
+	combate.empezar_ataque(1)
 
 
 ## El daño del enemigo lo gestiona su propia vida/HUD, no el Estado global.

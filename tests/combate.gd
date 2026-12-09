@@ -13,6 +13,8 @@ func _initialize() -> void:
 	# Esta prueba comprueba la muerte definitiva, no el modo sparring.
 	heroe.set("sparring", false)
 	enemigo.set("sparring", false)
+	# Prueba la IA que persigue y ataca, no el muñeco estático de la plaza.
+	enemigo.set("estatico", false)
 	heroe.global_position = Vector2(820, 520)
 	enemigo.global_position = Vector2(900, 600)
 

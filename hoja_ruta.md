@@ -470,6 +470,19 @@ El test es `tests/locomocion.gd`.
 
 El test es `tests/maquina_estados.gd`.
 
+### Sparring estático (plaza)
+
+El enemigo de la plaza es un muñeco de entrenamiento: `estatico = true` en `plaza.tscn`.
+
+- No se mueve; solo se gira hacia el héroe.
+- Ataca cada `intervalo_estatico` (3 s) a ritmo fijo, esté donde esté el héroe.
+- Si al tocar está ocupado (aturdido por un parry, golpeado), ataca en cuanto queda libre.
+- Sigue en modo sparring: revive al morir.
+
+Con `estatico = false` vuelve la IA normal: perseguir, atacar al alcance y deambular.
+
+El test es `tests/sparring_estatico.gd`.
+
 El mundo sigue siendo 2D (`CharacterBody2D`, colisiones 2D, Y-sort) con el cuerpo 3D renderizado en un SubViewport; el roadmap habla de `CharacterBody3D`/`Area3D`, pero se mantiene el mundo 2D para no romper escenarios ni colisiones. Las hitbox/hurtbox se resuelven por datos en lugar de con Area.
 
 Para crear un personaje nuevo:
