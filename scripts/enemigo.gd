@@ -1,8 +1,9 @@
 extends "res://scripts/personaje.gd"
 class_name Enemigo
-## Controlador de enemigo: IA de persecución/deambulación y HUD propio. Usa la
-## misma base Personaje y una DefinicionPersonaje, así que sus ataques, stats y
-## movimiento son datos, no código duplicado.
+## Cerebro del enemigo: IA de persecución/deambulación y HUD propio. Usa la
+## misma raíz Personaje (con sus componentes Movimiento, Combate, Estados...) y
+## una DefinicionPersonaje, así que sus ataques, stats y movimiento son datos,
+## no código duplicado.
 
 @export_group("Combate")
 ## PS máximos. Si hay definición, manda la definición.
@@ -53,8 +54,8 @@ func _ready() -> void:
 	vida_max = ps_max
 	vida = vida_max
 	# Tinte rojizo para distinguirlo del héroe.
-	if _cuerpo:
-		_cuerpo.modulate = Color(1.0, 0.72, 0.72, 1.0)
+	if animacion.cuerpo:
+		animacion.cuerpo.modulate = Color(1.0, 0.72, 0.72, 1.0)
 	# Su cuerpo es el doble de grande: amplía también la colisión de los pies.
 	var pies := get_node_or_null("Pies")
 	if pies and pies.shape is CircleShape2D:
@@ -81,7 +82,7 @@ func _actualizar_control(delta: float) -> void:
 		if dist <= distancia_ataque and _cooldown <= 0.0:
 			_mirar_hacia(heroe.global_position)
 			_cooldown = cooldown_ataque
-			_empezar_ataque(1)
+			combate.empezar_ataque(1)
 			return
 		if dist <= distancia_persecucion:
 			_mover_hacia(heroe.global_position)
@@ -102,21 +103,19 @@ func _mirar_hacia(pos: Vector2) -> void:
 	var dir := pos - global_position
 	if dir.length() < 1.0:
 		return
-	_dir = _dir_de(dir)
-	_mira = _angulo_de(dir)
-	if _cuerpo:
-		_cuerpo.orientar(_mira)
+	movimiento.mirar_entrada(dir)
+	animacion.orientar(movimiento.mira)
 
 
 func _mover_hacia(pos: Vector2) -> void:
 	var dir := pos - global_position
 	if dir.length() < 1.0:
 		velocity = Vector2.ZERO
-		_anim("idle")
+		estados.poner_locomocion("idle")
 		return
 	_mirar_hacia(pos)
-	_mover(dir.normalized(), false)
-	_anim("walk")
+	movimiento.mover(dir.normalized(), false)
+	estados.poner_locomocion("walk")
 
 
 func _deambular(delta: float) -> void:
@@ -125,14 +124,12 @@ func _deambular(delta: float) -> void:
 		_elegir_direccion()
 	if _direccion == Vector2.ZERO:
 		velocity = Vector2.ZERO
-		_anim("idle")
+		estados.poner_locomocion("idle")
 		return
-	_dir = _dir_de(_direccion)
-	_mira = _angulo_de(_direccion)
-	_mover(_direccion, false)
-	_anim("walk")
-	if _cuerpo:
-		_cuerpo.orientar(_mira)
+	movimiento.mirar_entrada(_direccion)
+	movimiento.mover(_direccion, false)
+	estados.poner_locomocion("walk")
+	animacion.orientar(movimiento.mira)
 
 
 func _elegir_direccion() -> void:
@@ -147,7 +144,7 @@ func _elegir_direccion() -> void:
 ## Golpe recibido: baja PS, parpadea y, si llega a 0, muere. En sparring la
 ## muerte es temporal: reproduce el move de muerte y luego revive.
 func recibir_golpe(cantidad: float, atacante: Node = null) -> void:
-	if _muerto_enemigo or _muerto:
+	if _muerto_enemigo or estados.muerto:
 		return
 	super.recibir_golpe(cantidad, atacante)
 	_parpadear()
@@ -172,9 +169,9 @@ func _al_cambiar_vida(_actual: float, _maxima: float) -> void:
 func _parpadear() -> void:
 	if _tw_flash and _tw_flash.is_valid():
 		_tw_flash.kill()
-	_visual.modulate = Color(1.0, 0.12, 0.12, 1.0)
+	animacion.visual.modulate = Color(1.0, 0.12, 0.12, 1.0)
 	_tw_flash = create_tween()
-	_tw_flash.tween_property(_visual, "modulate", Color.WHITE, 0.25)
+	_tw_flash.tween_property(animacion.visual, "modulate", Color.WHITE, 0.25)
 
 
 ## Aturdido por un parry: se queda sin control y con un tinte amarillo.
@@ -182,21 +179,19 @@ func aturdir(tiempo: float) -> void:
 	super.aturdir(tiempo)
 	if _tw_flash and _tw_flash.is_valid():
 		_tw_flash.kill()
-	_visual.modulate = Color(1.0, 0.95, 0.35, 1.0)
+	animacion.visual.modulate = Color(1.0, 0.95, 0.35, 1.0)
 	_tw_flash = create_tween()
-	_tw_flash.tween_property(_visual, "modulate", Color.WHITE, maxf(tiempo, 0.45))
+	_tw_flash.tween_property(animacion.visual, "modulate", Color.WHITE, maxf(tiempo, 0.45))
 
 
 func _morir() -> void:
 	if _muerto_enemigo:
 		return
 	_muerto_enemigo = true
-	_muerto = true
-	_accion = "die"
-	_anim("die")
-	var pies := get_node_or_null("Pies")
-	if pies:
-		pies.set_deferred("disabled", true)
+	estados.muerto = true
+	estados.accion = "die"
+	animacion.poner("die")
+	_desactivar_pies(true)
 	velocity = Vector2.ZERO
 	_texto.text = "PS 0/%d" % roundi(vida_max)
 	await get_tree().create_timer(1.15).timeout

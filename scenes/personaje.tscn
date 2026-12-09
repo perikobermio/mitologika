@@ -1,7 +1,18 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/personaje.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/sombra_dinamica.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/componentes/controlador_animacion.gd" id="c0"]
+[ext_resource type="Script" path="res://scripts/componentes/controlador_movimiento.gd" id="c1"]
+[ext_resource type="Script" path="res://scripts/componentes/maquina_estados.gd" id="c2"]
+[ext_resource type="Script" path="res://scripts/componentes/controlador_combate.gd" id="c3"]
+[ext_resource type="Script" path="res://scripts/componentes/controlador_defensa.gd" id="c4"]
+[ext_resource type="Script" path="res://scripts/componentes/controlador_objetivo.gd" id="c5"]
+[ext_resource type="Script" path="res://scripts/componentes/controlador_estadisticas.gd" id="c6"]
+[ext_resource type="Script" path="res://scripts/componentes/controlador_magia.gd" id="c7"]
+[ext_resource type="Script" path="res://scripts/componentes/hitbox.gd" id="c8"]
+[ext_resource type="Script" path="res://scripts/componentes/hurtbox.gd" id="c9"]
+[ext_resource type="Script" path="res://scripts/componentes/detector_objetivos.gd" id="c10"]
 
 [sub_resource type="CircleShape2D" id="pies"]
 radius = 5.0
@@ -36,3 +47,36 @@ scale = Vector2(0.42, 0.42)
 
 [node name="Pies" type="CollisionShape2D" parent="."]
 shape = SubResource("pies")
+
+[node name="Animacion" type="Node" parent="."]
+script = ExtResource("c0")
+
+[node name="Movimiento" type="Node" parent="."]
+script = ExtResource("c1")
+
+[node name="Estados" type="Node" parent="."]
+script = ExtResource("c2")
+
+[node name="Combate" type="Node" parent="."]
+script = ExtResource("c3")
+
+[node name="Defensa" type="Node" parent="."]
+script = ExtResource("c4")
+
+[node name="Objetivo" type="Node" parent="."]
+script = ExtResource("c5")
+
+[node name="Estadisticas" type="Node" parent="."]
+script = ExtResource("c6")
+
+[node name="Magia" type="Node" parent="."]
+script = ExtResource("c7")
+
+[node name="Hitbox" type="Node2D" parent="."]
+script = ExtResource("c8")
+
+[node name="Hurtbox" type="Node2D" parent="."]
+script = ExtResource("c9")
+
+[node name="DetectorObjetivos" type="Node2D" parent="."]
+script = ExtResource("c10")

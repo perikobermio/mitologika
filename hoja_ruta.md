@@ -305,19 +305,40 @@ Generaría todos los sprites del personaje sin efectos visuales incorporados, sa
 Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia sin tener que regenerar las animaciones del protagonista.
 ## Arquitectura de personajes (implementada)
 
-Cada personaje es una definición de datos, no un script monolítico:
+Cada personaje es una definición de datos más una raíz que coordina componentes (punto 2 del roadmap de combate), no un script monolítico:
 
+```text
+Personaje (CharacterBody2D)      personaje.gd + cerebro: jugador.gd (entrada) / enemigo.gd (IA)
+├── Pies (CollisionShape2D)      CollisionShape: colisión con el mundo
+├── Visual (Node2D)              VisualRoot
+│   └── Cuerpo3D                 CharacterModel + Skeleton3D + AnimationPlayer (cuerpo_3d.gd)
+├── Animacion                    AnimationTree: representa lo que deciden los demás
+├── Movimiento                   MovementController: desplazamiento, voltereta, retroceso, orientación
+├── Estados                      StateMachine: locomoción (idle/walk/run) + acción ("" o attack, block...)
+├── Combate                      CombatController: combo, impacto único, onda, recuperación
+├── Defensa                      DefenseController: bloqueo, parry, esquiva (i-frames)
+├── Objetivo                     TargetController: fijado, cambio, indicador
+├── Estadisticas                 StatsController: vida y magia (local o Estado global), poción
+├── Magia                        ControladorMagia genérico / ControladorRayo del abade
+├── Hitbox                       zona que produce daño (DefinicionZona del ataque)
+├── Hurtbox                      zona que recibe daño (zona_cuerpo)
+└── DetectorObjetivos            TargetDetector: objetivos visibles con línea de visión
+```
+
+- `scripts/componentes/`: un script por componente. Todos heredan de `ComponentePersonaje`. No usan su propio `_physics_process`: la raíz los llama en un orden fijo (muerte > aturdimiento > retroceso > magia > acción > control), así el comportamiento es determinista.
 - `scripts/definiciones/`: recursos de movimiento (`DefinicionMovimiento`), cuerpo (`DefinicionCuerpo`), hit zones (`DefinicionZona`), ataques (`DefinicionAtaque`), magias (`DefinicionMagia`) y ficha completa (`DefinicionPersonaje`).
 - `definiciones/abade.tres` y `definiciones/enemigo.tres`: ejemplos reales.
-- `scripts/personaje.gd`: base común (movimiento, cuerpo 3D/sprites, salud/magia, combo, magia genérica, hit zones y onda).
-- `scripts/jugador.gd`: control del héroe (entrada, rayo, aura, cámara, fijado de objetivo).
-- `scripts/enemigo.gd`: IA y HUD propio.
+- `scripts/personaje.gd`: raíz común. Guarda la configuración (exports + definición), crea los componentes que falten en la escena, reparte el frame y ofrece los hooks del cerebro (`_actualizar_control`, `_leer_movimiento`, `_mantiene_bloqueo`, `_mantiene_magia`, `_al_onda`, `_al_parry`...). Conserva los nombres antiguos (`_accion`, `_mira`, `vida`, `_empezar_ataque`...) como fachada hacia los componentes.
+- `scripts/jugador.gd`: cerebro del héroe (entrada de teclado/mando, cámara, depuración F3 y conexión con el HUD `Estado`).
+- `scripts/enemigo.gd`: cerebro de IA y HUD propio.
+
+El mundo sigue siendo 2D (`CharacterBody2D`, colisiones 2D, Y-sort) con el cuerpo 3D renderizado en un SubViewport; el roadmap habla de `CharacterBody3D`/`Area3D`, pero se mantiene el mundo 2D para no romper escenarios ni colisiones. Las hitbox/hurtbox se resuelven por datos en lugar de con Area.
 
 Para crear un personaje nuevo:
 
 1. Duplicar un `.tres` y cambiar movimiento, cuerpo, estadísticas, hurtbox, combo y magias.
-2. Partir de `scenes/personaje.tscn` (estructura mínima: `Visual/Sprite`, `Sombras`, `Pies`), cambiar el script al controlador (`Jugador`, `Enemigo` o uno propio) y asignar `definicion`.
-3. Si necesita un efecto especial, usar `DefinicionAtaque.efecto` o `DefinicionMagia.efecto`, o sobrescribir los hooks (`_al_golpear`, `_empezar_magia`, `_actualizar_control`).
+2. Partir de `scenes/personaje.tscn` (ya trae `Visual`, `Pies` y todos los componentes), cambiar el script de la raíz al cerebro (`Jugador`, `Enemigo` o uno propio) y asignar `definicion`. Si falta algún componente en la escena, la raíz lo crea al arrancar.
+3. Si necesita un comportamiento especial, usar `DefinicionAtaque.efecto` o `DefinicionMagia.efecto`, sustituir el script de un componente por una subclase (como `ControladorRayo` en `Magia`) o sobrescribir los hooks del cerebro (`_actualizar_control`, `_al_onda`, `_al_parry`...).
 
 Hit zones: se resuelven por datos (círculo, cono o rectángulo), sin Area2D. Cada ataque define su zona y cada personaje su hurtbox (`zona_cuerpo`).
 
