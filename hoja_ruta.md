@@ -406,6 +406,27 @@ Las capas de física 2D tienen nombre y están definidas en `scripts/capas.gd` (
 
 El test es `tests/colisiones.gd`.
 
+### Cámara isométrica estable (fase 1.5 del roadmap)
+
+`scripts/camara.gd` (`Camara`, un Camera2D) es la cámara de todas las escenas.
+
+**Cómo se monta.** El Jugador llama a `Camara.asegurar()` al entrar en escena:
+- si la escena ya trae una Camara (Santa Eufemia), la reutiliza;
+- si no hay ninguna cámara, crea una;
+- si hay otra cámara activa (los tests de capturas), no hace nada.
+
+**Comportamiento:**
+- **Ángulo y zoom fijos.** Nunca rota.
+- **Límites:** el `Fondo` del escenario. La vista nunca sale de él.
+- **Escenarios de una pantalla** (todos los actuales, 1344×756): la cámara queda quieta y centrada.
+- **Escenarios más grandes:** sigue al héroe con suavizado (`suavizado`) y una zona muerta (`zona_muerta`, 15% de media pantalla), sin salirse de los límites.
+- **Píxeles enteros:** la posición siempre se redondea, para que el pixel art no se emborrone.
+- **Temblor:** `Camara.sacudir_en(nodo, fuerza, duración)` desplaza la cámara en píxeles enteros, el desvío se apaga y vuelve exactamente a 0. Fuera del escenario el fondo es negro (`default_clear_color`), así que el borde de un temblor se ve como efecto y no como fallo.
+
+El comportamiento de cámara con objetivo fijado queda para la fase 7.
+
+El test es `tests/camara.gd`.
+
 El mundo sigue siendo 2D (`CharacterBody2D`, colisiones 2D, Y-sort) con el cuerpo 3D renderizado en un SubViewport; el roadmap habla de `CharacterBody3D`/`Area3D`, pero se mantiene el mundo 2D para no romper escenarios ni colisiones. Las hitbox/hurtbox se resuelven por datos en lugar de con Area.
 
 Para crear un personaje nuevo:

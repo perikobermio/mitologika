@@ -64,9 +64,6 @@ const ZONA_MUERTA_STICK := 0.2
 ## Con modelo 3D: segundo de "Lanzar_Magia" en el que salen los rayos.
 @export var retardo_rayo := 0.32
 
-var _tw_camara: Tween
-var _cam_sacudida: Camera2D
-var _cam_base := Vector2.ZERO
 var _debug_capa: CanvasLayer
 var _debug_label: Label
 var _debug_visible := false
@@ -91,6 +88,8 @@ func _ready() -> void:
 		(hechizos as ControladorRayo).crear_aura()
 	_crear_debug()
 	estadisticas.usar_estado_global(_estado(), definicion)
+	# Cámara estable de la escena (cuando la escena ya está montada).
+	Camara.asegurar.call_deferred(self)
 
 
 ## El héroe lanza el rayo como magia.
@@ -274,29 +273,10 @@ func _fijar(enemigo: Node2D) -> void:
 
 # ------------------------------------------------------------- Cámara ----
 
-## Mini terremoto: desplaza la cámara unos píxeles con un temblor que se apaga.
+## Mini terremoto: lo hace la cámara (Camara.sacudir), en píxeles enteros y
+## volviendo exactamente a su sitio.
 func _sacudir_camara(fuerza := 9.0, duracion := 0.32) -> void:
-	if _cam_sacudida == null or not is_instance_valid(_cam_sacudida):
-		_cam_sacudida = get_viewport().get_camera_2d()
-		if _cam_sacudida == null:
-			_cam_sacudida = Camera2D.new()
-			_cam_sacudida.position = get_viewport().get_visible_rect().size * 0.5
-			var raiz := get_tree().current_scene
-			if raiz == null:
-				raiz = get_tree().root
-			raiz.add_child(_cam_sacudida)
-			_cam_sacudida.make_current()
-		_cam_base = _cam_sacudida.offset
-	if _tw_camara and _tw_camara.is_valid():
-		_tw_camara.kill()
-		_cam_sacudida.offset = _cam_base
-	_tw_camara = create_tween()
-	var pasos := 9
-	for i in pasos:
-		var f := 1.0 - float(i) / float(pasos)
-		var desvio := Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * fuerza * f
-		_tw_camara.tween_property(_cam_sacudida, "offset", _cam_base + desvio, duracion / pasos)
-	_tw_camara.tween_property(_cam_sacudida, "offset", _cam_base, 0.04)
+	Camara.sacudir_en(self, fuerza, duracion)
 
 
 # ------------------------------------------------------------ Depuración ----

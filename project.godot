@@ -24,6 +24,10 @@ window/size/viewport_width=1344
 window/size/viewport_height=756
 window/stretch/mode="canvas_items"
 
+[rendering]
+
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+
 [layer_names]
 
 2d_physics/layer_1="Mundo"
