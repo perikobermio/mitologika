@@ -112,7 +112,7 @@ func _mover_hacia(pos: Vector2) -> void:
 		_mirar_hacia(pos)
 		dir = movimiento.direccion_hacia(pos).normalized()
 	movimiento.mover(dir, false)
-	estados.poner_locomocion(movimiento.locomocion(false))
+	estados.poner_locomocion(movimiento.locomocion())
 
 
 func _deambular(delta: float) -> void:
@@ -121,7 +121,7 @@ func _deambular(delta: float) -> void:
 		_elegir_direccion()
 	movimiento.mirar_entrada(_direccion)
 	movimiento.mover(_direccion, false)
-	estados.poner_locomocion(movimiento.locomocion(false))
+	estados.poner_locomocion(movimiento.locomocion())
 
 
 func _elegir_direccion() -> void:

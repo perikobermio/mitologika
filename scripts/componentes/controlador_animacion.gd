@@ -66,6 +66,31 @@ func poner(nombre: String, al_instante := false) -> void:
 		sprite.play(nombre + "_" + DIRS[mov.dir])
 
 
+## Animaciones de locomoción cuyo ritmo sigue a la velocidad real.
+const LOCOMOCION := ["walk", "run", "cast_walk"]
+## Límites del ritmo de locomoción (al arrancar y frenar no baja de aquí).
+const RITMO_MIN := 0.2
+const RITMO_MAX := 1.5
+
+
+## Final del frame: el ciclo de andar/correr va al ritmo de la velocidad real
+## (velocidad / velocidad de referencia de esa animación), así los pies no
+## patinan durante la aceleración y el frenado. El resto, a ritmo normal.
+func actualizar_ritmo() -> void:
+	if cuerpo == null:
+		return
+	var p = personaje
+	var anim: String = cuerpo.animacion_actual()
+	if not anim in LOCOMOCION:
+		cuerpo.ajustar_ritmo(1.0)
+		return
+	var referencia: float = p.walk_speed
+	if anim == "run":
+		referencia *= p.multiplicador_correr
+	var v: float = p.movimiento.velocidad.length()
+	cuerpo.ajustar_ritmo(clampf(v / maxf(referencia, 1.0), RITMO_MIN, RITMO_MAX))
+
+
 ## ¿Hay animación para esto? (con sprites sólo atacar, andar y reposo)
 func puede(nombre: String) -> bool:
 	if cuerpo:

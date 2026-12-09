@@ -427,6 +427,24 @@ El comportamiento de cámara con objetivo fijado queda para la fase 7.
 
 El test es `tests/camara.gd`.
 
+### Idle, caminar y correr (fase 2.1 del roadmap)
+
+- **Locomoción por velocidad real.** `ControladorMovimiento.locomocion()` elige idle, walk o run según la velocidad del personaje, no según la tecla:
+  - pasa a correr por encima de 1,35 × `walk_speed`;
+  - deja de correr por debajo de 1,15 × `walk_speed`, un margen que evita el parpadeo entre las dos;
+  - al frenar desde la carrera pasa por walk antes de idle.
+- **Ritmo del ciclo.** `ControladorAnimacion.actualizar_ritmo()` ajusta cada frame la velocidad de reproducción de walk, run y cast_walk a velocidad real ÷ velocidad de referencia, entre 0,2 y 1,5. Así los pies no patinan al acelerar ni al frenar.
+- **Idle actual.** El modelo no trae animación de reposo, así que se usa la pose de caminar congelada en `pose_reposo` (0,04 s). Al pararse hay un salto a esa pose. Se resolverá con un idle de Blender o con el AnimationTree (fase 2.3).
+
+**Cómo añadir un idle hecho en Blender** (sin tocar código):
+1. En `assets/characters/pastor_animado/source/pastor_animado.blend`, crear una acción llamada exactamente `idle`, que haga bucle (el primer y el último fotograma iguales).
+2. Exportar de nuevo `pastor_animado.glb` con todas las acciones.
+3. Listo. `cuerpo_3d.gd` (`_detectar_idle`) la detecta sola, la pone en bucle y la mezcla con caminar y correr (0,15 s).
+
+  Si la acción tiene otro nombre, basta con indicarlo en `animaciones_3d["idle"]` de la definición (`abade.tres` / `enemigo.tres`).
+
+El test es `tests/locomocion.gd`.
+
 El mundo sigue siendo 2D (`CharacterBody2D`, colisiones 2D, Y-sort) con el cuerpo 3D renderizado en un SubViewport; el roadmap habla de `CharacterBody3D`/`Area3D`, pero se mantiene el mundo 2D para no romper escenarios ni colisiones. Las hitbox/hurtbox se resuelven por datos en lugar de con Area.
 
 Para crear un personaje nuevo:

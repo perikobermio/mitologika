@@ -189,11 +189,23 @@ func andar_comprometido(input: Vector2, rapidez: float) -> void:
 	andar(input, rapidez)
 
 
-## Locomoción según la velocidad real: al soltar sigue andando mientras frena.
-func locomocion(correr: bool) -> String:
-	if velocidad.length() < UMBRAL_PARADO:
+## Correr empieza por encima de esta fracción de `walk_speed` y se deja por
+## debajo de la segunda: el margen evita que parpadee entre walk y run.
+const UMBRAL_CORRER := 1.35
+const UMBRAL_DEJAR_CORRER := 1.15
+
+
+## Locomoción según la velocidad real (no según la tecla): al soltar sigue
+## andando mientras frena y, desde la carrera, pasa por walk antes de idle.
+func locomocion() -> String:
+	var p = personaje
+	var v := velocidad.length()
+	if v < UMBRAL_PARADO:
 		return "idle"
-	return "run" if correr else "walk"
+	if not p.animacion.puede("run"):
+		return "walk"
+	var umbral := UMBRAL_DEJAR_CORRER if p.estados.locomocion == "run" else UMBRAL_CORRER
+	return "run" if v > p.walk_speed * umbral else "walk"
 
 
 ## Voltereta: avanza en la dirección de la mirada a velocidad de voltereta

@@ -159,7 +159,7 @@ func _actualizar_control(_delta: float) -> void:
 		return
 	var corre := Input.is_action_pressed("correr") and animacion.puede("run")
 	movimiento.mover(input, corre)
-	estados.poner_locomocion(movimiento.locomocion(corre))
+	estados.poner_locomocion(movimiento.locomocion())
 
 
 func _quiere_encadenar_ataque() -> bool:

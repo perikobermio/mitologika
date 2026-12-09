@@ -8,6 +8,10 @@ extends Sprite2D
 ## "hurt", "die", "block", "roll", "item") traducidos a los del modelo con
 ## `animaciones`. Si no trae reposo, la pose de reposo del esqueleto (o, con
 ## `pose_reposo` >= 0, la de caminar congelada en ese segundo).
+##
+## Idle: si el modelo trae una acción llamada "idle" (o "Idle") y la
+## definición no indica otra, se usa sola, en bucle y con mezcla, sin tocar
+## código ni la definición. Basta con crearla en Blender y reexportar el .glb.
 
 ## Al acabar una animación que no va en bucle (nombre lógico).
 signal accion_terminada(nombre: String)
@@ -185,6 +189,7 @@ func _ready() -> void:
 		if not aps.is_empty():
 			_ap = aps[0]
 			_ap.animation_finished.connect(_fin_animacion)
+			_detectar_idle()
 			# Algunos modelos traen caminar/correr sin bucle: el héroe se pararía
 			# en el último fotograma. Los ciclos siempre se repiten.
 			for nombre in ["idle", "walk", "run", "cast_walk"]:
@@ -665,6 +670,30 @@ func _process(delta: float) -> void:
 			_estela_mat.set_shader_parameter("progreso", p)
 			_estela_mat.set_shader_parameter("intensidad", fuera)
 			_estela_actual.visible = fuera > 0.01
+
+
+## Si la definición no asigna idle y el modelo trae una acción "idle" o
+## "Idle", la usa.
+func _detectar_idle() -> void:
+	if str(animaciones.get("idle", "")) != "":
+		return
+	for candidato in ["idle", "Idle", "IDLE"]:
+		if _ap.has_animation(candidato):
+			animaciones = animaciones.duplicate()   # no tocar la definición
+			animaciones["idle"] = candidato
+			return
+
+
+## Nombre lógico de la animación en curso ("" si ninguna).
+func animacion_actual() -> String:
+	return _anim
+
+
+## Ritmo de reproducción extra (1 = normal). La locomoción lo ajusta a la
+## velocidad real para que los pies no patinen al acelerar o frenar.
+func ajustar_ritmo(f: float) -> void:
+	if _ap:
+		_ap.speed_scale = f
 
 
 ## ¿Tiene el modelo esta animación (nombre lógico)?

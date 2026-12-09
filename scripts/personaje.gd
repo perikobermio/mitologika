@@ -396,6 +396,7 @@ func _physics_process(delta: float) -> void:
 	_paso_logico(delta)
 	movimiento.girar(delta)
 	movimiento.terminar_frame()
+	animacion.actualizar_ritmo()
 
 
 ## La lógica del frame, en orden fijo de prioridad.
