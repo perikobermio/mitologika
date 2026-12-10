@@ -247,8 +247,8 @@ def hornear_puppet(accion, nombre, aplanar_pies=True):
 # Mixamo: idle, ataque, combo (2 golpes), bloqueo, daño, roll, poción, estocada.
 hornear_mixamo(ASSETS + "/Unarmed Idle.fbx", "idle")
 hornear_mixamo(ASSETS + "/Standing Melee Attack Horizontal.fbx", "attack")
-hornear_mixamo(ASSETS + "/Standing Melee Attack Backhand.fbx", "attack2",
-               quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 2.fbx", "attack2",
+               src_ini=37, src_fin=63, quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Melee Attack 360 Low.fbx", "attack3",
                quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Melee Attack Kick Ver. 1.fbx", "estocada",

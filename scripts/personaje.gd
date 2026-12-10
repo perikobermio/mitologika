@@ -157,7 +157,7 @@ var velocidad_voltereta := 0.0
 @export var fases_golpe := {
 	"attack": [0.30, 0.44],
 	"attack_fbx": [0.30, 0.44],
-	"attack2": [0.29, 0.38],
+	"attack2": [0.31, 0.62],
 	"attack3": [0.33, 0.43],
 	"estocada": [0.25, 0.35],
 }
@@ -166,7 +166,7 @@ var velocidad_voltereta := 0.0
 @export var impactos_golpe := {
 	"attack": 0.40,
 	"attack_fbx": 0.40,
-	"attack2": 0.33,
+	"attack2": 0.46,
 	"attack3": 0.37,
 	"estocada": 0.30,
 }
