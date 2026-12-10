@@ -187,8 +187,15 @@ func empezar_esquiva(direccion := Vector2.ZERO) -> void:
 		if p.tiempo_frenado <= 0.0:
 			p.velocidad_voltereta = d / dur
 		else:
-			# a = ritmo de frenado (px/s²); resolver v·dur + v²/(2a) = d.
-			var a: float = p.walk_speed * p.animacion.factor_profundidad / p.tiempo_frenado
+			# a = ritmo de frenado en pantalla (px/s²). La salida frena en
+			# píxeles de pantalla; si la voltereta es uniforme en suelo, el
+			# eje vertical se proyecta a la mitad (ISO) y hay que compensarlo.
+			var s := 1.0
+			if p.movimiento.voltereta_uniforme_suelo:
+				s = ControladorMovimiento.suelo_a_pantalla(
+					ControladorMovimiento.vector_de(p.movimiento.mira)).length()
+			var a: float = p.walk_speed * p.animacion.factor_profundidad / p.tiempo_frenado / maxf(s, 0.001)
+			# Resolver v·dur + v²/(2a) = d.
 			p.velocidad_voltereta = -a * dur + sqrt(a * a * dur * dur + 2.0 * a * d)
 	p._empezar_accion("roll")
 

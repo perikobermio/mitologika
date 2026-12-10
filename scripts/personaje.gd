@@ -73,8 +73,10 @@ const ESTATURA := 46.0
 ## Multiplicadores de velocidad de las animaciones del modelo.
 @export var velocidad_anim_caminar := 1.0
 @export var velocidad_anim_correr := 1.0
-## Distancia que debe cubrir la voltereta (px). La velocidad se deriva de ella
-## y de la duración real del clip en `ControladorDefensa.empezar_esquiva()`.
+## Distancia que debe cubrir la voltereta sobre el suelo (px). La velocidad se
+## deriva de ella y de la duración real del clip en
+## `ControladorDefensa.empezar_esquiva()`. En pantalla, el eje vertical se ve
+## a la mitad por la proyección isométrica.
 @export var distancia_voltereta := 90.0
 ## Velocidad de la voltereta en curso (la calcula Defensa; no se edita).
 var velocidad_voltereta := 0.0

@@ -11,7 +11,8 @@ extends Resource
 @export var velocidad_anim_correr := 1.0
 @export var velocidad_anim_ataque := 1.0
 @export var velocidad_anim_esquivar := 1.0
-## Distancia que debe cubrir la voltereta (px). La velocidad se deriva de ella.
+## Distancia que debe cubrir la voltereta sobre el suelo (px). La velocidad se
+## deriva de ella. En pantalla, el eje vertical se ve a la mitad por ISO.
 @export var distancia_voltereta := 90.0
 ## Segundos para pasar de parado a la velocidad máxima (0 = instantáneo).
 @export var tiempo_aceleracion := 0.1

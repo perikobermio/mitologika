@@ -45,14 +45,17 @@ func _initialize() -> void:
 	print("se para en ", snappedf(t, 0.02), " s (esperado ~0.07) locomocion=",
 		estados.locomocion, " (esperado idle)")
 
-	# Voltereta: velocidad completa desde el primer frame.
+	# Voltereta: velocidad completa desde el primer frame. La velocidad es de
+	# suelo; en pantalla se proyecta con ISO (el eje vertical se ve a la mitad).
 	_mover_stick_izquierdo(Vector2.LEFT)
 	await physics_frame
 	heroe.call("_empezar_rodar")
 	await physics_frame
 	await physics_frame
+	var s := ControladorMovimiento.suelo_a_pantalla(
+		ControladorMovimiento.vector_de(heroe.get("_mira"))).length()
 	print("voltereta instantanea=", is_equal_approx(mov.velocidad.length(),
-		float(heroe.get("velocidad_voltereta"))), " (esperado true)")
+		float(heroe.get("velocidad_voltereta")) * s), " (esperado true)")
 	_mover_stick_izquierdo(Vector2.ZERO)
 	quit()
 

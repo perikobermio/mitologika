@@ -42,24 +42,30 @@ func _initialize() -> void:
 		var dn := await _medir_andar(Vector2.UP, y)
 		var re := await _medir_rodar(Vector2.RIGHT, y)
 		var rn := await _medir_rodar(Vector2.UP, y)
+		var rd := await _medir_rodar(Vector2(1, -1).normalized(), y)
 		andar_pantalla.append(de.length())
 		andar_pantalla.append(dn.length())
 		andar_relativo.append(de.length() / f)
 		andar_relativo.append(dn.length() / f)
 		rodar_pantalla.append(re["total"].length())
 		rodar_pantalla.append(rn["total"].length())
-		rodar_relativo.append(re["total"].length() / f)
-		rodar_relativo.append(rn["total"].length() / f)
+		rodar_pantalla.append(rd["total"].length())
+		rodar_relativo.append(_suelo(re["total"]).length() / f)
+		rodar_relativo.append(_suelo(rn["total"]).length() / f)
+		rodar_relativo.append(_suelo(rd["total"]).length() / f)
 		print("andar este:  pantalla=", snappedf(de.length(), 0.1),
 			" relativo=", snappedf(de.length() / f, 0.1))
 		print("andar norte: pantalla=", snappedf(dn.length(), 0.1),
 			" relativo=", snappedf(dn.length() / f, 0.1))
 		print("rodar este:  accion=", snappedf(re["accion"].length(), 0.1),
 			" total=", snappedf(re["total"].length(), 0.1),
-			" relativo=", snappedf(re["total"].length() / f, 0.1))
+			" relativo=", snappedf(_suelo(re["total"]).length() / f, 0.1))
 		print("rodar norte: accion=", snappedf(rn["accion"].length(), 0.1),
 			" total=", snappedf(rn["total"].length(), 0.1),
-			" relativo=", snappedf(rn["total"].length() / f, 0.1))
+			" relativo=", snappedf(_suelo(rn["total"]).length() / f, 0.1))
+		print("rodar diag:  accion=", snappedf(rd["accion"].length(), 0.1),
+			" total=", snappedf(rd["total"].length(), 0.1),
+			" relativo=", snappedf(_suelo(rd["total"]).length() / f, 0.1))
 
 	var margen := 0.05
 	print("\n--- resumen")
@@ -71,7 +77,7 @@ func _initialize() -> void:
 		" (", snappedf(_media(rodar_relativo), 0.1), " px, esperado ", distancia, " +/-8%)")
 	print("pantalla: andar=", snappedf(_media(andar_pantalla), 0.1),
 		" px, rodar=", snappedf(_media(rodar_pantalla), 0.1),
-		" px (varían con la profundidad a propósito)")
+		" px (la voltereta es uniforme en suelo: en pantalla varía con la dirección)")
 	quit()
 
 
@@ -104,6 +110,10 @@ func _esperar_accion() -> void:
 	while heroe.get("_accion") != "" and t < 3.0:
 		await create_timer(0.02).timeout
 		t += 0.02
+
+
+func _suelo(v: Vector2) -> Vector2:
+	return ControladorMovimiento.pantalla_a_suelo(v)
 
 
 func _media(valores: Array[float]) -> float:

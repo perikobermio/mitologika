@@ -55,6 +55,10 @@ const ISO := 0.5
 ## true: la velocidad es igual sobre el suelo (en pantalla, ir al norte o al
 ## sur se ve a la mitad de velocidad que ir al este o al oeste).
 @export var velocidad_uniforme_suelo := false
+## La voltereta cubre la misma distancia sobre el suelo en todas las
+## direcciones. En pantalla, el movimiento vertical se ve a la mitad por la
+## proyección isométrica (ISO), igual que un roll 3D real.
+@export var voltereta_uniforme_suelo := true
 
 ## Cómo se orienta el personaje según lo que esté haciendo:
 ## - LIBRE: hacia el objetivo fijado o, sin él, hacia donde se mueve.
@@ -210,9 +214,16 @@ func locomocion() -> String:
 
 
 ## Voltereta: avanza en la dirección de la mirada a velocidad de voltereta
-## (sin inercia: es una acción comprometida).
+## (sin inercia: es una acción comprometida). Por defecto la distancia es
+## uniforme sobre el suelo, no en pantalla: hacia arriba/abajo se ve la mitad.
 func seguir_voltereta() -> void:
-	desplazar(velocidad_suelo(vector_de(mira), personaje.velocidad_voltereta))
+	var dir := vector_de(mira).normalized()
+	var vel: Vector2
+	if voltereta_uniforme_suelo:
+		vel = suelo_a_pantalla(dir) * personaje.velocidad_voltereta
+	else:
+		vel = velocidad_suelo(dir, personaje.velocidad_voltereta)
+	desplazar(vel)
 
 
 ## Empuja al personaje con una velocidad durante `tiempo` segundos.
