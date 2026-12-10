@@ -308,8 +308,8 @@ Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia
 
 Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 
-**Último punto implementado: fase 2.3, AnimationTree.**
-**Siguiente: fase 2.4, transiciones entre animaciones.**
+**Último punto implementado: fase 2.4, transiciones entre animaciones.**
+**Siguiente: fase 2.5, control de interrupciones.**
 
 | Fase | Punto | Estado |
 |---|---|---|
@@ -321,9 +321,9 @@ Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 | | 1.5 Cámara isométrica estable | ✅ |
 | 2. Animaciones y estados | 2.1 Idle, caminar y correr | ✅ (idle de Mixamo integrado) |
 | | 2.2 Máquina de estados | ✅ |
-| | 2.3 AnimationTree | ✅ **último** |
-| | 2.4 Transiciones entre animaciones | ⏳ siguiente |
-| | 2.5 Control de interrupciones | pendiente |
+| | 2.3 AnimationTree | ✅ |
+| | 2.4 Transiciones entre animaciones | ✅ **último** |
+| | 2.5 Control de interrupciones | ⏳ siguiente |
 | 3. Primer ataque | 3.1–3.6 | pendiente |
 | 4. Combos | 4.1–4.5 | pendiente |
 | 5. Defensa y parry | 5.1–5.5 | pendiente |
@@ -537,7 +537,7 @@ blender --background assets/characters/pastor_animado/source/pastor_animado.blen
   --python assets/characters/brute/generar_brute.py
 ```
 
-Pruebas: `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/onda_combo.gd`, `tests/distancias_perspectiva.gd` y `tests/sparring.gd`.
+Pruebas: `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/onda_combo.gd`, `tests/distancias_perspectiva.gd` y `tests/sparring.gd`.
 
 ### Máquina de estados (fase 2.2 del roadmap)
 
@@ -605,6 +605,36 @@ godot --headless --path . -s tools/exportar_arbol_animacion.gd
 Este comando guarda `tools/arboles/abade.tscn` y `tools/arboles/enemigo.tscn`, con el modelo y su árbol, para abrirlas en el editor. Son solo copias para mirar: el juego no las usa y están en `.gitignore`.
 
 El test es `tests/arbol_animacion.gd`. `tests/captura_ataque.gd` ahora salta el árbol en vez del AnimationPlayer.
+
+### Transiciones entre animaciones (fase 2.4 del roadmap)
+
+El `AnimationTree` de 2.3 ya mezclaba, pero con un tiempo por animación de destino. 2.4 añade transiciones por pareja y sincronía de fase.
+
+**Mezclas por pareja.** `cuerpo_3d.gd` acepta claves `origen>destino` en `mezclas`; si existen, mandan sobre la clave del destino. Las que vienen de serie:
+
+| Pareja | Mezcla |
+|---|---|
+| `idle>walk`, `walk>idle` | 0,20 s |
+| `idle>run` | 0,15 s |
+| `run>idle` | 0,20 s |
+| `walk>run` | 0,10 s |
+| `run>walk` | 0,15 s |
+| `walk>walk_back` / `walk_back>walk` | 0,12 s |
+| `walk>walk_left` / `walk_left>walk` | 0,12 s |
+| `walk>walk_right` / `walk_right>walk` | 0,12 s |
+| `walk_left>walk_right` / `walk_right>walk_left` | 0,10 s |
+| `block>block_walk` / `block_walk>block` | 0,10 s |
+| `attack>idle`, `attack2>idle`, `attack3>idle` | 0,15 s |
+| `attack>attack2`, `attack2>attack3` | 0,05 s |
+| `roll>idle`, `roll>walk` | 0,10 s |
+| `hurt>idle` | 0,10 s |
+| `block>idle` | 0,15 s |
+
+Se pueden sobrescribir por personaje con `mezclas_animacion` en la definición del cuerpo, usando la misma clave (`"walk>run": 0.07`).
+
+**Sincronía de fase.** Al cambiar entre dos animaciones de locomoción (`CON_RITMO`), `poner()` calcula la fase normalizada del clip anterior y hace `seek` a la misma fase del nuevo. Así walk→run, run→walk o walk→walk_right no reinician el ciclo ni dan un tirón de pies. Las acciones (ataque, voltereta, daño) empiezan desde su inicio: no heredan la fase de la locomoción.
+
+**El test** es `tests/transiciones_animacion.gd`: comprueba las parejas principales, que walk→run y walk→walk_left conservan la fase, que walk→attack empieza en 0 y que una mezcla personalizada manda sobre la de serie.
 
 ### Sparring estático (plaza)
 

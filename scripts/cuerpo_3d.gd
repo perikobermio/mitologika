@@ -62,6 +62,21 @@ var mezclas := {
 	"*": 0.08,
 	"idle": 0.2, "walk": 0.15, "walk_back": 0.15, "walk_left": 0.15, "walk_right": 0.15, "block_walk": 0.15, "run": 0.15, "run_back": 0.15, "cast_walk": 0.15,
 	"attack": 0.05, "attack2": 0.05, "attack3": 0.05,
+	# Transiciones por pareja (origen>destino). Mandan sobre la clave del
+	# destino. Las de locomoción se sincronizan de fase en `poner()`.
+	"idle>walk": 0.2, "walk>idle": 0.2,
+	"idle>run": 0.15, "run>idle": 0.2,
+	"walk>run": 0.1, "run>walk": 0.15,
+	"walk>walk_back": 0.12, "walk_back>walk": 0.12,
+	"walk>walk_left": 0.12, "walk_left>walk": 0.12,
+	"walk>walk_right": 0.12, "walk_right>walk": 0.12,
+	"walk_left>walk_right": 0.1, "walk_right>walk_left": 0.1,
+	"block>block_walk": 0.1, "block_walk>block": 0.1,
+	"attack>idle": 0.15, "attack2>idle": 0.15, "attack3>idle": 0.15,
+	"estocada>idle": 0.15,
+	"attack>attack2": 0.05, "attack2>attack3": 0.05,
+	"roll>idle": 0.1, "roll>walk": 0.1,
+	"hurt>idle": 0.1, "block>idle": 0.15,
 }
 ## Animaciones lógicas cuyo ritmo sigue a la velocidad real (ajustar_ritmo).
 const CON_RITMO := ["walk", "walk_back", "walk_left", "walk_right", "block_walk", "run", "run_back", "cast_walk"]
@@ -443,7 +458,7 @@ func _posicion_ataque(t: float) -> float:
 
 
 ## Arranca el reloj del ataque por fases (la animación la mueve _process).
-func _empezar_reloj_ataque(nombre: String) -> void:
+func _empezar_reloj_ataque(nombre: String, origen := "") -> void:
 	_ataque_nombre = nombre
 	_ataque_datos = _datos_de_ataque(nombre)
 	_t_ataque = 0.0
@@ -451,7 +466,7 @@ func _empezar_reloj_ataque(nombre: String) -> void:
 	_fin_golpe_avisado = false
 	_usar_estela(nombre)
 	# La posición la marca el reloj cada frame (escala 0 + seek).
-	_ir(ArbolAnimacion.entrada_de(_nombre_animacion(nombre)), _mezcla(nombre), 0.0, 0.0)
+	_ir(ArbolAnimacion.entrada_de(_nombre_animacion(nombre)), _mezcla(nombre, origen), 0.0, 0.0)
 
 
 ## Nombre real de la animación del modelo para un golpe lógico.
@@ -767,8 +782,13 @@ func exportar_arbol(ruta: String) -> int:
 
 # ------------------------------------------------------- Árbol: control ----
 
-## Tiempo de mezcla al entrar en una animación lógica.
-func _mezcla(nombre: String) -> float:
+## Tiempo de mezcla al entrar en una animación lógica. Si hay una clave
+## `origen>destino`, manda sobre la clave del destino.
+func _mezcla(nombre: String, origen := "") -> float:
+	if origen != "":
+		var par := origen + ">" + nombre
+		if mezclas.has(par):
+			return float(mezclas[par])
 	return float(mezclas.get(nombre, mezclas.get("*", 0.08)))
 
 
@@ -835,12 +855,34 @@ func _comprobar_fin() -> void:
 		accion_terminada.emit(logico)
 
 
-## Duración efectiva de una animación lógica (clip / velocidad), en segundos.
-func duracion(nombre: String) -> float:
+## Longitud del clip lógico en segundos (sin multiplicar por su velocidad).
+func _longitud(nombre: String) -> float:
 	var anim := str(animaciones.get(nombre, ""))
 	if anim == "" or _ap == null or not _ap.has_animation(anim):
 		return 0.0
-	return _ap.get_animation(anim).length / maxf(float(velocidades.get(nombre, 1.0)), 0.001)
+	return _ap.get_animation(anim).length
+
+
+## Fase normalizada (0..1) de la entrada activa; sirve para enlazar la
+## locomoción sin reiniciar el ciclo.
+func _fase_actual() -> float:
+	if _ap == null or _entrada == "":
+		return 0.0
+	var anim_modelo := str(_entradas.get(_entrada, ""))
+	if anim_modelo == "":
+		return 0.0
+	var anim := _ap.get_animation(anim_modelo)
+	if anim == null or anim.length <= 0.0:
+		return 0.0
+	return clampf(_posicion() / anim.length, 0.0, 1.0)
+
+
+## Duración efectiva de una animación lógica (clip / velocidad), en segundos.
+func duracion(nombre: String) -> float:
+	var l := _longitud(nombre)
+	if l <= 0.0:
+		return 0.0
+	return l / maxf(float(velocidades.get(nombre, 1.0)), 0.001)
 
 
 ## ¿Tiene el modelo esta animación (nombre lógico)?
@@ -866,6 +908,7 @@ func poner(nombre: String, dir: int, al_instante := false) -> void:
 		_yaw = _yaw_obj
 	if _ap == null or nombre == _anim:
 		return
+	var anterior := _anim
 	_anim = nombre
 	_retener = -1.0
 	# El ataque desplaza el baston en la mano: al volver a otra animacion,
@@ -874,7 +917,7 @@ func poner(nombre: String, dir: int, al_instante := false) -> void:
 		_staff.transform = _staff_rest
 	var es_ataque := nombre in GOLPE_ATAQUE and tiene(nombre)
 	if es_ataque and usar_fases_ataque:
-		_empezar_reloj_ataque(nombre)
+		_empezar_reloj_ataque(nombre, anterior)
 		return
 	# Cualquier otra animación corta el ataque por fases.
 	_ataque_nombre = ""
@@ -893,11 +936,16 @@ func poner(nombre: String, dir: int, al_instante := false) -> void:
 		if _estela_mat:
 			_estela_mat.set_shader_parameter("intensidad", 0.0)
 	if tiene(nombre):
-		_ir(ArbolAnimacion.entrada_de(str(animaciones[nombre])), _mezcla(nombre),
-			float(velocidades.get(nombre, 1.0)), 0.0)
+		# La locomoción conserva la fase del ciclo al cambiar de clip (walk a
+		# run, laterales, atrás...). Las acciones empiezan desde su inicio.
+		var desde := 0.0
+		if nombre in CON_RITMO and anterior in CON_RITMO:
+			desde = _fase_actual() * _longitud(nombre)
+		_ir(ArbolAnimacion.entrada_de(str(animaciones[nombre])), _mezcla(nombre, anterior),
+			float(velocidades.get(nombre, 1.0)), desde)
 	elif _entradas.has(ArbolAnimacion.REPOSO):
 		# Sin animación propia: la pose de caminar congelada, con mezcla.
-		_ir(ArbolAnimacion.REPOSO, _mezcla("idle"), 0.0, pose_reposo)
+		_ir(ArbolAnimacion.REPOSO, _mezcla("idle", anterior), 0.0, pose_reposo)
 	else:
 		# Sin pose de reposo: el árbol se apaga y el modelo vuelve a su pose base.
 		if _arbol:

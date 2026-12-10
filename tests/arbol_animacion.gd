@@ -32,12 +32,13 @@ func _initialize() -> void:
 	await create_timer(0.3).timeout
 	print("quieto: entrada=", cuerpo.entrada_actual(), " (esperado idle)")
 
-	# Andar: entra en walk con la mezcla de locomoción.
+	# Andar: entra en walk con la mezcla de locomoción (idle>walk).
+	heroe.call("mirar", 2)   # mira al este para que el primer clip sea walk
 	_stick(Vector2.RIGHT)
 	await create_timer(0.3).timeout
 	var trans := arbol.tree_root.get_node("accion") as AnimationNodeTransition
 	print("andar: entrada=", cuerpo.entrada_actual(), " xfade=", trans.xfade_time,
-		" (esperado walk, 0.15)")
+		" (esperado walk, 0.2)")
 	_stick(Vector2.ZERO)
 	await create_timer(0.4).timeout
 	print("parar: entrada=", cuerpo.entrada_actual(), " xfade=", trans.xfade_time,
