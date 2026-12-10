@@ -308,8 +308,8 @@ Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia
 
 Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 
-**Último punto implementado: fase 2.4, transiciones entre animaciones.**
-**Siguiente: fase 2.5, control de interrupciones.**
+**Último punto implementado: fase 2.5, control de interrupciones.**
+**Siguiente: fase 3.1, primer ataque.**
 
 | Fase | Punto | Estado |
 |---|---|---|
@@ -322,9 +322,9 @@ Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 | 2. Animaciones y estados | 2.1 Idle, caminar y correr | ✅ (idle de Mixamo integrado) |
 | | 2.2 Máquina de estados | ✅ |
 | | 2.3 AnimationTree | ✅ |
-| | 2.4 Transiciones entre animaciones | ✅ **último** |
-| | 2.5 Control de interrupciones | ⏳ siguiente |
-| 3. Primer ataque | 3.1–3.6 | pendiente |
+| | 2.4 Transiciones entre animaciones | ✅ |
+| | 2.5 Control de interrupciones | ✅ **último** |
+| 3. Primer ataque | 3.1–3.6 | ⏳ siguiente |
 | 4. Combos | 4.1–4.5 | pendiente |
 | 5. Defensa y parry | 5.1–5.5 | pendiente |
 | 6. Esquiva | 6.1–6.5 | pendiente |
@@ -537,7 +537,7 @@ blender --background assets/characters/pastor_animado/source/pastor_animado.blen
   --python assets/characters/brute/generar_brute.py
 ```
 
-Pruebas: `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/onda_combo.gd`, `tests/distancias_perspectiva.gd` y `tests/sparring.gd`.
+Pruebas: `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/onda_combo.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
 
 ### Máquina de estados (fase 2.2 del roadmap)
 
@@ -557,7 +557,7 @@ Pruebas: `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_
 | magia | cast, neutral |
 | die | nada (solo `revivir()`) |
 
-- **Interrupciones** (hurt, aturdido, die): se permiten desde cualquier acción salvo la muerte. La voltereta no recibe golpes por sus i-frames, no por la tabla.
+- **Interrupciones** (hurt, aturdido, die): se permiten desde cualquier acción salvo la muerte. La voltereta no recibe golpes por sus i-frames, no por la tabla. La limpieza de la acción interrumpida está centralizada en `Personaje._cancelar_acciones()` (fase 2.5).
 - **Un único punto de cambio:** todo pasa por `estados.cambiar(nueva)`; asignar `estados.accion` también se valida. Si una transición no está permitida, se rechaza, avisa con `push_warning` y se cuenta en el panel F3 (`rechazos` y la última). Para salir de la muerte se usa `forzar()` o `revivir()`.
 - **Movimiento por estado:** `permite_mover()` indica si la acción deja desplazarse (neutral, block y magia, sí; attack, solo el primer golpe).
 - **Bloqueo → parry:** mantener C y pulsar V pasa al parry (hook `_quiere_parry` del cerebro).
@@ -635,6 +635,37 @@ Se pueden sobrescribir por personaje con `mezclas_animacion` en la definición d
 **Sincronía de fase.** Al cambiar entre dos animaciones de locomoción (`CON_RITMO`), `poner()` calcula la fase normalizada del clip anterior y hace `seek` a la misma fase del nuevo. Así walk→run, run→walk o walk→walk_right no reinician el ciclo ni dan un tirón de pies. Las acciones (ataque, voltereta, daño) empiezan desde su inicio: no heredan la fase de la locomoción.
 
 **El test** es `tests/transiciones_animacion.gd`: comprueba las parejas principales, que walk→run y walk→walk_left conservan la fase, que walk→attack empieza en 0 y que una mezcla personalizada manda sobre la de serie.
+
+### Control de interrupciones (fase 2.5 del roadmap)
+
+La máquina de estados ya validaba las interrupciones; 2.5 añade la limpieza centralizada para que un golpe, un aturdimiento o una muerte no dejen magia activa, poción a medias, parry colgado o un combo con temporizadores viejos.
+
+**Un único punto de limpieza.** `Personaje._cancelar_acciones()`:
+
+- `combate.reiniciar()`: ataque, combo, cola, recuperación, ataque tras rodar y animaciones forzadas.
+- `hechizos.reiniciar()`: rayo, aura, `cast_movil` y rayos fuera.
+- `defensa.cancelar_parry()`: `t_parry` y pose retenida.
+- `estadisticas.cancelar_pocima()`: `t_pocima` y vuelta a neutral si seguía bebiendo.
+- `movimiento.parar_retroceso()` cuando el evento lo pide.
+- `animacion.liberar()`: suelta la pose congelada (bloqueo, parry, rayo).
+
+No cambia el estado ni la animación por sí solo: eso lo decide el evento.
+
+**Quién interrumpe a quién:**
+
+| Evento | Comportamiento |
+|---|---|
+| Golpe normal | Corta ataque, magia, parry, recuperación y voltereta sin i-frames. Pasa a `hurt`. |
+| Golpe bloqueando | No interrumpe: reduce el daño y aplica retroceso. |
+| Golpe con i-frames | Se ignora (voltereta). |
+| Parry acertado | Anula el golpe y aturde al atacante; no pasa a `hurt`. |
+| Aturdimiento | Corta todo (incluida magia y poción) y pasa a `aturdido`. |
+| Muerte | Corta todo, pasa a `die` y deja el cuerpo listo para revivir. |
+| Poción del héroe | Sigue bebiendo aunque reciba daño; si muere, no llega a curarse. |
+
+**Reacción de daño.** `Personaje._reaccion_hurt()` pone `hurt` si el modelo lo tiene; si no, vuelve a neutral. El enemigo, que no define reacción propia, también corta su ataque al recibir un golpe.
+
+**El test** es `tests/interrupciones.gd`: magia cortada por golpe, poción que continúa, ataque y recuperación limpiados, aturdimiento y muerte que cortan la magia, bloqueo que absorbe, voltereta con i-frames y revivir sin rayo activo.
 
 ### Sparring estático (plaza)
 

@@ -221,17 +221,15 @@ func terminar_golpe() -> void:
 ## Cancela el ataque en curso al recibir un impacto y deja la reacción de daño.
 func interrumpir() -> void:
 	var p = personaje
-	if p.estados.accion != "attack":
-		return
-	ataque_actual = 0
-	golpe_dado = false
-	cola_ataque = false
-	if p.animacion.puede("hurt"):
-		p.estados.accion = "hurt"
-		p.animacion.poner("hurt")
-	else:
-		p.estados.accion = ""
-		p.animacion.poner("idle")
+	var estaba: String = p.estados.accion
+	reiniciar()
+	if estaba == "attack" or estaba == "recuperacion":
+		if p.animacion.puede("hurt"):
+			p.estados.accion = "hurt"
+			p.animacion.poner("hurt")
+		else:
+			p.estados.accion = ""
+			p.animacion.poner("idle")
 
 
 ## Al acabar una voltereta con ataque pedido: estocada en la misma dirección de
@@ -254,8 +252,19 @@ func _dejar_derrape() -> void:
 	d.rotation = dir.angle()
 
 
-## Olvida el golpe en curso (aturdimiento, muerte, revivir).
+## Olvida el golpe en curso y todos sus temporizadores (aturdimiento, muerte,
+## revivir o interrupción). No cambia el estado ni la animación.
 func reiniciar() -> void:
 	ataque_actual = 0
+	ataque_def = null
+	t_ataque = 0.0
 	golpe_dado = false
 	cola_ataque = false
+	t_recuperacion = 0.0
+	recuperacion = 0.0
+	ataque_tras_rodar = false
+	ataque_rodar_activo = false
+	var cuerpo = personaje.animacion.cuerpo
+	if cuerpo:
+		cuerpo.reposo_forzado = ""
+		cuerpo.animacion_forzada = ""

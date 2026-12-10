@@ -138,3 +138,14 @@ func seguir_pocima() -> void:
 		p.animacion.liberar()
 		p.animacion.poner("idle")
 		p._al_terminar_pocima()
+
+
+## Cancela la poción en curso sin curar. Si el estado sigue en "pocima",
+## vuelve a neutral para que el evento que interrumpe ponga su animación.
+func cancelar_pocima() -> void:
+	var p = personaje
+	t_pocima = 0.0
+	if p.estados.accion == "pocima":
+		p.estados.accion = ""
+		p.animacion.liberar()
+		p.animacion.poner("idle")

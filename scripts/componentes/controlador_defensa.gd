@@ -110,6 +110,16 @@ func seguir_parry() -> void:
 		p.animacion.poner("idle")
 
 
+## Cancela el parry en curso sin contraataque (daño, aturdimiento, muerte).
+func cancelar_parry() -> void:
+	var p = personaje
+	t_parry = 0.0
+	if p.estados.accion == "parry":
+		p.estados.accion = ""
+		p.animacion.liberar()
+		p.animacion.poner("idle")
+
+
 func en_ventana_parry() -> bool:
 	var p = personaje
 	return p.estados.accion == "parry" and t_parry >= p.parry_ventana_inicio \

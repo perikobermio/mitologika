@@ -213,7 +213,7 @@ func _al_terminar_pocima() -> void:
 
 func _al_recibir_dano(_cantidad: float) -> void:
 	if hechizos.activa:
-		hechizos.terminar()
+		hechizos.reiniciar()
 	if estadisticas.sin_vida():
 		animacion.agachar(false)
 		if sparring:
@@ -225,10 +225,10 @@ func _al_recibir_dano(_cantidad: float) -> void:
 		# Bebiendo: sigue indefenso y bebiendo aunque reciba daño. Si muere,
 		# no llega a curarse.
 		pass
-	elif estados.accion != "block" and animacion.puede("hurt"):
-		animacion.agachar(false)
-		estados.accion = "hurt"
-		animacion.poner("hurt")
+	elif estados.accion == "block":
+		pass
+	else:
+		_reaccion_hurt()
 
 
 ## Al revivir en sparring, restaura los PS globales y limpia el rayo/aura.

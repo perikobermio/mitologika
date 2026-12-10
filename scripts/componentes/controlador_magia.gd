@@ -55,3 +55,5 @@ func terminar() -> void:
 ## Olvida cualquier magia en curso sin rematar animaciones (revivir).
 func reiniciar() -> void:
 	activa = false
+	def = null
+	t = 0.0

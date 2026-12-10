@@ -522,6 +522,31 @@ func _al_revivir() -> void:
 	pass
 
 
+## Limpia los componentes de una acción que va a ser interrumpida. No cambia
+## el estado ni la animación: eso lo decide el evento (daño, aturdimiento,
+## muerte). `incluir_pocima` permite que la poción del héroe siga bebiendo.
+func _cancelar_acciones(incluir_pocima := true, parar_movimiento := false) -> void:
+	combate.reiniciar()
+	hechizos.reiniciar()
+	defensa.cancelar_parry()
+	if incluir_pocima:
+		estadisticas.cancelar_pocima()
+	if parar_movimiento:
+		movimiento.parar_retroceso()
+	animacion.liberar()
+
+
+## Reacción estándar a un golpe: hurt si el modelo lo tiene; si no, neutral.
+func _reaccion_hurt() -> void:
+	animacion.agachar(false)
+	if animacion.puede("hurt"):
+		estados.accion = "hurt"
+		animacion.poner("hurt")
+	else:
+		estados.accion = ""
+		animacion.poner("idle")
+
+
 ## Reacción común a perder vida. El Jugador y el Enemigo la adaptan.
 func _al_recibir_dano(_cantidad: float) -> void:
 	if vida <= 0.0:
@@ -530,10 +555,12 @@ func _al_recibir_dano(_cantidad: float) -> void:
 			_morir_sparring()
 		else:
 			_morir()
-	elif estados.accion != "block" and animacion.puede("hurt"):
-		animacion.agachar(false)
-		estados.accion = "hurt"
-		animacion.poner("hurt")
+		return
+	if estados.accion == "block":
+		return
+	if estados.accion == "pocima":
+		estadisticas.cancelar_pocima()
+	_reaccion_hurt()
 
 
 ## Termina una animación con acción asociada (señal del cuerpo o los sprites).
@@ -597,24 +624,31 @@ func recibir_golpe(cantidad: float, atacante: Node = null) -> void:
 		return
 	if defensa.esquiva_golpe():
 		return
-	# El primer golpe que impacta corta el ataque que el rival tuviera en curso:
-	# así no puede devolvernos un golpe lanzado antes de recibir el nuestro.
-	combate.interrumpir()
+	# El primer golpe que impacta corta la acción que el rival tuviera en curso:
+	# ataque, magia, parry o poción (salvo el bloqueo, que absorbe). La poción
+	# del héroe se decide en su _al_recibir_dano.
+	if estados.accion != "block":
+		_cancelar_acciones(false)
 	estadisticas.recibir_dano(defensa.amortiguar(cantidad, atacante))
+	# Si el cerebro no reaccionó al daño (p. ej. el enemigo, que no tiene
+	# reacción propia), corta igualmente la acción comprometida.
+	if estados.accion in ["attack", "recuperacion", "magia", "cast", "parry", "roll"]:
+		_reaccion_hurt()
 
 
 ## Deja al personaje aturdido y sin control durante `tiempo` segundos.
 func aturdir(tiempo: float) -> void:
+	if estados.muerto:
+		return
+	_cancelar_acciones(true, true)
 	estados.aturdir(tiempo)
-	combate.reiniciar()
-	defensa.t_parry = 0.0
-	animacion.liberar()
 	animacion.poner("hurt" if animacion.puede("hurt") else "idle")
 
 
 func _morir() -> void:
 	if estados.muerto:
 		return
+	_cancelar_acciones(true, true)
 	estados.morir()
 	animacion.poner("die")
 	_desactivar_pies(true)
@@ -630,11 +664,10 @@ func _morir() -> void:
 func _morir_sparring() -> void:
 	if estados.muerto or estados.reviviendo:
 		return
+	_cancelar_acciones(true, true)
 	estados.morir()
 	estados.reviviendo = true
-	combate.reiniciar()
 	estados.aturdido = 0.0
-	animacion.liberar()
 	animacion.poner("die")
 	_desactivar_pies(true)
 	velocity = Vector2.ZERO
@@ -646,9 +679,8 @@ func _morir_sparring() -> void:
 
 ## Vuelve a la vida en el sitio con la vida llena y el control libre.
 func _revivir() -> void:
+	_cancelar_acciones(true, true)
 	estados.revivir()
-	combate.reiniciar()
-	movimiento.parar_retroceso()
 	vida = vida_max
 	vida_cambiada.emit(vida, vida_max)
 	_desactivar_pies(false)
