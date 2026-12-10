@@ -1,6 +1,6 @@
 extends SceneTree
-## Fase 4.1: ataque doble y triple. Encadenado dentro de la ventana, reinicio
-## del combo, pulsación tardía ignorada, interrupción y daño por golpe.
+## Fase 4.1: ataque doble y triple. El siguiente golpe espera a que el actual
+## termine (incluida su recuperación); reinicio, interrupción y daño por golpe.
 
 var fallos := 0
 var enemigo: Node
@@ -36,9 +36,9 @@ func _probar_combo_completo(heroe: Node) -> void:
 	_reiniciar(heroe)
 	heroe.call("_empezar_ataque", 1)
 	await _pulsar_ataque()
-	_check(await _esperar_indice(heroe, 2, 1.0), "ataca el segundo golpe")
+	_check(await _esperar_indice(heroe, 2, 2.0), "ataca el segundo golpe")
 	await _pulsar_ataque()
-	_check(await _esperar_indice(heroe, 3, 1.2), "ataca el tercer golpe")
+	_check(await _esperar_indice(heroe, 3, 1.0), "ataca el tercer golpe")
 	_check(await _esperar_libre(heroe, 3.0), "el combo termina y vuelve a neutral")
 	_check(heroe.combate.ataque_actual == 0, "el combo se reinicia al acabar")
 	# 3 golpes de 25 + la onda del remate (20) = 95 de daño al maniquí.
@@ -56,15 +56,18 @@ func _probar_sin_pulsar(heroe: Node) -> void:
 	_check(heroe.combate.ataque_actual == 0, "no queda índice de combo")
 
 
-## Pulsar después del tramo activo (en la recuperación) no encadena.
+## Pulsar durante la recuperación se guarda y el segundo golpe arranca cuando
+## el primero termina del todo.
 func _probar_pulsacion_tardia(heroe: Node) -> void:
 	_reiniciar(heroe)
 	heroe.call("_empezar_ataque", 1)
-	await create_timer(0.55).timeout   # fin_golpe está en 0.40 s
+	await create_timer(0.55).timeout   # fin_golpe está en 0.40 s; queda recuperación
 	await _pulsar_ataque()
-	_check(not heroe.combate.cola_ataque, "la pulsación tardía no se encola")
-	_check(await _esperar_libre(heroe, 3.0), "el ataque termina sin encadenar")
-	_check(heroe.combate.ataque_actual == 0, "el combo no arranca fuera de ventana")
+	_check(heroe.combate.cola_ataque, "la pulsación en la recuperación se guarda")
+	_check(await _esperar_indice(heroe, 2, 1.0),
+		"el segundo empieza al acabar el primero")
+	_check(await _esperar_libre(heroe, 3.0), "el segundo golpe termina en neutral")
+	_check(heroe.combate.ataque_actual == 0, "el combo se reinicia")
 
 
 ## Un golpe recibido antes de fin_golpe cancela la cola y el encadenado.

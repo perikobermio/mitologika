@@ -703,15 +703,15 @@ El combo de tres golpes vuelve a estar activo siempre: `ControladorCombate.total
 | `attack2` (swing inverso) | 0.14 | 0.09 | 0.18 | 0.41 s |
 | `attack3` (giro bajo + onda) | 0.41 | 0.07 | 1.37 | 1.85 s |
 
-**Ventana de encadenado.** `ventana_encadenado` se abre al empezar cada golpe y se cierra en `fin_golpe` (final del tramo activo):
+**Encadenado secuencial.** El siguiente golpe no empieza hasta que el actual termina del todo, incluida su recuperación:
 
-- `encolar_si_se_pide()` solo apunta el siguiente golpe si la ventana está abierta.
-- `fin_golpe()` consume la cola y arranca el siguiente golpe, saltándose la recuperación del actual. Si no hay cola, cierra la ventana.
-- `terminar_golpe()` ya no encadena en ataques con fases; solo lo hace en personajes sin fases (enemigos), que no tienen señal intermedia.
-- Pulsar durante la recuperación no encadena: se ignora hasta que llegue el buffer de 4.2.
-- Una interrupción (`hurt`, aturdimiento, muerte) limpia la cola y la ventana.
+- `encolar_si_se_pide()` apunta el siguiente golpe en cualquier momento del ataque; una pulsación durante la recuperación se guarda.
+- `fin_golpe()` solo cierra la ventana de daño; ya no encadena.
+- `terminar_golpe()` (final del total del ataque) arranca el siguiente golpe si hay cola. La recuperación del actual se reproduce entera y es vulnerable.
+- Si el héroe recibe daño durante la anticipación o la recuperación, `recibir_golpe()` interrumpe la acción y limpia la cola: el combo no continúa.
+- El buffer es básico y vive dentro del ataque; el buffer general entre estados llegará en 4.2.
 
-**El test** es `tests/combo.gd`: combo completo 1→2→3, daño único por golpe más la onda del remate, sin pulsar no encadena, pulsación tardía ignorada, interrupción que corta el combo y reinicio al terminar. `tests/onda_combo.gd` comprueba los alcances y el daño de la onda del tercer golpe.
+**El test** es `tests/combo.gd`: combo completo 1→2→3, daño único por golpe más la onda del remate, sin pulsar no encadena, pulsación en la recuperación que arranca el segundo al acabar el primero, interrupción que corta el combo y reinicio al terminar. `tests/onda_combo.gd` comprueba los alcances y el daño de la onda del tercer golpe.
 
 ### Sparring estático (plaza)
 
