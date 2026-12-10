@@ -422,15 +422,21 @@ func _datos_de_ataque(nombre: String) -> Dictionary:
 	var ini := float(tramo[0])
 	var fin := float(tramo[1])
 	# Modelo estándar: anticipación + activo + recuperación en segundos. El clip
-	# se retima para que su tramo [ini, fin] dure exactamente el tramo activo.
+	# se retima así: [0, contacto] dura la anticipación, [contacto, fin] el tramo
+	# activo y [fin, len] la recuperación. El contacto es `impactos_golpe`
+	# (fracción del clip), no el inicio del barrido: si no, el golpe entra
+	# cuando el arma aún está cargando.
 	if usar_ventanas:
 		var activo_s := maxf(activo, 0.001)
 		var rec := maxf(recuperacion, 0.0)
+		var frac_contacto := float(impactos_golpe.get(
+			n, impactos_golpe.get(nombre, (ini + fin) * 0.5)))
+		var contacto := clampf(frac_contacto, ini, fin)
 		return {
 			"ini": ini, "fin": fin, "len": anim.length,
 			"golpe": activo_s, "carga": maxf(anticipacion, 0.0), "reposo": 0.0,
 			"seguimiento": rec, "total": maxf(anticipacion, 0.0) + activo_s + rec,
-			"impacto": maxf(anticipacion, 0.0), "explicito": true,
+			"impacto": maxf(anticipacion, 0.0), "contacto": contacto, "explicito": true,
 		}
 	var vel := maxf(float(velocidades.get(nombre, 1.0)), 0.001)
 	var golpe := maxf((fin - ini) * anim.length / vel, 0.001)
@@ -473,26 +479,35 @@ func _posicion_ataque(t: float) -> float:
 		return 0.0
 	var carga := float(d["carga"])
 	var golpe := float(d["golpe"])
-	var ini := float(d["ini"])
-	var fin := float(d["fin"])
+	var largo := float(d["len"])
+	# Las fases están en fracción del clip; el seek del AnimationTree va en
+	# segundos. Sin multiplicar por `len`, un clip de 2,4 s buscaba el segundo
+	# 0,40 (16,7 % del clip) en vez del 40 %: el golpe entraba en la carga.
+	var ini := float(d["ini"]) * largo
+	var fin := float(d["fin"]) * largo
+	var explicito := bool(d.get("explicito", false))
+	var contacto := float(d.get("contacto", d["ini"])) * largo
 	if t <= carga:
 		if carga <= 0.0:
-			return ini
+			return contacto if explicito else ini
 		var u := t / carga
+		if explicito:
+			# Del inicio del clip al contacto visual, repartido en la anticipación.
+			return lerpf(0.0, contacto, u)
 		return ini * u * u
 	if t <= carga + golpe:
 		var u := (t - carga) / maxf(golpe, 0.001)
-		return lerpf(ini, fin, u)
+		return lerpf(contacto if explicito else ini, fin, u)
 	var t2 := t - carga - golpe
 	var seguimiento := float(d.get("seguimiento", 0.0))
 	if t2 <= seguimiento:
 		var u := t2 / maxf(seguimiento, 0.001)
-		return lerpf(fin, float(d["len"]), u)
+		return lerpf(fin, largo, u)
 	var reposo := float(d["reposo"])
 	if reposo <= 0.0:
-		return float(d["len"])
+		return largo
 	var u := clampf((t2 - seguimiento) / reposo, 0.0, 1.0)
-	return lerpf(fin, float(d["len"]), 1.0 - (1.0 - u) * (1.0 - u))
+	return lerpf(fin, largo, 1.0 - (1.0 - u) * (1.0 - u))
 
 
 ## Arranca el reloj del ataque por fases (la animación la mueve _process).

@@ -37,6 +37,12 @@ func _probar_ventana(heroe: Node, enemigo: Node) -> void:
 	var suma: float = def.anticipacion + def.activo + def.recuperacion
 	_check(absf(float(datos.get("total", 0.0)) - suma) < 0.001,
 		"total = anticipación + activo + recuperación")
+	var pos: float = float(heroe.animacion.cuerpo.call(
+		"_posicion_ataque", float(datos.get("impacto", 0.0))))
+	var largo: float = float(datos.get("len", 1.0))
+	var contacto: float = float(datos.get("contacto", 0.0))
+	_check(absf(pos / largo - contacto) < 0.01,
+		"el impacto coincide con el contacto visual del clip")
 	_check(is_equal_approx(heroe.combate.duracion_ventana, def.activo),
 		"la ventana de daño dura el tramo activo")
 	# Dos frames después del botón todavía no ha golpeado (queda la anticipación).
