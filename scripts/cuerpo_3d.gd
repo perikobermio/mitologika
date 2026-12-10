@@ -60,11 +60,11 @@ var velocidades := {}
 ## valor por defecto. La definición del personaje puede cambiar cualquiera.
 var mezclas := {
 	"*": 0.08,
-	"idle": 0.2, "walk": 0.15, "run": 0.15, "cast_walk": 0.15,
+	"idle": 0.2, "walk": 0.15, "walk_back": 0.15, "walk_left": 0.15, "walk_right": 0.15, "block_walk": 0.15, "run": 0.15, "run_back": 0.15, "cast_walk": 0.15,
 	"attack": 0.05, "attack2": 0.05, "attack3": 0.05,
 }
 ## Animaciones lógicas cuyo ritmo sigue a la velocidad real (ajustar_ritmo).
-const CON_RITMO := ["walk", "run", "cast_walk"]
+const CON_RITMO := ["walk", "walk_back", "walk_left", "walk_right", "block_walk", "run", "run_back", "cast_walk"]
 ## Reproduce los ataques por fases (carga/golpe/reposo). El héroe lo usa; los
 ## enemigos lo desactivan para conservar su animación de ataque de siempre.
 var usar_fases_ataque := true
@@ -106,9 +106,11 @@ const ESTELA_LINGER := 0.22
 ## inspector). La carga recortada del primer golpe puede acortarla.
 var duracion_ataque := 1.0
 const GOLPE_ATAQUE := {
-	"attack": [13.0 / 30.0, 22.0 / 30.0],
-	"attack2": [0.26, 0.62],
-	"attack3": [0.18, 0.50],
+	"attack": [0.30, 0.44],
+	"attack_fbx": [0.30, 0.44],
+	"attack2": [0.29, 0.38],
+	"attack3": [0.33, 0.43],
+	"estocada": [0.25, 0.35],
 }
 ## Fracción del tiempo que no es golpe dedicada a la carga (el resto, al reposo).
 const FRACCION_CARGA := 0.5
@@ -131,9 +133,11 @@ var reposo_forzado := ""
 var animacion_forzada := ""
 ## Momento del impacto dentro de la animación (fracción de su duración).
 const IMPACTO_ATAQUE := {
-	"attack": 0.512,
-	"attack2": 0.40,
-	"attack3": 0.34,
+	"attack": 0.40,
+	"attack_fbx": 0.40,
+	"attack2": 0.33,
+	"attack3": 0.37,
+	"estocada": 0.30,
 }
 ## Centro del abanico vertical (hombro derecho del modelo) y radios. El abanico
 ## se dibuja en el plano de la pantalla, así que su radio es el que se ve.
@@ -219,7 +223,7 @@ func _ready() -> void:
 			_detectar_idle()
 			# Algunos modelos traen caminar/correr sin bucle: el héroe se pararía
 			# en el último fotograma. Los ciclos siempre se repiten.
-			for nombre in ["idle", "walk", "run", "cast_walk"]:
+			for nombre in ["idle", "walk", "walk_back", "walk_left", "walk_right", "block_walk", "run", "run_back", "cast_walk"]:
 				if tiene(nombre):
 					_ap.get_animation(animaciones[nombre]).loop_mode = Animation.LOOP_LINEAR
 		_preparar_estela(m)
@@ -353,7 +357,9 @@ func _usar_estela(nombre: String) -> void:
 	var nodo: MeshInstance3D = null
 	if animacion_forzada == "estocada":
 		nodo = _estela_estocada
-	elif nombre == "attack":
+	elif nombre == "attack" and _nombre_animacion(nombre) == "attack":
+		# La estela original es del barrido hecho a mano. El clip retargeteado
+		# (attack_fbx) se prueba sin ella para ver solo el movimiento.
 		nodo = _estela as MeshInstance3D
 	elif _estela_verts.has(nombre):
 		nodo = _estela_vert
@@ -382,7 +388,9 @@ func _datos_de_ataque(nombre: String) -> Dictionary:
 	if _ap == null or n == "" or not _ap.has_animation(n):
 		return {}
 	var anim := _ap.get_animation(n)
-	var tramo: Array = GOLPE_ATAQUE.get(nombre, [0.0, 1.0])
+	# Las fases se buscan por la animación real (attack_fbx, estocada...), para
+	# que un mismo ataque lógico pueda usar clips con golpes en sitios distintos.
+	var tramo: Array = GOLPE_ATAQUE.get(n, GOLPE_ATAQUE.get(nombre, [0.0, 1.0]))
 	var ini := float(tramo[0])
 	var fin := float(tramo[1])
 	var vel := maxf(float(velocidades.get(nombre, 1.0)), 0.001)
@@ -396,7 +404,7 @@ func _datos_de_ataque(nombre: String) -> Dictionary:
 	if not con_reposo:
 		seguimiento = maxf((1.0 - fin) * anim.length / vel, 0.0)
 	var total := carga + golpe + seguimiento + reposo
-	var frac_impacto := float(IMPACTO_ATAQUE.get(nombre, (ini + fin) * 0.5))
+	var frac_impacto := float(IMPACTO_ATAQUE.get(n, IMPACTO_ATAQUE.get(nombre, (ini + fin) * 0.5)))
 	var u := clampf((frac_impacto - ini) / maxf(fin - ini, 0.001), 0.0, 1.0)
 	return {
 		"ini": ini, "fin": fin, "len": anim.length,
@@ -825,6 +833,14 @@ func _comprobar_fin() -> void:
 		var logico := _anim
 		_anim = ""
 		accion_terminada.emit(logico)
+
+
+## Duración efectiva de una animación lógica (clip / velocidad), en segundos.
+func duracion(nombre: String) -> float:
+	var anim := str(animaciones.get(nombre, ""))
+	if anim == "" or _ap == null or not _ap.has_animation(anim):
+		return 0.0
+	return _ap.get_animation(anim).length / maxf(float(velocidades.get(nombre, 1.0)), 0.001)
 
 
 ## ¿Tiene el modelo esta animación (nombre lógico)?

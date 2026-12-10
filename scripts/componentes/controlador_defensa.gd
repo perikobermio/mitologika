@@ -36,7 +36,13 @@ func seguir_bloqueo() -> void:
 	if p._quiere_parry() and puede_parry():
 		empezar_parry()
 		return
-	p.movimiento.andar_comprometido(p._leer_movimiento(), p.walk_speed * p.multiplicador_bloqueo)
+	var input: Vector2 = p._leer_movimiento()
+	if input.length() > 0.1 and p.animacion.puede("block_walk"):
+		p.animacion.poner("block_walk")
+	else:
+		p.animacion.poner("block")
+		p.animacion.retener(p.pose_bloqueo)
+	p.movimiento.andar_comprometido(input, p.walk_speed * p.multiplicador_bloqueo)
 
 
 ## Sale del bloqueo al soltar el botón: estado normal inmediato.
@@ -128,9 +134,24 @@ func parry_exitoso(atacante: Node) -> void:
 	p.estados.accion = ""
 	t_parry = 0.0
 	p.animacion.liberar()
-	p.animacion.poner("idle")
 	p._al_parry()
 	p.animacion.destello(Color(1.8, 1.8, 1.8, 1.0), 0.20)
+	# Un parry acertado no rompe la defensa: si el botón sigue pulsado, se
+	# vuelve a cubrir en lugar de quedar en idle. Fallar el parry (no parar
+	# ningún golpe) sí deja expuesto hasta que acabe la acción.
+	if not volver_a_bloqueo():
+		p.animacion.poner("idle")
+
+
+## Reanuda el bloqueo tras una acción defensiva si se sigue manteniendo el
+## botón. Devuelve true si el personaje quedó cubierto.
+func volver_a_bloqueo() -> bool:
+	var p = personaje
+	if not p._mantiene_bloqueo() or not p.animacion.puede("block"):
+		return false
+	p.estados.accion = ""   # parry -> neutral (la tabla lo permite)
+	p._empezar_accion("block")
+	return p.estados.accion == "block"
 
 
 # ---------------------------------------------------------------- Esquiva ----
@@ -145,6 +166,11 @@ func empezar_esquiva(direccion := Vector2.ZERO) -> void:
 		direccion = p._leer_movimiento()
 	if direccion != Vector2.ZERO:
 		p.movimiento.encarar(ControladorMovimiento.angulo_de(direccion))
+	# La distancia es el parámetro; la velocidad sale de la duración real
+	# del clip (que depende de `velocidad_anim_esquivar`).
+	var dur: float = p.animacion.duracion("roll")
+	if dur > 0.0:
+		p.velocidad_voltereta = p.distancia_voltereta / dur
 	p._empezar_accion("roll")
 
 

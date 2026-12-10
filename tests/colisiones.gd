@@ -22,7 +22,7 @@ func _initialize() -> void:
 	var pies_h: CapsuleShape2D = heroe.get_node("Pies").shape
 	var pies_e: CapsuleShape2D = enemigo.get_node("Pies").shape
 	print("pies: heroe ancho=", pies_h.height, " enemigo ancho=", pies_e.height,
-		" (esperado 14 y 28)")
+		" (esperado 18 (Brute) y 28)")
 
 	# Andando hacia el enemigo: se queda pegado, sin atravesarlo.
 	enemigo.global_position = Vector2(700, 420)

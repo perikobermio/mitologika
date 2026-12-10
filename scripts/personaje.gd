@@ -73,8 +73,10 @@ const ESTATURA := 46.0
 ## Multiplicadores de velocidad de las animaciones del modelo.
 @export var velocidad_anim_caminar := 1.0
 @export var velocidad_anim_correr := 1.0
-## Velocidad de la voltereta en px/s y si durante ella no recibe daño.
+## Velocidad de la voltereta en px/s y distancia que debe cubrir (px).
+## La velocidad se deriva de la distancia y de la duración real del clip.
 @export var velocidad_voltereta := 120.0
+@export var distancia_voltereta := 90.0
 @export var velocidad_anim_esquivar := 1.0
 ## Segundos para pasar de parado a la velocidad máxima (0 = instantáneo).
 @export var tiempo_aceleracion := 0.1
@@ -328,6 +330,8 @@ func _aplicar_definicion() -> void:
 			velocidad_anim_esquivar = m.velocidad_anim_esquivar
 		if is_equal_approx(velocidad_voltereta, 120.0):
 			velocidad_voltereta = m.velocidad_voltereta
+		if is_equal_approx(distancia_voltereta, 90.0):
+			distancia_voltereta = m.distancia_voltereta
 		if is_equal_approx(tiempo_aceleracion, 0.1):
 			tiempo_aceleracion = m.tiempo_aceleracion
 		if is_equal_approx(tiempo_frenado, 0.07):

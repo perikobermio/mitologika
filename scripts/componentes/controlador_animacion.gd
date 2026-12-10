@@ -56,7 +56,8 @@ func montar() -> void:
 func poner(nombre: String, al_instante := false) -> void:
 	var mov: ControladorMovimiento = personaje.movimiento
 	if cuerpo:
-		cuerpo.poner(nombre, mov.dir, al_instante)
+		var variante := _variante_locomocion(nombre)
+		cuerpo.poner(variante, mov.dir, al_instante)
 		# El modelo 3D no está limitado a 8 direcciones: tras elegir la
 		# animación se orienta al ángulo continuo de la mirada.
 		cuerpo.orientar(mov.mira)
@@ -67,7 +68,29 @@ func poner(nombre: String, al_instante := false) -> void:
 
 
 ## Animaciones de locomoción cuyo ritmo sigue a la velocidad real.
-const LOCOMOCION := ["walk", "run", "cast_walk"]
+const LOCOMOCION := ["walk", "walk_back", "walk_left", "walk_right", "block_walk", "run", "run_back", "cast_walk"]
+
+
+## Variante de marcha según el movimiento respecto a la mirada. Con objetivo
+## fijado el personaje mira siempre al enemigo; solo se cambia a `walk_back`/
+## `run_back` cuando se aleja, para que el retroceso no parezca patinaje. De
+## lado se usa la marcha normal de frente: sin clips laterales ni giros
+## artificiales.
+func _variante_locomocion(nombre: String) -> String:
+	if nombre != "walk" and nombre != "run":
+		return nombre
+	var input: Vector2 = personaje._leer_movimiento()
+	if input.length() < 0.1:
+		return nombre
+	var rel := wrapf(ControladorMovimiento.angulo_de(input) - personaje.movimiento.mira, -PI, PI)
+	if absf(rel) > 2.356 and puede(nombre + "_back"):
+		return nombre + "_back"
+	if nombre == "walk":
+		if rel > 0.785 and puede("walk_right"):
+			return "walk_right"
+		if rel < -0.785 and puede("walk_left"):
+			return "walk_left"
+	return nombre
 ## Límites del ritmo de locomoción (al arrancar y frenar no baja de aquí).
 const RITMO_MIN := 0.2
 const RITMO_MAX := 1.5
@@ -85,10 +108,17 @@ func actualizar_ritmo() -> void:
 		cuerpo.ajustar_ritmo(1.0)
 		return
 	var referencia: float = p.walk_speed
-	if anim == "run":
+	if anim == "run" or anim == "run_back":
 		referencia *= p.multiplicador_correr
 	var v: float = p.movimiento.velocidad.length()
 	cuerpo.ajustar_ritmo(clampf(v / maxf(referencia, 1.0), RITMO_MIN, RITMO_MAX))
+
+
+## Duración efectiva de una animación lógica, en segundos.
+func duracion(nombre: String) -> float:
+	if cuerpo:
+		return cuerpo.duracion(nombre)
+	return 0.0
 
 
 ## ¿Hay animación para esto? (con sprites sólo atacar, andar y reposo)
@@ -193,6 +223,16 @@ func _crear_cuerpo_3d() -> void:
 		"cast_walk": p.velocidad_anim_caminar * p.walk_speed / base,
 		"roll": p.velocidad_anim_esquivar,
 	}
+	if str(p.animaciones_3d.get("walk_back", "")) != "":
+		cuerpo.velocidades["walk_back"] = cuerpo.velocidades["walk"]
+	if str(p.animaciones_3d.get("run_back", "")) != "":
+		# El paso del run_back es más corto que el del run: se acelera algo.
+		cuerpo.velocidades["run_back"] = cuerpo.velocidades["run"] * 1.2
+	if str(p.animaciones_3d.get("block_walk", "")) != "":
+		# La zancada agachada es más corta que la de andar; a la velocidad de
+		# guardia (45 %) el clip debe ir algo más lento que el walk.
+		cuerpo.velocidades["block_walk"] = cuerpo.velocidades["walk"] * 0.816
+
 	if p.definicion:
 		for i in p.definicion.total_combo():
 			var a: DefinicionAtaque = p.definicion.ataque(i + 1)

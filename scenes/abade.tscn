@@ -56,19 +56,20 @@ animaciones_3d = {
 "item": "cast_magic"
 }
 pose_reposo = 0.04
-pose_bloqueo = 0.4
+pose_bloqueo = 0.0
 pose_lanzar = 0.9
 retardo_rayo = 0.9
 duracion_min_rayo = 1.0
 walk_speed = 85.0
-velocidad_anim_caminar = 0.92
-velocidad_anim_correr = 0.81
+velocidad_anim_caminar = 3.43
+velocidad_anim_correr = 3.4
 velocidad_anim_ataque = 4.0
 velocidad_anim_esquivar = 2.0
-velocidad_voltereta = 300.0
+velocidad_voltereta = 120.0
+distancia_voltereta = 90.0
 recuperacion_tras_combo = 0.8
 multiplicador_velocidad_ataque = 1.15
-carga_primer_ataque = 0.2
+carga_primer_ataque = 0.6
 carga_segundo_ataque = 1.0
 carga_tercer_ataque = 1.0
 duracion_ataque = 0.85

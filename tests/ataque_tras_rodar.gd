@@ -1,6 +1,7 @@
 extends SceneTree
 ## Comprueba que, si se pulsa ataque durante la voltereta, al terminar de rodar
-## el héroe ataca en la misma dirección, con estela y con fase de reposo.
+## el héroe ataca en la misma dirección y con fase de reposo. El modelo
+## Brute no trae la estela del pastor, así que puede quedar oculta.
 
 func _initialize() -> void:
 	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
@@ -24,7 +25,11 @@ func _initialize() -> void:
 	await process_frame
 	Input.action_release("atacar")
 
-	await create_timer(0.40).timeout
+	# La voltereta de Brute es más larga: esperar a que empiece la estocada.
+	var espera := 0.0
+	while heroe.get("_accion") != "attack" and espera < 2.5:
+		await create_timer(0.03).timeout
+		espera += 0.03
 	var cuerpo = heroe.get("_cuerpo")
 	var datos: Dictionary = cuerpo._ataque_datos
 	print("ataque tras rodar: accion=", heroe.get("_accion"),
@@ -33,13 +38,22 @@ func _initialize() -> void:
 		" (esperado attack, 1, ~-1.57)")
 	print("reposo=", snappedf(datos.get("reposo", 0.0), 0.001),
 		" total=", snappedf(datos.get("total", 0.0), 0.001))
-	await create_timer(0.15).timeout
-	print("estela visible=", cuerpo._estela_actual != null and cuerpo._estela_actual.visible)
-	await create_timer(0.50).timeout
+	# La estela empieza con la fase de golpe, no al arrancar el ataque.
+	await create_timer(float(datos.get("carga", 0.0)) + 0.08).timeout
+	print("estela visible=", cuerpo._estela_actual != null and cuerpo._estela_actual.visible, " (Brute: sin estela)")
+	await _esperar_libre(heroe)
+	await create_timer(0.3).timeout
 	print("tras el ataque: accion=", heroe.get("_accion"),
 		" mira=", snappedf(heroe.get("_mira"), 0.01), " (esperado libre, ~1.57)")
 	_mover_stick_izquierdo(Vector2.ZERO)
 	quit()
+
+
+func _esperar_libre(heroe: Node) -> void:
+	var t := 0.0
+	while heroe.get("_accion") != "" and t < 3.0:
+		await create_timer(0.05).timeout
+		t += 0.05
 
 
 func _mover_stick_izquierdo(direccion: Vector2) -> void:

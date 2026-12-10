@@ -16,7 +16,7 @@ func _initialize() -> void:
 	# Prueba la IA que persigue y ataca, no el muñeco estático de la plaza.
 	enemigo.set("estatico", false)
 	heroe.global_position = Vector2(820, 520)
-	enemigo.global_position = Vector2(900, 600)
+	enemigo.global_position = Vector2(870, 540)
 
 	var cam := Camera2D.new()
 	escena.add_child(cam)
@@ -32,12 +32,12 @@ func _initialize() -> void:
 
 	for i in 4:
 		heroe.call("_empezar_accion", "attack")
-		await create_timer(0.22).timeout
+		await create_timer(0.50).timeout
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/opencode/combate_hit_%d.png" % i)
 		print("golpe ", i, ": enemigo ps=", enemigo.get("_ps") if is_instance_valid(enemigo) else "muerto",
 			" heroe ps=", estado.ps)
-		await create_timer(0.35).timeout
+		await create_timer(0.85).timeout
 
 	await create_timer(1.6).timeout
 	print("tras muerte: enemigo valido=", is_instance_valid(enemigo))

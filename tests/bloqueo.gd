@@ -33,10 +33,12 @@ func _initialize() -> void:
 	Input.action_press("mando_derecha", 1.0)
 	var x1: float = heroe.global_position.x
 	await create_timer(0.5).timeout
+	var cuerpo = heroe.get("_cuerpo")
+	print("andar cubierto: avance=", snappedf(heroe.global_position.x - x1, 0.1),
+		"px en 0.5s (normal ~42, cubierto ~19) entrada=", cuerpo.get("_entrada"),
+		" (esperado block_walk)")
 	Input.action_release("mando_derecha")
 	Input.action_release("bloquear")
-	print("andar cubierto: avance=", snappedf(heroe.global_position.x - x1, 0.1),
-		"px en 0.5s (normal ~42, cubierto ~19)")
 
 	# Al soltar cubrirse, atacar en el mismo frame debe entrar ya.
 	enemigo.set("sparring", false)

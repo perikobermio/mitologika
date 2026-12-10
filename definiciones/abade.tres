@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/definiciones/definicion_ataque.gd" id="1_qcat1"]
 [ext_resource type="Script" path="res://scripts/definiciones/definicion_zona.gd" id="2_llrsg"]
-[ext_resource type="PackedScene" path="res://assets/characters/pastor_animado/pastor_animado.glb" id="3_gfvh2"]
+[ext_resource type="PackedScene" path="res://assets/characters/brute/brute.glb" id="3_gfvh2"]
 [ext_resource type="Script" path="res://scripts/definiciones/definicion_cuerpo.gd" id="4_65kqm"]
 [ext_resource type="Script" path="res://scripts/definiciones/definicion_magia.gd" id="5_alvlr"]
 [ext_resource type="Script" path="res://scripts/definiciones/definicion_movimiento.gd" id="6_qvgl1"]
@@ -18,7 +18,7 @@ angulo = 1.7213645995715827
 script = ExtResource("1_qcat1")
 id = "attack"
 zona = SubResource("Resource_p5p4j")
-velocidad_animacion = 4.0
+velocidad_animacion = 1.5
 
 [sub_resource type="Resource" id="Resource_yve1r"]
 script = ExtResource("2_llrsg")
@@ -31,7 +31,7 @@ script = ExtResource("1_qcat1")
 id = "attack2"
 animacion = "attack2"
 zona = SubResource("Resource_yve1r")
-velocidad_animacion = 3.2
+velocidad_animacion = 2.0
 
 [sub_resource type="Resource" id="Resource_5nf25"]
 script = ExtResource("2_llrsg")
@@ -45,7 +45,7 @@ id = "attack3"
 animacion = "attack3"
 zona = SubResource("Resource_5nf25")
 recuperacion = 1.0
-velocidad_animacion = 3.0
+velocidad_animacion = 2.0
 onda = true
 
 [sub_resource type="Resource" id="Resource_m2qhj"]
@@ -55,16 +55,21 @@ animaciones_3d = {
 "attack": "attack",
 "attack2": "attack2",
 "attack3": "attack3",
-"block": "cast_magic",
-"cast": "cast_magic",
-"cast_walk": "walk_cast",
+"block": "block",
+"block_walk": "block_walk",
+"cast": "cast",
+"cast_walk": "cast_walk",
 "die": "die",
-"hurt": "dodge",
-"idle": "",
-"item": "cast_magic",
-"roll": "dodge",
+"hurt": "hurt",
+"idle": "idle",
+"item": "item",
+"roll": "roll",
 "run": "run",
-"walk": "walk"
+"run_back": "run_back",
+"walk": "walk",
+"walk_back": "walk_back",
+"walk_left": "walk_left",
+"walk_right": "walk_right"
 }
 pose_reposo = 0.04
 ruta_sprites = ""
@@ -78,17 +83,19 @@ pose = 0.9
 
 [sub_resource type="Resource" id="Resource_t25dc"]
 script = ExtResource("6_qvgl1")
-velocidad_anim_caminar = 0.92
-velocidad_anim_correr = 0.81
+velocidad_anim_caminar = 3.43
+velocidad_anim_correr = 3.4
 velocidad_anim_ataque = 4.0
 velocidad_anim_esquivar = 2.0
-velocidad_voltereta = 300.0
+velocidad_voltereta = 120.0
+distancia_voltereta = 90.0
+radio_pies = 9.0
 pose_bloqueo = 0.4
 pose_lanzar = 0.9
 
 [sub_resource type="Resource" id="Resource_dd0mo"]
 script = ExtResource("2_llrsg")
-radio = 5.0
+radio = 9.0
 
 [resource]
 script = ExtResource("7_si28i")

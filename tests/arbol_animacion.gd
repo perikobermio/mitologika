@@ -1,9 +1,9 @@
 extends SceneTree
 ## Fase 2.3 (AnimationTree): comprueba que
 ##  - el cuerpo 3D crea un AnimationTree activo que sustituye al AnimationPlayer;
-##  - hay una entrada por animación del modelo y la de reposo (sin idle);
+##  - hay una entrada por animación del modelo y la de reposo o idle;
 ##  - las mezclas de la definición se aplican al cambiar de entrada;
-##  - pararse pasa a la entrada de reposo;
+##  - pararse pasa a la entrada de reposo (o idle, si el modelo la trae);
 ##  - las acciones sin bucle siguen avisando con accion_terminada;
 ##  - retener congela la animación y liberar la deja seguir;
 ##  - el árbol se puede exportar como escena para verlo en el editor.
@@ -26,10 +26,11 @@ func _initialize() -> void:
 		" (esperado true, true, false)")
 	print("entradas: walk=", entradas.has("walk"), " run=", entradas.has("run"),
 		" die=", entradas.has("die"), " estocada=", entradas.has("estocada"),
-		" reposo=", entradas.has(ArbolAnimacion.REPOSO), " (esperado true x5)")
+		" idle=", entradas.has("idle"), " reposo=", entradas.has(ArbolAnimacion.REPOSO),
+		" (esperado true x5 + idle, sin reposo)")
 
 	await create_timer(0.3).timeout
-	print("quieto: entrada=", cuerpo.entrada_actual(), " (esperado reposo)")
+	print("quieto: entrada=", cuerpo.entrada_actual(), " (esperado idle)")
 
 	# Andar: entra en walk con la mezcla de locomoción.
 	_stick(Vector2.RIGHT)
@@ -40,7 +41,7 @@ func _initialize() -> void:
 	_stick(Vector2.ZERO)
 	await create_timer(0.4).timeout
 	print("parar: entrada=", cuerpo.entrada_actual(), " xfade=", trans.xfade_time,
-		" (esperado reposo, 0.2)")
+		" (esperado idle, 0.2)")
 
 	# Acción sin bucle: accion_terminada sigue llegando (antes animation_finished).
 	var terminadas: Array[String] = []

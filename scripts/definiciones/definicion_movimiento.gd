@@ -12,6 +12,8 @@ extends Resource
 @export var velocidad_anim_ataque := 1.0
 @export var velocidad_anim_esquivar := 1.0
 @export var velocidad_voltereta := 120.0
+## Distancia que debe cubrir la voltereta (px). La velocidad se deriva de ella.
+@export var distancia_voltereta := 90.0
 ## Segundos para pasar de parado a la velocidad máxima (0 = instantáneo).
 @export var tiempo_aceleracion := 0.1
 ## Segundos para pararse, bajar de velocidad o invertir el sentido.

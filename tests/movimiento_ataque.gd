@@ -26,7 +26,7 @@ func _initialize() -> void:
 	Input.action_press("atacar")
 	await process_frame
 	Input.action_release("atacar")
-	await create_timer(0.20).timeout
+	await _esperar_indice(heroe, 2)
 	var x1: float = heroe.global_position.x
 	var indice: int = heroe.get("_ataque_actual")
 	await create_timer(0.20).timeout
@@ -37,18 +37,20 @@ func _initialize() -> void:
 
 	# Primer y segundo golpe acaban sin reposo; el tercero deja recuperación.
 	heroe.call("_empezar_ataque", 1)
-	await create_timer(0.28).timeout
-	print("ataque1 a 0.28s accion=", heroe.get("_accion"), " (esperado libre)")
+	await create_timer(1.35).timeout
+	print("ataque1 a 1.35s accion=", heroe.get("_accion"), " (esperado libre)")
 	await _esperar_libre(heroe)
+	var cuerpo = heroe.get("_cuerpo")
 	heroe.call("_empezar_ataque", 2)
-	await create_timer(0.64).timeout
-	print("ataque2 a 0.64s accion=", heroe.get("_accion"), " (esperado libre)")
+	await create_timer(float(cuerpo.get("_ataque_datos").get("total", 1.0)) + 0.10).timeout
+	print("ataque2 terminado: accion=", heroe.get("_accion"), " (esperado libre)")
 	await _esperar_libre(heroe)
 	heroe.call("_empezar_ataque", 3)
-	await create_timer(0.90).timeout
-	print("ataque3 a 0.90s accion=", heroe.get("_accion"), " (esperado recuperacion)")
-	await create_timer(0.80).timeout
-	print("ataque3 a 1.70s accion=", heroe.get("_accion"), " (esperado libre)")
+	var datos3: Dictionary = cuerpo.get("_ataque_datos")
+	await create_timer(float(datos3.get("total", 1.0)) + 0.05).timeout
+	print("ataque3 terminado: accion=", heroe.get("_accion"), " (esperado recuperacion)")
+	await _esperar_libre(heroe)
+	print("tras recuperacion: accion=", heroe.get("_accion"), " (esperado libre)")
 	quit()
 
 
@@ -57,3 +59,11 @@ func _esperar_libre(heroe: Node) -> void:
 	while heroe.get("_accion") != "" and t < 3.0:
 		await create_timer(0.05).timeout
 		t += 0.05
+
+
+## Espera a que el combo esté en el golpe `indice` (1, 2...).
+func _esperar_indice(heroe: Node, indice: int) -> void:
+	var t := 0.0
+	while heroe.get("_ataque_actual") != indice and t < 3.0:
+		await create_timer(0.03).timeout
+		t += 0.03

@@ -318,7 +318,7 @@ Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 | | 1.3 Aceleración y frenado | ✅ |
 | | 1.4 Colisiones y gravedad | ✅ |
 | | 1.5 Cámara isométrica estable | ✅ |
-| 2. Animaciones y estados | 2.1 Idle, caminar y correr | ✅ (idle de Blender pendiente) |
+| 2. Animaciones y estados | 2.1 Idle, caminar y correr | ✅ (idle de Mixamo integrado) |
 | | 2.2 Máquina de estados | ✅ |
 | | 2.3 AnimationTree | ✅ **último** |
 | | 2.4 Transiciones entre animaciones | ⏳ siguiente |
@@ -465,16 +465,75 @@ El test es `tests/camara.gd`.
   - deja de correr por debajo de 1,15 × `walk_speed`, un margen que evita el parpadeo entre las dos;
   - al frenar desde la carrera pasa por walk antes de idle.
 - **Ritmo del ciclo.** `ControladorAnimacion.actualizar_ritmo()` ajusta cada frame la velocidad de reproducción de walk, run y cast_walk a velocidad real ÷ velocidad de referencia, entre 0,2 y 1,5. Así los pies no patinan al acelerar ni al frenar.
-- **Idle actual.** El modelo no trae animación de reposo, así que se usa la pose de caminar congelada en `pose_reposo` (0,04 s). Al pararse hay un salto a esa pose. Se resolverá con un idle de Blender o con el AnimationTree (fase 2.3).
+- **Idle actual.** El modelo trae una acción `idle` retargetada de Mixamo (`assets/source/Unarmed Idle.fbx`), que se detecta sola, se reproduce en bucle y se mezcla con 0,2 s. Ya no se usa la pose de caminar congelada; `pose_reposo` queda como respaldo para modelos sin idle.
 
-**Cómo añadir un idle hecho en Blender** (sin tocar código):
-1. En `assets/characters/pastor_animado/source/pastor_animado.blend`, crear una acción llamada exactamente `idle`, que haga bucle (el primer y el último fotograma iguales).
+**Cómo cambiar el idle:**
+1. Editar o reemplazar la acción llamada exactamente `idle` en `assets/characters/pastor_animado/source/pastor_animado.blend`, que haga bucle (primer y último fotograma iguales).
 2. Exportar de nuevo `pastor_animado.glb` con todas las acciones.
 3. Listo. `cuerpo_3d.gd` (`_detectar_idle`) la detecta sola, la pone en bucle y la mezcla con caminar y correr (0,15 s).
 
   Si la acción tiene otro nombre, basta con indicarlo en `animaciones_3d["idle"]` de la definición (`abade.tres` / `enemigo.tres`).
 
 El test es `tests/locomocion.gd`.
+
+### Retarget de Mixamo: idle y ataque (fase 2.1)
+
+El pastor no es un esqueleto humanoide, sino una jerarquía de vacíos y mallas. Para usar animaciones de Mixamo se retargetean a esa jerarquía con `assets/characters/pastor_animado/source/generar_desde_fbx.py`: muestrea las rotaciones de mundo de los huesos Mixamo, las convierte a rotaciones locales de cada vacío y las hornea en acciones nuevas del `.blend`.
+
+- **Idle:** `assets/source/Unarmed Idle.fbx` → acción `idle` (1,9 s, en bucle). El AnimationTree la detecta y sustituye a la pose de reposo. La usa el enemigo pastor (y el héroe Brute con su propio GLB).
+- **Ataque:** `assets/source/Standing Melee Attack Horizontal.fbx` → acción `attack_fbx` (2,4 s). El enemigo usa el clip `attack` original del pastor; el héroe Brute usa su propio `attack` Mixamo (ver sección siguiente).
+- **Fases del golpe:** `_datos_de_ataque()` busca `GOLPE_ATAQUE`/`IMPACTO_ATAQUE` por la animación real (`attack_fbx`, `estocada`, `attack2`...). Las fases concretas de Brute están en la sección siguiente.
+- **Velocidad:** el pastor conserva sus valores; la velocidad del ataque de Brute se detalla en la sección siguiente.
+- **Estela:** el pastor mantiene la estela de su ataque antiguo; Brute no la trae y su ataque se muestra sin estela.
+- **Regenerar:** el script del pastor conserva el fps (24), remuestrea desde el fps del FBX, crea la acción copiando `attack` para mantener los slots y la enlaza en pistas NLA mudas para que el exportador de glTF la incluya.
+
+```text
+blender --background assets/characters/pastor_animado/source/pastor_animado.blend \
+  --python assets/characters/pastor_animado/source/generar_desde_fbx.py -- \
+  "assets/source/Unarmed Idle.fbx" idle \
+  "assets/characters/pastor_animado/pastor_animado.glb"
+```
+
+El `.blend` fuente del pastor ya contiene `idle` y `attack_fbx`. El enemigo de la plaza sigue usando ese modelo y su clip `attack`; el héroe usa Brute desde la sección siguiente.
+
+### Héroe Brute (modelo Mixamo con esqueleto)
+
+El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo con esqueleto de **72 huesos**, mallas con skin, texturas y un hacha (`BattleAxe_GEO`, colgada del hueso `mixamorig:Weapon`). El enemigo de la plaza sigue usando el pastor.
+
+| Animación lógica | Clip del GLB | Origen |
+|---|---|---|
+| `idle` | `idle` | `Unarmed Idle.fbx` |
+| `walk`, `run` | `walk`, `run` | Mixamo: `Standing Walk Forward`, `Unarmed Run Forward` |
+| `walk_back`, `run_back` | `walk_back`, `run_back` | Mixamo: `Standing Walk Back`, `Unarmed Run Back` |
+| `attack` | `attack` | `Standing Melee Attack Horizontal.fbx` |
+| `attack2` | `attack2` | `Standing Melee Attack Backhand.fbx` |
+| `attack3` | `attack3` | `Standing Melee Attack 360 Low.fbx` |
+| `estocada` | `estocada` | `Standing Melee Attack Kick Ver. 1.fbx` |
+| `block` | `block` | `Standing Block Idle.fbx` |
+| `block_walk` | `block_walk` | `Crouched Walking.fbx` |
+| `hurt` | `hurt` | `Hit To Body.fbx` |
+| `roll` | `roll` | `Sprinting Forward Roll.fbx` |
+| `item` | `item` | `Drinking.fbx`, escalado a 2 s |
+| `cast`, `cast_walk` | `cast`, `cast_walk` | pastor retargeteado |
+| `die` | `die` | pastor retargeteado |
+
+- **Generación:** `assets/characters/brute/generar_brute.py` importa Brute, copia las animaciones Mixamo (comparten el rig `mixamorig:*`) y retargetea las del pastor con deltas de mundo, usando la pose del idle de Brute como referencia. Guarda `source/brute.blend` y exporta `brute.glb`.
+- **Locomoción direccional:** `ControladorAnimacion._variante_locomocion()` elige el clip según el movimiento respecto a la mirada: `walk_right`/`walk_left` para los lados, `walk_back`/`run_back` para atrás y `walk`/`run` de frente. Se usan los clips reales de Mixamo, sin espejo ni offset artificial; el body gira con el clip. El GLB conserva `walk_unarmed`; para la marcha relajada basta mapear `"walk": "walk_unarmed"`.
+- **Fases del combo:** `GOLPE_ATAQUE`/`IMPACTO_ATAQUE` para Brute: `attack = [0.30, 0.44]` e impacto `0.40`; `attack2 = [0.29, 0.38]` e impacto `0.33`; `attack3 = [0.33, 0.43]` e impacto `0.37`; `estocada = [0.25, 0.35]` e impacto `0.30`.
+- **Velocidad:** el primer golpe va a `velocidad_animacion = 1.5` y los golpes nuevos a `2.0` (×1.15 del abade); `carga_primer_ataque = 0.6`. El primer golpe dura ~1,18 s y el segundo entra al acabar el golpe (~0,39 s). El segundo es un revés (`Backhand`) y el tercero un giro bajo (`360 Low`) que remata con la onda.
+- **Arma y estela:** Brute no trae el bastón ni la estela del pastor. El hacha es parte del modelo y sigue a la mano; `cuerpo_3d` ignora el bastón/estela al no encontrarlos. La estela queda desactivada.
+- **Tamaño y colisión:** `radio_pies = 9` y `zona_cuerpo.radio = 9` para el cuerpo grande. `scenes/abade.tscn` fija `pose_bloqueo = 0.0` para congelar la guardia del bloqueo de Brute.
+- **Velocidad de las piernas:** medida con la zancada real del Brute. `walk`/`walk_back` usan `velocidad_anim_caminar = 3.43` y `run`/`run_back` `velocidad_anim_correr = 3.4` (base 110). El valor exacto para no patinar era 4.1, pero se bajó a 3.4 para que las piernas no vayan tan aceleradas; queda un pequeño deslizamiento. El `run_back` va ×1.2 porque su paso es más corto. `block_walk` usa el 81,6 % de la velocidad del walk; con el 45 % de la guardia el paso cuadra.
+- **Guardia andando:** `ControladorDefensa.seguir_bloqueo()` cambia a `block_walk` mientras hay entrada y vuelve a `block` (pose retenida) al pararse. La malla no se queda clavada. `Crouched Walking` es el clip.
+- **Voltereta:** `distancia_voltereta = 90` px por defecto. La velocidad se deriva de la duración real del clip (`velocidad_anim_esquivar`), así que ajustar la distancia no rompe la animación. El parámetro está en el `Personaje`, en `DefinicionMovimiento` y en el inspector del Abade.
+- **El modelo manda:** el cuerpo de `abade.tres` sobrescribe el modelo/animaciones de la escena; el enemigo conserva `enemigo.tres`.
+
+```text
+blender --background assets/characters/pastor_animado/source/pastor_animado.blend \
+  --python assets/characters/brute/generar_brute.py
+```
+
+Pruebas: `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/onda_combo.gd` y `tests/sparring.gd`.
 
 ### Máquina de estados (fase 2.2 del roadmap)
 
@@ -568,18 +627,18 @@ Hit zones: se resuelven por datos (círculo, cono o rectángulo), sin Area2D. Ca
 
 Ajustes por escena: la definición solo sobrescribe los campos que siguen en su valor por defecto; si una escena fija `walk_speed`, `usar_perspectiva`, etc., se respeta (por ejemplo, el abade de Santa Eufemia conserva 150 px/s).
 
-Fijado de objetivo: L3 (mando) o Tab (teclado) fija al enemigo visible y lo mantiene fijado hasta volver a pulsar; R3 o R pasa al siguiente enemigo visible. El héroe mira al enemigo fijado, puede moverse en cualquier dirección y dirige hacia él sus golpes y magias. Héroe y enemigo usan cuerpo 3D isométrico; el cuerpo 3D usa orientación continua de 360°.
+Fijado de objetivo: L3 (mando) o Tab (teclado) fija al enemigo visible y lo mantiene fijado hasta volver a pulsar; R3 o R pasa al siguiente enemigo visible. El héroe mira al enemigo fijado, puede moverse en cualquier dirección y dirige hacia él sus golpes y magias. El héroe usa el modelo Brute con esqueleto y hacha; el enemigo de la plaza mantiene el pastor. Ambos van por el mismo cuerpo 3D isométrico y orientación continua de 360°.
 
-Rayo: se carga manteniendo L1 o Z; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Cubrirse: cuadrado o C; reduce el daño, se puede andar al 45 % y el golpe lanza al héroe hacia atrás. Poción: triángulo o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. Correr con R2; atacar con X/cruz; rodar con círculo (la dirección la elige el stick izquierdo, aunque haya objetivo fijado; si está centrado, rueda hacia donde mira). El enemigo ataca cada ~2,6 s para practicar.
+Rayo: se carga manteniendo L1 o Z; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Si el parry acierta y se sigue manteniendo cubrirse, vuelve al bloqueo en lugar de quedar en idle; si falla (no para ningún golpe), queda expuesto hasta que acabe la acción. El test es `tests/parry_bloqueo.gd`. Cubrirse: cuadrado o C; reduce el daño, se puede andar al 45 % y el golpe lanza al héroe hacia atrás. Poción: triángulo o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. Correr con R2; atacar con X/cruz; rodar con círculo (la dirección la elige el stick izquierdo, aunque haya objetivo fijado; si está centrado, rueda hacia donde mira). El enemigo ataca cada ~2,6 s para practicar.
 
-El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe arranca con una quinta parte de la carga (`carga_primer_ataque = 0.2`) y se puede ejecutar sin dejar de caminar; si se encadena el segundo o el tercero, el héroe se para para atacar. Solo el tercer golpe conserva reposo (`reposo_tercer_ataque`); los dos primeros terminan con un seguimiento rápido y devuelven el control. La onda expansiva deja un halo residual que se apaga con ella.
+El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe de Brute arranca con el 60 % de la carga (`carga_primer_ataque = 0.6`) y se puede ejecutar sin dejar de caminar; si se encadena el segundo o el tercero, el héroe se para para atacar. Solo el tercer golpe conserva reposo (`reposo_tercer_ataque`); los dos primeros terminan con un seguimiento rápido y devuelven el control. La onda expansiva deja un halo residual que se apaga con ella.
 
-Ajustes de combate en el inspector del Abade: `walk_speed = 85`, `multiplicador_velocidad_ataque = 1.15`, `duracion_ataque = 0.85` s (base; el primer golpe queda en ~0.23 s por la carga recortada y el seguimiento) y `recuperacion_tras_combo = 0.8` s. El enemigo de la plaza mantiene su propio multiplicador a `1.0`.
+Ajustes de combate del héroe Brute: `walk_speed = 85`, `multiplicador_velocidad_ataque = 1.15`, `duracion_ataque = 0.85` s (base; el primer golpe Mixamo a `velocidad_animacion = 1.5` queda en ~1,18 s para que el movimiento se lea) y `recuperacion_tras_combo = 0.8` s. `attack2` (revés) y `attack3` (giro bajo) van a `2.0`. El enemigo de la plaza mantiene su multiplicador a `1.0` y su ataque de pastor.
 
 Oclusión: la ventana de transparencia vuelve a aplicarse al edificio entero (no tira a tira). No se abre hasta que el abade está al menos `margen_oclusion = 12` px (a escala 1) por detrás de la base del edificio, para no transparentar casas que quedan detrás del héroe.
 
 Sparring: activo en la plaza con `sparring = true` en el héroe y en el enemigo. Al llegar a 0 PS ambos reproducen el move de muerte y, tras `tiempo_revivir = 1.4` s, vuelven a la vida con la barra llena; no desaparecen. El enemigo sigue luchando en este modo.
 
-Ataque tras voltereta: si se pulsa ataque mientras se rueda, al terminar el rodar el héroe ejecuta una estocada en la misma dirección de la rodada, con estela recta y una marca de derrape en el suelo. Ese golpe tiene una fase de reposo forzada y no deja mover al héroe.
+Ataque tras voltereta: si se pulsa ataque mientras se rueda, al terminar el rodar el héroe ejecuta una patada (`Standing Melee Attack Kick`) en la misma dirección de la rodada y deja una marca de derrape en el suelo. Ese golpe tiene una fase de reposo forzada y no deja mover al héroe. Brute no trae la estela recta del pastor, así que se ejecuta sin ella.
 
 Interrupción por impacto: el primer golpe que impacta cancela el ataque que el rival tuviera en curso. Si el héroe golpea al enemigo mientras este carga un ataque, ese ataque ya no sale; y lo mismo al revés.

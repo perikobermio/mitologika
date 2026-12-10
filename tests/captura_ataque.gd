@@ -32,5 +32,6 @@ func _initialize() -> void:
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()
 		img.save_png("/tmp/opencode/pos_%03d.png" % int(objetivo * 100))
-		print("captura pos ", objetivo, " estela ", cuerpo.get("_estela").visible)
+		var estela = cuerpo.get("_estela")
+		print("captura pos ", objetivo, " estela ", estela.visible if estela else false)
 	quit()
