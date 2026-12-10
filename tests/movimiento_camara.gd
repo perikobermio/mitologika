@@ -27,6 +27,7 @@ func _initialize() -> void:
 	heroe.global_position = Vector2(600, 400)
 	var destino := Vector2(700, 300)
 	mov.mirar_hacia(destino)
+	mov.girar(1.0)   # mirar_hacia fija la mirada deseada; girar la aplica
 	var vista := ControladorMovimiento.direccion_pantalla(mov.mira).normalized()
 	var real: Vector2 = (destino - heroe.global_position).normalized()
 	print("mirar_hacia desvio=", snappedf(vista.angle_to(real), 0.001), " (esperado 0)")

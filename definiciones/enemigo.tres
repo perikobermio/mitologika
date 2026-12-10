@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="DefinicionPersonaje" format=3]
+[gd_resource type="Resource" script_class="DefinicionPersonaje" format=3 uid="uid://cq1tfm5vhodss"]
 
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_ataque.gd" id="1_xs30v"]
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_zona.gd" id="2_c7kup"]
-[ext_resource type="PackedScene" path="res://assets/characters/pastor_animado/pastor_animado.glb" id="3_c7kup"]
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_cuerpo.gd" id="3_kag2p"]
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_movimiento.gd" id="4_7nmrt"]
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_personaje.gd" id="5_v5phe"]
+[ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_xs30v"]
+[ext_resource type="Script" uid="uid://cbywfi54lj73m" path="res://scripts/definiciones/definicion_zona.gd" id="2_c7kup"]
+[ext_resource type="PackedScene" uid="uid://d7l5qhyyx2dj" path="res://assets/characters/pastor_animado/pastor_animado.glb" id="3_c7kup"]
+[ext_resource type="Script" uid="uid://b3uc7pkcymm2k" path="res://scripts/definiciones/definicion_cuerpo.gd" id="3_kag2p"]
+[ext_resource type="Script" uid="uid://bdxpmpcx0kj4k" path="res://scripts/definiciones/definicion_movimiento.gd" id="4_7nmrt"]
+[ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="5_v5phe"]
 
 [sub_resource type="Resource" id="Resource_msiox"]
 script = ExtResource("2_c7kup")

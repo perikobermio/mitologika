@@ -81,6 +81,7 @@ y_sort_enabled = true
 
 [node name="Abade" parent="Mundo" unique_id=25471676 instance=ExtResource("3")]
 position = Vector2(359, 401)
+distancia_voltereta = 100.0
 usar_perspectiva = true
 sparring = true
 

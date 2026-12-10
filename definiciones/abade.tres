@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="DefinicionPersonaje" format=3]
+[gd_resource type="Resource" script_class="DefinicionPersonaje" format=3 uid="uid://c4ejj2eqishyc"]
 
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_ataque.gd" id="1_qcat1"]
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_zona.gd" id="2_llrsg"]
-[ext_resource type="PackedScene" path="res://assets/characters/brute/brute.glb" id="3_gfvh2"]
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_cuerpo.gd" id="4_65kqm"]
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_magia.gd" id="5_alvlr"]
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_movimiento.gd" id="6_qvgl1"]
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_personaje.gd" id="7_si28i"]
+[ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_qcat1"]
+[ext_resource type="Script" uid="uid://cbywfi54lj73m" path="res://scripts/definiciones/definicion_zona.gd" id="2_llrsg"]
+[ext_resource type="PackedScene" uid="uid://cxaxwgwmc81t0" path="res://assets/characters/brute/brute.glb" id="3_gfvh2"]
+[ext_resource type="Script" uid="uid://b3uc7pkcymm2k" path="res://scripts/definiciones/definicion_cuerpo.gd" id="4_65kqm"]
+[ext_resource type="Script" uid="uid://dxo0xu4a0xmmt" path="res://scripts/definiciones/definicion_magia.gd" id="5_alvlr"]
+[ext_resource type="Script" uid="uid://bdxpmpcx0kj4k" path="res://scripts/definiciones/definicion_movimiento.gd" id="6_qvgl1"]
+[ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="7_si28i"]
 
 [sub_resource type="Resource" id="Resource_p5p4j"]
 script = ExtResource("2_llrsg")
@@ -84,10 +84,9 @@ pose = 0.9
 [sub_resource type="Resource" id="Resource_t25dc"]
 script = ExtResource("6_qvgl1")
 velocidad_anim_caminar = 3.43
-velocidad_anim_correr = 3.4
+velocidad_anim_correr = 3.0
 velocidad_anim_ataque = 4.0
 velocidad_anim_esquivar = 2.0
-velocidad_voltereta = 120.0
 distancia_voltereta = 90.0
 radio_pies = 9.0
 pose_bloqueo = 0.4

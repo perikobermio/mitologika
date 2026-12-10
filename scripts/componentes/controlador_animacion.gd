@@ -228,6 +228,12 @@ func _crear_cuerpo_3d() -> void:
 	if str(p.animaciones_3d.get("run_back", "")) != "":
 		# El paso del run_back es más corto que el del run: se acelera algo.
 		cuerpo.velocidades["run_back"] = cuerpo.velocidades["run"] * 1.2
+	if str(p.animaciones_3d.get("walk_left", "")) != "":
+		# Los strafes tienen zancada propia; se ajusta su ciclo a la zancada
+		# del walk para que los pies no patinen al desplazarse de lado.
+		cuerpo.velocidades["walk_left"] = cuerpo.velocidades["walk"] * 0.96
+	if str(p.animaciones_3d.get("walk_right", "")) != "":
+		cuerpo.velocidades["walk_right"] = cuerpo.velocidades["walk"] * 0.88
 	if str(p.animaciones_3d.get("block_walk", "")) != "":
 		# La zancada agachada es más corta que la de andar; a la velocidad de
 		# guardia (45 %) el clip debe ir algo más lento que el walk.

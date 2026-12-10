@@ -262,8 +262,11 @@ hornear_mixamo(ASSETS + "/Drinking.fbx", "item", target_frames=60, quitar_raiz_x
 # Locomoción Mixamo: adelante, atrás y laterales.
 hornear_mixamo(ASSETS + "/Standing Walk Forward.fbx", "walk", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Walk Back.fbx", "walk_back", quitar_raiz_xz=True)
-hornear_mixamo(ASSETS + "/Standing Walk Left.fbx", "walk_left", quitar_raiz_xz=True)
-hornear_mixamo(ASSETS + "/Standing Walk Right.fbx", "walk_right", quitar_raiz_xz=True)
+# Strafes reales (Great Sword Strafe): el personaje mira al frente y se
+# desplaza de lado, sin girar el cuerpo. La raíz lateral se quita porque el
+# desplazamiento lo pone el controlador.
+hornear_mixamo(ASSETS + "/Great Sword Strafe Left.fbx", "walk_left", quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Great Sword Strafe Right.fbx", "walk_right", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Unarmed Run Forward.fbx", "run", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Unarmed Run Back.fbx", "run_back", quitar_raiz_xz=True)
 # Variante sin armas, por si se prefiere para andar; no se mapea de momento.
