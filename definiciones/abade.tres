@@ -33,9 +33,9 @@ angulo = 1.7213645995715827
 script = ExtResource("1_qcat1")
 id = "attack2"
 animacion = "attack2"
-anticipacion = 0.42
-activo = 0.07
-recuperacion = 0.85
+anticipacion = 0.14
+activo = 0.09
+recuperacion = 0.18
 zona = SubResource("Resource_yve1r")
 velocidad_animacion = 2.0
 
