@@ -81,7 +81,6 @@ const AJUSTES := [
 	{"clave": "recuperacion", "nombre": "Recuperación", "paso": 0.05, "min": 0.0, "max": 3.0, "dec": 2, "unidad": "s"},
 	{"clave": "golpe_ini", "nombre": "Barrido inicio (clip)", "paso": 0.01, "min": 0.0, "max": 1.0, "dec": 2},
 	{"clave": "golpe_fin", "nombre": "Barrido fin (clip)", "paso": 0.01, "min": 0.0, "max": 1.0, "dec": 2},
-	{"clave": "combos", "nombre": "Combos", "paso": 1.0, "min": 0.0, "max": 1.0, "dec": 0},
 	{"clave": "andar", "nombre": "Velocidad andar", "paso": 5.0, "min": 10.0, "max": 300.0, "dec": 0},
 	{"clave": "giro", "nombre": "Giro", "paso": 30.0, "min": 90.0, "max": 2000.0, "dec": 0, "unidad": "°/s"},
 	{"clave": "voltereta", "nombre": "Distancia voltereta", "paso": 5.0, "min": 10.0, "max": 300.0, "dec": 0, "unidad": "px"},
@@ -362,8 +361,6 @@ func _cambiar_ajuste(direccion: float) -> void:
 	var fila: Dictionary = AJUSTES[_debug_fila]
 	var valor: float = _valor_ajuste(fila.clave) + direccion * float(fila.paso)
 	valor = clampf(valor, float(fila.get("min", -1e9)), float(fila.get("max", 1e9)))
-	if fila.clave == "combos":
-		valor = 1.0 if valor >= 0.5 else 0.0
 	_poner_ajuste(fila.clave, valor)
 
 
@@ -399,8 +396,6 @@ func _valor_ajuste(clave: String) -> float:
 			return float(fases_golpe.get("attack", [0.0, 1.0])[1])
 		"recuperacion":
 			return def.recuperacion if def else 0.0
-		"combos":
-			return 1.0 if permitir_combos else 0.0
 		"andar":
 			return walk_speed
 		"giro":
@@ -472,8 +467,6 @@ func _poner_ajuste(clave: String, valor: float) -> void:
 			fases_golpe["attack"] = tramo
 			if animacion.cuerpo:
 				animacion.cuerpo.fases_golpe = fases_golpe
-		"combos":
-			permitir_combos = valor >= 0.5
 		"andar":
 			walk_speed = valor
 		"giro":
@@ -504,11 +497,7 @@ func _actualizar_debug() -> void:
 	for i in AJUSTES.size():
 		var fila: Dictionary = AJUSTES[i]
 		var marca := ">" if i == _debug_fila else " "
-		var valor := ""
-		if fila.clave == "combos":
-			valor = "ON" if permitir_combos else "OFF"
-		else:
-			valor = String.num(_valor_ajuste(fila.clave), int(fila.get("dec", 2)))
+		var valor := String.num(_valor_ajuste(fila.clave), int(fila.get("dec", 2)))
 		texto += "%s %-20s %8s %s\n" % [marca, fila.nombre, valor, fila.get("unidad", "")]
 	texto += "\naccion=%s  loco=%s  mira=%.2f  vel=%s\nrechazos=%d %s\nraw=%s  input=%s" % [
 		estados.accion, estados.locomocion, movimiento.mira, velocity,

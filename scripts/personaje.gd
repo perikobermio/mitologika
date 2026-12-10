@@ -122,11 +122,10 @@ var velocidad_voltereta := 0.0
 @export_range(0.0, PI, 0.01) var angulo_golpe := 1.7214
 @export var multiplicador_radio_onda := 2.0
 @export var danio_onda := 20.0
-## Tiempo de recuperación expuesta tras el último golpe del combo.
+## Tiempo de recuperación expuesta tras el último golpe del combo (solo en
+## ataques sin ventanas estándar). En el modelo estándar manda la recuperación
+## de cada ataque.
 @export var recuperacion_tras_combo := 1.0
-## Encadena attack2/attack3 al volver a pulsar. Desactivado, cada ataque es un
-## golpe suelto con su propia recuperación.
-@export var permitir_combos := false
 ## Multiplicador de la animación de ataque de los sprites.
 @export_range(0.1, 5.0, 0.05) var attack_speed := 1.0
 ## Velocidad de la animación de ataque del modelo si no hay definición.

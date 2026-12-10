@@ -1,6 +1,6 @@
 extends SceneTree
-## Un ataque compromete al personaje: no se puede caminar mientras dura y, con
-## los combos desactivados, tampoco se encadena un segundo golpe.
+## Un ataque compromete al personaje: no se puede caminar mientras dura. El
+## encadenado del combo se prueba en tests/combo.gd.
 
 var fallos := 0
 
@@ -15,7 +15,6 @@ func _initialize() -> void:
 	enemigo.set("sparring", false)
 	enemigo.set_physics_process(false)
 	heroe.set("sparring", false)
-	heroe.set("permitir_combos", false)
 	heroe.global_position = Vector2(600, 420)
 	heroe.movimiento.encarar(0.0)
 
@@ -26,14 +25,6 @@ func _initialize() -> void:
 	await create_timer(0.35).timeout
 	var avance: float = absf(heroe.global_position.x - x0)
 	_check(avance < 1.0, "el ataque no camina (avance %.2f px)" % avance)
-
-	# Pulsar atacar durante el golpe no encola el siguiente.
-	Input.action_press("atacar")
-	await process_frame
-	heroe.combate.encolar_si_se_pide()
-	_check(not heroe.combate.cola_ataque, "el ataque no encadena con combos desactivados")
-	_check(heroe.combate.total_combo() == 1, "total_combo() es 1 con los combos apagados")
-	Input.action_release("atacar")
 	Input.action_release("mando_derecha")
 
 	# Al acabar el golpe vuelve a estar libre.

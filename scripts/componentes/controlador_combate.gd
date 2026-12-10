@@ -23,6 +23,8 @@ var cola_ataque := false
 var impacto_sincronizado := false
 ## Ventana de golpe en curso: la hitbox se muestrea cada frame (fase 3).
 var ventana_activa := false
+## La ventana para encadenar el siguiente golpe está abierta (hasta fin_golpe).
+var ventana_encadenado := false
 ## Tiempo dentro de la ventana actual y duración configurada.
 var t_ventana := 0.0
 var duracion_ventana := 0.08
@@ -38,10 +40,7 @@ var ataque_rodar_activo := false
 
 ## Total de golpes del combo configurado.
 func total_combo() -> int:
-	var p = personaje
-	if not p.permitir_combos:
-		return 1
-	var d: DefinicionPersonaje = p.definicion
+	var d: DefinicionPersonaje = personaje.definicion
 	if d and d.total_combo() > 0:
 		return d.total_combo()
 	return 3
@@ -97,6 +96,7 @@ func empezar_ataque(indice: int, forzar_reposo := false, animacion := "") -> voi
 	t_ataque = 0.0
 	golpe_dado = false
 	ventana_activa = false
+	ventana_encadenado = true
 	var cuerpo: Node = p.animacion.cuerpo
 	if cuerpo:
 		cuerpo.reposo_forzado = def.animacion if forzar_reposo else ""
@@ -137,10 +137,13 @@ func orientacion() -> ControladorMovimiento.Orientacion:
 	return ControladorMovimiento.Orientacion.OBJETIVO
 
 
-## Pulsaciones extra durante un ataque: se encola el siguiente golpe.
+## Pulsaciones durante el ataque: se encola el siguiente golpe solo dentro de
+## la ventana de encadenado (hasta el final del tramo activo). Lo que se pulse
+## en la recuperación no cuenta (el buffer llega en 4.2).
 func encolar_si_se_pide() -> void:
 	var p = personaje
-	if p.estados.accion == "attack" and ataque_actual < total_combo() and p._quiere_encadenar_ataque():
+	if p.estados.accion == "attack" and ventana_encadenado \
+			and ataque_actual < total_combo() and p._quiere_encadenar_ataque():
 		cola_ataque = true
 
 
@@ -241,11 +244,12 @@ func crear_onda(radio: float, danio: float, duracion: float) -> void:
 	padre.move_child(onda, 0)
 
 
-## El cuerpo 3D avisa del final de la fase de golpe: cierra la ventana y
-## encadena si hay cola (con combos desactivados nunca hay cola).
+## El cuerpo 3D avisa del final de la fase de golpe: cierra la ventana de
+## encadenado y, si se pulsó a tiempo, arranca el siguiente golpe.
 func fin_golpe() -> void:
 	ventana_activa = false
 	t_ventana = 0.0
+	ventana_encadenado = false
 	if personaje.estados.accion != "attack":
 		return
 	if cola_ataque and ataque_actual < total_combo():
@@ -261,8 +265,7 @@ func terminar_golpe() -> void:
 		# La recuperación estándar ya la reproduce el cuerpo dentro del total.
 		rec = 0.0
 	else:
-		# La recuperación larga se aplica al último golpe del combo configurado,
-		# aunque los combos estén desactivados (el ataque suelto no la hereda).
+		# Ataques antiguos: recuperación larga en el último golpe del combo.
 		var total_def := total_combo()
 		var d: DefinicionPersonaje = p.definicion
 		if d and d.total_combo() > 0:
@@ -276,7 +279,9 @@ func terminar_golpe() -> void:
 		cola_ataque = false
 		ataque_actual = 0
 		return
-	if cola_ataque and ataque_actual < total_combo():
+	# Los ataques con fases encadenan en fin_golpe, al acabar el tramo activo.
+	# Sin fases (enemigos) no hay señal intermedia: se encadena aquí.
+	if not impacto_sincronizado and cola_ataque and ataque_actual < total_combo():
 		cola_ataque = false
 		empezar_ataque(ataque_actual + 1)
 		return
@@ -327,6 +332,7 @@ func reiniciar() -> void:
 	t_ataque = 0.0
 	golpe_dado = false
 	ventana_activa = false
+	ventana_encadenado = false
 	t_ventana = 0.0
 	cola_ataque = false
 	t_recuperacion = 0.0

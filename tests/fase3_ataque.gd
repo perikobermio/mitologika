@@ -15,7 +15,6 @@ func _initialize() -> void:
 	enemigo.set("sparring", false)
 	enemigo.set_physics_process(false)
 	heroe.set("sparring", false)
-	heroe.set("permitir_combos", false)
 	heroe.global_position = Vector2(600, 420)
 	heroe.movimiento.encarar(0.0)
 

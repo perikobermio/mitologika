@@ -308,8 +308,8 @@ Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia
 
 Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 
-**Último punto implementado: fase 3, primer ataque (auditada y corregida).**
-**Siguiente: fase 4, combos** — aplazada: de momento los combos están desactivados.
+**Último punto implementado: fase 4.1, ataque doble y triple.**
+**Siguiente: fase 4.2, buffer de pulsaciones.**
 
 | Fase | Punto | Estado |
 |---|---|---|
@@ -330,7 +330,8 @@ Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 | | 3.4 Daño | ✅ |
 | | 3.5 Reacción del enemigo | ✅ |
 | | 3.6 Recuperación obligatoria | ✅ |
-| 4. Combos | 4.1–4.5 | en pausa (combos apagados) |
+| 4. Combos | 4.1 Ataque doble y triple | ✅ |
+| | 4.2–4.5 | pendiente |
 | 5. Defensa y parry | 5.1–5.5 | pendiente |
 | 6. Esquiva | 6.1–6.5 | pendiente |
 | 7. Target Lock | 7.1–7.6 | pendiente |
@@ -541,7 +542,7 @@ blender --background assets/characters/pastor_animado/source/pastor_animado.blen
   --python assets/characters/brute/generar_brute.py
 ```
 
-Pruebas: `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/onda_combo.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
+Pruebas: `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
 
 ### Máquina de estados (fase 2.2 del roadmap)
 
@@ -554,7 +555,7 @@ Pruebas: `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_
 | Desde | Puede pasar a |
 |---|---|
 | neutral | attack, block, parry, roll, pocima, magia |
-| attack | siguiente golpe (solo con combos activos), recuperacion, neutral |
+| attack | siguiente golpe, recuperacion, neutral |
 | recuperacion | neutral (no se puede atacar) |
 | block | parry, neutral |
 | parry, roll, pocima, cast, hurt, aturdido | neutral |
@@ -678,17 +679,39 @@ La fase 3 ya existía de antes; en la auditoría se revisó punto por punto y se
 **Reglas nuevas:**
 
 - **El ataque compromete.** Ningún golpe deja caminar: `Jugador._permite_movimiento_ataque()` devuelve `false`, `MaquinaEstados.permite_mover()` lo consulta y el frame de acción anula la velocidad. Es la misma tabla de interrupciones de 2.2/2.5, no un flag aparte.
-- **Combos apagados.** `Personaje.permitir_combos` (por defecto `false`) hace que `ControladorCombate.total_combo()` sea 1: pulsar atacar durante el golpe no encola `attack2`/`attack3`. Al reactivarlo vuelve el combo de tres golpes.
-- **Ventanas estándar del ataque.** Cada ataque declara tres tiempos en segundos, como pide el PDF (`startup/active/recovery`): `anticipacion` (desde que pulsas hasta que el arma contacta), `activo` (cuánto dura la hitbox) y `recuperacion` (compromiso posterior). El total es la suma y la animación se retima para encajar: el tramo `[ini, fin]` del clip se estira o encoge para durar exactamente `activo`. El daño se abre al final de la anticipación y se muestrea cada frame durante el tramo activo; la `Hitbox` recuerda los objetivos ya alcanzados.
+- **Combos siempre activos.** Ya no hay interruptor: `ControladorCombate.total_combo()` usa el combo de la definición (3 en el héroe y 1 en el enemigo). El encadenado se explica en la sección de 4.1.
+- **Ventanas estándar del ataque.** Cada ataque declara tres tiempos en segundos, como pide el PDF (`startup/active/recovery`): `anticipacion` (desde que pulsas hasta que el arma contacta), `activo` (cuánto dura la hitbox) y `recuperacion` (compromiso posterior). El total es la suma y la animación se retima para encajar: `[0, contacto]` dura la anticipación, `[contacto, fin]` el tramo activo y `[fin, len]` la recuperación. El daño se abre al final de la anticipación y se muestrea cada frame durante el tramo activo; la `Hitbox` recuerda los objetivos ya alcanzados.
 - **Compatibilidad.** `retardo` y `ventana_golpe` siguen existiendo como alias de `anticipacion` y `activo`; `duracion`, `fases_golpe`, `impactos_golpe`, `fraccion_carga` y `carga_primer_ataque` solo se usan en ataques antiguos sin ventanas. Al fijar `anticipacion` o `activo`, el ataque pasa al modelo estándar.
-- **Inspector.** `DefinicionAtaque.anticipacion`, `activo` y `recuperacion` son los tres campos que se tocan; la calibración del clip (`Personaje.fases_golpe`) solo indica qué trozo de la animación es el barrido. El ataque 1 de `abade.tres` ya está migrado (`0.34 / 0.06 / 0.75`); los demás siguen en modo automático hasta que se migren.
-- **Panel F3.** F3 abre una tabla con 15 parámetros del héroe: daño, alcance, semiángulo del cono, anticipación, activo, recuperación, inicio/fin del barrido, combos, andar, giro, voltereta, bloqueo y ventana de parry. ↑/↓ elige la fila, ←/→ cambia el valor (Mayús ×10) y Enter lo devuelve al valor de partida. Con el panel abierto las flechas no mueven al personaje; WASD sigue disponible. Los cambios se aplican en vivo y los de ataque entran en el siguiente golpe. Los ajustes de F3 viven en memoria; para conservarlos hay que fijarlos en el inspector y guardar el recurso.
+- **Inspector.** `DefinicionAtaque.anticipacion`, `activo` y `recuperacion` son los tres campos que se tocan; la calibración del clip (`Personaje.fases_golpe`) solo indica qué trozo de la animación es el barrido. Los tres ataques de `abade.tres` ya están migrados (`0.34/0.06/0.75`, `0.42/0.07/0.85` y `0.41/0.07/1.37`).
+- **Panel F3.** F3 abre una tabla con 14 parámetros del héroe: daño, alcance, semiángulo del cono, anticipación, activo, recuperación, inicio/fin del barrido, andar, giro, voltereta, bloqueo y ventana de parry. ↑/↓ elige la fila, ←/→ cambia el valor (Mayús ×10) y Enter lo devuelve al valor de partida. Con el panel abierto las flechas no mueven al personaje; WASD sigue disponible. Los cambios se aplican en vivo y los de ataque entran en el siguiente golpe. Los ajustes de F3 viven en memoria; para conservarlos hay que fijarlos en el inspector y guardar el recurso.
 - **Contacto visual.** `_posicion_ataque` convierte las fracciones del clip a segundos (`× len`) antes de hacer `seek` en el AnimationTree. Antes mezclaba fracciones y segundos: con un clip de 2,4 s, el golpe buscaba 0,40 s (16,7 % del clip) en vez del 40 %, así que el enemigo se iluminaba mientras el arma seguía cargando. Ahora el impacto y el contacto visual del arma coinciden (`tests/fase3_ataque.gd` lo comprueba).
 - **Alcance por profundidad.** La zona del ataque se escala con `factor_profundidad` del atacante (la misma referencia que movimiento y voltereta), y la hurtbox del objetivo con su `factor_perspectiva`. Así el alcance se mide en alturas de personaje y no en píxeles de pantalla: antes, a Y=620 el mismo ataque llegaba un 27 % menos lejos en relación al cuerpo.
 - **Sin atravesar muros.** `Hitbox.golpear()` descarta los objetivos sin línea de visión, con el mismo rayo contra la capa Mundo que usan el fijado y la onda.
-- **Recuperación.** En el modelo estándar la recuperación forma parte del total del ataque. El `recuperacion_tras_combo` del personaje solo se añade a los ataques antiguos sin ventanas (p. ej. el 3.er golpe del combo de `abade.tres` hasta que se migre).
+- **Recuperación.** En el modelo estándar la recuperación forma parte del total del ataque. El `recuperacion_tras_combo` del personaje solo se añade a los ataques antiguos sin ventanas.
 
-**El test** es `tests/fase3_ataque.gd`: ventanas estándar (anticipación/activo/recuperación), no hay daño al pulsar, el impacto abre la ventana y reparte el daño una sola vez, alcance por profundidad y muro que corta el golpe. `tests/movimiento_ataque.gd` comprueba que el ataque no camina y no encadena con los combos apagados.
+**El test** es `tests/fase3_ataque.gd`: ventanas estándar (anticipación/activo/recuperación), no hay daño al pulsar, el impacto abre la ventana y reparte el daño una sola vez, alcance por profundidad y muro que corta el golpe. `tests/movimiento_ataque.gd` comprueba que el ataque no camina.
+
+### Ataque doble y triple (fase 4.1)
+
+El combo de tres golpes vuelve a estar activo siempre: `ControladorCombate.total_combo()` lee la definición del personaje. El héroe tiene tres ataques; el enemigo, uno.
+
+**Datos de los tres golpes** (`abade.tres`), ya en el modelo estándar:
+
+| Golpe | Anticipación | Activo | Recuperación | Total |
+|---|---:|---:|---:|---:|
+| `attack` | 0.34 | 0.06 | 0.75 | 1.15 s |
+| `attack2` (revés) | 0.42 | 0.07 | 0.85 | 1.34 s |
+| `attack3` (giro bajo + onda) | 0.41 | 0.07 | 1.37 | 1.85 s |
+
+**Ventana de encadenado.** `ventana_encadenado` se abre al empezar cada golpe y se cierra en `fin_golpe` (final del tramo activo):
+
+- `encolar_si_se_pide()` solo apunta el siguiente golpe si la ventana está abierta.
+- `fin_golpe()` consume la cola y arranca el siguiente golpe, saltándose la recuperación del actual. Si no hay cola, cierra la ventana.
+- `terminar_golpe()` ya no encadena en ataques con fases; solo lo hace en personajes sin fases (enemigos), que no tienen señal intermedia.
+- Pulsar durante la recuperación no encadena: se ignora hasta que llegue el buffer de 4.2.
+- Una interrupción (`hurt`, aturdimiento, muerte) limpia la cola y la ventana.
+
+**El test** es `tests/combo.gd`: combo completo 1→2→3, daño único por golpe más la onda del remate, sin pulsar no encadena, pulsación tardía ignorada, interrupción que corta el combo y reinicio al terminar. `tests/onda_combo.gd` comprueba los alcances y el daño de la onda del tercer golpe.
 
 ### Sparring estático (plaza)
 
@@ -719,7 +742,7 @@ Fijado de objetivo: L3 (mando) o Tab (teclado) fija al enemigo visible y lo mant
 
 Rayo: se carga manteniendo L1 o Z; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Si el parry acierta y se sigue manteniendo cubrirse, vuelve al bloqueo en lugar de quedar en idle; si falla (no para ningún golpe), queda expuesto hasta que acabe la acción. El test es `tests/parry_bloqueo.gd`. Cubrirse: cuadrado o C; reduce el daño, se puede andar al 45 % y el golpe lanza al héroe hacia atrás. Poción: triángulo o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. Correr con R2; atacar con X/cruz; rodar con círculo (la dirección la elige el stick izquierdo, aunque haya objetivo fijado; si está centrado, rueda hacia donde mira). El enemigo de la plaza es un maniquí y no ataca (`atacar = false`); con `atacar = true` vuelve a golpear cada ~2,6 s.
 
-El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe de Brute arranca con el 60 % de la carga (`carga_primer_ataque = 0.6`) y, desde la fase 3, el ataque compromete al personaje: no se camina mientras dura. Con los combos desactivados solo sale el primer golpe; al reactivarlos, el segundo y el tercero se encadenan y el tercero conserva reposo (`reposo_tercer_ataque`). La onda expansiva deja un halo residual que se apaga con ella.
+El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe de Brute arranca con el 60 % de la carga (`carga_primer_ataque = 0.6`) y, desde la fase 3, el ataque compromete al personaje: no se camina mientras dura. Los combos están siempre activos: pulsar dentro de la ventana encadena el revés y el giro bajo, y el tercero remata con la onda expansiva.
 
 Ajustes de combate del héroe Brute: `walk_speed = 85`, `multiplicador_velocidad_ataque = 1.15`, `duracion_ataque = 0.85` s (base; el primer golpe Mixamo a `velocidad_animacion = 1.5` queda en ~1,18 s para que el movimiento se lea) y `recuperacion_tras_combo = 0.8` s. `attack2` (revés) y `attack3` (giro bajo) van a `2.0`. El enemigo de la plaza mantiene su multiplicador a `1.0` y su ataque de pastor.
 
