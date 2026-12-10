@@ -66,7 +66,29 @@ const ZONA_MUERTA_STICK := 0.2
 
 var _debug_capa: CanvasLayer
 var _debug_label: Label
+var _debug_fondo: ColorRect
 var _debug_visible := false
+var _debug_fila := 0
+var _debug_original := {}
+## Parámetros del héroe que el panel F3 muestra y permite ajustar en vivo.
+## `paso` es el incremento normal (Mayús lo multiplica por 10).
+const AJUSTES := [
+	{"clave": "danio", "nombre": "Daño del golpe", "paso": 1.0, "min": 0.0, "max": 999.0, "dec": 0},
+	{"clave": "alcance", "nombre": "Alcance hitbox", "paso": 1.0, "min": 1.0, "max": 400.0, "dec": 0},
+	{"clave": "angulo", "nombre": "Semiángulo cono", "paso": 1.0, "min": 1.0, "max": 180.0, "dec": 0, "unidad": "°"},
+	{"clave": "anticipacion", "nombre": "Anticipación (startup)", "paso": 0.05, "min": 0.0, "max": 3.0, "dec": 2, "unidad": "s"},
+	{"clave": "activo", "nombre": "Activo (ventana daño)", "paso": 0.01, "min": 0.0, "max": 1.0, "dec": 2, "unidad": "s"},
+	{"clave": "recuperacion", "nombre": "Recuperación", "paso": 0.05, "min": 0.0, "max": 3.0, "dec": 2, "unidad": "s"},
+	{"clave": "golpe_ini", "nombre": "Barrido inicio (clip)", "paso": 0.01, "min": 0.0, "max": 1.0, "dec": 2},
+	{"clave": "golpe_fin", "nombre": "Barrido fin (clip)", "paso": 0.01, "min": 0.0, "max": 1.0, "dec": 2},
+	{"clave": "combos", "nombre": "Combos", "paso": 1.0, "min": 0.0, "max": 1.0, "dec": 0},
+	{"clave": "andar", "nombre": "Velocidad andar", "paso": 5.0, "min": 10.0, "max": 300.0, "dec": 0},
+	{"clave": "giro", "nombre": "Giro", "paso": 30.0, "min": 90.0, "max": 2000.0, "dec": 0, "unidad": "°/s"},
+	{"clave": "voltereta", "nombre": "Distancia voltereta", "paso": 5.0, "min": 10.0, "max": 300.0, "dec": 0, "unidad": "px"},
+	{"clave": "bloqueo", "nombre": "Reducción bloqueo", "paso": 0.05, "min": 0.0, "max": 1.0, "dec": 2},
+	{"clave": "parry_ini", "nombre": "Parry inicio", "paso": 0.01, "min": 0.0, "max": 1.0, "dec": 2, "unidad": "s"},
+	{"clave": "parry_fin", "nombre": "Parry fin", "paso": 0.01, "min": 0.0, "max": 1.0, "dec": 2, "unidad": "s"},
+]
 
 # ---------------------------------------------- Fachada de compatibilidad ----
 var _fijado: bool:
@@ -166,11 +188,10 @@ func _quiere_encadenar_ataque() -> bool:
 	return Input.is_action_just_pressed("atacar")
 
 
-## El primer golpe se puede hacer sin dejar de moverse; el segundo y el
-## tercero paran al héroe para atacar. El ataque encadenado tras la voltereta
-## también lo deja quieto.
-func _permite_movimiento_ataque(indice: int) -> bool:
-	return indice <= 1 and not combate.ataque_rodar_activo
+## El ataque compromete al personaje: no se desplaza mientras dura (se puede
+## volver a permitir por golpe devolviendo true para algún índice).
+func _permite_movimiento_ataque(_indice: int) -> bool:
+	return false
 
 
 func _quiere_parry() -> bool:
@@ -284,51 +305,215 @@ func _sacudir_camara(fuerza := 9.0, duracion := 0.32) -> void:
 
 # ------------------------------------------------------------ Depuración ----
 
-## Overlay de depuración (F3): ejes crudos, vector de entrada, velocidad y
-## orientación. Sirve para comprobar mandos y el movimiento de 360°.
+## Overlay de depuración (F3): ajustes del héroe editables en vivo, más los
+## ejes crudos, entrada, velocidad y orientación.
 func _crear_debug() -> void:
 	_debug_capa = CanvasLayer.new()
 	_debug_capa.layer = 20
 	add_child(_debug_capa)
+	_debug_fondo = ColorRect.new()
+	_debug_fondo.color = Color(0.0, 0.0, 0.0, 0.66)
+	_debug_fondo.position = Vector2(8, 84)
+	_debug_fondo.size = Vector2(620, 520)
+	_debug_fondo.visible = false
+	_debug_capa.add_child(_debug_fondo)
 	_debug_label = Label.new()
-	_debug_label.position = Vector2(16, 96)
+	_debug_label.position = Vector2(16, 90)
 	_debug_label.add_theme_font_size_override("font_size", 13)
 	_debug_label.add_theme_color_override("font_color", Color(1.0, 1.0, 0.55))
 	_debug_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_debug_label.add_theme_constant_override("outline_size", 3)
 	_debug_label.visible = false
 	_debug_capa.add_child(_debug_label)
+	for fila in AJUSTES:
+		_debug_original[fila.clave] = _valor_ajuste(fila.clave)
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_F3:
 		_debug_visible = not _debug_visible
-		if _debug_label:
-			_debug_label.visible = _debug_visible
+		_debug_label.visible = _debug_visible
+		_debug_fondo.visible = _debug_visible
+		get_viewport().set_input_as_handled()
+		return
+	if not _debug_visible:
+		return
+	var paso := 10.0 if event.shift_pressed else 1.0
+	match event.keycode:
+		KEY_UP:
+			_debug_fila = wrapi(_debug_fila - 1, 0, AJUSTES.size())
+		KEY_DOWN:
+			_debug_fila = wrapi(_debug_fila + 1, 0, AJUSTES.size())
+		KEY_LEFT:
+			_cambiar_ajuste(-paso)
+		KEY_RIGHT:
+			_cambiar_ajuste(paso)
+		KEY_ENTER, KEY_KP_ENTER:
+			_restaurar_ajuste()
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+## Cambia el ajuste seleccionado y lo aplica al instante.
+func _cambiar_ajuste(direccion: float) -> void:
+	var fila: Dictionary = AJUSTES[_debug_fila]
+	var valor: float = _valor_ajuste(fila.clave) + direccion * float(fila.paso)
+	valor = clampf(valor, float(fila.get("min", -1e9)), float(fila.get("max", 1e9)))
+	if fila.clave == "combos":
+		valor = 1.0 if valor >= 0.5 else 0.0
+	_poner_ajuste(fila.clave, valor)
+
+
+func _restaurar_ajuste() -> void:
+	var fila: Dictionary = AJUSTES[_debug_fila]
+	_poner_ajuste(fila.clave, float(_debug_original.get(fila.clave, 0.0)))
+
+
+func _valor_ajuste(clave: String) -> float:
+	var def := combate.ataque_por_indice(1)
+	match clave:
+		"danio":
+			return def.dano if def else danio_golpe
+		"alcance":
+			return def.zona.radio if def and def.zona else alcance_golpe
+		"angulo":
+			return rad_to_deg(def.zona.angulo) if def and def.zona else 90.0
+		"anticipacion":
+			if def:
+				var a := def.anticipacion_efectiva()
+				if a > 0.0:
+					return a
+			return _impacto_auto()
+		"activo":
+			if def:
+				var act := def.activo_efectivo()
+				if act > 0.0:
+					return act
+			return ventana_golpe
+		"golpe_ini":
+			return float(fases_golpe.get("attack", [0.0, 1.0])[0])
+		"golpe_fin":
+			return float(fases_golpe.get("attack", [0.0, 1.0])[1])
+		"recuperacion":
+			return def.recuperacion if def else 0.0
+		"combos":
+			return 1.0 if permitir_combos else 0.0
+		"andar":
+			return walk_speed
+		"giro":
+			return giro
+		"voltereta":
+			return distancia_voltereta
+		"bloqueo":
+			return reduccion_bloqueo
+		"parry_ini":
+			return parry_ventana_inicio
+		"parry_fin":
+			return parry_ventana_fin
+	return 0.0
+
+
+## Impacto calculado por la animación (segundos), sin ventanas ni override.
+func _impacto_auto() -> float:
+	if animacion.cuerpo:
+		var c = animacion.cuerpo
+		var prev_ventanas = c.usar_ventanas
+		var prev_retardo = c.retardo_impacto
+		c.usar_ventanas = false
+		c.retardo_impacto = 0.0
+		var d = c.call("_datos_de_ataque", "attack")
+		c.usar_ventanas = prev_ventanas
+		c.retardo_impacto = prev_retardo
+		if d is Dictionary and not d.is_empty():
+			return float(d.get("impacto", 0.0))
+	return retardo_golpe
+
+
+func _poner_ajuste(clave: String, valor: float) -> void:
+	var def := combate.ataque_por_indice(1)
+	match clave:
+		"danio":
+			if def:
+				def.dano = valor
+		"alcance":
+			if def and def.zona:
+				def.zona.radio = valor
+		"angulo":
+			if def and def.zona:
+				def.zona.angulo = deg_to_rad(valor)
+		"anticipacion":
+			if def:
+				def.anticipacion = valor
+				def.retardo = 0.0
+			if animacion.cuerpo:
+				animacion.cuerpo.anticipacion = valor
+				animacion.cuerpo.usar_ventanas = def != null and def.usa_ventanas()
+		"activo":
+			if def:
+				def.activo = valor
+				def.ventana_golpe = 0.0
+			if animacion.cuerpo:
+				animacion.cuerpo.activo = valor
+				animacion.cuerpo.usar_ventanas = def != null and def.usa_ventanas()
+		"recuperacion":
+			if def:
+				def.recuperacion = valor
+			if animacion.cuerpo:
+				animacion.cuerpo.recuperacion = valor
+		"golpe_ini", "golpe_fin":
+			var tramo: Array = (fases_golpe.get("attack", [0.0, 1.0]) as Array).duplicate()
+			if clave == "golpe_ini":
+				tramo[0] = minf(valor, float(tramo[1]))
+			else:
+				tramo[1] = maxf(valor, float(tramo[0]))
+			fases_golpe["attack"] = tramo
+			if animacion.cuerpo:
+				animacion.cuerpo.fases_golpe = fases_golpe
+		"combos":
+			permitir_combos = valor >= 0.5
+		"andar":
+			walk_speed = valor
+		"giro":
+			giro = valor
+		"voltereta":
+			distancia_voltereta = valor
+		"bloqueo":
+			reduccion_bloqueo = valor
+		"parry_ini":
+			parry_ventana_inicio = valor
+		"parry_fin":
+			parry_ventana_fin = valor
 
 
 func _actualizar_debug() -> void:
 	if not _debug_visible or _debug_label == null:
 		return
 	var raw := Vector2.ZERO
-	var lineas := ""
 	for d in range(8):
 		var eje := Vector2(
 			Input.get_joy_axis(d, JOY_AXIS_LEFT_X),
 			Input.get_joy_axis(d, JOY_AXIS_LEFT_Y)
 		)
-		if eje.length() > 0.01:
-			lineas += "  d%d=%s\n" % [d, eje]
 		if eje.length() > raw.length():
 			raw = eje
-	var entrada := _leer_movimiento()
-	var yaw := 0.0
-	if animacion.cuerpo:
-		yaw = float(animacion.cuerpo.get("_yaw_obj"))
-	_debug_label.text = "F3  pads=%s\nraw=%s\n%sinput=%s\nvel=%s\nmira=%.2f dir=%d yaw=%.2f\naccion=%s loco=%s\nrechazos=%d %s" % [
-		str(Input.get_connected_joypads()), raw, lineas, entrada, velocity,
-		movimiento.mira, movimiento.dir, yaw, estados.accion, estados.locomocion,
-		estados.rechazos, estados.ultimo_rechazo]
+	var texto := "F3 · AJUSTES DEL HÉROE\n"
+	texto += "↑↓ fila · ←→ valor · Mayús x10 · Enter reinicia\n\n"
+	for i in AJUSTES.size():
+		var fila: Dictionary = AJUSTES[i]
+		var marca := ">" if i == _debug_fila else " "
+		var valor := ""
+		if fila.clave == "combos":
+			valor = "ON" if permitir_combos else "OFF"
+		else:
+			valor = String.num(_valor_ajuste(fila.clave), int(fila.get("dec", 2)))
+		texto += "%s %-20s %8s %s\n" % [marca, fila.nombre, valor, fila.get("unidad", "")]
+	texto += "\naccion=%s  loco=%s  mira=%.2f  vel=%s\nrechazos=%d %s\nraw=%s  input=%s" % [
+		estados.accion, estados.locomocion, movimiento.mira, velocity,
+		estados.rechazos, estados.ultimo_rechazo, raw, _leer_movimiento()]
+	_debug_label.text = texto
 
 
 # --------------------------------------------------------------- Entrada ----
@@ -336,14 +521,24 @@ func _actualizar_debug() -> void:
 ## Lee el movimiento con teclas físicas (flechas y WASD) y con el mando.
 func _leer_movimiento() -> Vector2:
 	var v := Vector2.ZERO
-	if Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A):
+	if Input.is_physical_key_pressed(KEY_A):
 		v.x -= 1.0
-	if Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D):
+	if Input.is_physical_key_pressed(KEY_D):
 		v.x += 1.0
-	if Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W):
+	if Input.is_physical_key_pressed(KEY_W):
 		v.y -= 1.0
-	if Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S):
+	if Input.is_physical_key_pressed(KEY_S):
 		v.y += 1.0
+	# Con el panel F3 abierto, las flechas ajustan valores y no mueven.
+	if not _debug_visible:
+		if Input.is_physical_key_pressed(KEY_LEFT):
+			v.x -= 1.0
+		if Input.is_physical_key_pressed(KEY_RIGHT):
+			v.x += 1.0
+		if Input.is_physical_key_pressed(KEY_UP):
+			v.y -= 1.0
+		if Input.is_physical_key_pressed(KEY_DOWN):
+			v.y += 1.0
 	# Stick izquierdo: leer el eje crudo del mando para conservar el ángulo
 	# analógico. Si está centrado, se usa la cruceta mediante las acciones.
 	var mando := Vector2.ZERO

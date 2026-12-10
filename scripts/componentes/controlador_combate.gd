@@ -21,6 +21,11 @@ var golpe_dado := false
 var cola_ataque := false
 ## El impacto lo avisa el cuerpo 3D (fases sincronizadas) y no el retardo.
 var impacto_sincronizado := false
+## Ventana de golpe en curso: la hitbox se muestrea cada frame (fase 3).
+var ventana_activa := false
+## Tiempo dentro de la ventana actual y duración configurada.
+var t_ventana := 0.0
+var duracion_ventana := 0.08
 ## Recuperación obligatoria en curso.
 var t_recuperacion := 0.0
 var recuperacion := 0.0
@@ -33,7 +38,10 @@ var ataque_rodar_activo := false
 
 ## Total de golpes del combo configurado.
 func total_combo() -> int:
-	var d: DefinicionPersonaje = personaje.definicion
+	var p = personaje
+	if not p.permitir_combos:
+		return 1
+	var d: DefinicionPersonaje = p.definicion
 	if d and d.total_combo() > 0:
 		return d.total_combo()
 	return 3
@@ -49,13 +57,16 @@ func ataque_por_indice(indice: int) -> DefinicionAtaque:
 	var z := DefinicionZona.new()
 	z.forma = DefinicionZona.Forma.CONO
 	z.radio = p.alcance_golpe
-	z.angulo = acos(-0.15)
+	z.angulo = p.angulo_golpe
 	var f := DefinicionAtaque.new()
 	f.id = "attack" if indice <= 1 else "attack%d" % indice
 	f.animacion = f.id
 	f.dano = p.danio_golpe
 	f.zona = z
 	f.retardo = p.retardo_golpe
+	f.anticipacion = p.retardo_golpe
+	f.activo = p.ventana_golpe
+	f.ventana_golpe = p.ventana_golpe
 	f.recuperacion = p.recuperacion_tras_combo if indice >= total_combo() else 0.0
 	return f
 
@@ -85,16 +96,39 @@ func empezar_ataque(indice: int, forzar_reposo := false, animacion := "") -> voi
 	ataque_def = def
 	t_ataque = 0.0
 	golpe_dado = false
+	ventana_activa = false
 	var cuerpo: Node = p.animacion.cuerpo
 	if cuerpo:
 		cuerpo.reposo_forzado = def.animacion if forzar_reposo else ""
 		cuerpo.animacion_forzada = animacion
+		# La duración es por ataque; 0 = la del personaje (compatibilidad).
+		cuerpo.duracion_ataque = def.duracion if def.duracion > 0.0 else p.duracion_ataque
+		# Los ajustes del inspector mandan también sobre el modelo en vivo.
+		cuerpo.fases_golpe = p.fases_golpe
+		cuerpo.impactos_golpe = p.impactos_golpe
+		cuerpo.fraccion_carga = p.fraccion_carga
+		cuerpo.retardo_impacto = def.retardo
+		# Ventanas estándar (segundos). Si el ataque no las trae, se calculan
+		# desde el clip como antes.
+		cuerpo.usar_ventanas = def.usa_ventanas()
+		cuerpo.anticipacion = def.anticipacion_efectiva()
+		var activo_def := def.activo_efectivo()
+		cuerpo.activo = activo_def if activo_def > 0.0 else p.ventana_golpe
+		cuerpo.recuperacion = def.recuperacion
+	p.hitbox.reiniciar_golpe()
+	if def.usa_ventanas():
+		duracion_ventana = def.activo_efectivo()
+		if duracion_ventana <= 0.0:
+			duracion_ventana = p.ventana_golpe
+	else:
+		duracion_ventana = def.ventana_golpe if def.ventana_golpe > 0.0 else p.ventana_golpe
 	p.animacion.poner(def.animacion)
 
 
-## Regla de orientación durante el ataque: el primer golpe, que deja andar,
-## gira con el movimiento; los siguientes solo siguen al objetivo fijado; el
-## ataque tras la voltereta conserva la dirección de la rodada.
+## Regla de orientación durante el ataque: si el golpe deja andar (hook
+## `_permite_movimiento_ataque`), gira con el movimiento; si no, solo sigue al
+## objetivo fijado. El ataque tras la voltereta conserva la dirección de la
+## rodada.
 func orientacion() -> ControladorMovimiento.Orientacion:
 	if ataque_rodar_activo:
 		return ControladorMovimiento.Orientacion.QUIETA
@@ -110,17 +144,36 @@ func encolar_si_se_pide() -> void:
 		cola_ataque = true
 
 
-## Frame de la acción "attack": impacto por retardo (si no lo sincroniza el
-## cuerpo 3D) y, en el primer golpe, movimiento libre.
+## Frame de la acción "attack": el daño empieza en el impacto real del arma
+## (`al_golpear`) y se mantiene durante `duracion_ventana`, así el objetivo
+## recibe el golpe cuando el ataque lo alcanza, no al pulsar el botón. Sin
+## fases (enemigos) el impacto es único por retardo.
 func seguir_ataque() -> void:
 	var p = personaje
 	t_ataque += p.get_physics_process_delta_time()
-	var retardo: float = ataque_def.retardo if ataque_def else p.retardo_golpe
+	if ventana_activa:
+		t_ventana += p.get_physics_process_delta_time()
+		golpear()
+		if t_ventana >= duracion_ventana:
+			ventana_activa = false
+		return
+	var retardo: float = p.retardo_golpe
+	if ataque_def:
+		retardo = ataque_def.anticipacion_efectiva()
+		if retardo <= 0.0:
+			retardo = p.retardo_golpe
 	if not impacto_sincronizado and not golpe_dado and t_ataque >= retardo:
 		p._al_golpear()
-	# El primer golpe no frena al héroe: se puede atacar caminando.
+	# Solo si el golpe permite moverse (hoy ninguno lo hace) se desplaza.
 	if p.estados.permite_mover():
 		p.movimiento.andar_comprometido(p._leer_movimiento(), p.walk_speed)
+
+
+## Abre la ventana de daño en el impacto real del arma.
+func abrir_ventana() -> void:
+	ventana_activa = true
+	t_ventana = 0.0
+	personaje.hitbox.reiniciar_golpe()
 
 
 ## Frame de la recuperación obligatoria: al acabar, vuelve a neutral.
@@ -133,11 +186,12 @@ func seguir_recuperacion() -> void:
 		p.animacion.poner("idle")
 
 
-## El ataque impacta: reparte daño, onda y efecto visual una sola vez.
+## El ataque impacta: abre la ventana de daño y lanza onda/efecto una sola vez.
 func al_golpear() -> void:
 	if golpe_dado:
 		return
 	golpe_dado = true
+	abrir_ventana()
 	golpear()
 	if ataque_def:
 		if ataque_def.onda:
@@ -187,8 +241,11 @@ func crear_onda(radio: float, danio: float, duracion: float) -> void:
 	padre.move_child(onda, 0)
 
 
-## El cuerpo 3D avisa del final de la fase de golpe: encadena si hay cola.
+## El cuerpo 3D avisa del final de la fase de golpe: cierra la ventana y
+## encadena si hay cola (con combos desactivados nunca hay cola).
 func fin_golpe() -> void:
+	ventana_activa = false
+	t_ventana = 0.0
 	if personaje.estados.accion != "attack":
 		return
 	if cola_ataque and ataque_actual < total_combo():
@@ -200,8 +257,18 @@ func fin_golpe() -> void:
 func terminar_golpe() -> void:
 	var p = personaje
 	var rec := ataque_def.recuperacion
-	if ataque_actual >= total_combo() and total_combo() > 1:
-		rec = p.recuperacion_tras_combo
+	if ataque_def.usa_ventanas():
+		# La recuperación estándar ya la reproduce el cuerpo dentro del total.
+		rec = 0.0
+	else:
+		# La recuperación larga se aplica al último golpe del combo configurado,
+		# aunque los combos estén desactivados (el ataque suelto no la hereda).
+		var total_def := total_combo()
+		var d: DefinicionPersonaje = p.definicion
+		if d and d.total_combo() > 0:
+			total_def = d.total_combo()
+		if ataque_actual >= total_def and total_def > 1:
+			rec = p.recuperacion_tras_combo
 	if rec > 0.0:
 		recuperacion = rec
 		p.estados.accion = "recuperacion"
@@ -259,12 +326,16 @@ func reiniciar() -> void:
 	ataque_def = null
 	t_ataque = 0.0
 	golpe_dado = false
+	ventana_activa = false
+	t_ventana = 0.0
 	cola_ataque = false
 	t_recuperacion = 0.0
 	recuperacion = 0.0
 	ataque_tras_rodar = false
 	ataque_rodar_activo = false
+	personaje.hitbox.reiniciar_golpe()
 	var cuerpo = personaje.animacion.cuerpo
 	if cuerpo:
 		cuerpo.reposo_forzado = ""
 		cuerpo.animacion_forzada = ""
+		cuerpo.duracion_ataque = personaje.duracion_ataque

@@ -15,10 +15,14 @@ class_name Enemigo
 @export var distancia_persecucion := 300.0
 ## Tiempo entre ataques.
 @export var cooldown_ataque := 2.6
+## Maniquí: no inicia ataques (sí recibe daño y se gira). Con `estatico` ya no
+## se mueve, así que se queda como muñeco de prácticas.
+@export var atacar := true
 
 @export_group("Sparring")
-## Muñeco de entrenamiento: no se mueve (solo se gira hacia el héroe) y ataca
-## a ritmo fijo, cada `intervalo_estatico` segundos, esté donde esté el héroe.
+## Muñeco de entrenamiento: no se mueve, solo se gira hacia el héroe. Si
+## `atacar` está activo, golpea a ritmo fijo cada `intervalo_estatico` segundos,
+## esté donde esté el héroe; desactivado es un maniquí que solo recibe daño.
 @export var estatico := false
 @export var intervalo_estatico := 3.0
 
@@ -98,7 +102,7 @@ func _actualizar_control(delta: float) -> void:
 	var heroe := _heroe()
 	if heroe and not heroe.get("_muerto"):
 		var dist := global_position.distance_to(heroe.global_position)
-		if dist <= distancia_ataque and _cooldown <= 0.0:
+		if atacar and dist <= distancia_ataque and _cooldown <= 0.0:
 			_mirar_hacia(heroe.global_position)
 			_cooldown = cooldown_ataque
 			combate.empezar_ataque(1)
@@ -121,6 +125,8 @@ func _control_estatico() -> void:
 	if _t_estatico > 0.0 or heroe == null or heroe.get("_muerto"):
 		return
 	_t_estatico = intervalo_estatico
+	if not atacar:
+		return
 	combate.empezar_ataque(1)
 
 

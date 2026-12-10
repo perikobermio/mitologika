@@ -120,7 +120,19 @@ const ESTELA_LINGER := 0.22
 ## Duración base de la fase de ataque (la ajusta el personaje desde el
 ## inspector). La carga recortada del primer golpe puede acortarla.
 var duracion_ataque := 1.0
-const GOLPE_ATAQUE := {
+## Impacto en segundos desde que empieza el ataque. 0 = calculado con
+## `impactos_golpe` (fracción del clip). Si es mayor, alarga la carga para que
+## el arma golpee justo en ese instante.
+var retardo_impacto := 0.0
+## Modelo estándar por ventanas (segundos): si está activo, estas mandan sobre
+## las fracciones del clip y la animación se retima para encajar.
+var usar_ventanas := false
+var anticipacion := 0.0
+var activo := 0.0
+var recuperacion := 0.0
+## Tramo [inicio, fin] del clip que ocupa el golpe. Lo fija el personaje desde
+## el inspector (`Personaje.fases_golpe`).
+var fases_golpe := {
 	"attack": [0.30, 0.44],
 	"attack_fbx": [0.30, 0.44],
 	"attack2": [0.29, 0.38],
@@ -128,7 +140,7 @@ const GOLPE_ATAQUE := {
 	"estocada": [0.25, 0.35],
 }
 ## Fracción del tiempo que no es golpe dedicada a la carga (el resto, al reposo).
-const FRACCION_CARGA := 0.5
+var fraccion_carga := 0.5
 ## Multiplicador de la carga por ataque. El primer golpe puede arrancar antes.
 var carga_ataque := {
 	"attack": 0.5,
@@ -146,8 +158,9 @@ var reposo_ataque := {
 var reposo_forzado := ""
 ## Animación del modelo que sustituye a la lógica del golpe (la estocada).
 var animacion_forzada := ""
-## Momento del impacto dentro de la animación (fracción de su duración).
-const IMPACTO_ATAQUE := {
+## Momento del impacto dentro de la animación (fracción de su duración). Lo
+## fija el personaje desde el inspector (`Personaje.impactos_golpe`).
+var impactos_golpe := {
 	"attack": 0.40,
 	"attack_fbx": 0.40,
 	"attack2": 0.33,
@@ -405,13 +418,24 @@ func _datos_de_ataque(nombre: String) -> Dictionary:
 	var anim := _ap.get_animation(n)
 	# Las fases se buscan por la animación real (attack_fbx, estocada...), para
 	# que un mismo ataque lógico pueda usar clips con golpes en sitios distintos.
-	var tramo: Array = GOLPE_ATAQUE.get(n, GOLPE_ATAQUE.get(nombre, [0.0, 1.0]))
+	var tramo: Array = fases_golpe.get(n, fases_golpe.get(nombre, [0.0, 1.0]))
 	var ini := float(tramo[0])
 	var fin := float(tramo[1])
+	# Modelo estándar: anticipación + activo + recuperación en segundos. El clip
+	# se retima para que su tramo [ini, fin] dure exactamente el tramo activo.
+	if usar_ventanas:
+		var activo_s := maxf(activo, 0.001)
+		var rec := maxf(recuperacion, 0.0)
+		return {
+			"ini": ini, "fin": fin, "len": anim.length,
+			"golpe": activo_s, "carga": maxf(anticipacion, 0.0), "reposo": 0.0,
+			"seguimiento": rec, "total": maxf(anticipacion, 0.0) + activo_s + rec,
+			"impacto": maxf(anticipacion, 0.0), "explicito": true,
+		}
 	var vel := maxf(float(velocidades.get(nombre, 1.0)), 0.001)
 	var golpe := maxf((fin - ini) * anim.length / vel, 0.001)
 	var resto := maxf(duracion_ataque - golpe, 0.0)
-	var carga_base := resto * FRACCION_CARGA
+	var carga_base := resto * fraccion_carga
 	var carga := carga_base * float(carga_ataque.get(nombre, 1.0))
 	var con_reposo := bool(reposo_ataque.get(nombre, true)) or nombre == reposo_forzado
 	var reposo := (resto - carga_base) if con_reposo else 0.0
@@ -419,8 +443,20 @@ func _datos_de_ataque(nombre: String) -> Dictionary:
 	if not con_reposo:
 		seguimiento = maxf((1.0 - fin) * anim.length / vel, 0.0)
 	var total := carga + golpe + seguimiento + reposo
-	var frac_impacto := float(IMPACTO_ATAQUE.get(n, IMPACTO_ATAQUE.get(nombre, (ini + fin) * 0.5)))
+	var frac_impacto := float(impactos_golpe.get(n, impactos_golpe.get(nombre, (ini + fin) * 0.5)))
 	var u := clampf((frac_impacto - ini) / maxf(fin - ini, 0.001), 0.0, 1.0)
+	# Impacto en segundos: alarga o acorta la carga para que el arma golpee en
+	# ese instante. `impactos_golpe` sigue mandando cuando el valor es 0.
+	if retardo_impacto > 0.0:
+		var nueva_carga := retardo_impacto - u * golpe
+		if nueva_carga > carga:
+			carga = nueva_carga
+			if con_reposo:
+				reposo = maxf(total - carga - golpe - seguimiento, 0.0)
+			total = carga + golpe + seguimiento + reposo
+		elif nueva_carga >= 0.0:
+			carga = nueva_carga
+			total = carga + golpe + seguimiento + reposo
 	return {
 		"ini": ini, "fin": fin, "len": anim.length,
 		"golpe": golpe, "carga": carga, "reposo": reposo,
@@ -440,7 +476,9 @@ func _posicion_ataque(t: float) -> float:
 	var ini := float(d["ini"])
 	var fin := float(d["fin"])
 	if t <= carga:
-		var u := t / maxf(carga, 0.001)
+		if carga <= 0.0:
+			return ini
+		var u := t / carga
 		return ini * u * u
 	if t <= carga + golpe:
 		var u := (t - carga) / maxf(golpe, 0.001)
@@ -471,7 +509,7 @@ func _empezar_reloj_ataque(nombre: String, origen := "") -> void:
 
 ## Nombre real de la animación del modelo para un golpe lógico.
 func _nombre_animacion(nombre: String) -> String:
-	if animacion_forzada != "" and nombre in GOLPE_ATAQUE:
+	if animacion_forzada != "" and nombre in fases_golpe:
 		return animacion_forzada
 	return animaciones.get(nombre, "")
 
@@ -723,11 +761,11 @@ func _actualizar(delta: float) -> void:
 			_estela_mat.set_shader_parameter("progreso", 1.0)
 			_estela_mat.set_shader_parameter("intensidad", 1.0 - q)
 			_estela_actual.visible = q < 1.0
-	elif _estela_actual and _estela_mat and _anim in GOLPE_ATAQUE and _ap:
+	elif _estela_actual and _estela_mat and _anim in fases_golpe and _ap:
 		# Ataque sin fases (enemigos): la estela sigue la animación natural.
 		var anim := _ap.get_animation(animaciones[_anim])
 		if anim and anim.length > 0.0:
-			var tramo: Array = GOLPE_ATAQUE[_anim]
+			var tramo: Array = fases_golpe[_anim]
 			var f := _posicion() / anim.length
 			var p := clampf((f - float(tramo[0])) / (float(tramo[1]) - float(tramo[0])), 0.0, 1.0)
 			var fuera := smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.92, 1.0, p))
@@ -915,7 +953,7 @@ func poner(nombre: String, dir: int, al_instante := false) -> void:
 	# lo devolvemos a su sitio (tambien si el ataque se interrumpe).
 	if _staff and nombre != "attack":
 		_staff.transform = _staff_rest
-	var es_ataque := nombre in GOLPE_ATAQUE and tiene(nombre)
+	var es_ataque := nombre in fases_golpe and tiene(nombre)
 	if es_ataque and usar_fases_ataque:
 		_empezar_reloj_ataque(nombre, anterior)
 		return

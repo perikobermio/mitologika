@@ -118,10 +118,15 @@ var velocidad_voltereta := 0.0
 @export var alcance_golpe := 70.0
 @export var danio_golpe := 25.0
 @export var retardo_golpe := 0.16
+## Semiángulo del cono de respaldo (radianes) si el personaje no trae ataque.
+@export_range(0.0, PI, 0.01) var angulo_golpe := 1.7214
 @export var multiplicador_radio_onda := 2.0
 @export var danio_onda := 20.0
 ## Tiempo de recuperación expuesta tras el último golpe del combo.
 @export var recuperacion_tras_combo := 1.0
+## Encadena attack2/attack3 al volver a pulsar. Desactivado, cada ataque es un
+## golpe suelto con su propia recuperación.
+@export var permitir_combos := false
 ## Multiplicador de la animación de ataque de los sprites.
 @export_range(0.1, 5.0, 0.05) var attack_speed := 1.0
 ## Velocidad de la animación de ataque del modelo si no hay definición.
@@ -143,6 +148,29 @@ var velocidad_voltereta := 0.0
 ## Duración base de la fase de ataque. La carga recortada del primer golpe
 ## puede acortarla.
 @export var duracion_ataque := 1.0
+## Fracción de la carga que ocupa el anticipo (el resto es reposo/seguimiento).
+@export_range(0.05, 1.0, 0.05) var fraccion_carga := 0.5
+## Duración de la ventana de daño tras el impacto. El golpe solo puede herir
+## mientras dura; 0 la desactiva. Se puede afinar por ataque en su definición.
+@export_range(0.0, 0.5, 0.01) var ventana_golpe := 0.08
+## Tramo de la animación que barre el arma, por clip lógico [inicio, fin] en
+## fracción del clip. Se usa para repartir carga, golpe y seguimiento.
+@export var fases_golpe := {
+	"attack": [0.30, 0.44],
+	"attack_fbx": [0.30, 0.44],
+	"attack2": [0.29, 0.38],
+	"attack3": [0.33, 0.43],
+	"estocada": [0.25, 0.35],
+}
+## Momento del impacto dentro del tramo de golpe, por clip lógico (fracción del
+## clip). Es el instante en el que el arma alcanza al enemigo.
+@export var impactos_golpe := {
+	"attack": 0.40,
+	"attack_fbx": 0.40,
+	"attack2": 0.33,
+	"attack3": 0.37,
+	"estocada": 0.30,
+}
 
 @export_group("Estadísticas")
 @export var vida_max := 100.0

@@ -211,6 +211,9 @@ func _crear_cuerpo_3d() -> void:
 		for k in p.mezclas_animacion:
 			cuerpo.mezclas[k] = float(p.mezclas_animacion[k])
 	cuerpo.duracion_ataque = p.duracion_ataque
+	cuerpo.fases_golpe = p.fases_golpe
+	cuerpo.impactos_golpe = p.impactos_golpe
+	cuerpo.fraccion_carga = p.fraccion_carga
 	cuerpo.carga_ataque = {
 		"attack": p.carga_primer_ataque,
 		"attack2": p.carga_segundo_ataque,

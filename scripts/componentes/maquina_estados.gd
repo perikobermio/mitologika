@@ -125,8 +125,7 @@ func puede_actuar() -> bool:
 
 
 ## ¿La acción en curso deja desplazarse? (coordinación con la locomoción)
-## Bloqueo y magia, sí; el ataque, solo el primer golpe (lo decide el
-## cerebro con `_permite_movimiento_ataque`); el resto, no.
+## Bloqueo y magia, sí; el ataque, solo si el golpe lo permite (hoy, ninguno).
 func permite_mover() -> bool:
 	match _accion:
 		"", "block", "magia":

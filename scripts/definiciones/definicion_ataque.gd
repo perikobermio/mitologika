@@ -12,13 +12,21 @@ extends Resource
 @export var dano := 25.0
 ## Forma de la hitbox del ataque, relativa a los pies del atacante.
 @export var zona: DefinicionZona
-## Momento del impacto, en segundos desde que empieza el ataque.
-@export var retardo := 0.16
-## Duración total de la fase de ataque (la que usa cuerpo_3d).
-@export var duracion := 1.0
-## Tiempo extra que el personaje queda expuesto al acabar este ataque. Si es 0,
-## puede encadenar el siguiente golpe o recuperar el control.
+## Ventanas estándar del ataque, en segundos (modelo startup/active/recovery
+## del roadmap). Si `anticipacion` o `activo` son mayores que 0, mandan sobre
+## las fracciones del clip y la animación se retima para encajar.
+## Tiempo desde que empieza el ataque hasta que el arma contacta.
+@export var anticipacion := 0.0
+## Duración de la ventana de daño (la hitbox solo hiere durante este tramo).
+@export var activo := 0.0
+## Tiempo de compromiso posterior al impacto, no cancelable.
 @export var recuperacion := 0.0
+## ALIAS LEGADO de `anticipacion` (segundos). Se usa si `anticipacion` es 0.
+@export var retardo := 0.0
+## ALIAS LEGADO de `activo` (segundos). Se usa si `activo` es 0.
+@export var ventana_golpe := 0.0
+## ALIAS LEGADO de duración total base; solo para ataques sin ventanas.
+@export var duracion := 0.0
 ## Multiplicador de velocidad de la animación del modelo.
 @export var velocidad_animacion := 1.0
 ## Efecto visual opcional que se instancia en el impacto.
@@ -29,3 +37,19 @@ extends Resource
 ## Radio de la onda como múltiplo del alcance de la hitbox.
 @export var onda_radio_mult := 2.0
 @export var onda_duracion := 0.9
+
+
+## ¿El ataque usa las ventanas estándar en segundos? Si no, se calculan desde
+## el clip (modelo anterior) para no romper los recursos existentes.
+func usa_ventanas() -> bool:
+	return anticipacion > 0.0 or activo > 0.0
+
+
+## Anticipación efectiva: la estándar o el alias legado `retardo`.
+func anticipacion_efectiva() -> float:
+	return anticipacion if anticipacion > 0.0 else retardo
+
+
+## Ventana activa efectiva: la estándar o el alias legado `ventana_golpe`.
+func activo_efectivo() -> float:
+	return activo if activo > 0.0 else ventana_golpe
