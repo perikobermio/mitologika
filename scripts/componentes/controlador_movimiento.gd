@@ -163,14 +163,14 @@ func acercar_velocidad(deseada: Vector2, delta: float) -> Vector2:
 	# Ritmo constante: el salto entre parado y la velocidad deseada (como
 	# mínimo la de andar) se cubre en `tiempo`. Frenar desde correr tarda algo
 	# más que desde andar: lleva más impulso.
-	var ritmo: float = maxf(deseada.length(), p.walk_speed) / tiempo
+	var ritmo: float = maxf(deseada.length(), p.walk_speed * p.animacion.factor_profundidad) / tiempo
 	return velocidad.move_toward(deseada, ritmo * delta)
 
 
 ## Desplazamiento libre con inercia en la dirección del suelo `input` a
 ## `rapidez`. Sin entrada, frena hasta pararse.
 func andar(input: Vector2, rapidez: float) -> void:
-	var deseada := velocidad_suelo(input, rapidez)
+	var deseada := velocidad_suelo(input, rapidez * personaje.animacion.factor_profundidad)
 	var vel := acercar_velocidad(deseada, personaje.get_physics_process_delta_time())
 	if vel == Vector2.ZERO and velocidad == Vector2.ZERO:
 		personaje.velocity = Vector2.ZERO
@@ -206,7 +206,7 @@ func locomocion() -> String:
 	if not p.animacion.puede("run"):
 		return "walk"
 	var umbral := UMBRAL_DEJAR_CORRER if p.estados.locomocion == "run" else UMBRAL_CORRER
-	return "run" if v > p.walk_speed * umbral else "walk"
+	return "run" if v > p.walk_speed * umbral * p.animacion.factor_profundidad else "walk"
 
 
 ## Voltereta: avanza en la dirección de la mirada a velocidad de voltereta
@@ -217,7 +217,7 @@ func seguir_voltereta() -> void:
 
 ## Empuja al personaje con una velocidad durante `tiempo` segundos.
 func empujar(velocidad: Vector2, tiempo: float) -> void:
-	retroceso = velocidad
+	retroceso = velocidad * personaje.animacion.factor_profundidad
 	t_retroceso = tiempo
 
 

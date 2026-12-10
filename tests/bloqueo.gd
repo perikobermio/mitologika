@@ -35,7 +35,7 @@ func _initialize() -> void:
 	await create_timer(0.5).timeout
 	var cuerpo = heroe.get("_cuerpo")
 	print("andar cubierto: avance=", snappedf(heroe.global_position.x - x1, 0.1),
-		"px en 0.5s (normal ~42, cubierto ~19) entrada=", cuerpo.get("_entrada"),
+		"px en 0.5s (normal ~35, cubierto ~16) entrada=", cuerpo.get("_entrada"),
 		" (esperado block_walk)")
 	Input.action_release("mando_derecha")
 	Input.action_release("bloquear")

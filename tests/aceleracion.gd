@@ -16,11 +16,14 @@ func _initialize() -> void:
 	enemigo.set_physics_process(false)
 	enemigo.global_position = Vector2(2000, 420)
 	heroe.global_position = Vector2(600, 420)
+	await create_timer(0.3).timeout
 	var mov: ControladorMovimiento = heroe.get("movimiento")
 	var estados: MaquinaEstados = heroe.get("estados")
-	var maxima: float = heroe.get("walk_speed")
+	# La velocidad real máxima se escala con la profundidad del isométrico.
+	var factor: float = heroe.get("animacion").get("factor_profundidad")
+	var maxima: float = float(heroe.get("walk_speed")) * factor
 	print("tiempos: aceleracion=", heroe.get("tiempo_aceleracion"),
-		" frenado=", heroe.get("tiempo_frenado"))
+		" frenado=", heroe.get("tiempo_frenado"), " factor=", snappedf(factor, 0.001))
 
 	# Arranque: el primer frame no va a tope; a los ~0.1 s sí.
 	_mover_stick_izquierdo(Vector2.RIGHT)

@@ -223,6 +223,9 @@ var zona_cuerpo: DefinicionZona:
 var factor_perspectiva: float:
 	get: return animacion.factor_perspectiva if animacion else 1.0
 	set(v): animacion.factor_perspectiva = v
+## Escala de profundidad sin `escala_heroe` (movimiento y distancias).
+var factor_profundidad: float:
+	get: return animacion.factor_profundidad if animacion else 1.0
 ## Nodos visuales.
 var _visual: Node2D:
 	get: return animacion.visual
@@ -396,8 +399,7 @@ func _aplicar_definicion() -> void:
 ## Orden fijo de los componentes en cada frame de física. Lo que ocurre antes
 ## tiene prioridad: muerte > aturdimiento > retroceso > magia > acción > control.
 func _physics_process(delta: float) -> void:
-	if usar_perspectiva:
-		animacion.actualizar_perspectiva(delta)
+	animacion.actualizar_perspectiva(delta)
 	movimiento.empezar_frame()
 	movimiento.decidir_orientacion()
 	_paso_logico(delta)

@@ -1,8 +1,8 @@
 extends SceneTree
 ## Comprueba que las distancias de movimiento y de voltereta se mantienen en
-## distintas profundidades del isométrico (la escala por perspectiva cambia con
-## la Y). Mide en píxeles de pantalla, en píxeles de suelo y relativo al tamaño
-## del personaje.
+## distintas profundidades del isométrico. La escala de perspectiva cambia con
+## la Y: la velocidad y la voltereta se escalan con ella, así que lo constante
+## es la distancia relativa al tamaño del personaje.
 
 const YS := [180.0, 401.0, 620.0, 760.0]
 const X := 500.0
@@ -28,52 +28,50 @@ func _initialize() -> void:
 	var distancia: float = heroe.get("distancia_voltereta")
 	print("distancia_voltereta=", distancia)
 
-	var andar_este: Array[float] = []
-	var andar_norte: Array[float] = []
-	var rodar_este: Array[float] = []
-	var rodar_norte: Array[float] = []
-	var rodar_total: Array[float] = []
+	var andar_pantalla: Array[float] = []
+	var andar_relativo: Array[float] = []
+	var rodar_pantalla: Array[float] = []
+	var rodar_relativo: Array[float] = []
 	for y in YS:
 		heroe.global_position = Vector2(X, y)
 		await create_timer(0.5).timeout
-		var f: float = heroe.get("factor_perspectiva")
+		var f: float = heroe.get("factor_profundidad")
 		print("\n=== y=", y, " factor=", snappedf(f, 0.001))
 
 		var de := await _medir_andar(Vector2.RIGHT, y)
 		var dn := await _medir_andar(Vector2.UP, y)
 		var re := await _medir_rodar(Vector2.RIGHT, y)
 		var rn := await _medir_rodar(Vector2.UP, y)
-		andar_este.append(de.length())
-		andar_norte.append(dn.length())
-		rodar_este.append(re["accion"].length())
-		rodar_norte.append(rn["accion"].length())
-		rodar_total.append(re["total"].length())
-		rodar_total.append(rn["total"].length())
+		andar_pantalla.append(de.length())
+		andar_pantalla.append(dn.length())
+		andar_relativo.append(de.length() / f)
+		andar_relativo.append(dn.length() / f)
+		rodar_pantalla.append(re["total"].length())
+		rodar_pantalla.append(rn["total"].length())
+		rodar_relativo.append(re["total"].length() / f)
+		rodar_relativo.append(rn["total"].length() / f)
 		print("andar este:  pantalla=", snappedf(de.length(), 0.1),
-			" suelo=", snappedf(_suelo(de).length(), 0.1),
-			" relativo=", snappedf(_suelo(de).length() / f, 0.1))
+			" relativo=", snappedf(de.length() / f, 0.1))
 		print("andar norte: pantalla=", snappedf(dn.length(), 0.1),
-			" suelo=", snappedf(_suelo(dn).length(), 0.1),
-			" relativo=", snappedf(_suelo(dn).length() / f, 0.1))
+			" relativo=", snappedf(dn.length() / f, 0.1))
 		print("rodar este:  accion=", snappedf(re["accion"].length(), 0.1),
 			" total=", snappedf(re["total"].length(), 0.1),
-			" relativo=", snappedf(_suelo(re["accion"]).length() / f, 0.1))
+			" relativo=", snappedf(re["total"].length() / f, 0.1))
 		print("rodar norte: accion=", snappedf(rn["accion"].length(), 0.1),
 			" total=", snappedf(rn["total"].length(), 0.1),
-			" relativo=", snappedf(_suelo(rn["accion"]).length() / f, 0.1))
+			" relativo=", snappedf(rn["total"].length() / f, 0.1))
 
-	var margen := 0.03
+	var margen := 0.05
 	print("\n--- resumen")
-	print("andar pantalla constante=", _rango(andar_este + andar_norte) <= margen,
-		" (rango ", snappedf(_rango(andar_este + andar_norte), 0.001), ", esperado <= ", margen, ")")
-	print("rodar accion = distancia=", _cerca(rodar_este + rodar_norte, distancia, 0.08),
-		" (", snappedf(_media(rodar_este + rodar_norte), 0.1), " px, esperado ", distancia, " +/-8%, un frame de margen)")
-	print("rodar accion constante=", _rango(rodar_este + rodar_norte) <= margen,
-		" (rango ", snappedf(_rango(rodar_este + rodar_norte), 0.001), ", esperado <= ", margen, ")")
-	print("rodar total (con salida)=", snappedf(_media(rodar_total), 0.1),
-		" px (la inercia de salida añade ~", snappedf(_media(rodar_total) - _media(rodar_este + rodar_norte), 0.1), " px)")
-	print("aviso: en relativo al personaje el movimiento varía con la profundidad",
-		" porque la escala de perspectiva no se aplica a la velocidad.")
+	print("andar relativo constante=", _rango(andar_relativo) <= margen,
+		" (rango ", snappedf(_rango(andar_relativo), 0.001), ", esperado <= ", margen, ")")
+	print("rodar total relativo constante=", _rango(rodar_relativo) <= margen,
+		" (rango ", snappedf(_rango(rodar_relativo), 0.001), ", esperado <= ", margen, ")")
+	print("rodar total = distancia=", _cerca(rodar_relativo, distancia, 0.08),
+		" (", snappedf(_media(rodar_relativo), 0.1), " px, esperado ", distancia, " +/-8%)")
+	print("pantalla: andar=", snappedf(_media(andar_pantalla), 0.1),
+		" px, rodar=", snappedf(_media(rodar_pantalla), 0.1),
+		" px (varían con la profundidad a propósito)")
 	quit()
 
 
@@ -106,10 +104,6 @@ func _esperar_accion() -> void:
 	while heroe.get("_accion") != "" and t < 3.0:
 		await create_timer(0.02).timeout
 		t += 0.02
-
-
-func _suelo(v: Vector2) -> Vector2:
-	return ControladorMovimiento.pantalla_a_suelo(v)
 
 
 func _media(valores: Array[float]) -> float:

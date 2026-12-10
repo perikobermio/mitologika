@@ -24,6 +24,9 @@ var cuerpo: Sprite2D
 var escala_cuerpo := Vector2.ONE
 ## Escala actual por perspectiva (la usa escena.gd para la caja de oclusión).
 var factor_perspectiva := 1.0
+## Escala de profundidad sin `escala_heroe`: la usan movimiento y distancias
+## para que una misma acción cubra las mismas "alturas" de personaje.
+var factor_profundidad := 1.0
 var _alto_mundo := 576.0
 
 
@@ -48,7 +51,8 @@ func montar() -> void:
 		push_warning("%s no tiene modelo 3D ni ruta de sprites" % p.name)
 	poner("idle")
 	_alto_mundo = _alto_del_mundo()
-	factor_perspectiva = (_escala_para(p.global_position.y) if p.usar_perspectiva else 1.0) * p.escala_heroe
+	factor_profundidad = _escala_para(p.global_position.y) if p.usar_perspectiva else 1.0
+	factor_perspectiva = factor_profundidad * p.escala_heroe
 	visual.scale = Vector2.ONE * factor_perspectiva
 
 
@@ -107,7 +111,7 @@ func actualizar_ritmo() -> void:
 	if not anim in LOCOMOCION:
 		cuerpo.ajustar_ritmo(1.0)
 		return
-	var referencia: float = p.walk_speed
+	var referencia: float = p.walk_speed * factor_profundidad
 	if anim == "run" or anim == "run_back":
 		referencia *= p.multiplicador_correr
 	var v: float = p.movimiento.velocidad.length()
@@ -163,8 +167,9 @@ func destello(color: Color, tiempo: float) -> void:
 ## Ajusta el tamaño del personaje a la profundidad del punto del suelo.
 func actualizar_perspectiva(delta: float) -> void:
 	var p = personaje
-	var objetivo: float = (_escala_para(p.global_position.y) if p.usar_perspectiva else 1.0) * p.escala_heroe
-	factor_perspectiva = lerpf(factor_perspectiva, objetivo, 1.0 - exp(-p.suavizado * delta))
+	var objetivo: float = _escala_para(p.global_position.y) if p.usar_perspectiva else 1.0
+	factor_profundidad = lerpf(factor_profundidad, objetivo, 1.0 - exp(-p.suavizado * delta))
+	factor_perspectiva = factor_profundidad * p.escala_heroe
 	visual.scale = Vector2.ONE * factor_perspectiva
 
 

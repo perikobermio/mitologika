@@ -166,11 +166,20 @@ func empezar_esquiva(direccion := Vector2.ZERO) -> void:
 		direccion = p._leer_movimiento()
 	if direccion != Vector2.ZERO:
 		p.movimiento.encarar(ControladorMovimiento.angulo_de(direccion))
-	# La distancia es el parámetro; la velocidad sale de la duración real
-	# del clip (que depende de `velocidad_anim_esquivar`).
+	# La distancia es el parámetro, escalada por la profundidad para que la
+	# voltereta cubra las mismas "alturas" de personaje en todo el isométrico.
+	# La velocidad se deriva de la duración real del clip y se descuenta la
+	# inercia de salida (frenado desde la velocidad de la voltereta) para que
+	# acción + salida sumen la distancia pedida.
 	var dur: float = p.animacion.duracion("roll")
 	if dur > 0.0:
-		p.velocidad_voltereta = p.distancia_voltereta / dur
+		var d: float = p.distancia_voltereta * p.animacion.factor_profundidad
+		if p.tiempo_frenado <= 0.0:
+			p.velocidad_voltereta = d / dur
+		else:
+			# a = ritmo de frenado (px/s²); resolver v·dur + v²/(2a) = d.
+			var a: float = p.walk_speed * p.animacion.factor_profundidad / p.tiempo_frenado
+			p.velocidad_voltereta = -a * dur + sqrt(a * a * dur * dur + 2.0 * a * d)
 	p._empezar_accion("roll")
 
 
