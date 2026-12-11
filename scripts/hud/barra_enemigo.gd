@@ -10,11 +10,14 @@ const BarraRecursoScript := preload("res://scripts/hud/barra_recurso.gd")
 const EstiloBarraScript := preload("res://scripts/hud/estilo_barra.gd")
 
 @export var distancia_cabeza := 52.0
-@export var ancho := 84.0
+@export var ancho := 68.0
 @export var alto := 12
 ## Segundos que sigue visible después del último daño.
 @export var tiempo_visible := 3.0
 @export var velocidad_aparicion := 4.0
+## Compensa el CanvasModulate nocturno de la escena para que la barra de mundo
+## conserve la misma legibilidad que el HUD de pantalla.
+@export var compensar_canvas_modulate := true
 
 var objetivo: Node2D
 var barra
@@ -28,11 +31,14 @@ func _ready() -> void:
 	z_as_relative = false
 	var e := EstiloBarraScript.new()
 	e.grosor = alto
-	e.borde = 1
+	e.borde = 2
 	e.largo_min = ancho
-	e.tamano_texto = 10
+	e.tamano_texto = 9
+	e.engrosar_texto = 0.50
 	e.mostrar_numeros = true
-	e.color_relleno = Color("#DB292E")
+	e.usar_marco_metalico = true
+	e.usar_gema = true
+	e.color_relleno = Color("#C41F28")
 	e.color_rastro = Color("#E8D9A8")
 	barra = BarraRecursoScript.new()
 	barra.name = "Barra"
@@ -40,7 +46,26 @@ func _ready() -> void:
 	barra.size = Vector2(ancho, alto)
 	barra.position = Vector2(-roundf(ancho * 0.5), 0)
 	add_child(barra)
+	add_to_group("hud_mundo")
 	modulate.a = 0.0
+	if compensar_canvas_modulate:
+		_compensar_canvas_modulate.call_deferred()
+
+
+## La escena atenúa el canvas del mundo con `CanvasModulate` (noche). Sin esta
+## compensación el hierro y los números de la barra se ven casi negros.
+func _compensar_canvas_modulate() -> void:
+	var raiz := get_tree().current_scene
+	if raiz == null:
+		raiz = get_tree().root
+	var mods := raiz.find_children("*", "CanvasModulate", true, false)
+	if mods.is_empty():
+		return
+	var c: Color = mods[0].color
+	self_modulate = Color(
+		1.0 / maxf(c.r, 0.05),
+		1.0 / maxf(c.g, 0.05),
+		1.0 / maxf(c.b, 0.05), 1.0)
 
 
 ## Actualiza la vida. Si baja, la barra aparece sola.
@@ -61,6 +86,11 @@ func fijar_objetivo(activo: bool) -> void:
 
 func mostrar() -> void:
 	_tiempo = tiempo_visible
+
+
+## El HUD de pantalla oculta las barras de mundo al morir.
+func ocultar_por_muerte(oculto: bool) -> void:
+	visible = not oculto
 
 
 func desvanecer() -> void:

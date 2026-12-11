@@ -67,10 +67,10 @@ signal recurso_insuficiente(tipo: String)
 
 @export_group("HUD")
 @export var avatar: Texture2D = preload("res://assets/ui/avatar_abade.png")
-@export var color_ps := Color(0.86, 0.16, 0.18)
-@export var color_magia := Color(0.15, 0.85, 0.82)
-## Amarillo-verde: se distingue de la magia y del rojo de la salud.
-@export var color_stamina := Color(0.72, 0.86, 0.18)
+@export var color_ps := Color("#C41F28")
+@export var color_magia := Color("#7B3FC4")
+## Verde enfermizo: se distingue del violeta de la magia y del rojo de la vida.
+@export var color_stamina := Color("#8FB53E")
 ## Largo de las barras en píxeles por cada punto de máximo, y su tope.
 @export var px_por_punto := 1.6
 @export var largo_max_barra := 420.0

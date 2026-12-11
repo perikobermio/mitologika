@@ -19,13 +19,29 @@ extends Resource
 ## Borde de agotamiento (stamina a 0). No parpadea.
 @export var color_agotado := Color("#DB292E")
 ## Texto de los números actual/máximo.
-@export var color_texto := Color(1.0, 1.0, 1.0, 0.94)
+@export var color_texto := Color("#F0DEC0")
 ## Contorno oscuro del texto para leerlo sobre pixel art y rellenos claros.
-@export var color_contorno_texto := Color(0.0, 0.0, 0.0, 0.9)
+@export var color_contorno_texto := Color(0.03, 0.02, 0.02, 0.98)
+
+@export_group("Marco gótico")
+## Marco metálico con bisel, remaches y puntas. Si se desactiva, queda la
+## barra plana clásica.
+@export var usar_marco_metalico := true
+## Orbe/gema en el extremo izquierdo de la barra.
+@export var usar_gema := true
+@export var color_hierro := Color("#2B2724")
+@export var color_hierro_oscuro := Color("#0B0A09")
+@export var color_hierro_claro := Color("#6B5E50")
+@export var color_oro := Color("#A9833F")
+@export var color_oro_brillo := Color("#E1C27A")
+## Si alpha es 0, la gema toma el color del relleno.
+@export var color_gema := Color(0, 0, 0, 0)
+## Fuente de los números. Por defecto, Cinzel (SIL OFL).
+@export var fuente: Font = preload("res://assets/ui/fonts/Cinzel.ttf")
 
 @export_group("Geometría")
 ## Alto visible de la barra, en píxeles enteros.
-@export_range(2, 40) var grosor := 10
+@export_range(2, 40) var grosor := 20
 ## Grosor del borde exterior, en píxeles.
 @export_range(0, 4) var borde := 1
 ## Largo mínimo y máximo de la barra, en píxeles.
@@ -50,7 +66,9 @@ extends Resource
 ## Números actual/máximo. Activos por defecto; se pueden apagar en el
 ## Inspector o con `BarraRecurso.mostrar_numeros`.
 @export var mostrar_numeros := true
-@export_range(6, 24) var tamano_texto := 11
+@export_range(6, 24) var tamano_texto := 13
+## Engrosado sintético de la fuente para que los números lean a tamaño pequeño.
+@export_range(0.0, 1.5) var engrosar_texto := 0.45
 ## Oculta la barra con una atenuación cuando está llena (stamina).
 @export var ocultar_llena := false
 ## Opacidad cuando el elemento está atenuado fuera de combate.

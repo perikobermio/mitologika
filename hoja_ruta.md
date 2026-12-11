@@ -877,10 +877,11 @@ sigue en `Estado` y su API pública no cambia.
 - **Píxeles enteros.** Tamaños y tramos de barra se redondean en pantalla; el
   avatar usa filtro nearest.
 - **Números visibles.** Las barras muestran `actual/máximo` por defecto, sin
-  etiqueta (el color identifica el recurso). El texto va centrado, con contorno
-  oscuro de 2 px y tamaño `EstiloBarra.tamano_texto`; si no cabe, se reduce
-  automáticamente sin salirse del ancho. Se puede apagar con
-  `BarraRecurso.mostrar_numeros` o `EstiloBarra.mostrar_numeros`.
+  etiqueta (el color identifica el recurso). El texto usa **Cinzel**
+  (`assets/ui/fonts/Cinzel.ttf`, SIL OFL) con MSDF y un engrosado sintético;
+  va centrado, con sombra y contorno oscuro, y se reduce automáticamente si no
+  cabe. Se puede apagar con `BarraRecurso.mostrar_numeros` o
+  `EstiloBarra.mostrar_numeros`.
 
 ### Fase 2. Stamina (✅)
 
@@ -915,6 +916,40 @@ sigue en `Estado` y su API pública no cambia.
 - Pendiente: daño acumulado del combo, marcas de aturdimiento/ruptura de guardia
   y pulido de la transición.
 
+### Estética gótica procedural (transversal)
+
+La referencia visual es un HUD de fantasía oscura: hierro envejecido, piedra
+casi negra, oro viejo, remaches, puntas, calaveras, gemas/orbes y relleno
+líquido. No se copian assets: todo se dibuja con primitivas, shaders y texturas
+de ruido generadas y cacheadas en `scripts/hud/arte_hud.gd`.
+
+- **`ArteHUD`:** genera una sola vez texturas de hierro, piedra y arañazos con
+  `FastNoiseLite`/`ImageTexture`; ofrece remaches, puntas y calaveras
+  reutilizables. No se regenera nada por frame.
+- **`EsquinaJugador`:** panel de piedra con bisel, remaches, puntas y calavera;
+  marco circular de hierro con oro; retrato recortado con un shader circular;
+  gema roja, violeta y verde al inicio de cada barra. El marco del avatar y el
+  panel se adaptan al ancho de las barras.
+- **`BarraRecurso`:** marco metálico con extremos en punta, remaches, gema,
+  bisel, relleno por bandas (líquido), menisco en el borde del recurso, brillo
+  lento y números con Cinzel. Sigue siendo la misma pieza reutilizable para
+  jugador, enemigos y futuros jefes.
+- **`BarraEnemigo`:** mismo lenguaje visual, más compacta (68 × 12 de diseño)
+  para no tapar el mundo; compensa el `CanvasModulate` nocturno para conservar
+  el brillo y la lectura del texto.
+- **`Atenuador`:** viñeta de sangre más oscura y esquinas de hierro forjado,
+  visibles solo con daño o vida baja.
+- **`AvisoMuerte`:** panel central de piedra/hierro con remaches, puntas,
+  calavera, título y subtítulo en Cinzel. Al morir se oculta también la barra
+  de mundo mediante el grupo `hud_mundo`.
+- **Paleta:** vida `#C41F28`, magia violeta `#7B3FC4` (sustituye al turquesa
+  para acercarse al orbe de maná de la referencia), stamina `#8FB53E`, oro
+  viejo `#A9833F` y texto hueso `#F0DEC0`. Los colores siguen siendo ajustables
+  desde `Estado`/`EstiloBarra` en el Inspector.
+- **Fuente:** Cinzel importada con MSDF, sin subpixel positioning, para que los
+  números se mantengan nítidos al escalar la barra de mundo. La licencia está
+  en `assets/ui/fonts/OFL.txt`.
+
 ### Pendiente
 
 - **Fase 3:** estados alterados y acumulación (la viñeta, el aviso de vida
@@ -939,7 +974,8 @@ sigue en `Estado` y su API pública no cambia.
 - `tests/hud_estado.gd`: viñeta de daño, aviso de vida baja, pantalla de
   muerte, número de vida actual/máximo y vuelta al estado normal al revivir.
 - `tests/hud_enemigo.gd`: barra de mundo sobre el enemigo, aparición al dañar,
-  números, fijado y desvanecimiento.
+  números, compensación del `CanvasModulate`, ocultación al morir, fijado y
+  desvanecimiento.
 - Las pruebas se ejecutan con
   `timeout 120 godot --headless --path . --script tests/<archivo>.gd`.
   `tests/combate.gd` necesita renderizador (hace capturas) y no debe lanzarse

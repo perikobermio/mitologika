@@ -120,7 +120,7 @@ func _probar_stamina() -> void:
 
 
 func _cabe_texto(barra) -> bool:
-	var fuente := ThemeDB.fallback_font
+	var fuente = barra.fuente_numeros()
 	var tamano: int = barra.tamano_texto_efectivo()
 	var ancho: float = fuente.get_string_size(barra.texto_numeros(),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x

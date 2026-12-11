@@ -64,6 +64,8 @@ func _refrescar_estado() -> void:
 	esquina.visible = not muerto
 	aviso_muerte.mostrar(muerto)
 	atenuador.poner_vida_baja(not muerto and ps <= ps_max * 0.25)
+	# Al morir se apaga también lo que vive en el espacio de mundo.
+	get_tree().call_group("hud_mundo", "ocultar_por_muerte", muerto)
 
 
 func _al_danado(_cantidad: float) -> void:

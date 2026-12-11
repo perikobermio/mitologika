@@ -28,6 +28,10 @@ func _initialize() -> void:
 		return
 	_check(barra.get_parent() != enemigo,
 		"la barra cuelga del mundo, no del transform del enemigo")
+	_check(barra.is_in_group("hud_mundo"),
+		"la barra está en el grupo que se oculta al morir")
+	_check(barra.self_modulate.r > 1.0,
+		"la barra compensa la modulación nocturna del mundo")
 	_check(absf(barra.global_position.x - enemigo.global_position.x) < 2.0,
 		"la barra se centra sobre el enemigo")
 	_check(barra.global_position.y < enemigo.global_position.y,
@@ -56,6 +60,11 @@ func _initialize() -> void:
 	barra._tiempo = 0.0
 	await create_timer(0.40).timeout
 	_check(barra.modulate.a < 0.2, "la barra se desvanece sin fijado")
+
+	barra.ocultar_por_muerte(true)
+	_check(not barra.visible, "al morir el HUD puede ocultar la barra de mundo")
+	barra.ocultar_por_muerte(false)
+	_check(barra.visible, "al revivir la barra vuelve a estar disponible")
 
 	_finalizar()
 

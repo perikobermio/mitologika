@@ -5,7 +5,7 @@ extends Control
 ## Es solo presentación: `Estado.danado` dispara un pulso rojo en los bordes y
 ## la vida baja mantiene una respiración lenta. No bloquea la entrada.
 
-const COLOR_VINETA := Color(0.78, 0.05, 0.08)
+const COLOR_VINETA := Color(0.62, 0.02, 0.035)
 const ALFA_PULSO := 0.45
 const ALFA_VIDA_BAJA := 0.12
 
@@ -51,6 +51,27 @@ func _process(delta: float) -> void:
 			+ 0.06 * (0.5 + 0.5 * sin(_tiempo * 3.2)))
 	if _textura:
 		_textura.modulate.a = move_toward(_textura.modulate.a, alfa, delta * 2.5)
+	queue_redraw()
+
+
+func _draw() -> void:
+	# Esquinas de hierro forjado, solo visibles cuando la viñeta está activa.
+	var alfa := _textura.modulate.a if _textura else 0.0
+	if alfa <= 0.01:
+		return
+	var vp := get_viewport_rect().size
+	var m := 26.0
+	var largo := 40.0
+	var color := Color(0.55, 0.43, 0.27, alfa * 0.40)
+	for esquina in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2(1, 1)]:
+		var p := Vector2(
+			m if esquina.x < 0.5 else vp.x - m,
+			m if esquina.y < 0.5 else vp.y - m)
+		var dx := 1.0 if esquina.x < 0.5 else -1.0
+		var dy := 1.0 if esquina.y < 0.5 else -1.0
+		draw_line(p, p + Vector2(largo * dx, 0), color, 1.5, true)
+		draw_line(p, p + Vector2(0, largo * dy), color, 1.5, true)
+		draw_circle(p, 2.0, Color(0.75, 0.62, 0.38, alfa * 0.55))
 
 
 func _crear_vineta() -> GradientTexture2D:
