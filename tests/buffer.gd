@@ -4,6 +4,7 @@ extends SceneTree
 
 var fallos := 0
 var heroe: Node
+var estado: Node
 
 
 func _initialize() -> void:
@@ -12,6 +13,7 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	heroe = escena.get_node("Mundo/Abade")
+	estado = root.get_node("Estado")
 	var enemigo: Node = escena.get_node("Mundo/Enemigo")
 	enemigo.set_physics_process(false)
 	heroe.set("sparring", false)
@@ -181,9 +183,19 @@ func _probar_combo_nuevo_tras_ultimo_golpe() -> void:
 	_reiniciar()
 	heroe.set_physics_process(true)
 	heroe.call("_empezar_ataque", 3)
-	await create_timer(1.00).timeout
-	heroe.buffer.pulsar("attack")
-	await create_timer(0.30).timeout
+	var def: DefinicionAtaque = heroe.combate.ataque_por_indice(3)
+	# Pulso repetido en el último tramo: el buffer es de 0,18 s y el reloj de
+	# física puede no coincidir exactamente con el temporizador de proceso.
+	await create_timer(maxf(def.duracion_total() - 0.30, 0.10)).timeout
+	var ultimo := 0.35
+	while ultimo > 0.0:
+		heroe.buffer.pulsar("attack")
+		await create_timer(0.03).timeout
+		ultimo -= 0.03
+	var limite := 1.0
+	while limite > 0.0 and heroe.combate.ataque_actual != 1:
+		await physics_frame
+		limite -= 1.0 / Engine.physics_ticks_per_second
 	_check(heroe.estados.accion == "attack" and heroe.combate.ataque_actual == 1,
 		"una pulsación al final del tercer golpe inicia un combo nuevo")
 	heroe.set_physics_process(false)
@@ -221,6 +233,10 @@ func _reiniciar() -> void:
 	heroe.combate.ataque_tras_rodar = false
 	heroe.combate.ataque_rodar_activo = false
 	heroe.movimiento.encarar(0.0)
+	# La prueba mide el buffer, no la economía de stamina: cada tramo empieza
+	# con el recurso lleno para que un combo nuevo no se corte por gasto.
+	estado.stamina = estado.stamina_max
+	estado._sin_stamina = 0.0
 	Input.action_release("bloquear")
 
 

@@ -281,7 +281,11 @@ func golpear() -> void:
 		zona.angulo = acos(-0.15)
 	# La zona se mide en pantalla: se orienta hacia donde se ve que mira.
 	var dir := ControladorMovimiento.direccion_pantalla(p.movimiento.mira).normalized()
-	p.hitbox.golpear(def, zona, dir)
+	var multiplicador := 1.0
+	var combo := combo_actual()
+	if combo and ataque_actual > 0:
+		multiplicador = combo.multiplicador_dano(ataque_actual)
+	p.hitbox.golpear(def, zona, dir, multiplicador)
 
 
 ## Onda expansiva configurada en el ataque.

@@ -24,9 +24,11 @@ func reiniciar_golpe() -> void:
 	_golpeados.clear()
 
 
-## Reparte `def.dano` a todos los objetivos del grupo cuya hurtbox alcance la
-## zona del ataque, orientada hacia `dir`, durante la ventana de golpe.
-func golpear(def: DefinicionAtaque, zona: DefinicionZona, dir: Vector2) -> void:
+## Reparte `def.dano * multiplicador` a todos los objetivos del grupo cuya
+## hurtbox alcance la zona del ataque, orientada hacia `dir`, durante la ventana
+## de golpe. `multiplicador` aplica la escala de daño del combo.
+func golpear(def: DefinicionAtaque, zona: DefinicionZona, dir: Vector2,
+		multiplicador := 1.0) -> void:
 	for objetivo in get_tree().get_nodes_in_group(personaje.grupo_objetivos):
 		if not is_instance_valid(objetivo) or not (objetivo is Node2D):
 			continue
@@ -43,7 +45,7 @@ func golpear(def: DefinicionAtaque, zona: DefinicionZona, dir: Vector2) -> void:
 			continue
 		_golpeados[id] = true
 		if objetivo.has_method("recibir_golpe"):
-			objetivo.recibir_golpe(def.dano, personaje)
+			objetivo.recibir_golpe(def.dano * multiplicador, personaje)
 
 
 ## ¿La zona del ataque alcanza la hurtbox del objetivo? El alcance del ataque

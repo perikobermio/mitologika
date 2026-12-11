@@ -27,5 +27,5 @@ func _initialize() -> void:
 	enemigo.set("vida", 100.0)
 	heroe.call("_empezar_ataque", 1)
 	await create_timer(0.6).timeout
-	print("contraataque: enemigo_vida=", enemigo.get("vida"), " (esperado 75)")
+	print("contraataque: enemigo_vida=", enemigo.get("vida"), " (esperado 82)")
 	quit()

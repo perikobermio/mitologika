@@ -51,5 +51,5 @@ func _initialize() -> void:
 	Input.action_press("atacar")
 	await create_timer(0.7).timeout
 	Input.action_release("atacar")
-	print("ataque tras soltar: enemigo_vida=", enemigo.get("vida"), " (esperado 75)")
+	print("ataque tras soltar: enemigo_vida=", enemigo.get("vida"), " (esperado 82)")
 	quit()

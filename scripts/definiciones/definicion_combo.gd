@@ -18,6 +18,9 @@ extends Resource
 @export var entrada := ""
 ## Array de DefinicionAtaque en orden de encadenado.
 @export var ataques: Array = []
+## Multiplicador de daño por golpe del combo (1.0 = sin cambio). Si falta una
+## entrada, ese golpe usa 1.0. No afecta al daño de la onda expansiva.
+@export var escala_dano: Array = []
 ## Recuperación final propia del combo, en segundos. -1 = la del personaje
 ## (`recuperacion_tras_combo`). Solo se usa en ataques sin ventanas estándar.
 @export var recuperacion_final := -1.0
@@ -33,3 +36,11 @@ func ataque(indice: int) -> DefinicionAtaque:
 	if indice < 1 or indice > ataques.size():
 		return null
 	return ataques[indice - 1] as DefinicionAtaque
+
+
+## Multiplicador de daño del golpe 1..n (1.0 si no hay escala para ese golpe).
+func multiplicador_dano(indice: int) -> float:
+	if indice < 1 or indice > escala_dano.size():
+		return 1.0
+	var valor = escala_dano[indice - 1]
+	return float(valor) if valor != null else 1.0

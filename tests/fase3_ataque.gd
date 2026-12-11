@@ -52,7 +52,7 @@ func _probar_ventana(heroe: Node, enemigo: Node) -> void:
 	var impacto := await _esperar(heroe.combate, "golpe_dado", true, 0.8)
 	_check(impacto, "el impacto llega cuando el arma golpea")
 	_check(heroe.combate.ventana_activa, "la ventana de daño se abre en el impacto")
-	_check(is_equal_approx(enemigo.get("vida"), 75.0), "el daño entra en el impacto")
+	_check(is_equal_approx(enemigo.get("vida"), 100.0 - def.dano), "el daño entra en el impacto")
 	var cerrada := await _esperar(heroe.combate, "ventana_activa", false, 1.0)
 	_check(cerrada, "la ventana de daño se cierra al acabar")
 	await _esperar_libre(heroe, 2.0)
@@ -64,7 +64,8 @@ func _probar_impacto_unico(heroe: Node, enemigo: Node) -> void:
 	heroe.combate.abrir_ventana()
 	heroe.combate.golpear()
 	heroe.combate.golpear()
-	_check(is_equal_approx(enemigo.get("vida"), 75.0),
+	var dano: float = heroe.combate.ataque_por_indice(1).dano
+	_check(is_equal_approx(enemigo.get("vida"), 100.0 - dano),
 		"el barrido reparte el daño una sola vez (vida %.1f)" % enemigo.get("vida"))
 	heroe.combate.reiniciar()
 
@@ -110,7 +111,8 @@ func _probar_muros(heroe: Node, enemigo: Node, escena: Node) -> void:
 	await physics_frame
 	await physics_frame
 	heroe.combate.golpear()
-	_check(is_equal_approx(enemigo.get("vida"), 75.0), "sin muro el mismo golpe entra")
+	var dano: float = heroe.combate.ataque_por_indice(1).dano
+	_check(is_equal_approx(enemigo.get("vida"), 100.0 - dano), "sin muro el mismo golpe entra")
 	heroe.combate.reiniciar()
 
 

@@ -18,6 +18,7 @@ angulo = 1.7213645995715827
 [sub_resource type="Resource" id="Resource_by84c"]
 script = ExtResource("1_qcat1")
 id = "attack"
+dano = 18.0
 coste_stamina = 10.0
 zona = SubResource("Resource_p5p4j")
 anticipacion = 0.35
@@ -34,6 +35,7 @@ angulo = 1.7213645995715827
 script = ExtResource("1_qcat1")
 id = "attack2"
 animacion = "attack2"
+dano = 22.0
 coste_stamina = 12.0
 zona = SubResource("Resource_yve1r")
 anticipacion = 0.3
@@ -50,11 +52,12 @@ angulo = 1.7213645995715827
 script = ExtResource("1_qcat1")
 id = "attack3"
 animacion = "attack3"
+dano = 30.0
 coste_stamina = 25.0
 zona = SubResource("Resource_5nf25")
 anticipacion = 0.45
 activo = 0.12
-recuperacion = 0.55
+recuperacion = 0.75
 onda = true
 
 [sub_resource type="Resource" id="Resource_combo_tajo"]
@@ -63,6 +66,7 @@ id = "doble_tajo_y_salto"
 nombre = "Doble Tajo y Salto"
 entrada = "atacar"
 ataques = [SubResource("Resource_by84c"), SubResource("Resource_pw6pe"), SubResource("Resource_yfsuk")]
+escala_dano = [1.0, 1.0, 1.2]
 
 [sub_resource type="Resource" id="Resource_m2qhj"]
 script = ExtResource("4_65kqm")

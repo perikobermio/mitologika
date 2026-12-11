@@ -41,12 +41,12 @@ func _initialize() -> void:
 	await _esperar_libre(heroe)
 	await _esperar_sin_ondas(escena)
 
-	# 50 px: bastón (25) + onda (20).
+	# 50 px: golpe (36, ya con la escala 1,2) + onda (20) = 56.
 	enemigo.global_position = Vector2(650, 420)
 	enemigo.set("_ps", 100.0)
 	heroe.call("_empezar_ataque", 3)
 	await create_timer(1.3).timeout
-	_check(is_equal_approx(enemigo.get("_ps"), 55.0),
+	_check(is_equal_approx(enemigo.get("_ps"), 44.0),
 		"50 px: bastón + onda (ps %.0f)" % enemigo.get("_ps"))
 	await _esperar_libre(heroe)
 	await _esperar_sin_ondas(escena)

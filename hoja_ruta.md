@@ -308,9 +308,9 @@ Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia
 
 Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 
-**Último punto implementado: fase 4.4, coste de stamina en ataques y combos.**
+**Último punto implementado: fase 4.5, diferentes daños y recuperaciones.**
 **Combo del héroe: `doble_tajo_y_salto` («Doble Tajo y Salto»), ya como entidad `DefinicionCombo`.**
-**Siguiente: fase 4.5, diferentes daños y recuperaciones.** La fase 4.3 queda cerrada: no hay ventana de cancelación; se mantiene la duración fija y el buffer valida la entrada.
+**Siguiente: fase 5, defensa y parry.** La fase 4.3 queda cerrada: no hay ventana de cancelación; se mantiene la duración fija y el buffer valida la entrada.
 
 | Fase | Punto | Estado |
 |---|---|---|
@@ -335,7 +335,7 @@ Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 | | 4.2 Buffer de pulsaciones | ✅ |
 | | 4.3 Ventanas de encadenamiento | ✅ cerrada sin cancelar animación (duración fija) |
 | | 4.4 Coste de stamina | ✅ ataques y combos |
-| | 4.5 Diferentes daños y recuperaciones | pendiente |
+| | 4.5 Diferentes daños y recuperaciones | ✅ escala de daño y remate más fuerte/lento |
 | 5. Defensa y parry | 5.1–5.5 | pendiente |
 | 6. Esquiva | 6.1–6.5 | pendiente |
 | 7. Target Lock | 7.1–7.6 | pendiente |
@@ -547,7 +547,7 @@ blender --background assets/characters/pastor_animado/source/pastor_animado.blen
   --python assets/characters/brute/generar_brute.py
 ```
 
-Pruebas: `tests/stamina.gd`, `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
+Pruebas: `tests/stamina.gd`, `tests/dano_combo.gd`, `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
 
 ### Máquina de estados (fase 2.2 del roadmap)
 
@@ -687,7 +687,7 @@ La fase 3 ya existía de antes; en la auditoría se revisó punto por punto y se
 - **Combos siempre activos.** Ya no hay interruptor: `ControladorCombate.total_combo()` usa el combo de la definición (3 en el héroe y 1 en el enemigo). El encadenado se explica en la sección de 4.1.
 - **Ventanas estándar del ataque.** Cada ataque declara tres tiempos en segundos, como pide el PDF (`startup/active/recovery`): `anticipacion` (desde que pulsas hasta que el arma contacta), `activo` (cuánto dura la hitbox) y `recuperacion` (compromiso posterior). El total es la suma y la animación se retima para encajar: `[0, contacto]` dura la anticipación, `[contacto, fin]` el tramo activo y `[fin, len]` la recuperación. El daño se abre al final de la anticipación y se muestrea cada frame durante el tramo activo; la `Hitbox` recuerda los objetivos ya alcanzados.
 - **Compatibilidad.** `retardo` y `ventana_golpe` siguen existiendo como alias de `anticipacion` y `activo`; `duracion`, `fases_golpe`, `impactos_golpe`, `fraccion_carga` y `carga_primer_ataque` solo se usan en ataques antiguos sin ventanas. Al fijar `anticipacion` o `activo`, el ataque pasa al modelo estándar.
-- **Inspector.** `DefinicionAtaque.anticipacion`, `activo` y `recuperacion` son los tres campos que se tocan; la calibración del clip (`Personaje.fases_golpe`) solo indica qué trozo de la animación es el barrido. Los tres ataques de `abade.tres` ya están migrados (`0.35/0.10/0.15`, `0.30/0.12/0.30` y `0.45/0.12/0.55`).
+- **Inspector.** `DefinicionAtaque.anticipacion`, `activo` y `recuperacion` son los tres campos que se tocan; la calibración del clip (`Personaje.fases_golpe`) solo indica qué trozo de la animación es el barrido. Los tres ataques de `abade.tres` ya están migrados (`0.35/0.10/0.15`, `0.30/0.12/0.30` y `0.45/0.12/0.75`).
 - **Panel F3.** F3 abre una tabla con 14 parámetros del héroe: daño, alcance, semiángulo del cono, anticipación, activo, recuperación, inicio/fin del barrido, andar, giro, voltereta, bloqueo y ventana de parry. ↑/↓ elige la fila, ←/→ cambia el valor (Mayús ×10) y Enter lo devuelve al valor de partida. Con el panel abierto las flechas no mueven al personaje; WASD sigue disponible. Los cambios se aplican en vivo y los de ataque entran en el siguiente golpe. Los ajustes de F3 viven en memoria; para conservarlos hay que fijarlos en el inspector y guardar el recurso.
 - **Contacto visual.** `_posicion_ataque` convierte las fracciones del clip a segundos (`× len`) antes de hacer `seek` en el AnimationTree. Antes mezclaba fracciones y segundos: con un clip de 2,4 s, el golpe buscaba 0,40 s (16,7 % del clip) en vez del 40 %, así que el enemigo se iluminaba mientras el arma seguía cargando. Ahora el impacto y el contacto visual del arma coinciden (`tests/fase3_ataque.gd` lo comprueba).
 - **Alcance por profundidad.** La zona del ataque se escala con `factor_profundidad` del atacante (la misma referencia que movimiento y voltereta), y la hurtbox del objetivo con su `factor_perspectiva`. Así el alcance se mide en alturas de personaje y no en píxeles de pantalla: antes, a Y=620 el mismo ataque llegaba un 27 % menos lejos en relación al cuerpo.
@@ -702,11 +702,11 @@ El combo de tres golpes vuelve a estar activo siempre: `ControladorCombate.total
 
 **Datos de los tres golpes** (`abade.tres`), ya en el modelo estándar:
 
-| Golpe | Anticipación | Activo | Recuperación | Total |
-|---|---:|---:|---:|---:|
-| `attack` (primer golpe del doble) | 0.35 | 0.10 | 0.15 | 0.60 s |
-| `attack2` (segundo golpe del doble) | 0.30 | 0.12 | 0.30 | 0.72 s |
-| `attack3` (salto + onda) | 0.45 | 0.12 | 0.55 | 1.12 s |
+| Golpe | Anticipación | Activo | Recuperación | Total | Daño |
+|---|---:|---:|---:|---:|---:|
+| `attack` (primer golpe del doble) | 0.35 | 0.10 | 0.15 | 0.60 s | 18 |
+| `attack2` (segundo golpe del doble) | 0.30 | 0.12 | 0.30 | 0.72 s | 22 |
+| `attack3` (salto + onda) | 0.45 | 0.12 | 0.75 | 1.32 s | 30 × 1,2 = 36 + onda 20 |
 
 **Un doble cortado en dos.** `attack` y `attack2` son dos tramos del mismo clip `Combo Attack Ver. 3`. El corte está en el frame 40, que se incluye en los dos; la pose del hacha al final del primero y al inicio del segundo es la misma, así que el encadenado no tiene salto. El tercero empieza en la crouch previa al salto del `Run Jump Attack`; la mezcla `attack2>attack3` de 0,15 s cubre el paso del idle a la crouch, y el clip termina en idle.
 
@@ -787,10 +787,24 @@ El enemigo y los ataques heredados mantienen `coste_stamina = 0`: su IA y el spa
 - El ataque tras la voltereta también paga el coste del primer golpe; sin stamina no hay estocada ni marca de derrape.
 - La fuente de verdad del héroe sigue siendo el autoload `Estado`: `ControladorEstadisticas` refleja `stamina`/`stamina_max` cada frame y delega en él `tiene_stamina()`/`pagar_stamina()`. Los enemigos usan su stamina local con `recarga_stamina` y `espera_stamina` de `Personaje`.
 - `Estado` conserva la proporción de stamina al cambiar de nivel o `configurar(def)`, la recarga en `_process` tras la espera y la rellena al subir de nivel. `tiene_stamina()`, `gastar_stamina()` y `consumir_stamina()` dejan preparado el gasto continuo para defensa y esquiva.
-- **HUD:** tercera barra `STAMINA` (amarillo-verde) debajo de PS y MAGIA, construida por `scripts/estado.gd`; muestra actual/máximo y parpadea si un golpe no se puede pagar.
+- **HUD:** tercera barra `STAMINA` (amarillo-verde) debajo de PS y MAGIA, construida por `scripts/estado.gd`; muestra el gasto y la regeneración, se oculta llena y avisa si un golpe no se puede pagar.
 - **F3:** el panel del héroe muestra la stamina actual/máxima y el coste del siguiente golpe del combo.
 
 **El test** es `tests/stamina.gd`: gasto, regeneración tras la espera, suelo en 0, ataque sin stamina que no arranca, coste por golpe, corte del combo sin stamina para el siguiente (con el actual reproducido entero), duración fija intacta y enemigo con coste 0. `tests/ataques_fijos.gd` rellena la stamina entre tramos porque mide tiempos, no economía.
+
+### Diferentes daños y recuperaciones (fase 4.5)
+
+Cada golpe del combo tiene su propio daño base y una escala de combo en `DefinicionCombo.escala_dano`. El daño directo se multiplica por esa escala; la onda expansiva mantiene su `onda_dano` propio y no se escala.
+
+| Golpe | Daño base | Escala | Daño final | Recuperación | Stamina |
+|---|---:|---:|---:|---:|---:|
+| `attack` | 18 | 1,0 | 18 | 0,15 | 10 |
+| `attack2` | 22 | 1,0 | 22 | 0,30 | 12 |
+| `attack3` | 30 | 1,2 | 36 + onda 20 | 0,75 | 25 |
+
+El remate es más fuerte y más lento: sube a 36 de daño directo y su recuperación pasa a 0,75 s (total 1,32 s). La onda sigue en 20 y el poise queda para más adelante. `Hitbox.golpear()` recibe el multiplicador y lo aplica una sola vez por objetivo; `ControladorCombate.golpear()` lo obtiene del combo activo y del índice del golpe.
+
+**El test** es `tests/dano_combo.gd`: valores base, escala 1,0/1,0/1,2, daño final por golpe, una sola aplicación por ventana y daño del remate con la escala.
 
 ### Sparring estático (plaza)
 
@@ -832,3 +846,4 @@ Sparring: activo en la plaza con `sparring = true` en el héroe y en el enemigo.
 Ataque tras voltereta: si se pulsa ataque mientras se rueda, al terminar el rodar el héroe ejecuta una patada (`Standing Melee Attack Kick`) en la misma dirección de la rodada y deja una marca de derrape en el suelo. Ese golpe tiene una fase de reposo forzada y no deja mover al héroe. Brute no trae la estela recta del pastor, así que se ejecuta sin ella.
 
 Interrupción por impacto: el primer golpe que impacta cancela el ataque que el rival tuviera en curso. Si el héroe golpea al enemigo mientras este carga un ataque, ese ataque ya no sale; y lo mismo al revés.
+

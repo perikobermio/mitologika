@@ -41,8 +41,8 @@ func _probar_combo_completo(heroe: Node) -> void:
 	_check(await _esperar_indice(heroe, 3, 1.0), "ataca el tercer golpe")
 	_check(await _esperar_libre(heroe, 3.0), "el combo termina y vuelve a neutral")
 	_check(heroe.combate.ataque_actual == 0, "el combo se reinicia al acabar")
-	# 3 golpes de 25 + la onda del remate (20) = 95 de daño al maniquí.
-	_check(is_equal_approx(enemigo.get("vida"), 5.0),
+	# 18 + 22 + (30 × 1,2) + onda 20 = 96 de daño al maniquí.
+	_check(is_equal_approx(enemigo.get("vida"), 4.0),
 		"los tres golpes y la onda dañan una vez (vida %.0f)" % enemigo.get("vida"))
 
 
