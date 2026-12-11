@@ -182,6 +182,10 @@ var velocidad_voltereta := 0.0
 @export var magia_max := 100.0
 @export var recarga_magia := 8.0
 @export var espera_recarga := 1.2
+## Stamina propia (enemigos y personajes nuevos); el héroe usa la del Estado.
+@export var stamina_max := 100.0
+@export var recarga_stamina := 25.0
+@export var espera_stamina := 0.8
 
 @export_group("Sparring")
 ## En sparring nadie muere de forma permanente: al llegar a 0 PS se reproduce
@@ -251,6 +255,10 @@ var vida: float:
 var magia: float:
 	get: return estadisticas.magia
 	set(v): estadisticas.magia = v
+## Stamina propia o reflejada del Estado global (el héroe).
+var stamina: float:
+	get: return estadisticas.stamina
+	set(v): estadisticas.stamina = v
 ## Hurtbox del cuerpo, configurable por definición.
 var zona_cuerpo: DefinicionZona:
 	get: return hurtbox.zona if hurtbox else null
@@ -427,6 +435,12 @@ func _aplicar_definicion() -> void:
 		recarga_magia = definicion.recarga_magia
 	if is_equal_approx(espera_recarga, 1.2):
 		espera_recarga = definicion.espera_recarga
+	if is_equal_approx(stamina_max, 100.0):
+		stamina_max = definicion.stamina_base
+	if is_equal_approx(recarga_stamina, 25.0):
+		recarga_stamina = definicion.recarga_stamina
+	if is_equal_approx(espera_stamina, 0.8):
+		espera_stamina = definicion.espera_stamina
 	if grupo_objetivos == "enemigos":
 		grupo_objetivos = definicion.grupo_objetivos
 
@@ -643,8 +657,10 @@ func _empezar_accion(nombre: String) -> void:
 
 
 ## Arranca el golpe 1..n del combo (ver ControladorCombate.empezar_ataque).
-func _empezar_ataque(indice: int, forzar_reposo := false, anim := "") -> void:
-	combate.empezar_ataque(indice, forzar_reposo, anim)
+## Devuelve false si no arranca (sin animación, transición rechazada o sin
+## stamina para pagar su coste).
+func _empezar_ataque(indice: int, forzar_reposo := false, anim := "") -> bool:
+	return combate.empezar_ataque(indice, forzar_reposo, anim)
 
 
 ## Lanza un combo por id (vacío = el de por defecto).

@@ -4,6 +4,7 @@ extends SceneTree
 
 var fallos := 0
 var heroe: Node
+var estado: Node
 
 
 func _initialize() -> void:
@@ -12,6 +13,7 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	heroe = escena.get_node("Mundo/Abade")
+	estado = root.get_node("Estado")
 	var enemigo: Node = escena.get_node("Mundo/Enemigo")
 	enemigo.set_physics_process(false)
 	heroe.set("sparring", false)
@@ -95,6 +97,10 @@ func _reiniciar() -> void:
 	heroe.combate.reiniciar()
 	heroe.buffer.limpiar()
 	heroe.movimiento.encarar(0.0)
+	# Esta prueba mide tiempos, no economía de stamina: cada tramo empieza
+	# con el recurso lleno para no agotar el combo por el camino.
+	estado.stamina = estado.stamina_max
+	estado._sin_stamina = 0.0
 	Input.action_release("atacar")
 
 

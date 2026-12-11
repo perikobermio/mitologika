@@ -308,9 +308,9 @@ Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia
 
 Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 
-**Último punto implementado: fase 4.2, buffer de pulsaciones.**
+**Último punto implementado: fase 4.4, coste de stamina en ataques y combos.**
 **Combo del héroe: `doble_tajo_y_salto` («Doble Tajo y Salto»), ya como entidad `DefinicionCombo`.**
-**Siguiente: fase 4.3, ventanas de encadenamiento (solo validación de entrada; la animación no se corta).**
+**Siguiente: fase 4.5, diferentes daños y recuperaciones.** La fase 4.3 queda cerrada: no hay ventana de cancelación; se mantiene la duración fija y el buffer valida la entrada.
 
 | Fase | Punto | Estado |
 |---|---|---|
@@ -333,8 +333,9 @@ Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 | | 3.6 Recuperación obligatoria | ✅ |
 | 4. Combos | 4.1 Ataque doble y triple | ✅ |
 | | 4.2 Buffer de pulsaciones | ✅ |
-| | 4.3 Ventanas de encadenamiento | pendiente (solo validación de entrada; sin cortar animación) |
-| | 4.4–4.5 | pendiente |
+| | 4.3 Ventanas de encadenamiento | ✅ cerrada sin cancelar animación (duración fija) |
+| | 4.4 Coste de stamina | ✅ ataques y combos |
+| | 4.5 Diferentes daños y recuperaciones | pendiente |
 | 5. Defensa y parry | 5.1–5.5 | pendiente |
 | 6. Esquiva | 6.1–6.5 | pendiente |
 | 7. Target Lock | 7.1–7.6 | pendiente |
@@ -360,7 +361,7 @@ Personaje (CharacterBody2D)      personaje.gd + cerebro: jugador.gd (entrada) / 
 ├── Buffer                       BufferEntrada: última pulsación pendiente y su ventana
 ├── Defensa                      DefenseController: bloqueo, parry, esquiva (i-frames)
 ├── Objetivo                     TargetController: fijado, cambio, indicador
-├── Estadisticas                 StatsController: vida y magia (local o Estado global), poción
+├── Estadisticas                 StatsController: vida, magia y stamina (local o Estado global), poción
 ├── Magia                        ControladorMagia genérico / ControladorRayo del abade
 ├── Hitbox                       zona que produce daño (DefinicionZona del ataque)
 ├── Hurtbox                      zona que recibe daño (zona_cuerpo)
@@ -546,7 +547,7 @@ blender --background assets/characters/pastor_animado/source/pastor_animado.blen
   --python assets/characters/brute/generar_brute.py
 ```
 
-Pruebas: `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
+Pruebas: `tests/stamina.gd`, `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
 
 ### Máquina de estados (fase 2.2 del roadmap)
 
@@ -717,7 +718,7 @@ El combo de tres golpes vuelve a estar activo siempre: `ControladorCombate.total
 - Si el héroe recibe daño durante la anticipación o la recuperación, `recibir_golpe()` interrumpe la acción y limpia la cola: el combo no continúa.
 - El buffer es general desde la fase 4.2 (`BufferEntrada`): una pulsación durante la recuperación se guarda y la consume el encadenado o la siguiente acción; ver la sección «Buffer de pulsaciones».
 
-**Duración fija.** Decisión de diseño: cada ataque conserva siempre su `DefinicionAtaque.duracion_total()` (anticipación + activo + recuperación). El combo no cancela la recuperación ni corta la animación: `terminar_golpe()` arranca el siguiente golpe al llegar al total. `tests/ataques_fijos.gd` mide que no se adelanta el encadenado y que la animación del golpe actual llega cerca del final antes de cambiar. Las ventanas de la fase 4.3 quedan para validar/encolar la entrada, no para cancelar animaciones.
+**Duración fija.** Decisión de diseño: cada ataque conserva siempre su `DefinicionAtaque.duracion_total()` (anticipación + activo + recuperación). El combo no cancela la recuperación ni corta la animación: `terminar_golpe()` arranca el siguiente golpe al llegar al total. `tests/ataques_fijos.gd` mide que no se adelanta el encadenado y que la animación del golpe actual llega cerca del final antes de cambiar. La fase 4.3 se cierra sin ventana de cancelación: la entrada se valida con el buffer y la animación siempre termina.
 
 **El test** es `tests/combo.gd`: combo completo 1→2→3, daño único por golpe más la onda del remate, sin pulsar no encadena, pulsación en la recuperación que arranca el segundo al acabar el primero, interrupción que corta el combo y reinicio al terminar. `tests/onda_combo.gd` comprueba los alcances y el daño de la onda del tercer golpe.
 
@@ -756,6 +757,41 @@ El buffer general es el componente `BufferEntrada` (`scripts/componentes/buffer_
 
 El test es `tests/buffer.gd`: ventana y caducidad, consumo único, prioridad de la última pulsación, dirección de la voltereta, ejecución tras `hurt`, voltereta y poción bufferizadas, magia sin maná con reintento, ataque tras rodar, ataque al soltar el bloqueo, parry desde bloqueo, combo nuevo tras el último golpe, y ventana 0 tanto sin buffer como con entrada directa.
 
+### Coste de stamina (fase 4.4)
+
+La stamina es el recurso que limita las acciones ofensivas. En esta fase solo se cobra al **empezar cada golpe del combo**; el bloqueo, el parry y la voltereta no la gastan todavía (quedan para las fases 5 y 6).
+
+**Datos** (`DefinicionPersonaje` / `Estado`):
+
+| Campo | Valor |
+|---|---:|
+| `stamina_base` (máximo a nivel 1) | 100 |
+| `recarga_stamina` (puntos/s) | 25 |
+| `espera_stamina` (s sin gastar antes de recargar) | 0.8 |
+| `crecimiento_stamina` (máximo por nivel) | 1.1 |
+
+**Coste por golpe** (`DefinicionAtaque.coste_stamina`):
+
+| Golpe | Coste | Combo completo |
+|---|---:|---:|
+| `attack` | 10 | |
+| `attack2` | 12 | |
+| `attack3` | 25 | 47 |
+
+El enemigo y los ataques heredados mantienen `coste_stamina = 0`: su IA y el sparring no cambian. Los valores del héroe están en `definiciones/abade.tres`.
+
+**Reglas:**
+
+- `ControladorCombate.empezar_ataque()` devuelve `bool` y paga el coste **una sola vez**, después de validar la animación y la transición de estado. Si no hay stamina, no se cobra nada y el golpe no arranca; la barra de stamina parpadea (mismo aviso que la magia).
+- Al encadenar, el coste del siguiente golpe se paga al arrancarlo. Si no llega, el golpe actual **termina entero** (su duración fija sigue intacta) y el combo se corta al volver a neutral; nunca se corta la animación actual ni la stamina baja de 0.
+- El ataque tras la voltereta también paga el coste del primer golpe; sin stamina no hay estocada ni marca de derrape.
+- La fuente de verdad del héroe sigue siendo el autoload `Estado`: `ControladorEstadisticas` refleja `stamina`/`stamina_max` cada frame y delega en él `tiene_stamina()`/`pagar_stamina()`. Los enemigos usan su stamina local con `recarga_stamina` y `espera_stamina` de `Personaje`.
+- `Estado` conserva la proporción de stamina al cambiar de nivel o `configurar(def)`, la recarga en `_process` tras la espera y la rellena al subir de nivel. `tiene_stamina()`, `gastar_stamina()` y `consumir_stamina()` dejan preparado el gasto continuo para defensa y esquiva.
+- **HUD:** tercera barra `STAMINA` (amarillo-verde) debajo de PS y MAGIA, construida por `scripts/estado.gd`; muestra actual/máximo y parpadea si un golpe no se puede pagar.
+- **F3:** el panel del héroe muestra la stamina actual/máxima y el coste del siguiente golpe del combo.
+
+**El test** es `tests/stamina.gd`: gasto, regeneración tras la espera, suelo en 0, ataque sin stamina que no arranca, coste por golpe, corte del combo sin stamina para el siguiente (con el actual reproducido entero), duración fija intacta y enemigo con coste 0. `tests/ataques_fijos.gd` rellena la stamina entre tramos porque mide tiempos, no economía.
+
 ### Sparring estático (plaza)
 
 El enemigo de la plaza es un maniquí de entrenamiento: `estatico = true` y `atacar = false` en `plaza.tscn`.
@@ -783,7 +819,7 @@ Ajustes por escena: la definición solo sobrescribe los campos que siguen en su 
 
 Fijado de objetivo: L3 (mando) o Tab (teclado) fija al enemigo visible y lo mantiene fijado hasta volver a pulsar; R3 o R pasa al siguiente enemigo visible. El héroe mira al enemigo fijado, puede moverse en cualquier dirección y dirige hacia él sus golpes y magias. El héroe usa el modelo Brute con esqueleto y hacha; el enemigo de la plaza mantiene el pastor. Ambos van por el mismo cuerpo 3D isométrico y orientación continua de 360°.
 
-Rayo: se carga manteniendo L1 o Z; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Si el parry acierta y se sigue manteniendo cubrirse, vuelve al bloqueo en lugar de quedar en idle; si falla (no para ningún golpe), queda expuesto hasta que acabe la acción. El test es `tests/parry_bloqueo.gd`. Cubrirse: cuadrado o C; reduce el daño, se puede andar al 45 % y el golpe lanza al héroe hacia atrás. Poción: triángulo o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. Correr con R2; atacar con X/cruz; rodar con círculo (la dirección la elige el stick izquierdo, aunque haya objetivo fijado; si está centrado, rueda hacia donde mira). El enemigo de la plaza es un maniquí y no ataca (`atacar = false`); con `atacar = true` vuelve a golpear cada ~2,6 s.
+Rayo: se carga manteniendo cuadrado o C; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Si el parry acierta y se sigue manteniendo cubrirse, vuelve al bloqueo en lugar de quedar en idle; si falla (no para ningún golpe), queda expuesto hasta que acabe la acción. El test es `tests/parry_bloqueo.gd`. Cubrirse: L1 o Z; reduce el daño, se puede andar al 45 % y el golpe lanza al héroe hacia atrás. Poción: triángulo o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. Correr con R2; atacar con X/cruz; rodar con círculo (la dirección la elige el stick izquierdo, aunque haya objetivo fijado; si está centrado, rueda hacia donde mira). El enemigo de la plaza es un maniquí y no ataca (`atacar = false`); con `atacar = true` vuelve a golpear cada ~2,6 s.
 
 El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe de Brute arranca con el 60 % de la carga (`carga_primer_ataque = 0.6`) y, desde la fase 3, el ataque compromete al personaje: no se camina mientras dura. Los combos están siempre activos: pulsar dentro de la ventana encadena el revés y el giro bajo, y el tercero remata con la onda expansiva.
 

@@ -82,8 +82,7 @@ func empezar_combo(id := "") -> bool:
 	if c == null or c.total() == 0:
 		return false
 	combo_def = c
-	empezar_ataque(1)
-	return ataque_actual == 1
+	return empezar_ataque(1)
 
 
 ## Total de golpes del combo activo.
@@ -135,18 +134,25 @@ func en_combo() -> bool:
 ## `forzar_reposo` deja la fase de reposo aunque el golpe no la tenga por
 ## defecto. `animacion` permite usar otra animación del modelo (la estocada
 ## tras la voltereta) manteniendo daño y zona del golpe.
-func empezar_ataque(indice: int, forzar_reposo := false, animacion := "") -> void:
+##
+## Devuelve true solo si el golpe arranca de verdad. El coste de stamina se
+## paga una única vez, después de validar la animación y la transición; si no
+## hay stamina, no se cobra nada y el golpe no empieza (la barra avisa).
+func empezar_ataque(indice: int, forzar_reposo := false, animacion := "") -> bool:
 	var p = personaje
 	var def := ataque_por_indice(indice)
 	if def == null:
-		return
+		return false
 	if not p.animacion.puede(def.animacion):
 		def = ataque_por_indice(1)
 		indice = 1
 	# El siguiente golpe del combo sigue en "attack" (permitido); desde otra
 	# acción, la máquina de estados decide.
-	if not p.estados.cambiar("attack"):
-		return
+	if not p.estados.puede("attack"):
+		return false
+	if not p.estadisticas.pagar_stamina(def.coste_stamina):
+		return false
+	p.estados.cambiar("attack")
 	ataque_actual = indice
 	ataque_def = def
 	t_ataque = 0.0
@@ -178,6 +184,7 @@ func empezar_ataque(indice: int, forzar_reposo := false, animacion := "") -> voi
 	else:
 		duracion_ventana = def.ventana_golpe if def.ventana_golpe > 0.0 else p.ventana_golpe
 	p.animacion.poner(def.animacion)
+	return true
 
 
 ## Regla de orientación durante el ataque: si el golpe deja andar (hook
@@ -335,8 +342,10 @@ func terminar_golpe() -> void:
 	# cancela la recuperación ni se corta la animación del golpe actual.
 	if cola_ataque and ataque_actual < total_combo():
 		cola_ataque = false
-		empezar_ataque(ataque_actual + 1)
-		return
+		if empezar_ataque(ataque_actual + 1):
+			return
+		# Sin stamina para el siguiente golpe: el combo termina aquí. El golpe
+		# actual ya se reprodujo entero, así que no se corta ninguna animación.
 	p.estados.accion = ""
 	cola_ataque = false
 	ataque_actual = 0
@@ -363,8 +372,11 @@ func atacar_tras_rodar() -> void:
 	ataque_rodar_activo = true
 	personaje.estados.accion = ""
 	cola_ataque = false
+	if not empezar_ataque(1, true, "estocada"):
+		# Sin stamina no hay estocada ni marca de derrape: la rodada acaba.
+		ataque_rodar_activo = false
+		return
 	_dejar_derrape()
-	empezar_ataque(1, true, "estocada")
 
 
 ## Deja la marca de derrape en el suelo, justo detrás de la estocada.

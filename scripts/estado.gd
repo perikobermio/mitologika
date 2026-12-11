@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## Estado del abade y su HUD (autoload "Estado", escena scenes/estado.tscn):
-## avatar, puntos de salud (rojo) y magia (turquesa). Lo de magia se gasta al
-## lanzar rayos y se rellena sola poco a poco si no se usa.
+## avatar, puntos de salud (rojo), magia (turquesa) y stamina (amarillo-verde).
+## La magia se gasta al lanzar rayos; la stamina, al arrancar cada golpe del
+## combo. Ambas se rellenan solas poco a poco si no se usan.
 ##
 ## Todo se ajusta en el inspector de scenes/estado.tscn. Los máximos crecen con
 ## el nivel: valor = base * crecimiento ^ (nivel - 1). Las barras se alargan
@@ -17,10 +18,12 @@ signal danado(cantidad: float)
 	set(v):
 		var p_ps := ps / ps_max if ps_max > 0.0 else 1.0
 		var p_mg := magia / magia_max if magia_max > 0.0 else 1.0
+		var p_st := stamina / stamina_max if stamina_max > 0.0 else 1.0
 		nivel = maxi(v, 1)
 		_recalcular()
 		ps = ps_max * p_ps
 		magia = magia_max * p_mg
+		stamina = stamina_max * p_st
 		cambio.emit()
 ## Multiplicador por nivel de los PS máximos.
 @export var crecimiento_ps := 1.15
@@ -45,23 +48,39 @@ signal danado(cantidad: float)
 ## Segundos sin usar magia antes de que empiece a recargarse.
 @export var espera_recarga := 1.2
 
+@export_group("Stamina")
+## Stamina máxima a nivel 1.
+@export var stamina_base := 100.0
+## Stamina que se recupera por segundo.
+@export var recarga_stamina := 25.0
+## Segundos sin gastar stamina antes de que empiece a recargarse.
+@export var espera_stamina := 0.8
+## Multiplicador por nivel de la stamina máxima.
+@export var crecimiento_stamina := 1.1
+
 @export_group("HUD")
 @export var avatar: Texture2D = preload("res://assets/ui/avatar_abade.png")
 @export var color_ps := Color(0.86, 0.16, 0.18)
 @export var color_magia := Color(0.15, 0.85, 0.82)
+## Amarillo-verde: se distingue de la magia y del rojo de la salud.
+@export var color_stamina := Color(0.72, 0.86, 0.18)
 ## Largo de las barras en píxeles por cada punto de máximo, y su tope.
 @export var px_por_punto := 1.6
 @export var largo_max_barra := 420.0
 
 var ps_max := 100.0
 var magia_max := 100.0
+var stamina_max := 100.0
 var recarga := 8.0
 var ps := 100.0
 var magia := 100.0
+var stamina := 100.0
 
 var _sin_magia := 0.0      # segundos desde el último gasto
+var _sin_stamina := 0.0    # segundos desde el último gasto
 var _barra_ps: _Barra
 var _barra_magia: _Barra
+var _barra_stamina: _Barra
 
 
 func _ready() -> void:
@@ -69,16 +88,18 @@ func _ready() -> void:
 	_recalcular()
 	ps = ps_max
 	magia = magia_max
+	stamina = stamina_max
 	_montar_hud()
 
 
 ## Aplica los valores base de una definición de personaje conservando la
-## proporción actual de PS/magia (para no curar al cambiar de escena).
+## proporción actual de PS/magia/stamina (para no curar al cambiar de escena).
 func configurar(def) -> void:
 	if def == null:
 		return
 	var p_ps := ps / ps_max if ps_max > 0.0 else 1.0
 	var p_mg := magia / magia_max if magia_max > 0.0 else 1.0
+	var p_st := stamina / stamina_max if stamina_max > 0.0 else 1.0
 	ps_base = def.vida_base
 	magia_base = def.magia_base
 	recarga_magia = def.recarga_magia
@@ -86,6 +107,10 @@ func configurar(def) -> void:
 	crecimiento_ps = def.crecimiento_vida
 	crecimiento_magia = def.crecimiento_magia
 	crecimiento_recarga = def.crecimiento_recarga
+	stamina_base = def.stamina_base
+	recarga_stamina = def.recarga_stamina
+	espera_stamina = def.espera_stamina
+	crecimiento_stamina = def.crecimiento_stamina
 	if def.magias.size() > 0:
 		var m = def.magias[0]
 		coste_rayo = m.coste
@@ -93,6 +118,7 @@ func configurar(def) -> void:
 	_recalcular()
 	ps = ps_max * p_ps
 	magia = magia_max * p_mg
+	stamina = stamina_max * p_st
 	cambio.emit()
 
 
@@ -101,8 +127,13 @@ func _process(delta: float) -> void:
 	if _sin_magia >= espera_recarga and magia < magia_max:
 		magia = minf(magia + recarga * delta, magia_max)
 		cambio.emit()
+	_sin_stamina += delta
+	if _sin_stamina >= espera_stamina and stamina < stamina_max:
+		stamina = minf(stamina + recarga_stamina * delta, stamina_max)
+		cambio.emit()
 	_barra_ps.fijar(ps, ps_max, _largo(ps_max))
 	_barra_magia.fijar(magia, magia_max, _largo(magia_max))
+	_barra_stamina.fijar(stamina, stamina_max, _largo(stamina_max))
 
 
 ## Comprueba si hay magia suficiente sin gastarla. Si no, avisa en la barra.
@@ -132,6 +163,36 @@ func consumir_magia(cantidad: float) -> bool:
 	return magia > 0.0
 
 
+## Comprueba si hay stamina suficiente sin gastarla. Si no, avisa en la barra.
+func tiene_stamina(cantidad: float) -> bool:
+	if stamina < cantidad:
+		if _barra_stamina:
+			_barra_stamina.avisar()
+		return false
+	return true
+
+
+## Gasta "cantidad" de stamina de golpe si la hay. Devuelve false (sin gastar)
+## si no llega, y entonces la barra parpadea.
+func gastar_stamina(cantidad: float) -> bool:
+	if cantidad > 0.0 and stamina < cantidad:
+		if _barra_stamina:
+			_barra_stamina.avisar()
+		return false
+	stamina = maxf(stamina - cantidad, 0.0)
+	_sin_stamina = 0.0
+	cambio.emit()
+	return true
+
+
+## Gasto continuo de stamina (reservado para defensa/esquiva, fases 5/6).
+func consumir_stamina(cantidad: float) -> bool:
+	stamina = maxf(stamina - cantidad, 0.0)
+	_sin_stamina = 0.0
+	cambio.emit()
+	return stamina > 0.0
+
+
 func danar(cantidad: float) -> void:
 	if cantidad <= 0.0 or ps <= 0.0:
 		return
@@ -145,11 +206,12 @@ func curar(cantidad: float) -> void:
 	cambio.emit()
 
 
-## Sube de nivel y rellena salud y magia.
+## Sube de nivel y rellena salud, magia y stamina.
 func subir_nivel() -> void:
 	nivel += 1
 	ps = ps_max
 	magia = magia_max
+	stamina = stamina_max
 	cambio.emit()
 
 
@@ -157,6 +219,7 @@ func _recalcular() -> void:
 	var n := nivel - 1
 	ps_max = ps_base * pow(crecimiento_ps, n)
 	magia_max = magia_base * pow(crecimiento_magia, n)
+	stamina_max = stamina_base * pow(crecimiento_stamina, n)
 	recarga = recarga_magia * pow(crecimiento_recarga, n)
 
 
@@ -199,6 +262,11 @@ func _montar_hud() -> void:
 	_barra_magia.etiqueta = "MAGIA"
 	_barra_magia.position = Vector2(76, 38)
 	raiz.add_child(_barra_magia)
+	_barra_stamina = _Barra.new()
+	_barra_stamina.color = color_stamina
+	_barra_stamina.etiqueta = "STAMINA"
+	_barra_stamina.position = Vector2(76, 68)
+	raiz.add_child(_barra_stamina)
 
 
 ## Barra con fondo, relleno que se mueve suave, una estela clara de lo que se

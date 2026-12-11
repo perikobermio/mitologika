@@ -5,20 +5,21 @@ class_name Jugador
 ## También gestiona lo que es solo del jugador: temblor de cámara, overlay de
 ## depuración (F3) y la sincronización con el HUD global (autoload Estado).
 ##
-## Controles: X/espacio ataca, L1/Z lanza el rayo, círculo/X rueda,
-## triángulo/E bebe poción, cuadrado/C se cubre, R1/V hace parry, R2/Mayús
-## corre, L3/Tab fija objetivo y R3/R pasa al siguiente.
+## Controles: X/espacio ataca, C lanza el rayo, círculo/X rueda,
+## triángulo/E bebe poción, Z se cubre, R1/V hace parry, R2/Mayús
+## corre, L3/Tab fija objetivo y R3/R pasa al siguiente. En el mando, cuadrado
+## lanza la magia y L1 se cubre.
 
 ## Botones del mando, con nombres de PlayStation y su equivalente Xbox:
-## X (cruz) ataca, L1 lanza magia, círculo rueda, triángulo bebe poción,
-## cuadrado se cubre, R1 hace parry, L3 fija y R3 pasa de objetivo.
+## X (cruz) ataca, cuadrado lanza magia, círculo rueda, triángulo bebe poción,
+## L1 se cubre, R1 hace parry, L3 fija y R3 pasa de objetivo.
 ## La voltereta usa la dirección del stick izquierdo.
 const MANDO_BOTONES := {
 	"atacar": JOY_BUTTON_A,
-	"rayo": JOY_BUTTON_LEFT_SHOULDER,
+	"rayo": JOY_BUTTON_X,
 	"rodar": JOY_BUTTON_B,
 	"pocima": JOY_BUTTON_Y,
-	"bloquear": JOY_BUTTON_X,
+	"bloquear": JOY_BUTTON_LEFT_SHOULDER,
 	"parry": JOY_BUTTON_RIGHT_SHOULDER,
 	"fijar": JOY_BUTTON_LEFT_STICK,
 	"fijar_siguiente": JOY_BUTTON_RIGHT_STICK,
@@ -55,7 +56,7 @@ const ZONA_MUERTA_STICK := 0.2
 @export var chispas_por_segundo := 28.0
 ## Rayos que corren por el suelo desde los pies, abiertos en abanico.
 @export var rayos_suelo := 2
-## Un toque de Z dura al menos esto; manteniéndola, el lanzamiento sigue.
+## Un toque de C dura al menos esto; manteniéndola, el lanzamiento sigue.
 @export var duracion_min_rayo := 0.45
 ## Al girarse, lo que tardan en apagarse los rayos de la dirección anterior.
 @export var retirada_al_girar := 0.22
@@ -329,7 +330,7 @@ func _al_revivir() -> void:
 		buffer.limpiar()
 
 
-## Autoload con PS y magia (scenes/estado.tscn); null si no está cargado.
+## Autoload con PS, magia y stamina (scenes/estado.tscn); null si no está cargado.
 func _estado() -> Node:
 	return get_node_or_null("/root/Estado")
 
@@ -568,7 +569,15 @@ func _actualizar_debug() -> void:
 		var marca := ">" if i == _debug_fila else " "
 		var valor := String.num(_valor_ajuste(fila.clave), int(fila.get("dec", 2)))
 		texto += "%s %-20s %8s %s\n" % [marca, fila.nombre, valor, fila.get("unidad", "")]
-	texto += "\naccion=%s  loco=%s  mira=%.2f  vel=%s\nrechazos=%d %s\nbuffer=%s t=%.2f\nraw=%s  input=%s" % [
+	# Coste del siguiente golpe: el que toca dentro del combo o el primero de
+	# uno nuevo si no hay golpe en curso.
+	var siguiente := 1
+	if combate.en_combo() and combate.ataque_actual < combate.total_combo():
+		siguiente = combate.ataque_actual + 1
+	var def_sig := combate.ataque_por_indice(siguiente)
+	var coste_sig := def_sig.coste_stamina if def_sig else 0.0
+	texto += "\nstamina=%.0f/%.0f  coste_sig=%.0f\naccion=%s  loco=%s  mira=%.2f  vel=%s\nrechazos=%d %s\nbuffer=%s t=%.2f\nraw=%s  input=%s" % [
+		estadisticas.stamina, estadisticas.stamina_max, coste_sig,
 		estados.accion, estados.locomocion, movimiento.mira, velocity,
 		estados.rechazos, estados.ultimo_rechazo,
 		buffer.accion if buffer and buffer.hay() else "-", buffer.t if buffer else 0.0,
@@ -624,8 +633,8 @@ func _add_inputs() -> void:
 		ev.physical_keycode = keys[action]
 		_agregar_evento(action, ev)
 
-	# Teclado: espacio ataca, Z magia, Mayús corre, C cubre, X rueda, E poción, V parry.
-	var acciones := {"atacar": KEY_SPACE, "rayo": KEY_Z, "correr": KEY_SHIFT, "bloquear": KEY_C, "rodar": KEY_X, "pocima": KEY_E, "parry": KEY_V, "fijar": KEY_TAB, "fijar_siguiente": KEY_R}
+	# Teclado: espacio ataca, C magia, Mayús corre, Z cubre, X rueda, E poción, V parry.
+	var acciones := {"atacar": KEY_SPACE, "rayo": KEY_C, "correr": KEY_SHIFT, "bloquear": KEY_Z, "rodar": KEY_X, "pocima": KEY_E, "parry": KEY_V, "fijar": KEY_TAB, "fijar_siguiente": KEY_R}
 	for nombre in acciones:
 		_preparar_accion(nombre, 0.2)
 		var ev := InputEventKey.new()

@@ -10,6 +10,10 @@ extends Resource
 @export var animacion := "attack"
 ## Daño que reparte a cada objetivo alcanzado.
 @export var dano := 25.0
+## Stamina que cuesta arrancar este golpe. 0 = gratis (enemigos y ataques
+## heredados). Se paga una sola vez al empezar el golpe, nunca al encadenar en
+## falso ni al terminar la animación.
+@export var coste_stamina := 0.0
 ## Forma de la hitbox del ataque, relativa a los pies del atacante.
 @export var zona: DefinicionZona
 ## Ventanas estándar del ataque, en segundos (modelo startup/active/recovery

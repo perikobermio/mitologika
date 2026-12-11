@@ -20,6 +20,12 @@ extends Resource
 @export var crecimiento_vida := 1.15
 @export var crecimiento_magia := 1.2
 @export var crecimiento_recarga := 1.1
+## Stamina máxima a nivel 1, puntos que se recuperan por segundo y segundos sin
+## gastar antes de que empiece la recarga. El máximo crece por nivel.
+@export var stamina_base := 100.0
+@export var recarga_stamina := 25.0
+@export var espera_stamina := 0.8
+@export var crecimiento_stamina := 1.1
 
 @export_group("Cuerpo")
 @export var movimiento: DefinicionMovimiento
