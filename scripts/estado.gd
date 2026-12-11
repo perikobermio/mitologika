@@ -66,7 +66,7 @@ signal recurso_insuficiente(tipo: String)
 @export var crecimiento_stamina := 1.1
 
 @export_group("HUD")
-@export var avatar: Texture2D = preload("res://assets/ui/avatar_abade.png")
+@export var avatar: Texture2D = preload("res://assets/ui/avatar_brute.png")
 @export var color_ps := Color("#C41F28")
 @export var color_magia := Color("#7B3FC4")
 ## Verde enfermizo: se distingue del violeta de la magia y del rojo de la vida.
@@ -76,6 +76,10 @@ signal recurso_insuficiente(tipo: String)
 @export var largo_max_barra := 420.0
 ## Estilos completos opcionales (EstiloBarra). Si se asignan, mandan sobre los
 ## colores y el largo de arriba. Se editan en el Inspector de estado.tscn.
+## Para el bloque del jugador: `mostrar_fondo = false`,
+## `usar_adornos_finos = true` y `numeros_fuera = true` (PS 16 px con números;
+## magia y stamina 8 px sin números, pegadas debajo con `hilo_superior` apagado
+## y `hilo_inferior` activo para compartir las líneas del bloque).
 @export var estilo_ps: Resource
 @export var estilo_magia: Resource
 @export var estilo_stamina: Resource

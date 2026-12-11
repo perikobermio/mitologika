@@ -1,20 +1,28 @@
 class_name EsquinaJugador
 extends Control
-## Esquina superior izquierda del HUD: marco gótico, avatar y barras de PS,
-## magia y stamina.
+## Esquina superior izquierda del HUD: medallón del avatar y un único bloque
+## gótico con las barras de PS, magia y stamina directamente sobre el juego.
 ##
-## La ornamentación (piedra oscura, hierro, oro viejo, remaches, puntas y
-## calavera) se dibuja de forma procedural. Solo escucha a `Estado` (`cambio` y
+## Sin placa de piedra ni fondo de barra: hilos dorados, arquería fina y un
+## medallón con trenzado celta y un único lauburu superior. La masa es mínima;
+## el detalle, gótico. PS es la barra gruesa y lleva la cifra actual/máximo;
+## magia y stamina van pegadas debajo, finas y sin números, compartiendo los
+## hilos del bloque. Solo escucha a `Estado` (`cambio` y
 ## `recurso_insuficiente`) y dibuja; si se borra, el juego sigue funcionando.
 
 const BarraRecursoScript := preload("res://scripts/hud/barra_recurso.gd")
 const EstiloBarraScript := preload("res://scripts/hud/estilo_barra.gd")
 const ArteHUDScript := preload("res://scripts/hud/arte_hud.gd")
 
+## PS es la barra más gruesa; magia y stamina, dos líneas finas.
+const GROSOR_VIDA := 16
+const GROSOR_FINO := 8
+
 @export var posicion := Vector2(14, 12)
 @export var tamano_avatar := 68
 @export_group("Barras")
-@export var separacion_barras := 8.0
+## Hueco entre barras. A 0 (por defecto) las tres forman un bloque contiguo.
+@export var separacion_barras := 0.0
 @export var desplazamiento_x := 76.0
 @export var margen_panel := 6.0
 @export_group("Paleta gótica")
@@ -31,7 +39,7 @@ var barra_magia
 var barra_stamina
 
 var _conectado := false
-var _indice_barra := 0
+var _y_barra := 0.0
 var _material_avatar: ShaderMaterial
 
 
@@ -53,7 +61,7 @@ func _montar() -> void:
 	var cara := TextureRect.new()
 	cara.name = "Retrato"
 	cara.texture = _textura_avatar()
-	cara.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cara.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	cara.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	cara.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	cara.position = Vector2(7, 7)
@@ -61,35 +69,67 @@ func _montar() -> void:
 	cara.material = _crear_material_avatar()
 	add_child(cara)
 
-	barra_vida = _crear_barra("PS", "estilo_ps", _color("color_ps", Color("#C41F28")))
+	_y_barra = 0.0
+	barra_vida = _crear_barra("PS", "estilo_ps",
+		_color("color_ps", Color("#C41F28")), GROSOR_VIDA, true)
 	barra_magia = _crear_barra("MAGIA", "estilo_magia",
-		_color("color_magia", Color("#7B3FC4")))
+		_color("color_magia", Color("#7B3FC4")), GROSOR_FINO, false)
 	barra_stamina = _crear_barra("STAMINA", "estilo_stamina",
-		_color("color_stamina", Color("#8FB53E")))
-	barra_stamina.ocultar_llena = true
+		_color("color_stamina", Color("#8FB53E")), GROSOR_FINO, false)
+	# La stamina permanece siempre visible: llena, gastada o agotada.
+	barra_stamina.ocultar_llena = false
+	_centrar_barras()
 
 
-## Crea una barra con el estilo del Inspector si existe; si no, con el color
-## y el largo configurados en Estado.
-func _crear_barra(etiqueta: String, propiedad_estilo: String, color: Color):
+## Crea una barra con el estilo del Inspector si existe; si no, con el color,
+## el grosor y el largo configurados. Las barras del jugador no llevan fondo:
+## se leen sobre el juego y solo PS escribe sus números a la derecha. Las tres
+## apilan sus hilos: PS abre el bloque y cada barra cierra su borde inferior,
+## de modo que cada unión comparte una sola línea dorada.
+func _crear_barra(etiqueta: String, propiedad_estilo: String, color: Color,
+		grosor: int, numeros: bool):
 	var exportado = estado.get(propiedad_estilo) if estado else null
 	var e = exportado if exportado is Resource else EstiloBarraScript.new()
 	if not (exportado is Resource):
 		e.color_relleno = color
 		e.px_por_punto = _numero("px_por_punto", 1.6)
 		e.largo_max = _numero("largo_max_barra", 420.0)
-		e.grosor = 20
-		e.tamano_texto = 13
-		e.mostrar_numeros = true
+		e.grosor = grosor
+		e.tamano_texto = 11
+		e.engrosar_texto = 0.5
+		e.mostrar_numeros = numeros
+		e.numeros_fuera = true
+		e.contorno_texto = 2
+		e.mostrar_fondo = false
+		e.usar_marco_metalico = false
+		e.usar_adornos_finos = true
+		e.usar_gema = false
+		e.borde = 1
+		e.color_borde = Color(0, 0, 0, 0)
+		# Una sola línea por unión: el bloque se lee como una pieza.
+		e.hilo_superior = numeros
+		e.hilo_inferior = true
 	var barra := BarraRecursoScript.new()
 	barra.name = "Barra" + etiqueta.capitalize()
 	barra.etiqueta = etiqueta
 	barra.estilo = e
-	barra.position = Vector2(desplazamiento_x,
-		6.0 + _indice_barra * (float(e.grosor) + separacion_barras))
-	_indice_barra += 1
+	barra.mostrar_numeros = numeros
+	barra.position = Vector2(desplazamiento_x, _y_barra)
+	_y_barra += float(e.grosor) + separacion_barras
 	add_child(barra)
 	return barra
+
+
+## Centra el bloque de tres barras contra el medallón del avatar. La vida, más
+## gruesa, manda; magia y stamina se apilan finas y pegadas debajo.
+func _centrar_barras() -> void:
+	var total := _y_barra - separacion_barras if barra_stamina != null else 0.0
+	var y := maxf(2.0, roundf((tamano_avatar - total) * 0.5))
+	for barra in [barra_vida, barra_magia, barra_stamina]:
+		if barra == null:
+			continue
+		barra.position = Vector2(desplazamiento_x, y)
+		y += float(barra.estilo.grosor) + separacion_barras
 
 
 func _conectar() -> void:
@@ -108,11 +148,14 @@ func _refrescar() -> void:
 	var ps_max: float = float(estado.get("ps_max"))
 	var magia_max: float = float(estado.get("magia_max"))
 	var stamina_max: float = float(estado.get("stamina_max"))
-	barra_vida.fijar(float(estado.get("ps")), ps_max, barra_vida.largo_para(ps_max))
-	barra_magia.fijar(float(estado.get("magia")), magia_max,
-		barra_magia.largo_para(magia_max))
-	barra_stamina.fijar(float(estado.get("stamina")), stamina_max,
-		barra_stamina.largo_para(stamina_max))
+	# Un solo largo para las tres: el borde derecho queda alineado y el bloque
+	# se lee como una pieza, aunque cada recurso crezca a distinto ritmo.
+	var largo := maxf(barra_vida.largo_para(ps_max),
+		maxf(barra_magia.largo_para(magia_max),
+			barra_stamina.largo_para(stamina_max)))
+	barra_vida.fijar(float(estado.get("ps")), ps_max, largo)
+	barra_magia.fijar(float(estado.get("magia")), magia_max, largo)
+	barra_stamina.fijar(float(estado.get("stamina")), stamina_max, largo)
 	barra_stamina.agotada = float(estado.get("stamina")) <= 0.01
 	size = _tamano_panel()
 	queue_redraw()
@@ -129,7 +172,7 @@ func _textura_avatar() -> Texture2D:
 	var textura = estado.get("avatar") if estado else null
 	if textura is Texture2D:
 		return textura
-	return preload("res://assets/ui/avatar_abade.png")
+	return preload("res://assets/ui/avatar_brute.png")
 
 
 func _color(propiedad: String, respaldo: Color) -> Color:
@@ -163,80 +206,95 @@ void fragment() {
 
 func _tamano_panel() -> Vector2:
 	var ancho_barra := 160.0
-	if barra_vida != null:
-		ancho_barra = float(barra_vida.size.x)
+	for barra in [barra_vida, barra_magia, barra_stamina]:
+		if barra != null:
+			ancho_barra = maxf(ancho_barra,
+				float(barra.size.x) + barra.ancho_extra_numeros())
 	var alto_barras := 6.0
 	if barra_stamina != null:
-		alto_barras = barra_stamina.position.y + float(barra_stamina.size.y) + 6.0
-	var alto := maxf(tamano_avatar + 4.0, alto_barras)
+		alto_barras = barra_stamina.position.y + float(barra_stamina.size.y) + 4.0
+	var alto := maxf(tamano_avatar + 14.0, alto_barras)
 	return Vector2(desplazamiento_x + ancho_barra + margen_panel * 2.0, alto)
+
+
+## Largo común del bloque (las tres barras comparten borde derecho).
+func _ancho_bloque() -> float:
+	var ancho := 0.0
+	for barra in [barra_vida, barra_magia, barra_stamina]:
+		if barra != null:
+			ancho = maxf(ancho, float(barra.size.x))
+	return ancho
 
 
 func _draw() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
-	_dibujar_panel(Rect2(Vector2.ZERO, size))
-	_dibujar_marco_avatar(Vector2(tamano_avatar * 0.5, tamano_avatar * 0.5 + 1.0))
+	var centro := Vector2(tamano_avatar * 0.5, tamano_avatar * 0.5 + 1.0)
+	_dibujar_sombra_avatar(centro)
+	_dibujar_marco_avatar(centro)
+	_dibujar_bloque_gotico()
 
 
-func _dibujar_panel(caja: Rect2) -> void:
-	var esquina := 5.0
-	var poligono := PackedVector2Array([
-		Vector2(esquina, 0), Vector2(caja.size.x - esquina, 0),
-		Vector2(caja.size.x, esquina), Vector2(caja.size.x, caja.size.y - esquina),
-		Vector2(caja.size.x - esquina, caja.size.y), Vector2(esquina, caja.size.y),
-		Vector2(0, caja.size.y - esquina), Vector2(0, esquina),
-	])
-	draw_rect(caja.grow(3), Color(0, 0, 0, 0.5))
-	draw_colored_polygon(poligono, color_piedra)
-	draw_texture_rect(ArteHUDScript.textura_piedra(), caja, true,
-		Color(1, 1, 1, 0.40))
-	draw_texture_rect(ArteHUDScript.textura_hierro(), caja, true,
-		Color(0.72, 0.64, 0.50, 0.08))
-	draw_polyline(poligono, color_hierro_claro, 1.0, true)
-	draw_polyline(_poligono_interior(caja, 2.0), color_oro, 1.0, true)
-	# Remaches del panel.
-	for p in [
-		Vector2(5, 5), Vector2(caja.size.x - 5, 5),
-		Vector2(5, caja.size.y - 5), Vector2(caja.size.x - 5, caja.size.y - 5),
-		Vector2(caja.size.x * 0.5, 4), Vector2(caja.size.x * 0.5, caja.size.y - 4),
-	]:
-		ArteHUDScript.remache(self, p, 1.6, color_oro, color_oro_brillo)
-	# Puntas decorativas en el borde derecho, lejos del centro de la pantalla.
-	var x := caja.size.x
-	for y in [caja.size.y * 0.28, caja.size.y * 0.72]:
-		ArteHUDScript.punta(self, Vector2(x, y), Vector2(1, 0), 4.0, 3.0,
-			color_hierro_oscuro)
+## Sombra muy tenue solo bajo el retrato: las barras no llevan fondo.
+func _dibujar_sombra_avatar(centro: Vector2) -> void:
+	var radio := tamano_avatar * 0.5
+	draw_circle(centro + Vector2(0, 1.5), radio + 3.0,
+		Color(0.02, 0.02, 0.03, 0.30))
+	draw_circle(centro, radio, Color(0.02, 0.02, 0.03, 0.35))
+
+
+## Raíl y cresta que convierten las tres barras en una sola pieza gótica:
+## un espinazo de hierro/oro en el arranque, gemas en las uniones y un pequeño
+## gablete apuntado sobre PS. Masa mínima, fuera del centro de la pantalla.
+func _dibujar_bloque_gotico() -> void:
+	if barra_vida == null:
+		return
+	var raiz := desplazamiento_x - 4.0
+	var arriba: float = barra_vida.position.y
+	var abajo: float = arriba + float(barra_vida.size.y)
+	if barra_stamina != null:
+		abajo = barra_stamina.position.y + float(barra_stamina.size.y)
+	# Espinazo: hierro oscuro con un hilo de oro, como una varilla forjada.
+	draw_line(Vector2(raiz, arriba), Vector2(raiz, abajo),
+		color_hierro_oscuro, 2.0, true)
+	draw_line(Vector2(raiz + 1.0, arriba + 1.0),
+		Vector2(raiz + 1.0, abajo - 1.0), color_oro, 1.0, true)
+	# Gema en cada unión de barras: marca los tramos del bloque.
+	if barra_magia != null:
+		var y_union: float = barra_vida.position.y + float(barra_vida.size.y)
+		ArteHUDScript.diamante(self, Vector2(raiz + 1.0, y_union), 1.7,
+			color_oro.darkened(0.35), color_oro_brillo)
+	if barra_stamina != null and barra_magia != null:
+		var y_union: float = barra_magia.position.y + float(barra_magia.size.y)
+		ArteHUDScript.diamante(self, Vector2(raiz + 1.0, y_union), 1.7,
+			color_oro.darkened(0.35), color_oro_brillo)
+	# Gablete sobre PS: dos vertientes y una gema en la cumbre.
+	var centro_x := desplazamiento_x + roundf(_ancho_bloque() * 0.5)
+	var cumbre := Vector2(centro_x, arriba - 6.0)
+	draw_polyline(PackedVector2Array([
+		Vector2(centro_x - 6.0, arriba - 1.0),
+		cumbre,
+		Vector2(centro_x + 6.0, arriba - 1.0),
+	]), color_oro, 1.0, true)
+	ArteHUDScript.diamante(self, cumbre + Vector2(0, -1.5), 2.0,
+		color_oro.darkened(0.35), color_oro_brillo)
 
 
 func _dibujar_marco_avatar(centro: Vector2) -> void:
 	var radio := tamano_avatar * 0.5
-	draw_circle(centro, radio, color_hierro_oscuro)
-	draw_circle(centro, radio - 2.0, color_hierro)
-	draw_arc(centro, radio - 2.0, 0.0, TAU, 48, color_hierro_claro, 1.2, true)
-	draw_arc(centro, radio - 5.0, 0.0, TAU, 48, color_oro, 1.1, true)
-	draw_circle(centro, radio - 7.0, color_hierro_oscuro)
-	# Puntas cardinales.
-	for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		ArteHUDScript.punta(self, centro + dir * (radio - 1.0), dir, 6.0, 4.0,
-			color_hierro_oscuro)
-	# Remaches alrededor del aro.
-	for i in 8:
-		var a := TAU * float(i) / 8.0
-		var p := centro + Vector2(cos(a), sin(a)) * (radio - 3.0)
-		ArteHUDScript.remache(self, p, 1.35, color_oro, color_oro_brillo)
-	# Pequeña calavera sobre el aro.
-	ArteHUDScript.calavera(self, centro + Vector2(0, -radio - 3.0), 0.62,
-		Color(0.78, 0.72, 0.58), Color(0.04, 0.03, 0.03),
-		Color(0.95, 0.88, 0.68))
-
-
-func _poligono_interior(caja: Rect2, margen: float) -> PackedVector2Array:
-	var e := margen
-	var w := caja.size.x
-	var h := caja.size.y
-	return PackedVector2Array([
-		Vector2(e + 4, e), Vector2(w - e - 4, e), Vector2(w - e, e + 4),
-		Vector2(w - e, h - e - 4), Vector2(w - e - 4, h - e),
-		Vector2(e + 4, h - e), Vector2(e, h - e - 4), Vector2(e, e + 4),
-	])
+	var exterior := radio + 3.0
+	# Medallón mínimo: hierro base y corona de trenzado celta alrededor del
+	# retrato. El tramado vive fuera de la máscara circular del retrato.
+	draw_circle(centro, exterior, color_hierro_oscuro)
+	draw_circle(centro, exterior - 1.5, color_hierro)
+	ArteHUDScript.trenza_circular(self, centro, (exterior + radio - 6.0) * 0.5,
+		2.1, 12, 96, color_hierro_oscuro, color_oro, color_oro_brillo, 1.15)
+	# Filos exterior e interior que contienen el entramado.
+	draw_arc(centro, exterior - 0.5, 0.0, TAU, 72, color_oro, 1.0, true)
+	draw_arc(centro, radio - 5.5, 0.0, TAU, 72,
+		Color(color_oro.r, color_oro.g, color_oro.b, 0.65), 1.0, true)
+	# Receso interior: el retrato queda limpio dentro de su máscara circular.
+	draw_circle(centro, radio - 6.0, color_hierro_oscuro)
+	# Único lauburu: centro inferior del medallón, sin más florituras.
+	ArteHUDScript.lauburu(self, centro + Vector2(0, exterior + 1.0), 13.0,
+		color_hierro_oscuro, color_oro, color_oro_brillo)

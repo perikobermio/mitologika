@@ -8,11 +8,13 @@ extends Control
 ## jugador, la viñeta de daño y la pantalla de muerte.
 
 const EsquinaJugadorScript := preload("res://scripts/hud/esquina_jugador.gd")
+const AtajosScript := preload("res://scripts/hud/atajos.gd")
 const AtenuadorScript := preload("res://scripts/hud/atenuador.gd")
 const AvisoMuerteScript := preload("res://scripts/hud/aviso_muerte.gd")
 
 var estado: Node
 var esquina
+var atajos
 var atenuador
 var aviso_muerte
 
@@ -38,6 +40,11 @@ func _ready() -> void:
 	esquina.configurar(estado)
 	add_child(esquina)
 
+	atajos = AtajosScript.new()
+	atajos.name = "Atajos"
+	atajos.configurar(estado)
+	add_child(atajos)
+
 	aviso_muerte = AvisoMuerteScript.new()
 	aviso_muerte.name = "AvisoMuerte"
 	add_child(aviso_muerte)
@@ -62,6 +69,8 @@ func _refrescar_estado() -> void:
 	var ps_max := float(estado.get("ps_max"))
 	var muerto := ps <= 0.0
 	esquina.visible = not muerto
+	if atajos:
+		atajos.visible = not muerto
 	aviso_muerte.mostrar(muerto)
 	atenuador.poner_vida_baja(not muerto and ps <= ps_max * 0.25)
 	# Al morir se apaga también lo que vive en el espacio de mundo.

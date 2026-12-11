@@ -119,6 +119,7 @@ script = ExtResource("c0")
 
 [node name="Movimiento" type="Node" parent="." unique_id=1448346569]
 script = ExtResource("c1")
+velocidad_uniforme_suelo = true
 
 [node name="Estados" type="Node" parent="." unique_id=631740782]
 script = ExtResource("c2")

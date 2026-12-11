@@ -29,7 +29,21 @@ extends Resource
 @export var usar_marco_metalico := true
 ## Orbe/gema en el extremo izquierdo de la barra.
 @export var usar_gema := true
+## Fondo oscuro detrás del relleno. Desactivarlo deja la barra directamente
+## sobre el juego: solo se ve el relleno, el rastro y el filo del marco. Es lo
+## que usan las barras del jugador.
+@export var mostrar_fondo := true
+## Adornos finos de marco plano: filo de 1 px, hilos superior e inferior y
+## arquería grabada. Sin gema ni remate en punta. Pensado para las barras del
+## jugador, sin fondo.
+@export var usar_adornos_finos := false
 @export var color_hierro := Color("#2B2724")
+## Hilo dorado en el borde superior. En barras apiladas sin hueco se apaga en
+## las piezas que comparten borde con la de arriba, para no duplicar la línea.
+@export var hilo_superior := true
+## Hilo dorado en el borde inferior. También se dibuja en barras finas: es el
+## remate que cierra el bloque de PS, magia y stamina.
+@export var hilo_inferior := true
 @export var color_hierro_oscuro := Color("#0B0A09")
 @export var color_hierro_claro := Color("#6B5E50")
 @export var color_oro := Color("#A9833F")
@@ -68,6 +82,12 @@ extends Resource
 ## Números actual/máximo. Activos por defecto; se pueden apagar en el
 ## Inspector o con `BarraRecurso.mostrar_numeros`.
 @export var mostrar_numeros := true
+## Dibuja los números fuera de la barra, a su derecha. Permite barras muy
+## finas sin perder la cifra legible.
+@export var numeros_fuera := false
+## Píxeles de contorno oscuro del texto. Con fondo se basta con 1; sobre el
+## juego conviene 2.
+@export_range(0, 4) var contorno_texto := 1
 @export_range(6, 24) var tamano_texto := 13
 ## Engrosado sintético de la fuente para que los números lean a tamaño pequeño.
 @export_range(0.0, 1.5) var engrosar_texto := 0.45

@@ -1,10 +1,10 @@
 extends SceneTree
-## El ritmo de la locomoción se mide en pantalla, pero las piernas avanzan
-## sobre el suelo: la proyección isométrica aplasta la vertical (ISO = 0,5), así
-## que subir/bajar cubre el doble de suelo que ir de lado a la misma velocidad
-## de pantalla. `actualizar_ritmo()` compensa esa diferencia antes de comparar
-## con la referencia. Este test compara el ritmo horizontal con el vertical y
-## el diagonal para que no vuelva el patinaje al andar arriba/abajo.
+## El héroe usa velocidad uniforme sobre el suelo (`velocidad_uniforme_suelo`):
+## recorre la misma distancia de suelo en todas las direcciones y el ciclo de
+## andar/correr se mantiene a ~1×. En pantalla, el eje vertical se ve a la
+## mitad que el horizontal por la proyección isométrica (ISO = 0,5). Este test
+## comprueba que no se cuela ninguna compensación doble: ni las piernas giran
+## más rápido al subir/bajar, ni la velocidad de pantalla es igual en vertical.
 
 var fallos := 0
 var heroe: Node
@@ -37,22 +37,32 @@ func _initialize() -> void:
 		" sur=", snappedf(sur, 0.01),
 		" diagonal=", snappedf(diagonal, 0.01))
 	_check(absf(este - 1.0) < 0.08, "el ritmo horizontal queda en ~1")
-	_check(absf(norte / maxf(este, 0.001) - 2.0) < 0.12,
-		"andar al norte cicla ~2x respecto al este (compensa ISO)")
-	_check(absf(sur / maxf(este, 0.001) - 2.0) < 0.12,
-		"andar al sur cicla ~2x respecto al este")
-	var esperado_diag: float = ControladorMovimiento.pantalla_a_suelo(
-		ControladorMovimiento.suelo_a_pantalla(Vector2(1, -1)).normalized()).length()
-	_check(absf(diagonal / maxf(este, 0.001) - esperado_diag) < 0.12,
-		"la diagonal compensa el suelo real (~%.2f)" % esperado_diag)
+	_check(absf(norte - 1.0) < 0.08, "andar al norte cicla ~1 (sin doble compensación)")
+	_check(absf(sur - 1.0) < 0.08, "andar al sur cicla ~1")
+	_check(absf(diagonal - 1.0) < 0.08, "la diagonal cicla ~1")
 
-	# El ritmo no cambia la velocidad real: el avance horizontal de pantalla
-	# sigue siendo el mismo que antes de la compensación.
+	# Correr al norte: la velocidad de pantalla es la mitad que al este, así que
+	# la locomoción debe medir el suelo (no la pantalla) para entrar en `run`.
+	heroe.global_position = Vector2(500, 420)
+	_mover(Vector2.UP)
+	Input.action_press("correr")
+	await create_timer(0.6).timeout
+	var loco_norte: String = heroe.get("estados").locomocion
+	var ritmo_norte: float = cuerpo.ritmo_actual()
+	Input.action_release("correr")
+	_mover(Vector2.ZERO)
+	await create_timer(0.3).timeout
+	_check(loco_norte == "run", "correr al norte entra en run (loco=%s)" % loco_norte)
+	_check(absf(ritmo_norte - 1.0) < 0.08,
+		"correr al norte cicla ~1 (%.2f)" % ritmo_norte)
+
+	# Con velocidad uniforme sobre el suelo, en pantalla la vertical va a la
+	# mitad que la horizontal.
 	var avance := await _avance_pantalla(Vector2.RIGHT)
 	var avance_norte := await _avance_pantalla(Vector2.UP)
 	print("avance 0,5s: este=", snappedf(avance, 0.1), " norte=", snappedf(avance_norte, 0.1))
-	_check(absf(avance - avance_norte) < 3.0,
-		"la velocidad de pantalla no cambia con la dirección")
+	_check(absf(avance_norte / maxf(avance, 0.001) - 0.5) < 0.08,
+		"en pantalla el avance vertical es ~la mitad del horizontal")
 
 	quit(1 if fallos > 0 else 0)
 
@@ -69,7 +79,7 @@ func _ritmo(direccion: Vector2) -> float:
 	return r
 
 
-## Desplazamiento en pantalla de 0,6 s andando en una dirección (sin contar la
+## Desplazamiento en pantalla de 0,5 s andando en una dirección (sin contar la
 ## frenada: se mide justo antes de soltar).
 func _avance_pantalla(direccion: Vector2) -> float:
 	heroe.global_position = Vector2(500, 420)

@@ -15,10 +15,13 @@ func _initialize() -> void:
 	var mov: ControladorMovimiento = heroe.get("movimiento")
 	var v := 100.0
 
+	# Modo del héroe: velocidad uniforme sobre el suelo. La vertical en
+	# pantalla va a la mitad por la proyección isométrica.
+	mov.velocidad_uniforme_suelo = true
 	var arriba := mov.velocidad_suelo(Vector2.UP, v)
 	var derecha := mov.velocidad_suelo(Vector2.RIGHT, v)
 	var diagonal := mov.velocidad_suelo(Vector2(1, -1), v)
-	print("arriba=", arriba.snappedf(0.01), " (esperado (0, -100))")
+	print("arriba=", arriba.snappedf(0.01), " (esperado (0, -50))")
 	print("derecha=", derecha.snappedf(0.01), " (esperado (100, 0))")
 	print("diagonal pendiente=", snappedf(diagonal.y / diagonal.x, 0.01), " (esperado -0.5)")
 
@@ -37,10 +40,12 @@ func _initialize() -> void:
 	var ida := ControladorMovimiento.suelo_a_pantalla(ControladorMovimiento.pantalla_a_suelo(p))
 	print("ida_vuelta=", ida.is_equal_approx(p), " (esperado true)")
 
-	mov.velocidad_uniforme_suelo = true
-	var arriba_u := mov.velocidad_suelo(Vector2.UP, v)
-	var derecha_u := mov.velocidad_suelo(Vector2.RIGHT, v)
-	print("uniforme arriba=", arriba_u.snappedf(0.01), " derecha=", derecha_u.snappedf(0.01),
-		" (esperado (0, -50) y (100, 0))")
+	# Modo alternativo: velocidad uniforme en pantalla (la vertical completa).
+	# El componente lo conserva por si una escena prefiere esa sensación.
 	mov.velocidad_uniforme_suelo = false
+	var arriba_p := mov.velocidad_suelo(Vector2.UP, v)
+	var derecha_p := mov.velocidad_suelo(Vector2.RIGHT, v)
+	print("pantalla arriba=", arriba_p.snappedf(0.01), " derecha=", derecha_p.snappedf(0.01),
+		" (esperado (0, -100) y (100, 0))")
+	mov.velocidad_uniforme_suelo = true
 	quit()

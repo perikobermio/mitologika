@@ -57,6 +57,11 @@ func _initialize() -> void:
 		"sin rastro a este grosor para no ensuciar la línea")
 	_check(barra.barra.estilo.borde == 0,
 		"sin borde que coma el relleno")
+	_check(barra.barra.estilo.mostrar_fondo,
+		"la barra de enemigo conserva su fondo oscuro")
+	_check(not barra.barra.estilo.usar_adornos_finos
+		and not barra.barra.estilo.numeros_fuera,
+		"el rediseño del jugador no toca el estilo de la barra de enemigo")
 	_check(barra.modulate.a > 0.5, "al dañarlo la barra aparece")
 
 	heroe.objetivo.fijar(enemigo)

@@ -29,8 +29,11 @@ signal fin_golpe_ataque
 
 ## Estela que se revela detras de la punta del baston.
 const ESTELA_SHADER := preload("res://shaders/estela.gdshader")
-## Estela de viento procedural de los ataques de Brute.
-const VIENTO_SHADER := preload("res://shaders/viento.gdshader")
+## Módulo del efecto de viento (trayectoria, malla y constantes).
+const ESTELA_VIENTO := preload("res://scripts/efectos/estela_viento.gd")
+
+## Tipo de estela elegido en la ficha del cuerpo (`DefinicionCuerpo.Estela`).
+var tipo_estela := 0
 
 ## Escena del modelo (un .glb importado) con su AnimationPlayer.
 var modelo: PackedScene
@@ -115,6 +118,22 @@ var _estela_vert: MeshInstance3D
 var _estela_verts := {}
 ## La estela que se está dibujando en este momento (original o de mandoble).
 var _estela_actual: MeshInstance3D
+## Tramo del clip [inicio, fin] que cubre la estela de cada ataque, para que
+## `progreso` avance al ritmo real del hacha.
+var _estela_rangos := {}
+## Overrides por ataque definidos en `DefinicionAtaque` (estela_inicio/fin).
+## La clave es el nombre lógico del ataque ("attack", "attack2"...).
+var rangos_estela := {}
+## Trayectoria 3D de la punta del hacha por ataque, en espacio del modelo.
+## La malla de viento se reconstruye para el rumbo actual a partir de ella.
+var _estela_trayectorias := {}
+## Rumbo (yaw) con el que se construyó la malla actual de cada ataque.
+var _estela_yaw := {}
+## La estela visible ahora se construyó con una trayectoria (no con el abanico
+## de respaldo): se proyecta al rumbo actual y no se espeja a mano.
+var _estela_trayectoria_actual := false
+## Tiempo restante del apagado de la estela de trayectoria tras el golpe.
+var _estela_linger := 0.0
 ## Tiempo que la estela tarda en apagarse tras el golpe.
 const ESTELA_LINGER := 0.22
 ## Un ataque dura 1 s y se divide en carga + golpe + reposo. En la animación
@@ -185,24 +204,7 @@ const ESTELA_ARCOS := {
 	"attack3": [-8.0, 178.0],
 }
 
-## Estela de viento procedural (Brute no trae la malla `Estela`). Cada ataque
-## tiene su propio arco ancho, orientado en el plano de la pantalla como el
-## abanico antiguo. El material es el mismo `_estela_mat`; solo cambia el
-## shader (viento.gdshader) y la malla.
-const VIENTO_ARCOS := {
-	"attack": [-105.0, 55.0],
-	"attack2": [100.0, -80.0],
-	"attack3": [-10.0, 180.0],
-}
-## Radios interior/exterior del abanico de viento (metros). El ancho visible
-## es la diferencia: 1,53 m, una cinta ancha, no una línea. El radio interior
-## deja libre el cuerpo para que no parezca un halo alrededor del héroe.
-const VIENTO_RADIO_INT := 0.95
-const VIENTO_RADIO_EXT := 2.6
-## Segmentos del arco: pocos dejan facetas, muchos encarecen sin ganar nada.
-const VIENTO_SEGMENTOS := 36
-## Cola visible del viento (fracción del recorrido).
-const VIENTO_COLA := 0.8
+## Estela de viento procedural: ver `scripts/efectos/estela_viento.gd`.
 
 ## Baston: guardamos su transformacion de reposo para devolverlo tras el golpe.
 var _staff: Node3D
@@ -315,8 +317,15 @@ func _preparar_materiales(raiz_modelo: Node) -> void:
 ## solo para el héroe, con mallas de arco propias. En ambos casos el material
 ## vive en `_estela_mat` y lo enciende `_actualizar` durante la fase de golpe.
 func _preparar_estela(raiz_modelo: Node) -> void:
+	if tipo_estela == DefinicionCuerpo.Estela.NINGUNA:
+		return
 	_estela = raiz_modelo.find_child("Estela", true, false)
-	if _estela != null:
+	var auto := tipo_estela == DefinicionCuerpo.Estela.AUTO
+	var usa_modelo := tipo_estela == DefinicionCuerpo.Estela.MODELO \
+		or (auto and _estela != null)
+	if usa_modelo:
+		if _estela == null:
+			return
 		var mi := _estela as MeshInstance3D
 		if mi:
 			var mat := ShaderMaterial.new()
@@ -330,19 +339,15 @@ func _preparar_estela(raiz_modelo: Node) -> void:
 		_crear_estelas_verticales()
 		_crear_estela_estocada()
 		return
-	# Sin malla en el GLB: estela de viento procedural. Solo el héroe la usa;
-	# los enemigos conservan su ataque sin estela.
+	if tipo_estela == DefinicionCuerpo.Estela.MODELO:
+		return
+	# Sin malla en el GLB: estela de viento procedural. Necesita fases de
+	# ataque para saber cuándo revelarse; los enemigos de un solo golpe se
+	# quedan sin ella salvo que usen la malla del modelo.
 	if not usar_fases_ataque:
 		return
-	var viento := ShaderMaterial.new()
-	viento.shader = VIENTO_SHADER
-	viento.set_shader_parameter("progreso", 0.0)
-	viento.set_shader_parameter("cola", VIENTO_COLA)
-	viento.set_shader_parameter("intensidad", 0.0)
-	viento.set_shader_parameter("color_interior", Color(0.74, 0.9, 1.0, 0.85))
-	viento.set_shader_parameter("color_borde", Color(0.94, 0.99, 1.0, 0.0))
-	_estela_mat = viento
-	_crear_estelas_viento()
+	_estela_mat = ESTELA_VIENTO.material()
+	_crear_estelas_viento(raiz_modelo)
 
 
 ## Estela de la estocada: una cinta fina y larga en el plano del suelo que se
@@ -418,8 +423,9 @@ func _crear_estelas_verticales() -> void:
 
 
 ## Crea las tres mallas de viento de los ataques del héroe. Comparten un único
-## MeshInstance (como los mandobles antiguos): `_usar_estela` cambia su malla.
-func _crear_estelas_viento() -> void:
+## Crea la malla de viento del héroe. La geometría y el muestreo viven en
+## `EstelaViento`; aquí solo se monta el nodo y se guardan las mallas y rangos.
+func _crear_estelas_viento(raiz_modelo: Node) -> void:
 	if _estela_mat == null or _raiz == null:
 		return
 	_estela_vert = MeshInstance3D.new()
@@ -428,54 +434,24 @@ func _crear_estelas_viento() -> void:
 	_estela_vert.material_override = _estela_mat
 	_estela_vert.visible = false
 	_raiz.add_child(_estela_vert)
-	for nombre in VIENTO_ARCOS:
-		_estela_verts[nombre] = _malla_viento(VIENTO_ARCOS[nombre], nombre)
-
-
-## Malla de una cinta de viento: dos radios (interior/exterior) a lo largo de un
-## arco, con la silueta ondulada. UV.x = avance del arco, UV.y = 0 interior /
-## 1 exterior; el shader usa eso para difuminar el borde y apagar la cola.
-func _malla_viento(arco: Array, nombre: String) -> ArrayMesh:
-	var verts := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	var colores := PackedColorArray()
-	var indices := PackedInt32Array()
-	# Desfase por ataque para que los tres trazos no ondulen igual.
-	var fase := float(nombre.length()) * 0.7
-	for i in VIENTO_SEGMENTOS + 1:
-		var u := float(i) / float(VIENTO_SEGMENTOS)
-		var ang := deg_to_rad(lerpf(float(arco[0]), float(arco[1]), u))
-		var dir := Vector3(sin(ang), cos(ang), 0.0)
-		# Radios ligeramente variables: rompe el borde recto de la cinta.
-		var r_ext := VIENTO_RADIO_EXT * (1.0 + 0.07 * sin(u * PI * 5.0 + fase))
-		# La medialuna se afina en las puntas (los dos radios convergen) para
-		# que se lea como un tajo de viento y no como un anillo alrededor.
-		var afinado := pow(sin(u * PI), 0.35)
-		var r_int := lerpf(r_ext * 0.9, VIENTO_RADIO_INT * (1.0 + 0.05 * sin(u * PI * 4.0 + fase * 1.7 + 1.3)), afinado)
-		verts.append(ESTELA_PIVOTE + dir * r_int)
-		verts.append(ESTELA_PIVOTE + dir * r_ext)
-		uvs.append(Vector2(u, 0.0))
-		uvs.append(Vector2(u, 1.0))
-		colores.append(Color.WHITE)
-		colores.append(Color.WHITE)
-	for i in VIENTO_SEGMENTOS:
-		var a := i * 2
-		indices.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_COLOR] = colores
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var malla := ArrayMesh.new()
-	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return malla
-
+	_estela_trayectorias = ESTELA_VIENTO.trayectorias(raiz_modelo, _raiz, _ap,
+		animaciones, fases_golpe, impactos_golpe, _estela_rangos, rangos_estela)
+	for nombre in ESTELA_VIENTO.ARCOS:
+		if _estela_trayectorias.has(nombre):
+			_estela_verts[nombre] = ESTELA_VIENTO.malla(
+				_estela_trayectorias[nombre], _yaw, _cam)
+			_estela_yaw[nombre] = _yaw
+		else:
+			_estela_verts[nombre] = ESTELA_VIENTO.malla_respaldo(nombre)
+			var tramo: Array = fases_golpe.get(nombre, [0.0, 1.0])
+			_estela_rangos[nombre] = [float(tramo[0]), float(tramo[1])]
 
 ## Deja lista la estela que corresponde a la acción (la original para el primer
 ## ataque) y reinicia su revelado.
 func _usar_estela(nombre: String) -> void:
 	var nodo: MeshInstance3D = null
+	_estela_trayectoria_actual = false
+	_estela_linger = 0.0
 	if animacion_forzada == "estocada":
 		nodo = _estela_estocada
 	elif nombre == "attack" and _estela != null and _nombre_animacion(nombre) == "attack":
@@ -484,6 +460,15 @@ func _usar_estela(nombre: String) -> void:
 		nodo = _estela as MeshInstance3D
 	elif _estela_verts.has(nombre):
 		nodo = _estela_vert
+		_estela_trayectoria_actual = _estela_trayectorias.has(nombre)
+		if _estela_trayectoria_actual:
+			# La trayectoria real se proyecta para el rumbo actual: así el
+			# hachazo se ve bien mire hacia donde mire el héroe.
+			var yaw_previo = _estela_yaw.get(nombre)
+			if yaw_previo == null or absf(wrapf(_yaw - float(yaw_previo), -PI, PI)) > 0.02:
+				_estela_verts[nombre] = ESTELA_VIENTO.malla(
+					_estela_trayectorias[nombre], _yaw, _cam)
+				_estela_yaw[nombre] = _yaw
 		_estela_vert.mesh = _estela_verts[nombre]
 	_estela_actual = nodo
 	# Las estelas comparten material: solo puede verse la que toca.
@@ -826,12 +811,15 @@ func _actualizar(delta: float) -> void:
 	var paso := deg_to_rad(giro) * delta
 	_yaw = _yaw_obj if absf(dif) <= paso else _yaw + signf(dif) * paso
 	_raiz.rotation.y = _yaw
-	# El abanico de los mandobles se queda de cara a la cámara (2.5D) y se
-	# refleja hacia el lado al que mira el abade: mirando a la izquierda el
-	# golpe no puede dibujarse a la derecha.
+	# El abanico se queda de cara a la cámara (2.5D). La trayectoria real ya
+	# está proyectada al rumbo actual, así que no se espeja; el abanico de
+	# respaldo sí se refleja hacia el lado al que mira el abade.
 	if _estela_vert:
 		_estela_vert.rotation.y = -_yaw
-		_estela_vert.scale.x = -1.0 if sin(_yaw) < -0.03 else 1.0
+		if not _estela_trayectoria_actual:
+			_estela_vert.scale.x = -1.0 if sin(_yaw) < -0.03 else 1.0
+		else:
+			_estela_vert.scale.x = 1.0
 	if _arbol and _retener >= 0.0 and not _retenida and _entrada != "" \
 			and _posicion() >= _retener:
 		_retenida = true
@@ -854,21 +842,25 @@ func _actualizar(delta: float) -> void:
 			_terminar_reloj_ataque()
 		else:
 			_buscar(_posicion_ataque(_t_ataque))
-	# La estela se revela con el golpe y se apaga durante el reposo.
+	# La estela de trayectoria se revela cuando el clip entra en el tramo de
+	# golpe detectado (no en el backswing lento) y se apaga sola al terminarlo.
 	if _ataque_nombre != "" and _estela_actual and _estela_mat:
-		var carga := float(_ataque_datos.get("carga", 0.0))
-		var fin_golpe := carga + float(_ataque_datos.get("golpe", 0.001))
-		if _t_ataque <= fin_golpe:
-			var p := clampf((_t_ataque - carga) / maxf(float(_ataque_datos.get("golpe", 0.001)), 0.001), 0.0, 1.0)
-			var fuera := smoothstep(0.0, 0.05, p)
-			_estela_mat.set_shader_parameter("progreso", p)
-			_estela_mat.set_shader_parameter("intensidad", fuera)
-			_estela_actual.visible = fuera > 0.01
+		if _estela_trayectoria_actual and _estela_rangos.has(_ataque_nombre):
+			_revelar_estela_trayectoria(delta)
 		else:
-			var q := clampf((_t_ataque - fin_golpe) / ESTELA_LINGER, 0.0, 1.0)
-			_estela_mat.set_shader_parameter("progreso", 1.0)
-			_estela_mat.set_shader_parameter("intensidad", 1.0 - q)
-			_estela_actual.visible = q < 1.0
+			var carga := float(_ataque_datos.get("carga", 0.0))
+			var fin_golpe := carga + float(_ataque_datos.get("golpe", 0.001))
+			if _t_ataque <= fin_golpe:
+				var p_tiempo := clampf((_t_ataque - carga) / maxf(float(_ataque_datos.get("golpe", 0.001)), 0.001), 0.0, 1.0)
+				var fuera := smoothstep(0.0, 0.05, p_tiempo)
+				_estela_mat.set_shader_parameter("progreso", p_tiempo)
+				_estela_mat.set_shader_parameter("intensidad", fuera)
+				_estela_actual.visible = fuera > 0.01
+			else:
+				var q := clampf((_t_ataque - fin_golpe) / ESTELA_LINGER, 0.0, 1.0)
+				_estela_mat.set_shader_parameter("progreso", 1.0)
+				_estela_mat.set_shader_parameter("intensidad", 1.0 - q)
+				_estela_actual.visible = q < 1.0
 	elif _estela_actual and _estela_mat and _anim in fases_golpe and _ap:
 		# Ataque sin fases (enemigos): la estela sigue la animación natural.
 		var anim := _ap.get_animation(animaciones[_anim])
@@ -880,6 +872,43 @@ func _actualizar(delta: float) -> void:
 			_estela_mat.set_shader_parameter("progreso", p)
 			_estela_mat.set_shader_parameter("intensidad", fuera)
 			_estela_actual.visible = fuera > 0.01
+
+
+## Revela la estela de trayectoria mientras el clip recorre el barrido real
+## (`_estela_rangos`: del fin del backswing al fin del golpe). Antes del inicio
+## no se ve nada; dentro se revela con la posición del clip, así la punta sigue
+## a la hoja; al pasar el final se apaga en `ESTELA_VIENTO.FADE`.
+func _revelar_estela_trayectoria(delta: float) -> void:
+	var rango: Array = _estela_rangos.get(_ataque_nombre, [])
+	var anim_nombre := _nombre_animacion(_ataque_nombre)
+	if rango.size() < 2 or anim_nombre == "" or _ap == null \
+			or not _ap.has_animation(anim_nombre):
+		_estela_mat.set_shader_parameter("intensidad", 0.0)
+		_estela_actual.visible = false
+		return
+	var anim := _ap.get_animation(anim_nombre)
+	if anim == null or anim.length <= 0.0:
+		return
+	var ini := float(rango[0])
+	var fin := float(rango[1])
+	var f := _posicion() / anim.length
+	if f < ini:
+		_estela_linger = 0.0
+		_estela_mat.set_shader_parameter("intensidad", 0.0)
+		_estela_actual.visible = false
+		return
+	if f <= fin:
+		_estela_linger = ESTELA_VIENTO.FADE
+		var p := clampf((f - ini) / maxf(fin - ini, 0.001), 0.0, 1.0)
+		_estela_mat.set_shader_parameter("progreso", p)
+		_estela_mat.set_shader_parameter("intensidad", 1.0)
+		_estela_actual.visible = true
+		return
+	_estela_linger = maxf(_estela_linger - delta, 0.0)
+	var q := 1.0 - _estela_linger / ESTELA_VIENTO.FADE
+	_estela_mat.set_shader_parameter("progreso", 1.0)
+	_estela_mat.set_shader_parameter("intensidad", 1.0 - q)
+	_estela_actual.visible = q < 1.0
 
 
 ## Si la definición no asigna idle y el modelo trae una acción "idle" o

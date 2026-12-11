@@ -41,6 +41,8 @@ zona = SubResource("Resource_yve1r")
 anticipacion = 0.3
 activo = 0.12
 recuperacion = 0.3
+estela_inicio = 0.1
+estela_fin = 0.51
 
 [sub_resource type="Resource" id="Resource_5nf25"]
 script = ExtResource("2_llrsg")

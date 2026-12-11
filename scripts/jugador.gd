@@ -577,7 +577,7 @@ func _actualizar_debug() -> void:
 	var def_sig := combate.ataque_por_indice(siguiente)
 	var coste_sig := def_sig.coste_stamina if def_sig else 0.0
 	texto += "\nstamina=%.0f/%.0f  coste_sig=%.0f\naccion=%s  loco=%s  mira=%.2f  vel=%s\nrechazos=%d %s\nbuffer=%s t=%.2f\nraw=%s  input=%s" % [
-		estadisticas.stamina, estadisticas.stamina_max, coste_sig,
+		estadisticas.stamina, stamina_max, coste_sig,
 		estados.accion, estados.locomocion, movimiento.mira, velocity,
 		estados.rechazos, estados.ultimo_rechazo,
 		buffer.accion if buffer and buffer.hay() else "-", buffer.t if buffer else 0.0,

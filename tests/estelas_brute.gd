@@ -34,11 +34,11 @@ func _initialize() -> void:
 		var interior: Color = material.get_shader_parameter("color_interior")
 		_check(interior.a >= 0.7, "la cinta es visible (alfa centro %.2f)" % interior.a)
 
-	var acero: Dictionary = cuerpo.get_script().get_script_constant_map()
-	var ancho := float(acero.get("VIENTO_RADIO_EXT", 0.0)) - float(acero.get("VIENTO_RADIO_INT", 0.0))
-	_check(ancho > 1.2, "la cinta tiene ancho de arco > 1,2 m (%.2f m)" % ancho)
-	_check(float(acero.get("VIENTO_COLA", 0.0)) >= 0.7,
-		"la cola del viento es amplia (%.2f)" % float(acero.get("VIENTO_COLA", 0.0)))
+	var constantes: Dictionary = load("res://scripts/efectos/estela_viento.gd").get_script_constant_map()
+	var ancho := float(constantes.get("ANCHO", 0.0))
+	_check(ancho > 0.8, "la cinta de viento tiene anchura > 0,8 m (%.2f m)" % ancho)
+	_check(float(constantes.get("COLA", 0.0)) >= 0.7,
+		"la cola del viento es amplia (%.2f)" % float(constantes.get("COLA", 0.0)))
 
 	await _probar_ataque(1, "attack")
 	await _probar_ataque(2, "attack2")
@@ -59,7 +59,9 @@ func _probar_ataque(indice: int, nombre: String) -> void:
 	if malla == null:
 		return
 	var aabb: AABB = malla.get_aabb()
-	_check(maxf(aabb.size.x, aabb.size.y) > 1.5,
+	# La cinta cubre solo el tramo de golpe (del contacto al final del barrido):
+	# en los golpes cortos es más pequeña, pero nunca una línea degenerada.
+	_check(maxf(aabb.size.x, aabb.size.y) > 0.15,
 		"%s: el arco es ancho (%.2f x %.2f m)" % [nombre, aabb.size.x, aabb.size.y])
 	var arrays := malla.surface_get_arrays(0)
 	var vertices: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
@@ -76,17 +78,29 @@ func _probar_ataque(indice: int, nombre: String) -> void:
 	if not ok:
 		return
 	var def: DefinicionAtaque = heroe.combate.ataque_def
-	# La estela se revela al entrar en la fase activa (tras la anticipación).
-	await create_timer(def.anticipacion_efectiva() + 0.035).timeout
+	var carga := def.anticipacion_efectiva()
+	# Al principio de la carga (el backswing) no debe haber estela.
+	await create_timer(maxf(carga * 0.2, 0.02)).timeout
+	var material: ShaderMaterial = cuerpo.get("_estela_mat")
+	if material:
+		var en_carga := float(material.get_shader_parameter("intensidad"))
+		_check(en_carga < 0.01, "%s: sin estela en el backswing (%.2f)" % [nombre, en_carga])
+	# La estela se revela al entrar en el tramo de golpe (tras la anticipación).
+	await create_timer(carga * 0.8 + 0.035).timeout
 	var actual: MeshInstance3D = cuerpo.get("_estela_actual")
 	_check(actual != null, "%s: _estela_actual no es null" % nombre)
 	_check(actual != null and actual.visible, "%s: la estela se ve durante el golpe" % nombre)
 	_check(actual != null and actual.mesh == malla,
 		"%s: la estela usa su propia malla de arco" % nombre)
-	var material: ShaderMaterial = cuerpo.get("_estela_mat")
 	if material:
 		var intensidad: float = float(material.get_shader_parameter("intensidad"))
 		_check(intensidad > 0.0, "%s: la intensidad está encendida (%.2f)" % [nombre, intensidad])
+
+	# Cerrada la ventana de golpe, la estela no debe quedarse en el reposo.
+	await create_timer(def.activo_efectivo() + 0.065).timeout
+	if material:
+		var en_reposo: float = float(material.get_shader_parameter("intensidad"))
+		_check(en_reposo < 0.01, "%s: sin estela en el reposo (%.2f)" % [nombre, en_reposo])
 
 	# Dejar terminar el ataque antes de la siguiente prueba.
 	await create_timer(maxf(def.duracion_total(), 0.2)).timeout

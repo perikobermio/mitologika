@@ -223,7 +223,7 @@ var velocidad_voltereta := 0.0
 
 # ---------------------------------------------- Fachada de compatibilidad ----
 # Nombres anteriores a la arquitectura por componentes. Los usan escenas,
-# scripts externos (escena.gd, onda.gd, marcador...) y los tests.
+# scripts externos (escena.gd, efectos/onda_expansiva.gd, marcador...) y los tests.
 
 ## Acción en curso ("" = libre). Ver MaquinaEstados.
 var _accion: String:

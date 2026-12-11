@@ -53,7 +53,8 @@ const ISO := 0.5
 ## false: la velocidad es igual en píxeles de pantalla en todas direcciones
 ## (subir en pantalla cubre el doble de suelo que ir de lado).
 ## true: la velocidad es igual sobre el suelo (en pantalla, ir al norte o al
-## sur se ve a la mitad de velocidad que ir al este o al oeste).
+## sur se ve a la mitad de velocidad que ir al este o al oeste). El héroe
+## (`scenes/abade.tscn`) usa true para que subir/bajar no se sienta más rápido.
 @export var velocidad_uniforme_suelo := false
 ## La voltereta cubre la misma distancia sobre el suelo en todas las
 ## direcciones. En pantalla, el movimiento vertical se ve a la mitad por la
@@ -202,9 +203,13 @@ const UMBRAL_DEJAR_CORRER := 1.15
 
 ## Locomoción según la velocidad real (no según la tecla): al soltar sigue
 ## andando mientras frena y, desde la carrera, pasa por walk antes de idle.
+## Con velocidad uniforme sobre el suelo el ritmo se mide en suelo (el eje
+## vertical de la pantalla va a la mitad); si no, en píxeles de pantalla.
 func locomocion() -> String:
 	var p = personaje
 	var v := velocidad.length()
+	if velocidad_uniforme_suelo:
+		v = pantalla_a_suelo(velocidad).length()
 	if v < UMBRAL_PARADO:
 		return "idle"
 	if not p.animacion.puede("run"):

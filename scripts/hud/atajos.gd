@@ -1,0 +1,277 @@
+﻿class_name Atajos
+extends Control
+## Tira inferior izquierda con el equipamiento seleccionado: arma, magia y
+## objeto rápido. Es una capa de presentación: no decide selección ni combate.
+##
+## Los iconos se dibujan de forma procedural con `ArteHUD`; las etiquetas usan
+## Cinzel en mayúsculas. La ranura activa se resalta en oro y las demás quedan
+## legibles pero atenuadas. Si se borra esta pieza, el juego sigue funcionando.
+
+const ArteHUDScript := preload("res://scripts/hud/arte_hud.gd")
+const FUENTE_CINZEL := preload("res://assets/ui/fonts/Cinzel.ttf")
+
+@export_group("Colocación")
+## Margen desde la esquina inferior izquierda de la pantalla.
+@export var margen := Vector2(18, 18)
+## Tamaño de cada ranura antes de aplicar `escala`.
+@export var tamano_ranura := Vector2(64, 70)
+@export var separacion := 8.0
+@export_range(0.5, 3.0, 0.05) var escala := 1.0
+## Ranura resaltada en oro. Las tres están equipadas; solo una es la activa.
+@export var indice_activo := 0
+@export_range(0.2, 1.0, 0.05) var opacidad_inactiva := 0.72
+## Muestra el coste de lanzar la magia si `Estado` lo expone.
+@export var mostrar_coste_magia := true
+
+@export_group("Paleta gótica")
+@export var color_hierro := Color("#2B2724")
+@export var color_hierro_oscuro := Color("#090807")
+@export var color_hierro_claro := Color("#6B5E50")
+@export var color_oro := Color("#A9833F")
+@export var color_oro_brillo := Color("#E1C27A")
+@export var color_texto := Color("#F0DEC0")
+@export var color_texto_tenue := Color("#CFC3A6")
+@export var color_acero := Color("#9AA3AA")
+@export var color_acero_brillo := Color("#D7DEE2")
+@export var color_mango := Color("#6B4A2F")
+@export var color_rayo := Color("#7B3FC4")
+@export var color_rayo_brillo := Color("#D0A7FF")
+@export var color_vidrio := Color("#33423F")
+@export var color_pocion := Color("#A94A3A")
+@export var color_corcho := Color("#8A6A3A")
+
+var estado: Node
+var ranuras := [
+	{"tipo": "hacha", "etiqueta": "HACHA", "equipada": true, "activa": true},
+	{"tipo": "rayo", "etiqueta": "RAYO", "equipada": true, "activa": false},
+	{"tipo": "pocion", "etiqueta": "POCIÓN", "equipada": true, "activa": false},
+]
+var coste_magia := 0.0
+
+var _conectado := false
+var _fuente: FontVariation
+
+
+## Se llama antes de añadir el nodo al árbol.
+func configurar(e: Node) -> void:
+	estado = e
+	if is_inside_tree():
+		_conectar()
+		_leer_coste()
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	anchor_left = 0.0
+	anchor_top = 1.0
+	anchor_right = 0.0
+	anchor_bottom = 1.0
+	_actualizar_layout()
+	_actualizar_ranuras()
+	_conectar()
+	_leer_coste()
+	queue_redraw()
+
+
+## Recalcula el ancho/alto de la tira y la pega a la esquina inferior izquierda.
+func _actualizar_layout() -> void:
+	var n := maxi(ranuras.size(), 1)
+	var ancho_slots := float(n) * tamano_ranura.x \
+		+ float(maxi(n - 1, 0)) * separacion
+	var ancho := (ancho_slots + 18.0) * escala
+	var alto := (tamano_ranura.y + 8.0) * escala
+	offset_left = margen.x
+	offset_top = -margen.y - alto
+	offset_right = margen.x + ancho
+	offset_bottom = -margen.y
+
+
+func _actualizar_ranuras() -> void:
+	var maximo := maxi(ranuras.size() - 1, 0)
+	var activo := clampi(indice_activo, 0, maximo)
+	for i in ranuras.size():
+		ranuras[i]["activa"] = i == activo
+
+
+func _conectar() -> void:
+	if _conectado or estado == null:
+		return
+	if estado.has_signal("cambio"):
+		estado.cambio.connect(_al_cambio)
+	_conectado = true
+
+
+func _al_cambio() -> void:
+	_leer_coste()
+
+
+## Lee el coste del rayo sin tocar la lógica: si no hay `Estado`, queda a 0 y
+## la ranura simplemente no muestra cifra.
+func _leer_coste() -> void:
+	var nuevo := 0.0
+	if estado != null:
+		var valor = estado.get("coste_rayo")
+		if valor != null:
+			nuevo = float(valor)
+	if not is_equal_approx(nuevo, coste_magia):
+		coste_magia = nuevo
+		queue_redraw()
+
+
+func _draw() -> void:
+	if size.x <= 0.0 or size.y <= 0.0:
+		return
+	var caja := Rect2(Vector2.ZERO, size)
+	_dibujar_marco(caja)
+	var x := 14.0 * escala
+	var y := 4.0 * escala
+	for i in ranuras.size():
+		var rect := Rect2(x, y, tamano_ranura.x * escala,
+			tamano_ranura.y * escala)
+		_dibujar_ranura(rect, ranuras[i])
+		x += (tamano_ranura.x + separacion) * escala
+
+
+## Marco fino de hierro con hilo de oro, remate y un lauburu discreto al borde.
+func _dibujar_marco(caja: Rect2) -> void:
+	var pol := _poligono_chaflan(caja, 5.0 * escala)
+	draw_colored_polygon(pol, Color(0.02, 0.02, 0.025, 0.32))
+	var cerrado := pol.duplicate()
+	cerrado.append(pol[0])
+	draw_polyline(cerrado, _con_alfa(color_oro, 0.55), 1.0, true)
+	draw_rect(caja.grow(-2.0 * escala), _con_alfa(color_oro, 0.18),
+		false, 1.0)
+	ArteHUDScript.lauburu(self, Vector2(7.0 * escala, caja.size.y * 0.5),
+		4.2 * escala, color_hierro_oscuro, color_oro, color_oro_brillo)
+	ArteHUDScript.remache(self,
+		Vector2(caja.size.x - 4.0 * escala, 4.0 * escala),
+		1.3 * escala, color_oro, color_oro_brillo)
+
+
+func _dibujar_ranura(rect: Rect2, ranura: Dictionary) -> void:
+	var activa := bool(ranura.get("activa", false))
+	var alfa := 1.0 if activa else opacidad_inactiva
+	var pol := _poligono_chaflan(rect, 4.0 * escala)
+	var alfa_fondo := 0.90 if activa else 0.76
+	var fondo := Color(0.045, 0.04, 0.035, alfa_fondo)
+	draw_colored_polygon(pol, fondo)
+	var cerrado := pol.duplicate()
+	cerrado.append(pol[0])
+	var borde := color_oro if activa else _con_alfa(color_hierro_claro, 0.80)
+	draw_polyline(cerrado, borde, 1.2 if activa else 1.0, true)
+	if activa:
+		# Marca vertical de ranura activa.
+		draw_rect(Rect2(rect.position.x + 1.0 * escala,
+			rect.position.y + 6.0 * escala, 2.0 * escala,
+			rect.size.y - 12.0 * escala), color_oro)
+		draw_rect(rect.grow(-2.0 * escala), _con_alfa(color_oro, 0.20),
+			false, 1.0)
+	else:
+		draw_line(rect.position + Vector2(3.0, 2.0) * escala,
+			rect.position + Vector2(rect.size.x - 3.0, 2.0) * escala,
+			_con_alfa(color_oro, 0.22), 1.0)
+
+	var tipo := String(ranura.get("tipo", ""))
+	var lado := minf(24.0 * escala,
+		minf(rect.size.x, rect.size.y) * 0.42)
+	var centro_icono := Vector2(rect.position.x + rect.size.x * 0.5,
+		rect.position.y + rect.size.y * 0.40)
+	_dibujar_icono(tipo, centro_icono, lado, alfa)
+
+	var tam := maxi(int(round(9.0 * escala)), 6)
+	var color_etiqueta := color_oro_brillo if activa else color_texto_tenue
+	_dibujar_texto_espaciado(String(ranura.get("etiqueta", "")),
+		rect.position.x + rect.size.x * 0.5,
+		rect.position.y + rect.size.y - 7.0 * escala, tam,
+		_con_alfa(color_etiqueta, alfa))
+
+	if tipo == "rayo" and mostrar_coste_magia and coste_magia > 0.0:
+		var texto := "%d" % roundi(coste_magia)
+		var tam_coste := maxi(int(round(8.0 * escala)), 6)
+		var ancho := _fuente_cinzel().get_string_size(texto,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, tam_coste).x
+		_dibujar_texto_simple(texto,
+			Vector2(rect.end.x - 6.0 * escala - ancho,
+				rect.position.y + 11.0 * escala),
+			tam_coste, _con_alfa(color_rayo_brillo, alfa))
+
+
+func _dibujar_icono(tipo: String, centro: Vector2, lado: float,
+		alfa: float) -> void:
+	match tipo:
+		"hacha":
+			ArteHUDScript.icono_hacha(self, centro, lado,
+				_con_alfa(color_acero, alfa),
+				_con_alfa(color_hierro_oscuro, alfa),
+				_con_alfa(color_acero_brillo, alfa),
+				_con_alfa(color_mango, alfa))
+		"rayo":
+			ArteHUDScript.icono_rayo(self, centro, lado,
+				_con_alfa(color_rayo, alfa),
+				_con_alfa(color_rayo_brillo, alfa),
+				_con_alfa(color_hierro_oscuro, alfa))
+		"pocion":
+			ArteHUDScript.icono_pocion(self, centro, lado,
+				_con_alfa(color_vidrio, alfa),
+				_con_alfa(color_pocion, alfa),
+				_con_alfa(color_corcho, alfa),
+				_con_alfa(color_oro_brillo, alfa),
+				_con_alfa(color_hierro_oscuro, alfa))
+
+
+func _dibujar_texto_espaciado(texto: String, centro_x: float, y: float,
+		tamano: int, color: Color) -> void:
+	if texto.is_empty():
+		return
+	var fuente := _fuente_cinzel()
+	var esp := maxf(1.0 * escala, 0.7)
+	var ancho := esp * float(maxi(texto.length() - 1, 0))
+	for i in texto.length():
+		ancho += fuente.get_string_size(texto.substr(i, 1),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x
+	var x := centro_x - ancho * 0.5
+	for i in texto.length():
+		var ch := texto.substr(i, 1)
+		var w := fuente.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT,
+			-1, tamano).x
+		draw_string_outline(fuente, Vector2(x, y), ch,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, 2,
+			Color(0.02, 0.02, 0.02, 0.96))
+		draw_string(fuente, Vector2(x, y), ch, HORIZONTAL_ALIGNMENT_LEFT,
+			-1, tamano, color)
+		x += w + esp
+
+
+func _dibujar_texto_simple(texto: String, pos: Vector2, tamano: int,
+		color: Color) -> void:
+	var fuente := _fuente_cinzel()
+	draw_string_outline(fuente, pos, texto, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, tamano, 2, Color(0.02, 0.02, 0.02, 0.96))
+	draw_string(fuente, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano,
+		color)
+
+
+func _fuente_cinzel() -> FontVariation:
+	if _fuente == null:
+		_fuente = FontVariation.new()
+		_fuente.base_font = FUENTE_CINZEL
+		_fuente.variation_embolden = 0.35
+	return _fuente
+
+
+func _poligono_chaflan(rect: Rect2, corte: float) -> PackedVector2Array:
+	var c := minf(corte, minf(rect.size.x, rect.size.y) * 0.30)
+	return PackedVector2Array([
+		rect.position + Vector2(c, 0),
+		Vector2(rect.end.x - c, rect.position.y),
+		Vector2(rect.end.x, rect.position.y + c),
+		Vector2(rect.end.x, rect.end.y - c),
+		Vector2(rect.end.x - c, rect.end.y),
+		Vector2(rect.position.x + c, rect.end.y),
+		Vector2(rect.position.x, rect.end.y - c),
+		Vector2(rect.position.x, rect.position.y + c),
+	])
+
+
+func _con_alfa(color: Color, alfa: float) -> Color:
+	return Color(color.r, color.g, color.b, color.a * alfa)

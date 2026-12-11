@@ -115,9 +115,12 @@ func fuente_numeros() -> Font:
 
 
 ## Tamaño de fuente efectivo tras reducirlo para que quepa en el ancho y alto.
+## Si los números van fuera, no hay que encogerlos para caber en el grosor.
 func tamano_texto_efectivo() -> int:
 	var e = _estilo()
 	var tamano: int = int(e.tamano_texto)
+	if bool(e.numeros_fuera):
+		return tamano
 	var fuente := fuente_numeros()
 	var texto := texto_numeros()
 	var ancho := maxf(size.x, 1.0)
@@ -131,6 +134,18 @@ func tamano_texto_efectivo() -> int:
 			break
 		tamano -= 1
 	return tamano
+
+
+## Píxeles que los números ocupan a la derecha de la barra. La esquina del
+## jugador lo usa para reservar sitio sin tapar el centro de la pantalla.
+func ancho_extra_numeros() -> float:
+	if not numeros_visibles() or not bool(_estilo().numeros_fuera):
+		return 0.0
+	var fuente := fuente_numeros()
+	var tamano := tamano_texto_efectivo()
+	var ancho_texto: float = fuente.get_string_size(texto_numeros(),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x
+	return 5.0 + ancho_texto + 2.0
 
 
 func _process(delta: float) -> void:
@@ -153,9 +168,10 @@ func _draw() -> void:
 	if e.usar_marco_metalico:
 		_dibujar_marco_metalico(e, ancho, alto)
 		# Receso interior: casi negro, con una textura de hierro muy tenue.
-		draw_rect(caja, e.color_fondo)
-		draw_texture_rect(ArteHUDScript.textura_hierro(), caja, true,
-			Color(0.72, 0.65, 0.52, 0.10))
+		if e.mostrar_fondo:
+			draw_rect(caja, e.color_fondo)
+			draw_texture_rect(ArteHUDScript.textura_hierro(), caja, true,
+				Color(0.72, 0.65, 0.52, 0.10))
 	else:
 		_dibujar_marco_plano(e, caja)
 
@@ -174,6 +190,9 @@ func _draw() -> void:
 
 	if e.usar_marco_metalico:
 		_dibujar_brillo_marco(e, ancho, alto)
+	elif e.usar_adornos_finos:
+		# El filo y los adornos van después del relleno para que queden nítidos.
+		_dibujar_adornos_finos(e, ancho, alto)
 
 	if aviso_restante > 0.0:
 		var fase := fmod(aviso_restante, e.parpadeo_aviso * 2.0)
@@ -234,9 +253,55 @@ func _dibujar_brillo_marco(e, ancho: float, alto: float) -> void:
 
 func _dibujar_marco_plano(e, caja: Rect2) -> void:
 	var ext := float(e.borde)
-	if ext > 0.0:
+	if ext > 0.0 and not e.usar_adornos_finos:
 		draw_rect(caja.grow(ext), e.color_borde)
-	draw_rect(caja, e.color_fondo)
+	if e.mostrar_fondo:
+		draw_rect(caja, e.color_fondo)
+
+
+## Marco plano y ligero para las barras del jugador: filo oscuro de 1 px, hilos
+## dorados y arquería grabada. Sin gema de inicio ni remate en punta: el relleno
+## y el juego de fondo llevan el peso visual. `hilo_superior`/`hilo_inferior`
+## dejan que las barras apiladas compartan una sola línea en cada unión.
+func _dibujar_adornos_finos(e, ancho: float, alto: float) -> void:
+	var caja := Rect2(0, 0, ancho, alto)
+	# El agotamiento tiñe los hilos, sin parpadeo continuo.
+	var trim = e.color_agotado if agotada else e.color_oro
+	# Filo oscuro: separa el relleno del juego sin oscurecerlo.
+	draw_rect(caja, Color(0.025, 0.02, 0.02, 0.82), false, 1.0)
+	# Hilo superior; en barras gruesas, arquería grabada.
+	if e.hilo_superior:
+		draw_line(Vector2(2, 1), Vector2(maxf(ancho - 2, 2), 1), trim, 1.0)
+	if alto >= 12.0:
+		_dibujar_arqueria(e, ancho, alto)
+	# Hilo inferior: en las finas cierra el bloque sin ganar grosor.
+	if e.hilo_inferior:
+		draw_line(Vector2(2, maxf(alto - 2, 1)),
+			Vector2(maxf(ancho - 2, 2), maxf(alto - 2, 1)),
+			trim.darkened(0.30), 1.0)
+
+
+## Pequeña arquería gótica grabada en la mitad inferior de las barras gruesas:
+## arcos apuntados separados, apenas visibles, que dan carácter sin ensuciar.
+func _dibujar_arqueria(e, ancho: float, alto: float) -> void:
+	var paso := 18.0
+	var base := alto - 2.5
+	var luz := 3.0
+	var color := Color(e.color_oro.r, e.color_oro.g, e.color_oro.b, 0.32)
+	var x := 14.0
+	while x + paso <= ancho - 12.0:
+		var vertice := Vector2(x + paso * 0.5, base - luz)
+		draw_polyline(PackedVector2Array([
+			Vector2(x, base),
+			Vector2(x + paso * 0.28, base - luz * 0.55),
+			vertice,
+		]), color, 1.0, true)
+		draw_polyline(PackedVector2Array([
+			vertice,
+			Vector2(x + paso * 0.72, base - luz * 0.55),
+			Vector2(x + paso, base),
+		]), color, 1.0, true)
+		x += paso
 
 
 func _dibujar_liquido(e, ancho: float, alto: float) -> void:
@@ -302,13 +367,23 @@ func _dibujar_numeros(e, ancho: float, alto: float) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x
 	var ascent: float = fuente.get_ascent(tamano)
 	var descent: float = fuente.get_descent(tamano)
-	var x := clampf(roundf((ancho - ancho_texto) * 0.5), 2.0,
-		maxf(2.0, ancho - ancho_texto - 2.0))
-	var y := roundf((alto - (ascent + descent)) * 0.5 + ascent)
-	draw_string(fuente, Vector2(x + 1, y + 1), texto,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, Color(0, 0, 0, 0.72))
-	draw_string_outline(fuente, Vector2(x, y), texto,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, 1, e.color_contorno_texto)
+	var x: float
+	var y: float
+	if bool(e.numeros_fuera):
+		# Columna a la derecha de la barra, centrada ópticamente con ella.
+		x = ancho + 5.0
+		y = roundf(alto * 0.5 + (ascent - descent) * 0.5)
+	else:
+		x = clampf(roundf((ancho - ancho_texto) * 0.5), 2.0,
+			maxf(2.0, ancho - ancho_texto - 2.0))
+		y = roundf((alto - (ascent + descent)) * 0.5 + ascent)
+	var contorno: int = maxi(int(e.contorno_texto), 0)
+	if contorno > 0:
+		draw_string_outline(fuente, Vector2(x, y), texto,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, contorno, e.color_contorno_texto)
+	else:
+		draw_string(fuente, Vector2(x + 1, y + 1), texto,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, Color(0, 0, 0, 0.72))
 	draw_string(fuente, Vector2(x, y), texto,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, e.color_texto)
 

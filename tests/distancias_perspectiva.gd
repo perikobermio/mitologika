@@ -45,8 +45,8 @@ func _initialize() -> void:
 		var rd := await _medir_rodar(Vector2(1, -1).normalized(), y)
 		andar_pantalla.append(de.length())
 		andar_pantalla.append(dn.length())
-		andar_relativo.append(de.length() / f)
-		andar_relativo.append(dn.length() / f)
+		andar_relativo.append(_suelo(de).length() / f)
+		andar_relativo.append(_suelo(dn).length() / f)
 		rodar_pantalla.append(re["total"].length())
 		rodar_pantalla.append(rn["total"].length())
 		rodar_pantalla.append(rd["total"].length())
@@ -54,9 +54,9 @@ func _initialize() -> void:
 		rodar_relativo.append(_suelo(rn["total"]).length() / f)
 		rodar_relativo.append(_suelo(rd["total"]).length() / f)
 		print("andar este:  pantalla=", snappedf(de.length(), 0.1),
-			" relativo=", snappedf(de.length() / f, 0.1))
+			" relativo=", snappedf(_suelo(de).length() / f, 0.1))
 		print("andar norte: pantalla=", snappedf(dn.length(), 0.1),
-			" relativo=", snappedf(dn.length() / f, 0.1))
+			" relativo=", snappedf(_suelo(dn).length() / f, 0.1))
 		print("rodar este:  accion=", snappedf(re["accion"].length(), 0.1),
 			" total=", snappedf(re["total"].length(), 0.1),
 			" relativo=", snappedf(_suelo(re["total"]).length() / f, 0.1))

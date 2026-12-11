@@ -4,7 +4,7 @@ render_mode blend_add, unshaded;
 // (UV = 0.5) hasta el borde y se desvanece al llegar a su límite.
 //
 // `limites` es un perfil radial (256x1) con la distancia máxima a la que puede
-// llegar la onda en cada ángulo. Lo calcula scripts/onda.gd con raycasts
+// llegar la onda en cada ángulo. Lo calcula scripts/efectos/onda_expansiva.gd con raycasts
 // contra los Muros: donde hay una casa u objeto, el anillo se corta.
 
 uniform vec4 color : source_color = vec4(0.68, 0.9, 1.0, 1.0);

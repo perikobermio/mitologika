@@ -1,6 +1,7 @@
 extends SceneTree
 ## HUD de barras (fases 1 y 2): separación estado/HUD, rastro retardado,
-## píxeles enteros, avisos de recurso y ocultación de stamina llena.
+## píxeles enteros, avisos de recurso, stamina siempre visible y bloque
+## contiguo de PS + magia + stamina con números solo en PS.
 
 var fallos := 0
 var estado: Node
@@ -39,11 +40,63 @@ func _probar_numeros() -> void:
 		"el formato es actual/máximo (%s)" % barra.texto_numeros())
 	_check(barra.tamano_texto_efectivo() <= int(barra.estilo.tamano_texto),
 		"el texto no crece por encima del estilo")
-	_check(_cabe_texto(barra), "el texto cabe en el ancho de la barra")
-	_check(esquina.barra_magia.numeros_visibles(),
-		"la magia también muestra números")
-	_check(esquina.barra_stamina.numeros_visibles(),
-		"la stamina también muestra números")
+	_check(_cabe_texto(barra), "el texto de vida cabe en el hueco reservado")
+	_check(not esquina.barra_magia.numeros_visibles(),
+		"la magia no muestra números: solo PS lleva cifra")
+	_check(not esquina.barra_stamina.numeros_visibles(),
+		"la stamina no muestra números: solo PS lleva cifra")
+
+	# Diseño sin fondo: las barras se leen directamente sobre el juego.
+	var vida = esquina.barra_vida
+	var magia = esquina.barra_magia
+	var stamina = esquina.barra_stamina
+	_check(not vida.estilo.mostrar_fondo and not magia.estilo.mostrar_fondo
+		and not stamina.estilo.mostrar_fondo,
+		"las tres barras del jugador van sin fondo oscuro")
+	_check(vida.estilo.usar_adornos_finos and magia.estilo.usar_adornos_finos
+		and stamina.estilo.usar_adornos_finos,
+		"las barras del jugador usan el marco fino con adornos góticos")
+	# PS es la barra gruesa; magia y stamina, líneas finas.
+	_check(vida.estilo.grosor >= 14 and vida.estilo.grosor <= 18,
+		"la vida tiene el grosor grueso (%d px)" % vida.estilo.grosor)
+	_check(magia.estilo.grosor >= 7 and magia.estilo.grosor <= 9
+		and stamina.estilo.grosor >= 7 and stamina.estilo.grosor <= 9,
+		"magia y stamina son finas (%d y %d px)" % [
+			magia.estilo.grosor, stamina.estilo.grosor])
+	_check(magia.estilo.grosor < vida.estilo.grosor
+		and stamina.estilo.grosor < vida.estilo.grosor,
+		"la vida es claramente más gruesa que las otras dos")
+	# Un solo bloque: sin hueco, mismo arranque y mismo borde derecho.
+	_check(is_zero_approx(esquina.separacion_barras),
+		"las barras no dejan hueco entre ellas")
+	_check(_pegada(vida, magia), "magia queda pegada al borde inferior de PS")
+	_check(_pegada(magia, stamina), "stamina queda pegada al borde inferior de magia")
+	_check(is_equal_approx(magia.position.x, vida.position.x)
+		and is_equal_approx(stamina.position.x, vida.position.x),
+		"las tres barras arrancan en la misma x")
+	_check(absf(vida.size.x - magia.size.x) < 0.51
+		and absf(vida.size.x - stamina.size.x) < 0.51,
+		"las tres comparten largo: el bloque cierra a la derecha")
+	# Los hilos se reparten: PS abre el bloque y cada barra cierra el suyo.
+	_check(vida.estilo.hilo_superior and not magia.estilo.hilo_superior
+		and not stamina.estilo.hilo_superior,
+		"un solo hilo superior, en PS")
+	_check(vida.estilo.hilo_inferior and magia.estilo.hilo_inferior
+		and stamina.estilo.hilo_inferior,
+		"cada barra comparte el hilo de cierre inferior")
+	# Números fuera: solo PS reserva ancho; las finas no dejan hueco huérfano.
+	_check(vida.estilo.numeros_fuera, "la cifra de PS va a la derecha de la barra")
+	_check(vida.tamano_texto_efectivo() >= 10,
+		"sin fondo la cifra conserva tamaño legible (%d px)"
+		% vida.tamano_texto_efectivo())
+	_check(vida.ancho_extra_numeros() > 0.0,
+		"la esquina reserva ancho para la cifra externa de PS")
+	_check(is_zero_approx(magia.ancho_extra_numeros())
+		and is_zero_approx(stamina.ancho_extra_numeros()),
+		"magia y stamina no reservan ancho de números")
+	_check(vida.position.x + vida.size.x + vida.ancho_extra_numeros()
+		<= esquina.size.x,
+		"la cifra de PS cabe dentro de la esquina")
 
 	# Los dos flags deben poder apagarlos: barra o estilo.
 	barra.mostrar_numeros = false
@@ -100,14 +153,18 @@ func _probar_magia() -> void:
 
 func _probar_stamina() -> void:
 	var barra = esquina.barra_stamina
+	_check(not barra.ocultar_llena,
+		"la stamina no se oculta al llenarse")
 	estado.stamina = estado.stamina_max
 	estado.cambio.emit()
 	await create_timer(0.45).timeout
-	_check(barra.modulate.a < 0.15, "la stamina llena se oculta (alfa %.2f)" % barra.modulate.a)
+	_check(barra.modulate.a > 0.95,
+		"la stamina llena sigue visible (alfa %.2f)" % barra.modulate.a)
 
 	_check(estado.gastar_stamina(30.0), "se puede gastar stamina")
 	await create_timer(0.25).timeout
-	_check(barra.modulate.a > 0.7, "al gastarla vuelve a mostrarse (alfa %.2f)" % barra.modulate.a)
+	_check(barra.modulate.a > 0.7,
+		"sigue visible al gastarla (alfa %.2f)" % barra.modulate.a)
 	_check(is_equal_approx(barra.valor, estado.stamina_max - 30.0),
 		"la barra sigue el valor real")
 
@@ -124,7 +181,18 @@ func _cabe_texto(barra) -> bool:
 	var tamano: int = barra.tamano_texto_efectivo()
 	var ancho: float = fuente.get_string_size(barra.texto_numeros(),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x
+	if barra.estilo.numeros_fuera:
+		return ancho > 0.0 \
+			and absf(barra.ancho_extra_numeros() - (5.0 + ancho + 2.0)) < 0.5
 	return ancho <= barra.size.x - 3.0
+
+
+## Sin hueco: el borde superior de la barra inferior toca el inferior de la
+## anterior, y ambas arrancan en la misma x.
+func _pegada(superior, inferior) -> bool:
+	return absf(inferior.position.y
+			- (superior.position.y + superior.size.y)) < 0.51 \
+		and absf(inferior.position.x - superior.position.x) < 0.01
 
 
 func _probar_api() -> void:
