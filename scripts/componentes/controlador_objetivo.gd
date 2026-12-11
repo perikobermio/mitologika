@@ -40,13 +40,19 @@ func siguiente() -> void:
 
 
 func fijar(nuevo: Node2D) -> void:
+	if objetivo != null and is_instance_valid(objetivo) and objetivo.has_method("ocultar_hud_fijado"):
+		objetivo.ocultar_hud_fijado()
 	fijado = true
 	objetivo = nuevo
 	personaje.movimiento.encarar(personaje.movimiento.angulo_hacia(nuevo.global_position))
+	if nuevo.has_method("mostrar_hud"):
+		nuevo.mostrar_hud()
 	_crear_marcador()
 
 
 func soltar() -> void:
+	if objetivo != null and is_instance_valid(objetivo) and objetivo.has_method("ocultar_hud_fijado"):
+		objetivo.ocultar_hud_fijado()
 	fijado = false
 	objetivo = null
 	_quitar_marcador()

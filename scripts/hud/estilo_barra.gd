@@ -1,0 +1,52 @@
+class_name EstiloBarra
+extends Resource
+## Apariencia y tiempos de una BarraRecurso.
+##
+## Se edita en el Inspector. Las barras de vida, magia, stamina, enemigos y
+## jefes comparten esta pieza; solo cambia el color y el largo por punto.
+
+@export_group("Colores")
+## Relleno del recurso (se pinta por encima del rastro).
+@export var color_relleno := Color("#DB292E")
+## Tramo que acaba de perderse: se queda visible y baja tras `espera_rastro`.
+@export var color_rastro := Color("#E8D9A8")
+## Fondo oscuro casi opaco.
+@export var color_fondo := Color(0.04, 0.04, 0.06, 0.88)
+## Borde fino alrededor de la barra.
+@export var color_borde := Color(0.72, 0.66, 0.52, 0.9)
+## Borde de aviso cuando el recurso no llega para una acción.
+@export var color_aviso := Color(1.0, 0.92, 0.78, 1.0)
+## Borde de agotamiento (stamina a 0). No parpadea.
+@export var color_agotado := Color("#DB292E")
+
+@export_group("Geometría")
+## Alto visible de la barra, en píxeles enteros.
+@export_range(2, 40) var grosor := 10
+## Grosor del borde exterior, en píxeles.
+@export_range(0, 4) var borde := 1
+## Largo mínimo y máximo de la barra, en píxeles.
+@export var largo_min := 72.0
+@export var largo_max := 420.0
+## Largo que crece por cada punto de máximo.
+@export var px_por_punto := 1.6
+
+@export_group("Rastro de daño")
+## Segundos que el tramo perdido espera antes de empezar a bajar.
+@export var espera_rastro := 0.5
+## Fracción de la barra completa que baja el rastro por segundo.
+@export var velocidad_rastro := 0.6
+
+@export_group("Aviso")
+## Duración del aviso de recurso insuficiente.
+@export var duracion_aviso := 0.45
+## Mitad del ciclo de parpadeo del aviso. Solo se usa durante `duracion_aviso`.
+@export var parpadeo_aviso := 0.08
+
+@export_group("Opciones")
+## Números actual/máximo. Desactivados por defecto (minimalismo).
+@export var mostrar_numeros := false
+@export var tamano_texto := 11
+## Oculta la barra con una atenuación cuando está llena (stamina).
+@export var ocultar_llena := false
+## Opacidad cuando el elemento está atenuado fuera de combate.
+@export_range(0.0, 1.0) var alfa_atenuado := 0.55

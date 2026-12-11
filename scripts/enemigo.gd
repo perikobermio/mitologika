@@ -1,9 +1,11 @@
 extends "res://scripts/personaje.gd"
 class_name Enemigo
-## Cerebro del enemigo: IA de persecución/deambulación y HUD propio. Usa la
-## misma raíz Personaje (con sus componentes Movimiento, Combate, Estados...) y
-## una DefinicionPersonaje, así que sus ataques, stats y movimiento son datos,
-## no código duplicado.
+## Cerebro del enemigo: IA de persecución/deambulación y barra de vida flotante
+## en el mundo. Usa la misma raíz Personaje (con sus componentes Movimiento,
+## Combate, Estados...) y una DefinicionPersonaje, así que sus ataques, stats y
+## movimiento son datos, no código duplicado.
+
+const BarraEnemigoScript := preload("res://scripts/hud/barra_enemigo.gd")
 
 @export_group("Combate")
 ## PS máximos. Si hay definición, manda la definición.
@@ -42,10 +44,7 @@ var _tiempo_decision := 0.0
 var _t_estatico := 0.0
 var _tw_flash: Tween
 
-var _hud_capa: CanvasLayer
-var _hud_raiz: Control
-var _barra: ProgressBar
-var _texto: Label
+var _barra_mundo
 
 ## Alias compatible con el código y tests anteriores que leían `_ps`.
 var _ps: float:
@@ -192,10 +191,23 @@ func _al_revivir() -> void:
 	_cooldown = cooldown_ataque
 	_tiempo_decision = randf_range(0.0, pausa_max)
 	_elegir_direccion()
+	_actualizar_hud()
 
 
 func _al_cambiar_vida(_actual: float, _maxima: float) -> void:
 	_actualizar_hud()
+
+
+## El objetivo fijado pide que su barra se quede visible (target lock).
+func mostrar_hud() -> void:
+	if _barra_mundo and is_instance_valid(_barra_mundo):
+		_barra_mundo.fijar_objetivo(true)
+
+
+## Al soltar el fijado la barra vuelve a apagarse por su cuenta.
+func ocultar_hud_fijado() -> void:
+	if _barra_mundo and is_instance_valid(_barra_mundo):
+		_barra_mundo.fijar_objetivo(false)
 
 
 func _parpadear() -> void:
@@ -209,6 +221,7 @@ func _parpadear() -> void:
 ## Aturdido por un parry: se queda sin control y con un tinte amarillo.
 func aturdir(tiempo: float) -> void:
 	super.aturdir(tiempo)
+	mostrar_hud()
 	if _tw_flash and _tw_flash.is_valid():
 		_tw_flash.kill()
 	animacion.visual.modulate = Color(1.0, 0.95, 0.35, 1.0)
@@ -224,12 +237,13 @@ func _morir() -> void:
 	animacion.poner("die")
 	_desactivar_pies(true)
 	velocity = Vector2.ZERO
-	_texto.text = "PS 0/%d" % roundi(vida_max)
+	_actualizar_hud()
 	await get_tree().create_timer(1.15).timeout
 	if not is_instance_valid(self):
 		return
-	if _hud_raiz:
-		_hud_raiz.visible = false
+	if _barra_mundo and is_instance_valid(_barra_mundo):
+		_barra_mundo.queue_free()
+		_barra_mundo = null
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.25)
 	await tw.finished
@@ -239,64 +253,17 @@ func _morir() -> void:
 
 # ----------------------------------------------------------------- HUD ----
 func _crear_hud() -> void:
-	_hud_capa = CanvasLayer.new()
-	_hud_capa.layer = 9
-	add_child(_hud_capa)
-
-	_hud_raiz = Control.new()
-	_hud_raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var vp := get_viewport().get_visible_rect().size
-	_hud_raiz.position = Vector2(vp.x * 0.5 - 170.0, 14.0)
-	_hud_raiz.size = Vector2(340, 66)
-	_hud_capa.add_child(_hud_raiz)
-
-	var panel := Panel.new()
-	panel.size = Vector2(340, 66)
-	var caja := StyleBoxFlat.new()
-	caja.bg_color = Color(0.06, 0.07, 0.1, 0.88)
-	caja.border_color = Color(0.72, 0.66, 0.52)
-	caja.set_border_width_all(2)
-	caja.set_corner_radius_all(6)
-	panel.add_theme_stylebox_override("panel", caja)
-	_hud_raiz.add_child(panel)
-
-	var titulo := Label.new()
-	titulo.text = "SPARRING" if sparring else "ENEMIGO"
-	titulo.position = Vector2(12, 6)
-	titulo.add_theme_font_size_override("font_size", 14)
-	titulo.add_theme_color_override("font_color", Color(0.95, 0.75, 0.55))
-	_hud_raiz.add_child(titulo)
-
-	_texto = Label.new()
-	_texto.position = Vector2(200, 6)
-	_texto.size = Vector2(128, 20)
-	_texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_texto.add_theme_font_size_override("font_size", 14)
-	_texto.add_theme_color_override("font_color", Color.WHITE)
-	_hud_raiz.add_child(_texto)
-
-	_barra = ProgressBar.new()
-	_barra.position = Vector2(12, 34)
-	_barra.size = Vector2(316, 20)
-	_barra.show_percentage = false
-	_barra.max_value = vida_max
-	_barra.value = vida
-	var fondo := StyleBoxFlat.new()
-	fondo.bg_color = Color(0.05, 0.05, 0.08, 0.95)
-	fondo.border_color = Color(0.72, 0.66, 0.52, 0.9)
-	fondo.set_border_width_all(2)
-	fondo.set_corner_radius_all(4)
-	var relleno := StyleBoxFlat.new()
-	relleno.bg_color = Color(0.86, 0.16, 0.18)
-	relleno.set_corner_radius_all(3)
-	_barra.add_theme_stylebox_override("background", fondo)
-	_barra.add_theme_stylebox_override("fill", relleno)
-	_hud_raiz.add_child(_barra)
+	_barra_mundo = BarraEnemigoScript.new()
+	_barra_mundo.name = "BarraEnemigo"
+	_barra_mundo.objetivo = self
+	var raiz := get_tree().current_scene
+	if raiz == null or raiz == self:
+		raiz = get_parent() if get_parent() else get_tree().root
+	# El enemigo suele nacer mientras la escena aún monta a sus hijos.
+	raiz.add_child.call_deferred(_barra_mundo)
+	_actualizar_hud.call_deferred()
 
 
 func _actualizar_hud() -> void:
-	if _barra:
-		_barra.max_value = vida_max
-		_barra.value = vida
-	if _texto:
-		_texto.text = "PS %d/%d" % [roundi(vida), roundi(vida_max)]
+	if _barra_mundo and is_instance_valid(_barra_mundo):
+		_barra_mundo.fijar(vida, vida_max)

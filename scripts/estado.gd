@@ -1,16 +1,23 @@
 extends CanvasLayer
-## Estado del abade y su HUD (autoload "Estado", escena scenes/estado.tscn):
-## avatar, puntos de salud (rojo), magia (turquesa) y stamina (amarillo-verde).
-## La magia se gasta al lanzar rayos; la stamina, al arrancar cada golpe del
-## combo. Ambas se rellenan solas poco a poco si no se usan.
+## Estado del abade (autoload "Estado", escena scenes/estado.tscn): PS, magia,
+## stamina y nivel. La magia se gasta al lanzar rayos; la stamina, al arrancar
+## cada golpe del combo. Ambas se rellenan solas poco a poco si no se usan.
+##
+## El HUD vive en un nodo aparte (`HUDJuego`) colgado de esta capa: escucha
+## `cambio` y `recurso_insuficiente` y dibuja. Este script no conoce ni toca
+## las barras; si se borra el HUD, el juego sigue funcionando.
 ##
 ## Todo se ajusta en el inspector de scenes/estado.tscn. Los máximos crecen con
 ## el nivel: valor = base * crecimiento ^ (nivel - 1). Las barras se alargan
 ## con el máximo, para que se note que el abade es más fuerte.
 
+const HUDJuegoScript := preload("res://scripts/hud/hud.gd")
+
 signal cambio
 ## Al perder PS (el héroe reacciona: golpe o muerte).
 signal danado(cantidad: float)
+## Un recurso no llega para la acción pedida: "magia" o "stamina".
+signal recurso_insuficiente(tipo: String)
 
 @export_group("Nivel")
 ## Nivel del abade. Al cambiarlo se recalculan los máximos (sin perder la proporción).
@@ -67,6 +74,11 @@ signal danado(cantidad: float)
 ## Largo de las barras en píxeles por cada punto de máximo, y su tope.
 @export var px_por_punto := 1.6
 @export var largo_max_barra := 420.0
+## Estilos completos opcionales (EstiloBarra). Si se asignan, mandan sobre los
+## colores y el largo de arriba. Se editan en el Inspector de estado.tscn.
+@export var estilo_ps: Resource
+@export var estilo_magia: Resource
+@export var estilo_stamina: Resource
 
 var ps_max := 100.0
 var magia_max := 100.0
@@ -78,9 +90,6 @@ var stamina := 100.0
 
 var _sin_magia := 0.0      # segundos desde el último gasto
 var _sin_stamina := 0.0    # segundos desde el último gasto
-var _barra_ps: _Barra
-var _barra_magia: _Barra
-var _barra_stamina: _Barra
 
 
 func _ready() -> void:
@@ -131,15 +140,12 @@ func _process(delta: float) -> void:
 	if _sin_stamina >= espera_stamina and stamina < stamina_max:
 		stamina = minf(stamina + recarga_stamina * delta, stamina_max)
 		cambio.emit()
-	_barra_ps.fijar(ps, ps_max, _largo(ps_max))
-	_barra_magia.fijar(magia, magia_max, _largo(magia_max))
-	_barra_stamina.fijar(stamina, stamina_max, _largo(stamina_max))
 
 
-## Comprueba si hay magia suficiente sin gastarla. Si no, avisa en la barra.
+## Comprueba si hay magia suficiente sin gastarla. Si no, lo avisa al HUD.
 func tiene_magia(cantidad: float) -> bool:
 	if magia < cantidad:
-		_barra_magia.avisar()
+		recurso_insuficiente.emit("magia")
 		return false
 	return true
 
@@ -147,7 +153,7 @@ func tiene_magia(cantidad: float) -> bool:
 ## Gasta "cantidad" de golpe si la hay. Devuelve false (sin gastar) si no llega.
 func gastar_magia(cantidad: float) -> bool:
 	if magia < cantidad:
-		_barra_magia.avisar()
+		recurso_insuficiente.emit("magia")
 		return false
 	magia -= cantidad
 	_sin_magia = 0.0
@@ -163,21 +169,19 @@ func consumir_magia(cantidad: float) -> bool:
 	return magia > 0.0
 
 
-## Comprueba si hay stamina suficiente sin gastarla. Si no, avisa en la barra.
+## Comprueba si hay stamina suficiente sin gastarla. Si no, lo avisa al HUD.
 func tiene_stamina(cantidad: float) -> bool:
 	if stamina < cantidad:
-		if _barra_stamina:
-			_barra_stamina.avisar()
+		recurso_insuficiente.emit("stamina")
 		return false
 	return true
 
 
 ## Gasta "cantidad" de stamina de golpe si la hay. Devuelve false (sin gastar)
-## si no llega, y entonces la barra parpadea.
+## si no llega, y entonces el HUD muestra el aviso.
 func gastar_stamina(cantidad: float) -> bool:
 	if cantidad > 0.0 and stamina < cantidad:
-		if _barra_stamina:
-			_barra_stamina.avisar()
+		recurso_insuficiente.emit("stamina")
 		return false
 	stamina = maxf(stamina - cantidad, 0.0)
 	_sin_stamina = 0.0
@@ -223,100 +227,8 @@ func _recalcular() -> void:
 	recarga = recarga_magia * pow(crecimiento_recarga, n)
 
 
-func _largo(maximo: float) -> float:
-	return minf(maximo * px_por_punto, largo_max_barra)
-
-
 func _montar_hud() -> void:
-	var raiz := Control.new()
-	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	raiz.position = Vector2(14, 12)
-	add_child(raiz)
-
-	# marco del avatar
-	var marco := Panel.new()
-	marco.size = Vector2(68, 68)
-	var caja := StyleBoxFlat.new()
-	caja.bg_color = Color(0.06, 0.07, 0.1, 0.85)
-	caja.border_color = Color(0.72, 0.66, 0.52)
-	caja.set_border_width_all(2)
-	caja.set_corner_radius_all(6)
-	marco.add_theme_stylebox_override("panel", caja)
-	raiz.add_child(marco)
-	var cara := TextureRect.new()
-	cara.texture = avatar
-	cara.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	cara.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	cara.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	cara.position = Vector2(4, 4)
-	cara.size = Vector2(60, 60)
-	marco.add_child(cara)
-
-	_barra_ps = _Barra.new()
-	_barra_ps.color = color_ps
-	_barra_ps.etiqueta = "PS"
-	_barra_ps.position = Vector2(76, 8)
-	raiz.add_child(_barra_ps)
-	_barra_magia = _Barra.new()
-	_barra_magia.color = color_magia
-	_barra_magia.etiqueta = "MAGIA"
-	_barra_magia.position = Vector2(76, 38)
-	raiz.add_child(_barra_magia)
-	_barra_stamina = _Barra.new()
-	_barra_stamina.color = color_stamina
-	_barra_stamina.etiqueta = "STAMINA"
-	_barra_stamina.position = Vector2(76, 68)
-	raiz.add_child(_barra_stamina)
-
-
-## Barra con fondo, relleno que se mueve suave, una estela clara de lo que se
-## acaba de perder y el texto "valor/máximo".
-class _Barra extends Control:
-	const ALTO := 16.0
-	var color := Color.RED
-	var etiqueta := ""
-	var _valor := 0.0
-	var _visto := -1.0
-	var _estela := 0.0
-	var _maximo := 1.0
-	var _largo := 160.0
-	var _aviso := 0.0
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func fijar(valor: float, maximo: float, largo: float) -> void:
-		_valor = valor
-		_maximo = maxf(maximo, 0.001)
-		_largo = largo
-		size = Vector2(largo, ALTO)
-
-	func avisar() -> void:
-		_aviso = 0.5
-
-	func _process(delta: float) -> void:
-		if _visto < 0.0:
-			_visto = _valor
-			_estela = _valor
-		_visto = lerpf(_visto, _valor, 1.0 - exp(-14.0 * delta))
-		# la estela espera un poco y luego baja; si sube, la sigue de inmediato
-		_estela = maxf(_visto, _estela - _maximo * 0.6 * delta) if _estela > _visto else _visto
-		_aviso = maxf(_aviso - delta, 0.0)
-		queue_redraw()
-
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, Vector2(_largo, ALTO))
-		draw_rect(r.grow(2), Color(0.72, 0.66, 0.52, 0.9))
-		draw_rect(r, Color(0.05, 0.05, 0.08, 0.9))
-		var w_estela := _largo * clampf(_estela / _maximo, 0.0, 1.0)
-		var w := _largo * clampf(_visto / _maximo, 0.0, 1.0)
-		draw_rect(Rect2(0, 0, w_estela, ALTO), color.lerp(Color.WHITE, 0.55) * Color(1, 1, 1, 0.8))
-		draw_rect(Rect2(0, 0, w, ALTO), color)
-		draw_rect(Rect2(0, 0, w, ALTO * 0.35), color.lerp(Color.WHITE, 0.35))   # brillo
-		if _aviso > 0.0 and fmod(_aviso, 0.2) > 0.1:   # parpadeo: no llega
-			draw_rect(r, Color(1, 1, 1, 0.35))
-		var fuente := ThemeDB.fallback_font
-		var txt := "%s  %d/%d" % [etiqueta, roundi(_valor), roundi(_maximo)]
-		var pos := Vector2(6, ALTO - 3)
-		draw_string_outline(fuente, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0, 0, 0, 0.9))
-		draw_string(fuente, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+	var hud := HUDJuegoScript.new()
+	hud.name = "HUD"
+	hud.configurar(self)
+	add_child(hud)

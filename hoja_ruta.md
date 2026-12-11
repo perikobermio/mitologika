@@ -787,7 +787,7 @@ El enemigo y los ataques heredados mantienen `coste_stamina = 0`: su IA y el spa
 - El ataque tras la voltereta también paga el coste del primer golpe; sin stamina no hay estocada ni marca de derrape.
 - La fuente de verdad del héroe sigue siendo el autoload `Estado`: `ControladorEstadisticas` refleja `stamina`/`stamina_max` cada frame y delega en él `tiene_stamina()`/`pagar_stamina()`. Los enemigos usan su stamina local con `recarga_stamina` y `espera_stamina` de `Personaje`.
 - `Estado` conserva la proporción de stamina al cambiar de nivel o `configurar(def)`, la recarga en `_process` tras la espera y la rellena al subir de nivel. `tiene_stamina()`, `gastar_stamina()` y `consumir_stamina()` dejan preparado el gasto continuo para defensa y esquiva.
-- **HUD:** tercera barra `STAMINA` (amarillo-verde) debajo de PS y MAGIA, construida por `scripts/estado.gd`; muestra el gasto y la regeneración, se oculta llena y avisa si un golpe no se puede pagar.
+- **HUD:** tercera barra `STAMINA` (amarillo-verde) debajo de PS y MAGIA, construida por `EsquinaJugador` con `BarraRecurso`; muestra el gasto y la regeneración, se oculta llena y avisa si un golpe no se puede pagar.
 - **F3:** el panel del héroe muestra la stamina actual/máxima y el coste del siguiente golpe del combo.
 
 **El test** es `tests/stamina.gd`: gasto, regeneración tras la espera, suelo en 0, ataque sin stamina que no arranca, coste por golpe, corte del combo sin stamina para el siguiente (con el actual reproducido entero), duración fija intacta y enemigo con coste 0. `tests/ataques_fijos.gd` rellena la stamina entre tramos porque mide tiempos, no economía.
@@ -847,3 +847,87 @@ Ataque tras voltereta: si se pulsa ataque mientras se rueda, al terminar el roda
 
 Interrupción por impacto: el primer golpe que impacta cancela el ataque que el rival tuviera en curso. Si el héroe golpea al enemigo mientras este carga un ataque, ese ataque ya no sale; y lo mismo al revés.
 
+## Progreso del roadmap de HUD
+
+Seguimiento de `roadmap_hud_soulslike_isometrico.pdf`. La HUD es una capa de
+presentación: escucha señales y dibuja; no decide combate ni balance. El estado
+sigue en `Estado` y su API pública no cambia.
+
+### Fase 1. Base del HUD y barras del jugador (✅)
+
+- **Estado y HUD separados.** `scripts/estado.gd` conserva PS, magia, stamina,
+  nivel y la API (`configurar`, `danar`, `curar`, `subir_nivel`, `gastar_magia`,
+  `tiene_magia`, `consumir_magia`, `gastar_stamina`, `tiene_stamina`,
+  `consumir_stamina`, señales `cambio`, `danado` y `recurso_insuficiente`). El
+  HUD es un nodo hijo
+  (`HUDJuego` en `scripts/hud/hud.gd`) que solo escucha `cambio` y
+  `recurso_insuficiente`. Si se borra el HUD, el juego sigue funcionando.
+- **Barra reutilizable.** `BarraRecurso` (`scripts/hud/barra_recurso.gd`) pinta
+  fondo, relleno real sin interpolar, rastro de daño retardado (~0,5 s),
+  recuperación continua y aviso breve. `EstiloBarra`
+  (`scripts/hud/estilo_barra.gd`) expone colores, grosor, `px_por_punto`,
+  `largo_max`, tiempos y números opcionales en el Inspector.
+- **Vida con daño retardado y magia con aviso.** El relleno baja al instante;
+  el rastro crema permanece y luego baja. `Estado` emite
+  `recurso_insuficiente("magia"|"stamina")` en lugar de tocar barras.
+- **Píxeles enteros.** Tamaños y tramos de barra se redondean en pantalla; el
+  avatar usa filtro nearest.
+
+### Fase 2. Stamina (✅)
+
+- Barra de stamina independiente, debajo de PS y magia.
+- Gasto y regeneración visibles en `Estado` (ya existentes en la lógica de
+  combate); la barra refleja cada `cambio`.
+- Aviso de stamina insuficiente con el mismo evento que la magia.
+- Agotamiento: con stamina a 0 el borde se vuelve rojo, sin parpadeo continuo.
+- Ocultación al estar llena mediante atenuación, y reaparición al gastarla.
+
+### Fase 3. Estado del personaje (🟡 parcial)
+
+- Viñeta de daño: `Estado.danado` dispara un pulso rojo en los bordes.
+  `Atenuador` usa un gradiente radial y no bloquea la entrada.
+- Aviso de vida baja: por debajo del 25 % la viñeta respira despacio; es la
+  única alarma continua permitida.
+- Curación visible: la barra de vida sube de forma continua al curar.
+- Pantalla de muerte: con PS a 0 se oculta el HUD de combate y queda solo
+  «HAS MUERTO»; al revivir (sparring o curación) se retira.
+- Pendiente: estados alterados (veneno, sangrado, mejoras) y su acumulación.
+
+### Fase 5. Enemigos (🟡 básico)
+
+- `BarraEnemigo` (`scripts/hud/barra_enemigo.gd`) sustituye la HUD fija de la
+  parte superior de la pantalla por una barra anclada sobre la cabeza del
+  enemigo, en espacio de mundo y con la escala de perspectiva.
+- Aparece al recibir daño o al fijar el objetivo; el fijado la mantiene visible
+  y después se desvanece sola. Usa el mismo rastro retardado de `BarraRecurso`.
+- Pendiente: daño acumulado del combo, marcas de aturdimiento/ruptura de guardia
+  y pulido de la transición.
+
+### Pendiente
+
+- **Fase 3:** estados alterados y acumulación (la viñeta, el aviso de vida
+  baja, la curación visible y la pantalla de muerte ya están).
+- **Fase 4:** atajos de magia, objeto rápido, armas y usos.
+- **Fase 6:** barra de jefe con nombre y marcas de fase.
+- **Fase 7:** avisos de recogida, contador de moneda, interacción contextual,
+  nombre de zona y objetos del suelo destacados.
+- **Fase 8:** diálogos, texto progresivo, opciones y bocadillos.
+- **Fase 9:** atenuación global, escala/opacidad, números opcionales, paletas
+  para daltonismo y tamaño de subtítulos.
+- Visibilidad contextual completa (exploración/combate/jefe/diálogo/muerte):
+  la base está preparada, pero falta la señal de inicio/fin de combate y de
+  diálogo.
+
+### Pruebas de HUD
+
+- `tests/hud_barras.gd`: separación estado/HUD, API de `Estado`, rastro
+  retardado, avisos de magia y stamina, agotamiento, ocultación de stamina
+  llena y píxeles enteros.
+- `tests/hud_estado.gd`: viñeta de daño, aviso de vida baja, pantalla de
+  muerte y vuelta al estado normal al revivir.
+- `tests/hud_enemigo.gd`: barra de mundo sobre el enemigo, aparición al dañar,
+  fijado y desvanecimiento.
+- Las pruebas se ejecutan con
+  `timeout 120 godot --headless --path . --script tests/<archivo>.gd`.
+  `tests/combate.gd` necesita renderizador (hace capturas) y no debe lanzarse
+  con `--headless`.

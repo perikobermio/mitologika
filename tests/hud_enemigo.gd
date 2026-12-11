@@ -1,0 +1,68 @@
+extends SceneTree
+## Barra de enemigo en espacio de mundo: aparece al dañar o fijar y no vive
+## anclada a una posición fija de pantalla.
+
+var fallos := 0
+
+
+func _initialize() -> void:
+	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	root.add_child(escena)
+	for i in 6:
+		await process_frame
+	var heroe: Node = escena.get_node("Mundo/Abade")
+	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	enemigo.set("sparring", false)
+	enemigo.set("estatico", false)
+	enemigo.set_physics_process(false)
+	heroe.set("sparring", false)
+	heroe.global_position = Vector2(600, 420)
+	enemigo.global_position = Vector2(660, 420)
+	await process_frame
+
+	var barra = enemigo.get("_barra_mundo")
+	_check(barra != null and is_instance_valid(barra),
+		"el enemigo crea su barra de mundo")
+	if barra == null:
+		_finalizar()
+		return
+	_check(barra.get_parent() != enemigo,
+		"la barra cuelga del mundo, no del transform del enemigo")
+	_check(absf(barra.global_position.x - enemigo.global_position.x) < 2.0,
+		"la barra se centra sobre el enemigo")
+	_check(barra.global_position.y < enemigo.global_position.y,
+		"la barra queda sobre su cabeza")
+	_check(barra.modulate.a < 0.05, "con la vida llena la barra está apagada")
+
+	enemigo.recibir_golpe(5.0, heroe)
+	await create_timer(0.25).timeout
+	_check(barra.barra.valor < barra.barra.maximo,
+		"la barra refleja el daño recibido")
+	_check(barra.modulate.a > 0.5, "al dañarlo la barra aparece")
+
+	heroe.objetivo.fijar(enemigo)
+	await process_frame
+	_check(barra._fijado, "el fijado mantiene la barra visible")
+	heroe.objetivo.soltar()
+	await process_frame
+	_check(not barra._fijado, "al soltar el fijado la barra puede desvanecerse")
+
+	# La barra se apaga sola al cabo de `tiempo_visible`.
+	barra._tiempo = 0.0
+	await create_timer(0.40).timeout
+	_check(barra.modulate.a < 0.2, "la barra se desvanece sin fijado")
+
+	_finalizar()
+
+
+func _finalizar() -> void:
+	print("hud_enemigo: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
+	quit(1 if fallos > 0 else 0)
+
+
+func _check(condicion: bool, mensaje: String) -> void:
+	if condicion:
+		print("  OK: ", mensaje)
+	else:
+		fallos += 1
+		print("  FALLO: ", mensaje)
