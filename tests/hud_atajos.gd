@@ -1,6 +1,7 @@
 extends SceneTree
-## Atajos del HUD (fase 4 parcial): tira inferior izquierda con hacha, rayo y
-## poción, iconos procedurales, ranura activa y comportamiento sin `Estado`.
+## Atajos del HUD (fase 4 parcial): tira superior izquierda integrada bajo el
+## medallón del avatar, con hacha, rayo y poción, iconos procedurales, ranura
+## activa y comportamiento sin `Estado`.
 
 var fallos := 0
 
@@ -18,7 +19,12 @@ func _initialize() -> void:
 	if atajos == null:
 		_finalizar()
 		return
-	_check(atajos.get_parent() == hud, "la tira cuelga de la raíz del HUD")
+	var esquina = hud.esquina
+	_check(esquina != null, "la esquina del jugador existe")
+	_check(atajos.get_parent() == esquina,
+		"la tira está integrada en la esquina del jugador")
+	_check(hud.atajos == esquina.atajos,
+		"el HUD expone la tira integrada como hud.atajos")
 	_check(atajos.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 		"la tira no bloquea la entrada")
 	_check(atajos.ranuras.size() == 3, "hay tres ranuras")
@@ -49,17 +55,35 @@ func _initialize() -> void:
 
 	var vista: Rect2 = root.get_visible_rect()
 	var caja: Rect2 = atajos.get_global_rect()
+	var caja_esquina: Rect2 = esquina.get_global_rect()
 	_check(caja.position.x >= 0.0 and caja.position.y >= 0.0
 		and caja.end.x <= vista.size.x and caja.end.y <= vista.size.y,
 		"la tira está dentro de la pantalla (%s)" % [caja])
-	_check(caja.position.y > vista.size.y * 0.5,
-		"la tira vive en la mitad inferior")
+	_check(caja.position.y < vista.size.y * 0.5,
+		"la tira vive en la mitad superior")
+	_check(caja.position.y >= caja_esquina.position.y + esquina.tamano_avatar,
+		"la tira cuelga por debajo del medallón del avatar")
+	_check(absf(caja.position.x - caja_esquina.position.x) < 2.0,
+		"la tira comparte el margen izquierdo con el avatar")
 	_check(is_equal_approx(atajos.size.x, roundf(atajos.size.x))
 		and is_equal_approx(atajos.size.y, roundf(atajos.size.y)),
 		"el tamaño de la tira está en píxeles enteros")
-	var esquina = hud.esquina
-	_check(esquina != null and not caja.intersects(esquina.get_global_rect()),
-		"la tira no se solapa con el bloque de barras")
+	_check(not caja.intersects(esquina.barra_vida.get_global_rect())
+		and not caja.intersects(esquina.barra_magia.get_global_rect())
+		and not caja.intersects(esquina.barra_stamina.get_global_rect()),
+		"la tira no se solapa con las barras PS/magia/stamina")
+
+	# La tira se oculta junto al HUD de combate al morir y vuelve al revivir.
+	estado.ps = 0.0
+	estado.cambio.emit()
+	await process_frame
+	_check(not atajos.visible, "al morir se oculta la tira con el HUD")
+	_check(not esquina.visible, "al morir se oculta la esquina del jugador")
+	estado.ps = estado.ps_max
+	estado.cambio.emit()
+	await process_frame
+	_check(atajos.visible and esquina.visible,
+		"al revivir vuelven la esquina y la tira")
 
 	# Si no hay Estado, la pieza sigue montando y dibujando sin errores.
 	var libre = load("res://scripts/hud/atajos.gd").new()
@@ -72,6 +96,8 @@ func _initialize() -> void:
 		"la versión sin Estado tampoco bloquea la entrada")
 	_check(libre.coste_magia <= 0.0,
 		"sin Estado no inventa coste de magia")
+	_check(libre.get_global_rect().position.y < vista.size.y * 0.5,
+		"sin Estado la tira también se monta arriba")
 	libre.queue_free()
 	await process_frame
 

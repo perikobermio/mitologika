@@ -4,11 +4,11 @@ extends Control
 ##
 ## Cuelga del autoload `Estado` (CanvasLayer), pero no comparte su lógica: solo
 ## escucha señales y dibuja. Aquí se irán añadiendo las piezas del roadmap
-## (atajos, jefe, avisos, diálogo y atenuador); la base es la esquina del
-## jugador, la viñeta de daño y la pantalla de muerte.
+## (jefe, avisos, diálogo y atenuador); la base es la esquina del jugador con
+## la tira de atajos integrada bajo el avatar, la viñeta de daño y la pantalla
+## de muerte.
 
 const EsquinaJugadorScript := preload("res://scripts/hud/esquina_jugador.gd")
-const AtajosScript := preload("res://scripts/hud/atajos.gd")
 const AtenuadorScript := preload("res://scripts/hud/atenuador.gd")
 const AvisoMuerteScript := preload("res://scripts/hud/aviso_muerte.gd")
 
@@ -39,11 +39,9 @@ func _ready() -> void:
 	esquina.name = "EsquinaJugador"
 	esquina.configurar(estado)
 	add_child(esquina)
-
-	atajos = AtajosScript.new()
-	atajos.name = "Atajos"
-	atajos.configurar(estado)
-	add_child(atajos)
+	# La tira vive dentro de la esquina, colgada del avatar. Se conserva la
+	# referencia directa para que el resto del HUD y los tests no cambien.
+	atajos = esquina.atajos
 
 	aviso_muerte = AvisoMuerteScript.new()
 	aviso_muerte.name = "AvisoMuerte"

@@ -7,12 +7,14 @@ extends Control
 ## medallón con trenzado celta y un único lauburu superior. La masa es mínima;
 ## el detalle, gótico. PS es la barra gruesa y lleva la cifra actual/máximo;
 ## magia y stamina van pegadas debajo, finas y sin números, compartiendo los
-## hilos del bloque. Solo escucha a `Estado` (`cambio` y
+## hilos del bloque. La tira de atajos cuelga integrada bajo el medallón, unida
+## por un pequeño enganche de oro. Solo escucha a `Estado` (`cambio` y
 ## `recurso_insuficiente`) y dibuja; si se borra, el juego sigue funcionando.
 
 const BarraRecursoScript := preload("res://scripts/hud/barra_recurso.gd")
 const EstiloBarraScript := preload("res://scripts/hud/estilo_barra.gd")
 const ArteHUDScript := preload("res://scripts/hud/arte_hud.gd")
+const AtajosScript := preload("res://scripts/hud/atajos.gd")
 
 ## PS es la barra más gruesa; magia y stamina, dos líneas finas.
 const GROSOR_VIDA := 16
@@ -20,6 +22,11 @@ const GROSOR_FINO := 8
 
 @export var posicion := Vector2(14, 12)
 @export var tamano_avatar := 68
+@export_group("Atajos")
+## Monta la tira de equipamiento integrada bajo el medallón del avatar.
+@export var mostrar_atajos := true
+## Hueco entre el borde inferior del medallón y la tira de atajos.
+@export var hueco_atajos := 24.0
 @export_group("Barras")
 ## Hueco entre barras. A 0 (por defecto) las tres forman un bloque contiguo.
 @export var separacion_barras := 0.0
@@ -37,6 +44,7 @@ var estado: Node
 var barra_vida
 var barra_magia
 var barra_stamina
+var atajos
 
 var _conectado := false
 var _y_barra := 0.0
@@ -79,6 +87,20 @@ func _montar() -> void:
 	# La stamina permanece siempre visible: llena, gastada o agotada.
 	barra_stamina.ocultar_llena = false
 	_centrar_barras()
+	_montar_atajos()
+
+
+## La tira de atajos es una pieza hija de la esquina: cuelga bajo el medallón,
+## comparte el margen izquierdo y se oculta con el bloque al morir. El HUD la
+## expone como `hud.atajos` para conservar la API existente.
+func _montar_atajos() -> void:
+	if not mostrar_atajos:
+		return
+	atajos = AtajosScript.new()
+	atajos.name = "Atajos"
+	atajos.configurar(estado)
+	atajos.margen = Vector2(0.0, tamano_avatar + hueco_atajos)
+	add_child(atajos)
 
 
 ## Crea una barra con el estilo del Inspector si existe; si no, con el color,
@@ -214,6 +236,10 @@ func _tamano_panel() -> Vector2:
 	if barra_stamina != null:
 		alto_barras = barra_stamina.position.y + float(barra_stamina.size.y) + 4.0
 	var alto := maxf(tamano_avatar + 14.0, alto_barras)
+	# La tira de atajos alarga el panel por abajo; el avatar y las barras no
+	# cambian de sitio y el conjunto se mide como una sola pieza.
+	if atajos != null and atajos.size.y > 0.0:
+		alto = maxf(alto, atajos.position.y + float(atajos.size.y) + margen_panel)
 	return Vector2(desplazamiento_x + ancho_barra + margen_panel * 2.0, alto)
 
 
@@ -233,6 +259,25 @@ func _draw() -> void:
 	_dibujar_sombra_avatar(centro)
 	_dibujar_marco_avatar(centro)
 	_dibujar_bloque_gotico()
+	_dibujar_enganche_atajos()
+
+
+## Cadena corta del lauburu al borde superior de la tira: el avatar y los
+## atajos se leen como un único colgante.
+func _dibujar_enganche_atajos() -> void:
+	if atajos == null or not atajos.visible or atajos.size.y <= 0.0:
+		return
+	var x := tamano_avatar * 0.5
+	# Borde inferior del lauburu: centro + radio exterior + asiento + radio.
+	var lauburu_y := float(tamano_avatar) + 18.0
+	var y_fin := float(atajos.position.y)
+	if y_fin <= lauburu_y:
+		return
+	draw_line(Vector2(x, lauburu_y), Vector2(x, y_fin),
+		color_hierro_oscuro, 2.0, true)
+	draw_line(Vector2(x, lauburu_y), Vector2(x, y_fin), color_oro, 1.0, true)
+	ArteHUDScript.diamante(self, Vector2(x, y_fin - 1.0), 1.6,
+		color_oro.darkened(0.35), color_oro_brillo)
 
 
 ## Sombra muy tenue solo bajo el retrato: las barras no llevan fondo.

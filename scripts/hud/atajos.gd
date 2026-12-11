@@ -1,9 +1,11 @@
 ﻿class_name Atajos
 extends Control
-## Tira inferior izquierda con el equipamiento seleccionado: arma, magia y
+## Tira superior izquierda con el equipamiento seleccionado: arma, magia y
 ## objeto rápido. Es una capa de presentación: no decide selección ni combate.
 ##
-## Los iconos se dibujan de forma procedural con `ArteHUD`; las etiquetas usan
+## Vive integrada en `EsquinaJugador`, colgando justo debajo del medallón del
+## avatar para leerse como una sola pieza; también puede montarse suelta. Los
+## iconos se dibujan de forma procedural con `ArteHUD`; las etiquetas usan
 ## Cinzel en mayúsculas. La ranura activa se resalta en oro y las demás quedan
 ## legibles pero atenuadas. Si se borra esta pieza, el juego sigue funcionando.
 
@@ -11,7 +13,8 @@ const ArteHUDScript := preload("res://scripts/hud/arte_hud.gd")
 const FUENTE_CINZEL := preload("res://assets/ui/fonts/Cinzel.ttf")
 
 @export_group("Colocación")
-## Margen desde la esquina inferior izquierda de la pantalla.
+## Desplazamiento desde la esquina superior izquierda de su contenedor. El HUD
+## lo ajusta para colgarlo bajo el medallón del avatar.
 @export var margen := Vector2(18, 18)
 ## Tamaño de cada ranura antes de aplicar `escala`.
 @export var tamano_ranura := Vector2(64, 70)
@@ -63,9 +66,9 @@ func configurar(e: Node) -> void:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	anchor_left = 0.0
-	anchor_top = 1.0
+	anchor_top = 0.0
 	anchor_right = 0.0
-	anchor_bottom = 1.0
+	anchor_bottom = 0.0
 	_actualizar_layout()
 	_actualizar_ranuras()
 	_conectar()
@@ -73,7 +76,8 @@ func _ready() -> void:
 	queue_redraw()
 
 
-## Recalcula el ancho/alto de la tira y la pega a la esquina inferior izquierda.
+## Recalcula el ancho/alto de la tira y la ancla a la esquina superior izquierda
+## de su contenedor. `margen` decide dónde cuelga (bajo el avatar en el HUD).
 func _actualizar_layout() -> void:
 	var n := maxi(ranuras.size(), 1)
 	var ancho_slots := float(n) * tamano_ranura.x \
@@ -81,9 +85,9 @@ func _actualizar_layout() -> void:
 	var ancho := (ancho_slots + 18.0) * escala
 	var alto := (tamano_ranura.y + 8.0) * escala
 	offset_left = margen.x
-	offset_top = -margen.y - alto
+	offset_top = margen.y
 	offset_right = margen.x + ancho
-	offset_bottom = -margen.y
+	offset_bottom = margen.y + alto
 
 
 func _actualizar_ranuras() -> void:
