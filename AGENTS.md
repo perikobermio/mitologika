@@ -1,0 +1,62 @@
+# Mitologika — instrucciones del proyecto
+
+Juego isométrico en **Godot 4.7** con GDScript. Escena principal:
+`scenes/plaza.tscn`.
+
+## Estructura
+
+- `scripts/componentes/`: componentes del personaje (movimiento, combate,
+  defensa, magia, estadísticas, objetivo, animación, entrada).
+- `scripts/definiciones/`: recursos de datos (`DefinicionAtaque`,
+  `DefinicionCombo`, `DefinicionMagia`, etc.).
+- `scenes/`, `shaders/`, `definiciones/`: escenas y recursos.
+- `tests/`: pruebas ejecutables con Godot headless.
+- `hoja_ruta.md`: hoja de ruta viva. Si un cambio deja obsoleta una sección,
+  actualízala en el mismo trabajo.
+
+## Héroe (`heroe`)
+
+El héroe es **Abade** (`scenes/abade.tscn`, `scripts/jugador.gd`,
+`definiciones/abade.tres`). Cuando la petición trate de él —movimiento,
+acciones, ataques, defensa, magia, cámara, parámetros, scripts, escena o
+tests—, valora usar el agente `heroe`, que es su responsable. La decisión de
+delegar queda a criterio del agente principal según el alcance. Para una sesión
+larga de trabajo sobre el héroe, se puede cambiar a ese agente como principal
+(Tab).
+
+Si un cambio toca código compartido (`scripts/personaje.gd`,
+`scripts/componentes/`), hay que comprobar que el enemigo y el sparring siguen
+funcionando.
+
+## Escenas (`escenas`)
+
+Las escenas jugables (`plaza`, `nardiz`, `santa_eufemia`) se generan con el
+pipeline `tools/<escena>/` (`key.py` → `build.py` → `gen_tscn.py`). Para crear
+o regenerar una escena, valora usar el agente `escenas`.
+
+No edites a mano los `.tscn` generados: cambia las capas o el `build.py` y
+regenera. Si cambias una salida, actualiza también la escena de vuelta y
+`hoja_ruta.md`.
+
+## Verificación
+
+- Un test suelto:
+  `timeout 120 godot --headless --path . --script tests/<archivo>.gd`
+- Suite completa:
+  `for f in tests/*.gd; do echo "== $f"; timeout 120 godot --headless --path . --script "$f"; echo "exit=$?"; done`
+  Ignora `tests/_tmp_*.gd`.
+- Algunos tests terminan con `quit(1)` si fallan; otros solo imprimen líneas
+  `OK:` y valores con `esperado`. Revisa la salida, no solo el código de salida.
+- Comprueba que el proyecto carga sin errores:
+  `timeout 60 godot --headless --path . --quit`
+
+## Auditoría con `godot-tester`
+
+Las auditorías son **siempre manuales**. El agente no se lanza por iniciativa
+propia, ni al terminar un cambio ni al detectar archivos modificados.
+
+- Lánzalo con `/auditar [alcance]`. El comando corre en segundo plano
+  (`subagent: true`): la sesión principal queda libre mientras audita.
+- Si no se indica alcance, audita el árbol de trabajo y los últimos commits.
+- Al terminar, muestra al usuario el resumen, los hallazgos graves y la ruta
+  del informe.
