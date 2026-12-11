@@ -48,8 +48,12 @@ animaciones_3d = {
 "attack2": "attack2",
 "attack3": "attack3",
 "block": "cast_magic",
+"block_walk": "block_walk",
+"block_walk_left": "block_walk_left",
+"block_walk_right": "block_walk_right",
 "cast": "cast_magic",
 "cast_walk": "walk_cast",
+"change_direction": "change_direction",
 "die": "die",
 "hurt": "dodge",
 "idle": "",
@@ -59,7 +63,6 @@ animaciones_3d = {
 "run_back": "run_back",
 "run_left": "run_left",
 "run_right": "run_right",
-"change_direction": "change_direction",
 "run_turn_180": "run_turn_180",
 "walk": "walk"
 }
@@ -70,7 +73,7 @@ mezclas_animacion = {
 "attack>idle": 0.25,
 "idle>attack": 0.1
 }
-walk_speed = 85.0
+walk_speed = 75.0
 velocidad_anim_caminar = 3.43
 velocidad_anim_correr = 3.0
 velocidad_anim_esquivar = 2.0

@@ -25,6 +25,24 @@ func empezar_bloqueo() -> void:
 		p.animacion.agachar(true)
 
 
+## Clip de guardia para una entrada de movimiento concreta. Devuelve `block`
+## sin entrada, `block_walk_left/right` para los lados (si existen) y
+## `block_walk` para delante/atrás o como respaldo.
+func clip_bloqueo(input: Vector2) -> String:
+	var p = personaje
+	if input.length() <= 0.1:
+		return "block"
+	var clip := "block_walk"
+	# Con objetivo fijado el cuerpo mira al enemigo, así que la entrada se mide
+	# respecto a la mirada.
+	var rel := wrapf(ControladorMovimiento.angulo_de(input) - p.movimiento.mira, -PI, PI)
+	if absf(rel) > 0.785:
+		var lateral := "block_walk_right" if rel > 0.0 else "block_walk_left"
+		if p.animacion.puede(lateral):
+			clip = lateral
+	return clip if p.animacion.puede(clip) else "block"
+
+
 ## Solo se está cubierto mientras se mantiene el botón. Al soltarlo se sale al
 ## instante, sin esperar a que acabe la animación.
 func seguir_bloqueo() -> void:
@@ -37,8 +55,9 @@ func seguir_bloqueo() -> void:
 		empezar_parry()
 		return
 	var input: Vector2 = p._leer_movimiento()
-	if input.length() > 0.1 and p.animacion.puede("block_walk"):
-		p.animacion.poner("block_walk")
+	var clip := clip_bloqueo(input)
+	if clip != "block":
+		p.animacion.poner(clip)
 	else:
 		p.animacion.poner("block")
 		p.animacion.retener(p.pose_bloqueo)

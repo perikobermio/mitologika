@@ -263,6 +263,10 @@ hornear_mixamo(ASSETS + "/Standing Melee Attack Kick Ver. 1.fbx", "estocada",
                quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Block Idle.fbx", "block")
 hornear_mixamo(ASSETS + "/Crouched Walking.fbx", "block_walk", quitar_raiz_xz=True)
+# Pasos laterales agachados para la guardia con objetivo fijado. El
+# desplazamiento lateral lo pone el controlador (raíz XZ a cero).
+hornear_mixamo(ASSETS + "/Crouched Sneaking Left.fbx", "block_walk_left", quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Crouched Sneaking Right.fbx", "block_walk_right", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Hit To Body.fbx", "hurt", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Sprinting Forward Roll.fbx", "roll", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Drinking.fbx", "item", target_frames=60, quitar_raiz_xz=True)

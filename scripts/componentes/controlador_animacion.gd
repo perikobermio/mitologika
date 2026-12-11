@@ -72,7 +72,7 @@ func poner(nombre: String, al_instante := false) -> void:
 
 
 ## Animaciones de locomoción cuyo ritmo sigue a la velocidad real.
-const LOCOMOCION := ["walk", "walk_back", "walk_left", "walk_right", "block_walk", "run", "run_back", "run_left", "run_right", "cast_walk"]
+const LOCOMOCION := ["walk", "walk_back", "walk_left", "walk_right", "block_walk", "block_walk_left", "block_walk_right", "run", "run_back", "run_left", "run_right", "cast_walk"]
 
 
 ## Variante de marcha según el movimiento respecto a la mirada. Con objetivo
@@ -276,6 +276,14 @@ func _crear_cuerpo_3d() -> void:
 		# La zancada agachada es más corta que la de andar; a la velocidad de
 		# guardia (45 %) el clip debe ir algo más lento que el walk.
 		cuerpo.velocidades["block_walk"] = cuerpo.velocidades["walk"] * 0.816
+	if str(p.animaciones_3d.get("block_walk_left", "")) != "":
+		# Paso lateral agachado: 1,25 m en 1,27 s frente a los 1,37 m en 1,03 s
+		# de `block_walk`. Al tener menos zancada por ciclo debe girar más
+		# rápido para no patinar: 0,816 × (1,33 / 0,99) ≈ 1,10 del walk.
+		cuerpo.velocidades["block_walk_left"] = cuerpo.velocidades["walk"] * 1.10
+	if str(p.animaciones_3d.get("block_walk_right", "")) != "":
+		# Misma cuenta con 1,16 m en 1,10 s: 0,816 × (1,33 / 1,05) ≈ 1,03.
+		cuerpo.velocidades["block_walk_right"] = cuerpo.velocidades["walk"] * 1.03
 
 	if p.definicion:
 		for a in p.definicion.todos_los_ataques():

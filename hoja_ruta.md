@@ -525,6 +525,7 @@ El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo 
 | `estocada` | `estocada` | `Standing Melee Attack Kick Ver. 1.fbx` |
 | `block` | `block` | `Standing Block Idle.fbx` |
 | `block_walk` | `block_walk` | `Crouched Walking.fbx` |
+| `block_walk_left`, `block_walk_right` | `block_walk_left`, `block_walk_right` | `Crouched Sneaking Left.fbx` (39 frames, ~1,27 s), `Crouched Sneaking Right.fbx` (34 frames, ~1,10 s) |
 | `hurt` | `hurt` | `Hit To Body.fbx` |
 | `roll` | `roll` | `Sprinting Forward Roll.fbx` |
 | `item` | `item` | `Drinking.fbx`, escalado a 2 s |
@@ -541,8 +542,8 @@ El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo 
 - **Cortes del combo:** el primer y el segundo golpe salen del mismo ataque doble (`Standing Melee Combo Attack Ver. 3`): `attack` son los frames 3–40 y `attack2` los frames 40–83, compartiendo el frame 40; así la pose del hacha al final del primero y al inicio del segundo coincide exactamente. El tercero es `Standing Melee Run Jump Attack` (frames 22–110): se conserva la altura del salto y se elimina el avance horizontal, y remata con la onda al caer. Estos tres ataques forman el combo `doble_tajo_y_salto` («Doble Tajo y Salto»). Los tiempos están en el modelo estándar (ver la sección de 4.1); `velocidad_animacion` ya no interviene.
 - **Arma y estela:** Brute no trae el bastón ni la estela del pastor. El hacha es parte del modelo y sigue a la mano; `cuerpo_3d` ignora el bastón/estela al no encontrarlos. La estela queda desactivada.
 - **Tamaño y colisión:** `radio_pies = 9` y `zona_cuerpo.radio = 9` para el cuerpo grande. `scenes/abade.tscn` fija `pose_bloqueo = 0.0` para congelar la guardia del bloqueo de Brute.
-- **Velocidad de las piernas:** medida con la zancada real del Brute. `walk`/`walk_back` usan `velocidad_anim_caminar = 3.43` y `run`/`run_back` `velocidad_anim_correr = 3.0` (base 110). El valor exacto para no patinar era 4.1, pero se dejó en 3.0 para que las piernas vayan tranquilas; hay un deslizamiento moderado. El `run_back` va ×1.2 porque su paso es más corto. `block_walk` usa el 81,6 % de la velocidad del walk; con el 45 % de la guardia el paso cuadra.
-- **Guardia andando:** `ControladorDefensa.seguir_bloqueo()` cambia a `block_walk` mientras hay entrada y vuelve a `block` (pose retenida) al pararse. La malla no se queda clavada. `Crouched Walking` es el clip.
+- **Velocidad de las piernas:** medida con la zancada real del Brute. `walk`/`walk_back` usan `velocidad_anim_caminar = 3.43` y `run`/`run_back` `velocidad_anim_correr = 3.0` (base 110). El valor exacto para no patinar era 4.1, pero se dejó en 3.0 para que las piernas vayan tranquilas; hay un deslizamiento moderado. El `run_back` va ×1.2 porque su paso es más corto. `block_walk` usa el 81,6 % de la velocidad del walk; con el 45 % de la guardia el paso cuadra. Los pasos laterales agachados parten de esa referencia y se ajustan por zancada: `block_walk_left = walk × 1,10` (1,25 m en 1,27 s frente a los 1,37 m en 1,03 s del `block_walk`) y `block_walk_right = walk × 1,03` (1,16 m en 1,10 s). Al tener menos zancada por ciclo, giran algo más rápido para no patinar.
+- **Guardia andando:** `ControladorDefensa.seguir_bloqueo()` elige el clip según la entrada respecto a la mirada. De frente o atrás usa `block_walk`; si el desvío es claramente lateral (`|rel| > 0,785`) usa `block_walk_right` con `rel > 0` y `block_walk_left` con `rel < 0`, cayendo en `block_walk` si el clip lateral no existe. Sin entrada vuelve a `block` (pose retenida). Con objetivo fijado el cuerpo sigue mirando al enemigo y los pasos laterales se ven; la velocidad no cambia (45 % de la guardia). `Crouched Walking` y `Crouched Sneaking Left/Right` son los clips.
 - **Voltereta:** `distancia_voltereta = 90` px de suelo por defecto, escalada por `factor_profundidad` y uniforme en todas las direcciones (`ControladorMovimiento.voltereta_uniforme_suelo`). La velocidad se deriva de la duración real del clip (`velocidad_anim_esquivar`) y de la inercia de salida, así que ajustar la distancia no rompe la animación y el total cuadra. En pantalla, el eje vertical se ve a la mitad por ISO. Solo se edita `distancia_voltereta` (en `Personaje`, `DefinicionMovimiento` y el inspector); `velocidad_voltereta` es un valor interno que calcula Defensa al empezar la voltereta.
 - **El modelo manda:** el cuerpo de `abade.tres` sobrescribe el modelo/animaciones de la escena; el enemigo conserva `enemigo.tres`.
 
@@ -551,7 +552,7 @@ blender --background assets/characters/pastor_animado/source/pastor_animado.blen
   --python assets/characters/brute/generar_brute.py
 ```
 
-Pruebas: `tests/stamina.gd`, `tests/dano_combo.gd`, `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/giro_carrera.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
+Pruebas: `tests/stamina.gd`, `tests/dano_combo.gd`, `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/giro_carrera.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/bloqueo_direccional.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
 
 ### Máquina de estados (fase 2.2 del roadmap)
 
@@ -638,6 +639,7 @@ El `AnimationTree` de 2.3 ya mezclaba, pero con un tiempo por animación de dest
 | `walk>walk_right` / `walk_right>walk` | 0,12 s |
 | `walk_left>walk_right` / `walk_right>walk_left` | 0,10 s |
 | `block>block_walk` / `block_walk>block` | 0,10 s |
+| `block_walk_left>block_walk_right` / `block_walk_right>block_walk_left` | 0,10 s |
 | `attack>idle`, `attack2>idle`, `attack3>idle` | 0,15 s |
 | `attack>attack2`, `attack2>attack3` | 0,05 s |
 | `roll>idle`, `roll>walk` | 0,10 s |
