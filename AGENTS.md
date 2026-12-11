@@ -38,6 +38,13 @@ No edites a mano los `.tscn` generados: cambia las capas o el `build.py` y
 regenera. Si cambias una salida, actualiza también la escena de vuelta y
 `hoja_ruta.md`.
 
+## HUD (`hud`)
+
+El HUD de gameplay se define en `roadmap_hud_soulslike_isometrico.pdf`. Para
+cualquier cambio de HUD (barras, atajos, barra de enemigo o jefe, avisos,
+diálogos, pantalla de muerte), valora usar el agente `hud`. Regla: el HUD solo
+escucha señales y dibuja; nunca decide lógica de combate.
+
 ## Verificación
 
 - Un test suelto:
