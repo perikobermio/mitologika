@@ -51,6 +51,8 @@ extends Resource
 @export var px_por_punto := 1.6
 
 @export_group("Rastro de daño")
+## Rastro de daño retardado. En barras muy finas se puede desactivar.
+@export var usar_rastro := true
 ## Segundos que el tramo perdido espera antes de empezar a bajar.
 @export var espera_rastro := 0.5
 ## Fracción de la barra completa que baja el rastro por segundo.

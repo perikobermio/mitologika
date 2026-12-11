@@ -165,7 +165,7 @@ func _draw() -> void:
 	var ancho_rastro := floorf(ancho * fraccion_rastro)
 
 	# Rastro de daño: se pinta antes y el relleno lo tapa.
-	if ancho_rastro > ancho_relleno:
+	if e.usar_rastro and ancho_rastro > ancho_relleno:
 		draw_rect(Rect2(ancho_relleno, 1, ancho_rastro - ancho_relleno, alto - 2),
 			e.color_rastro)
 
@@ -240,6 +240,18 @@ func _dibujar_marco_plano(e, caja: Rect2) -> void:
 
 
 func _dibujar_liquido(e, ancho: float, alto: float) -> void:
+	if alto <= 5.0:
+		# Línea de vida: tres píxeles de alto como máximo, sin bandas que la
+		# ensucien. Una luz superior y una sombra inferior bastan.
+		var base = e.color_relleno
+		draw_rect(Rect2(0, 0, ancho, alto), base.darkened(0.10))
+		draw_rect(Rect2(0, 0, ancho, 1), base.lightened(0.34))
+		if alto >= 3.0:
+			draw_rect(Rect2(0, alto - 1, ancho, 1), base.darkened(0.32))
+		if ancho < size.x - 1.0:
+			draw_rect(Rect2(maxf(ancho - 1.0, 0.0), 0, 1, alto),
+				base.lightened(0.46))
+		return
 	# Base oscura, cuerpo principal y bandas de luz/sombra: lectura de líquido.
 	draw_rect(Rect2(0, 1, ancho, alto - 2), e.color_relleno.darkened(0.32))
 	draw_rect(Rect2(0, 2, ancho, alto * 0.34), e.color_relleno.lightened(0.16))

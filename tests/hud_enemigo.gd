@@ -44,15 +44,19 @@ func _initialize() -> void:
 		"la barra refleja el daño recibido")
 	_check(not barra.barra.numeros_visibles(),
 		"la barra de enemigo no muestra números")
-	_check(barra.alto >= 4.0 and barra.alto <= 6.0,
-		"la altura de diseño es fina (%.1f px)" % barra.alto)
+	_check(barra.alto >= 2.0 and barra.alto <= 3.0,
+		"la altura de diseño es muy fina (%.1f px)" % barra.alto)
 	_check(barra.ancho >= 48.0 and barra.ancho <= 56.0,
 		"el ancho es moderado (%.1f px)" % barra.ancho)
-	_check(barra.barra.size.y >= 4.0 and barra.barra.size.y <= 6.0,
-		"la barra dibujada es fina (%.1f px)" % barra.barra.size.y)
+	_check(barra.barra.size.y >= 2.0 and barra.barra.size.y <= 3.0,
+		"la barra dibujada es muy fina (%.1f px)" % barra.barra.size.y)
 	_check(not barra.barra.estilo.usar_marco_metalico
 		and not barra.barra.estilo.usar_gema,
 		"la barra no lleva marco de panel ni gema")
+	_check(not barra.barra.estilo.usar_rastro,
+		"sin rastro a este grosor para no ensuciar la línea")
+	_check(barra.barra.estilo.borde == 0,
+		"sin borde que coma el relleno")
 	_check(barra.modulate.a > 0.5, "al dañarlo la barra aparece")
 
 	heroe.objetivo.fijar(enemigo)

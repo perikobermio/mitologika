@@ -913,8 +913,8 @@ sigue en `Estado` y su API pública no cambia.
   parte superior de la pantalla por una barra anclada sobre la cabeza del
   enemigo, en espacio de mundo y con la escala de perspectiva.
 - Aparece al recibir daño o al fijar el objetivo; el fijado la mantiene visible
-  y después se desvanece sola. Es una línea fina sin números para no obstaculizar
-  el combate; mantiene un rastro de daño discreto.
+  y después se desvanece sola. Es una línea muy fina, sin números ni rastro,
+  para no obstaculizar el combate.
 - Pendiente: daño acumulado del combo, marcas de aturdimiento/ruptura de guardia
   y pulido de la transición.
 
@@ -936,9 +936,10 @@ de ruido generadas y cacheadas en `scripts/hud/arte_hud.gd`.
   bisel, relleno por bandas (líquido), menisco en el borde del recurso, brillo
   lento y números con Cinzel. Sigue siendo la misma pieza reutilizable para
   jugador, enemigos y futuros jefes.
-- **`BarraEnemigo`:** línea de vida mínima (52 × 5 de diseño), sin números,
-  marco metálico, remaches ni gema. Solo fondo oscuro semitransparente, borde
-  mínimo y rastro de daño tenue. Conserva aparición por daño/fijado,
+- **`BarraEnemigo`:** línea de vida mínima (52 × 3 de diseño), sin números,
+  marco metálico, remaches, gema, borde ni rastro. Solo fondo oscuro
+  semitransparente y el relleno de vida actual; a ese grosor un segundo color
+  de rastro ensuciaba más que informaba. Conserva aparición por daño/fijado,
   desvanecimiento, ocultación al morir y compensación del `CanvasModulate`
   nocturno.
 - **`Atenuador`:** viñeta de sangre más oscura y esquinas de hierro forjado,
@@ -978,8 +979,8 @@ de ruido generadas y cacheadas en `scripts/hud/arte_hud.gd`.
 - `tests/hud_estado.gd`: viñeta de daño, aviso de vida baja, pantalla de
   muerte, número de vida actual/máximo y vuelta al estado normal al revivir.
 - `tests/hud_enemigo.gd`: barra de mundo sobre el enemigo, aparición al dañar,
-  altura fina, ausencia de números, compensación del `CanvasModulate`,
-  ocultación al morir, fijado y desvanecimiento.
+  altura de 2–3 px, ausencia de números, borde, gema y rastro, compensación del
+  `CanvasModulate`, ocultación al morir, fijado y desvanecimiento.
 - Las pruebas se ejecutan con
   `timeout 120 godot --headless --path . --script tests/<archivo>.gd`.
   `tests/combate.gd` necesita renderizador (hace capturas) y no debe lanzarse
