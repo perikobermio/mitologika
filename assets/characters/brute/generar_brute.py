@@ -251,14 +251,14 @@ def hornear_puppet(accion, nombre, aplanar_pies=True):
 #   - attack2 = frames 40..83 (segundo golpe + vuelta a idle)
 # El frame 40 se comparte en los dos clips, así que la pose de salida de
 # `attack` y la de entrada de `attack2` son idénticas y el encadenado no salta.
-# `attack3` es el remate nuevo (360 High) desde el idle, con la onda expansiva.
+# `attack3` es el remate nuevo (Run Jump Attack): salto y golpe descendente.
 hornear_mixamo(ASSETS + "/Unarmed Idle.fbx", "idle")
 hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx", "attack",
                src_ini=3, src_fin=40, quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx", "attack2",
                src_ini=40, src_fin=83, quitar_raiz_xz=True)
-hornear_mixamo(ASSETS + "/Standing Melee Attack 360 High.fbx", "attack3",
-               src_ini=1, src_fin=96, quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Standing Melee Run Jump Attack.fbx", "attack3",
+               src_ini=22, src_fin=110, quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Melee Attack Kick Ver. 1.fbx", "estocada",
                quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Block Idle.fbx", "block")

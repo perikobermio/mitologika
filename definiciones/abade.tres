@@ -35,7 +35,7 @@ animacion = "attack2"
 zona = SubResource("Resource_yve1r")
 anticipacion = 0.3
 activo = 0.12
-recuperacion = 0.45
+recuperacion = 0.3
 
 [sub_resource type="Resource" id="Resource_5nf25"]
 script = ExtResource("2_llrsg")
@@ -48,9 +48,9 @@ script = ExtResource("1_qcat1")
 id = "attack3"
 animacion = "attack3"
 zona = SubResource("Resource_5nf25")
-anticipacion = 0.5
+anticipacion = 0.45
 activo = 0.12
-recuperacion = 0.8
+recuperacion = 0.55
 onda = true
 
 [sub_resource type="Resource" id="Resource_m2qhj"]

@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_check(is_equal_approx(enemigo.get("_ps"), 80.0),
 		"100 px: solo la onda daña (ps %.0f)" % enemigo.get("_ps"))
 	await _esperar_libre(heroe)
+	await _esperar_sin_ondas(escena)
 
 	# 200 px: fuera de la onda.
 	enemigo.global_position = Vector2(800, 420)
@@ -38,6 +39,7 @@ func _initialize() -> void:
 	_check(is_equal_approx(enemigo.get("_ps"), 100.0),
 		"200 px: fuera de alcance (ps %.0f)" % enemigo.get("_ps"))
 	await _esperar_libre(heroe)
+	await _esperar_sin_ondas(escena)
 
 	# 50 px: bastón (25) + onda (20).
 	enemigo.global_position = Vector2(650, 420)
@@ -47,6 +49,7 @@ func _initialize() -> void:
 	_check(is_equal_approx(enemigo.get("_ps"), 55.0),
 		"50 px: bastón + onda (ps %.0f)" % enemigo.get("_ps"))
 	await _esperar_libre(heroe)
+	await _esperar_sin_ondas(escena)
 
 	print("onda_combo: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
 	quit(1 if fallos > 0 else 0)
@@ -63,6 +66,15 @@ func _contar_ondas(escena: Node) -> int:
 func _esperar_libre(heroe: Node) -> void:
 	var t := 0.0
 	while heroe.get("_accion") != "" and t < 4.0:
+		await create_timer(0.1).timeout
+		t += 0.1
+
+
+## Espera a que la onda anterior desaparezca: si no, al mover al enemigo para
+## el siguiente caso puede recibir el golpe de la onda que aún queda viva.
+func _esperar_sin_ondas(escena: Node) -> void:
+	var t := 0.0
+	while _contar_ondas(escena) > 0 and t < 3.0:
 		await create_timer(0.1).timeout
 		t += 0.1
 
