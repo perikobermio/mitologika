@@ -59,6 +59,10 @@ func montar() -> void:
 ## Pone una animación (nombre lógico) mirando a la dirección actual.
 func poner(nombre: String, al_instante := false) -> void:
 	var mov: ControladorMovimiento = personaje.movimiento
+	if nombre != "walk" and nombre != "run":
+		_ultimo_input = Vector2.ZERO
+	if _turno != "" and (nombre != "run" or personaje._mirada_fija()):
+		_terminar_turno()
 	if cuerpo:
 		var variante := _variante_locomocion(nombre)
 		cuerpo.poner(variante, mov.dir, al_instante)
@@ -72,21 +76,45 @@ func poner(nombre: String, al_instante := false) -> void:
 
 
 ## Animaciones de locomoción cuyo ritmo sigue a la velocidad real.
-const LOCOMOCION := ["walk", "walk_back", "walk_left", "walk_right", "block_walk", "run", "run_back", "cast_walk"]
+const LOCOMOCION := ["walk", "walk_back", "walk_left", "walk_right", "block_walk", "run", "run_back", "run_left", "run_right", "cast_walk"]
 
 
 ## Variante de marcha según el movimiento respecto a la mirada. Con objetivo
 ## fijado el personaje mira siempre al enemigo; solo se cambia a `walk_back`/
 ## `run_back` cuando se aleja, para que el retroceso no parezca patinaje. De
-## lado se usa la marcha normal de frente: sin clips laterales ni giros
-## artificiales.
+## lado se usa el strafe correspondiente (andar o correr).
+var _turno := ""
+var _t_turno := 0.0
+var _ultimo_input := Vector2.ZERO
+
+
 func _variante_locomocion(nombre: String) -> String:
 	if nombre != "walk" and nombre != "run":
 		return nombre
+	if _turno != "":
+		return _turno
 	var input: Vector2 = personaje._leer_movimiento()
 	if input.length() < 0.1:
+		_ultimo_input = input
 		return nombre
+	# El giro se detecta por el cambio de la entrada, no por el desfase entre
+	# input y mirada: al arrancar a correr la mirada puede ir un poco por detrás.
+	var giro_input := 0.0
+	if _ultimo_input.length() >= 0.1:
+		giro_input = absf(wrapf(
+			ControladorMovimiento.angulo_de(input) - ControladorMovimiento.angulo_de(_ultimo_input),
+			-PI, PI))
+	_ultimo_input = input
 	var rel := wrapf(ControladorMovimiento.angulo_de(input) - personaje.movimiento.mira, -PI, PI)
+	if nombre == "run" and not personaje._mirada_fija():
+		# Cambio de dirección corriendo: una transición de giro antes de volver
+		# a la carrera. La raíz no gira durante el clip; lo hace la animación.
+		if giro_input > 2.0 and puede("run_turn_180"):
+			_empezar_turno("run_turn_180")
+			return _turno
+		if giro_input > 0.9 and puede("change_direction"):
+			_empezar_turno("change_direction")
+			return _turno
 	if absf(rel) > 2.356 and puede(nombre + "_back"):
 		return nombre + "_back"
 	if nombre == "walk":
@@ -94,7 +122,32 @@ func _variante_locomocion(nombre: String) -> String:
 			return "walk_right"
 		if rel < -0.785 and puede("walk_left"):
 			return "walk_left"
+	elif nombre == "run":
+		# Con objetivo fijado, correr de lado usa el strafe de carrera real;
+		# antes caía en el clip `run` de frente y los pies patinaban.
+		if rel > 0.785 and puede("run_right"):
+			return "run_right"
+		if rel < -0.785 and puede("run_left"):
+			return "run_left"
 	return nombre
+
+
+## Empieza una transición de giro de carrera.
+func _empezar_turno(nombre: String) -> void:
+	_turno = nombre
+	_t_turno = maxf(duracion(nombre), 0.1)
+	personaje.movimiento.giro_bloqueado = true
+
+
+## Termina el giro y alinea la raíz con la dirección deseada.
+func _terminar_turno() -> void:
+	if _turno == "":
+		return
+	_turno = ""
+	_t_turno = 0.0
+	personaje.movimiento.giro_bloqueado = false
+	personaje.movimiento.encarar_deseada()
+	_ultimo_input = personaje._leer_movimiento()
 ## Límites del ritmo de locomoción (al arrancar y frenar no baja de aquí).
 const RITMO_MIN := 0.2
 const RITMO_MAX := 1.5
@@ -104,6 +157,10 @@ const RITMO_MAX := 1.5
 ## (velocidad / velocidad de referencia de esa animación), así los pies no
 ## patinan durante la aceleración y el frenado. El resto, a ritmo normal.
 func actualizar_ritmo() -> void:
+	if _turno != "":
+		_t_turno -= personaje.get_physics_process_delta_time()
+		if _t_turno <= 0.0:
+			_terminar_turno()
 	if cuerpo == null:
 		return
 	var p = personaje
@@ -112,7 +169,7 @@ func actualizar_ritmo() -> void:
 		cuerpo.ajustar_ritmo(1.0)
 		return
 	var referencia: float = p.walk_speed * factor_profundidad
-	if anim == "run" or anim == "run_back":
+	if anim in ["run", "run_back", "run_left", "run_right"]:
 		referencia *= p.multiplicador_correr
 	var v: float = p.movimiento.velocidad.length()
 	cuerpo.ajustar_ritmo(clampf(v / maxf(referencia, 1.0), RITMO_MIN, RITMO_MAX))
@@ -236,6 +293,12 @@ func _crear_cuerpo_3d() -> void:
 	if str(p.animaciones_3d.get("run_back", "")) != "":
 		# El paso del run_back es más corto que el del run: se acelera algo.
 		cuerpo.velocidades["run_back"] = cuerpo.velocidades["run"] * 1.2
+	if str(p.animaciones_3d.get("run_left", "")) != "":
+		# Los strafes de carrera tienen zancada propia; se ajusta el ciclo para
+		# que el pie no patine al correr de lado con el objetivo fijado.
+		cuerpo.velocidades["run_left"] = cuerpo.velocidades["run"] * 0.85
+	if str(p.animaciones_3d.get("run_right", "")) != "":
+		cuerpo.velocidades["run_right"] = cuerpo.velocidades["run"] * 0.85
 	if str(p.animaciones_3d.get("walk_left", "")) != "":
 		# Los strafes tienen zancada propia; se ajusta su ciclo a la zancada
 		# del walk para que los pies no patinen al desplazarse de lado.

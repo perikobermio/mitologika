@@ -53,6 +53,22 @@ func _initialize() -> void:
 	print("lado izquierdo: clip=", cuerpo.get("_anim"),
 		" desvio_mirada=", snappedf(heroe.get("_mira") - hacia, 0.01),
 		" (esperado walk_left, ~0)")
+
+	# Los mismos lados, pero corriendo: deben usar los strafes de carrera.
+	_mover(Vector2.DOWN)
+	Input.action_press("correr")
+	await create_timer(0.5).timeout
+	hacia = mov.angulo_hacia(enemigo.global_position)
+	print("lado derecho corriendo: clip=", cuerpo.get("_anim"),
+		" desvio_mirada=", snappedf(heroe.get("_mira") - hacia, 0.01),
+		" (esperado run_right, ~0)")
+	_mover(Vector2.UP)
+	await create_timer(0.5).timeout
+	hacia = mov.angulo_hacia(enemigo.global_position)
+	print("lado izquierdo corriendo: clip=", cuerpo.get("_anim"),
+		" desvio_mirada=", snappedf(heroe.get("_mira") - hacia, 0.01),
+		" (esperado run_left, ~0)")
+	Input.action_release("correr")
 	_mover(Vector2.ZERO)
 	quit()
 

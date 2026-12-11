@@ -56,6 +56,11 @@ animaciones_3d = {
 "item": "cast_magic",
 "roll": "dodge",
 "run": "run",
+"run_back": "run_back",
+"run_left": "run_left",
+"run_right": "run_right",
+"change_direction": "change_direction",
+"run_turn_180": "run_turn_180",
 "walk": "walk"
 }
 pose_reposo = 0.04

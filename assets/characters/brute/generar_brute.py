@@ -275,8 +275,16 @@ hornear_mixamo(ASSETS + "/Standing Walk Back.fbx", "walk_back", quitar_raiz_xz=T
 # desplazamiento lo pone el controlador.
 hornear_mixamo(ASSETS + "/Great Sword Strafe Left.fbx", "walk_left", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Great Sword Strafe Right.fbx", "walk_right", quitar_raiz_xz=True)
+# Strafes de carrera (Mixamo Left/Right Strafe): el movimiento lateral lo pone
+# el controlador; el clip solo mueve las piernas.
+hornear_mixamo(ASSETS + "/Left Strafe.fbx", "run_left", quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Right Strafe.fbx", "run_right", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Unarmed Run Forward.fbx", "run", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Unarmed Run Back.fbx", "run_back", quitar_raiz_xz=True)
+# Cambios de dirección mientras se corre. Se usan como transiciones de una vez;
+# el giro lógico lo sigue llevando Movimiento.
+hornear_mixamo(ASSETS + "/Change Direction.fbx", "change_direction", quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Running Turn 180.fbx", "run_turn_180", quitar_raiz_xz=True)
 # Variante sin armas, por si se prefiere para andar; no se mapea de momento.
 hornear_mixamo(ASSETS + "/Unarmed Walk Forward.fbx", "walk_unarmed", quitar_raiz_xz=True)
 
