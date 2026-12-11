@@ -60,8 +60,11 @@ func montar() -> void:
 func poner(nombre: String, al_instante := false) -> void:
 	var mov: ControladorMovimiento = personaje.movimiento
 	if nombre != "walk" and nombre != "run":
-		_ultimo_input = Vector2.ZERO
-	if _turno != "" and (nombre != "run" or personaje._mirada_fija()):
+		_reiniciar_carrera()
+	if _turno != "" and (not nombre in ["walk", "run"] or personaje._mirada_fija()):
+		# Un cambio de velocidad puede hacer que la locomoción diga `walk`
+		# durante un frame (p. ej. al invertir 180°); el giro no debe cortarse
+		# por eso, solo al empezar una acción, parar o fijar objetivo.
 		_terminar_turno()
 	if cuerpo:
 		var variante := _variante_locomocion(nombre)
@@ -85,7 +88,17 @@ const LOCOMOCION := ["walk", "walk_back", "walk_left", "walk_right", "block_walk
 ## lado se usa el strafe correspondiente (andar o correr).
 var _turno := ""
 var _t_turno := 0.0
-var _ultimo_input := Vector2.ZERO
+## Dirección de la entrada con la que empezó la carrera actual. Los giros se
+## detectan comparando la entrada con esta referencia, no con el frame
+## anterior: así un giro progresivo del stick también se acumula y se nota.
+var _direccion_carrera := Vector2.ZERO
+## ¿La carrera está en curso? (para fijar la referencia al arrancar).
+var _corriendo := false
+## Cambio acumulado de dirección que lanza un giro de carrera. ~30° para el
+## cambio normal y ~120° para el giro de 180; por debajo se considera zigzag
+## del stick y no se interrumpe la carrera.
+const UMBRAL_GIRO := 0.5236
+const UMBRAL_GIRO_180 := 2.0944
 
 
 func _variante_locomocion(nombre: String) -> String:
@@ -94,27 +107,43 @@ func _variante_locomocion(nombre: String) -> String:
 	if _turno != "":
 		return _turno
 	var input: Vector2 = personaje._leer_movimiento()
-	if input.length() < 0.1:
-		_ultimo_input = input
-		return nombre
-	# El giro se detecta por el cambio de la entrada, no por el desfase entre
-	# input y mirada: al arrancar a correr la mirada puede ir un poco por detrás.
-	var giro_input := 0.0
-	if _ultimo_input.length() >= 0.1:
-		giro_input = absf(wrapf(
-			ControladorMovimiento.angulo_de(input) - ControladorMovimiento.angulo_de(_ultimo_input),
+	var sin_entrada := input.length() < 0.1
+	if nombre != "run" or sin_entrada:
+		# Al andar, parar o soltar la dirección no hay referencia de carrera:
+		# el próximo arranque fija una nueva.
+		_reiniciar_carrera()
+	elif personaje._mirada_fija():
+		# Con objetivo fijado mandan los strafes: no se lanzan giros de carrera.
+		# La referencia se mantiene al día por si se suelta el objetivo.
+		_corriendo = true
+		_direccion_carrera = input
+	elif not _corriendo:
+		# Arranque de carrera: la dirección actual es la referencia.
+		_corriendo = true
+		_direccion_carrera = input
+	else:
+		# Giro acumulado desde que empezó a correr (o desde el último giro).
+		# La raíz no gira durante el clip; lo hace la animación.
+		var cambio := absf(wrapf(
+			ControladorMovimiento.angulo_de(input) - ControladorMovimiento.angulo_de(_direccion_carrera),
 			-PI, PI))
-	_ultimo_input = input
-	var rel := wrapf(ControladorMovimiento.angulo_de(input) - personaje.movimiento.mira, -PI, PI)
-	if nombre == "run" and not personaje._mirada_fija():
-		# Cambio de dirección corriendo: una transición de giro antes de volver
-		# a la carrera. La raíz no gira durante el clip; lo hace la animación.
-		if giro_input > 2.0 and puede("run_turn_180"):
+		if cambio > UMBRAL_GIRO_180 and puede("run_turn_180"):
 			_empezar_turno("run_turn_180")
 			return _turno
-		if giro_input > 0.9 and puede("change_direction"):
+		if cambio > UMBRAL_GIRO and puede("change_direction"):
 			_empezar_turno("change_direction")
 			return _turno
+	if sin_entrada:
+		return nombre
+	var rel := wrapf(ControladorMovimiento.angulo_de(input) - personaje.movimiento.mira, -PI, PI)
+	return _variante_lado(nombre, input, rel)
+
+
+## Elige el clip lateral o de retroceso para una dirección de entrada y un
+## desvío `rel` respecto a la mirada.
+func _variante_lado(nombre: String, input: Vector2, rel: float) -> String:
+	if input.length() < 0.1:
+		return nombre
 	if absf(rel) > 2.356 and puede(nombre + "_back"):
 		return nombre + "_back"
 	if nombre == "walk":
@@ -132,6 +161,13 @@ func _variante_locomocion(nombre: String) -> String:
 	return nombre
 
 
+## Olvida la referencia de carrera (al parar, andar, cambiar de acción o acabar
+## un giro).
+func _reiniciar_carrera() -> void:
+	_corriendo = false
+	_direccion_carrera = Vector2.ZERO
+
+
 ## Empieza una transición de giro de carrera.
 func _empezar_turno(nombre: String) -> void:
 	_turno = nombre
@@ -147,7 +183,7 @@ func _terminar_turno() -> void:
 	_t_turno = 0.0
 	personaje.movimiento.giro_bloqueado = false
 	personaje.movimiento.encarar_deseada()
-	_ultimo_input = personaje._leer_movimiento()
+	_reiniciar_carrera()
 ## Límites del ritmo de locomoción (al arrancar y frenar no baja de aquí).
 const RITMO_MIN := 0.2
 const RITMO_MAX := 1.5
@@ -295,10 +331,19 @@ func _crear_cuerpo_3d() -> void:
 		cuerpo.velocidades["run_back"] = cuerpo.velocidades["run"] * 1.2
 	if str(p.animaciones_3d.get("run_left", "")) != "":
 		# Los strafes de carrera tienen zancada propia; se ajusta el ciclo para
-		# que el pie no patine al correr de lado con el objetivo fijado.
-		cuerpo.velocidades["run_left"] = cuerpo.velocidades["run"] * 0.85
+		# que el pie no patine al correr de lado con el objetivo fijado. Este
+		# clip (Left Strafe) va naturalmente más rápido que `run`: a 0,85 los
+		# pies iban demasiado deprisa, así que se baja a ~0,62 de la carrera.
+		cuerpo.velocidades["run_left"] = cuerpo.velocidades["run"] * 0.62
 	if str(p.animaciones_3d.get("run_right", "")) != "":
-		cuerpo.velocidades["run_right"] = cuerpo.velocidades["run"] * 0.85
+		cuerpo.velocidades["run_right"] = cuerpo.velocidades["run"] * 0.62
+	if str(p.animaciones_3d.get("change_direction", "")) != "":
+		# El clip de cambio de dirección dura ~2,2 s y se sentía lento; se
+		# reproduce algo más rápido. `duracion()` ya divide por esta escala,
+		# así que `_t_turno` usa la duración efectiva sin tocar más lógica.
+		cuerpo.velocidades["change_direction"] = 1.4
+	if str(p.animaciones_3d.get("run_turn_180", "")) != "":
+		cuerpo.velocidades["run_turn_180"] = 1.0
 	if str(p.animaciones_3d.get("walk_left", "")) != "":
 		# Los strafes tienen zancada propia; se ajusta su ciclo a la zancada
 		# del walk para que los pies no patinen al desplazarse de lado.

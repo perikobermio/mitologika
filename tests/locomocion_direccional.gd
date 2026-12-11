@@ -68,6 +68,14 @@ func _initialize() -> void:
 	print("lado izquierdo corriendo: clip=", cuerpo.get("_anim"),
 		" desvio_mirada=", snappedf(heroe.get("_mira") - hacia, 0.01),
 		" (esperado run_left, ~0)")
+	# Los strafes de carrera se reproducen más despacio que el run para que la
+	# zancada coincida con el desplazamiento de lado y los pies no patinen.
+	var velocidades: Dictionary = cuerpo.get("velocidades")
+	print("escala strafes carrera: run_left/run=",
+		snappedf(velocidades["run_left"] / velocidades["run"], 0.01),
+		" run_right/run=",
+		snappedf(velocidades["run_right"] / velocidades["run"], 0.01),
+		" (esperado ~0.62)")
 	Input.action_release("correr")
 	_mover(Vector2.ZERO)
 	quit()
