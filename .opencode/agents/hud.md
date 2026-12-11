@@ -4,8 +4,8 @@ mode: all
 color: "#26d9d1"
 permissions:
   - action: subagent
-  resource: "*"
-  effect: deny
+    resource: "*"
+    effect: deny
 ---
 
 # Rol
