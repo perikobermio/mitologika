@@ -22,7 +22,7 @@ signal transicion_rechazada(desde: String, hacia: String)
 const LOCOMOCION: Array[String] = ["idle", "walk", "run"]
 const ACCIONES: Array[String] = [
 	"", "attack", "recuperacion", "block", "parry", "roll", "pocima",
-	"magia", "cast", "hurt", "aturdido", "die",
+	"magia", "cast", "hurt", "aturdido", "die", "levantarse",
 ]
 ## Estados que interrumpen cualquier acción (salvo la muerte).
 const INTERRUPCIONES: Array[String] = ["hurt", "aturdido", "die"]
@@ -41,7 +41,7 @@ const TRANSICIONES := {
 	"": ["attack", "block", "parry", "roll", "pocima", "magia"],
 	"attack": ["", "recuperacion"],
 	"recuperacion": [""],
-	"block": ["", "parry"],
+	"block": ["", "parry", "levantarse"],
 	"parry": [""],
 	"roll": [""],
 	"pocima": [""],
@@ -49,6 +49,7 @@ const TRANSICIONES := {
 	"cast": [""],
 	"hurt": [""],
 	"aturdido": [""],
+	"levantarse": [""],
 	"die": [],
 }
 

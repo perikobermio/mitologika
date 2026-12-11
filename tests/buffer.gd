@@ -160,8 +160,13 @@ func _probar_ataque_al_soltar_bloqueo() -> void:
 	Input.action_release("bloquear")
 	await physics_frame
 	await physics_frame
-	_check(heroe.estados.accion == "attack",
-		"el ataque pulsado durante el bloqueo entra al soltarlo")
+	# El ataque no corta la incorporación: primero se ve `levantarse`.
+	_check(heroe.estados.accion == "levantarse",
+		"soltar el bloqueo pasa por levantarse")
+	await create_timer(0.75).timeout
+	_check(heroe.estados.accion == "",
+		"al acabar levantarse vuelve a neutral")
+	_check(heroe.call("_empezar_ataque", 1), "después de levantarse se puede atacar")
 	heroe.set_physics_process(false)
 
 

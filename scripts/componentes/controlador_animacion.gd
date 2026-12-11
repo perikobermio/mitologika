@@ -92,32 +92,55 @@ func _variante_locomocion(nombre: String) -> String:
 
 ## Elige el clip lateral o de retroceso para una dirección de entrada y un
 ## desvío `rel` respecto a la mirada.
+##
+## Con objetivo fijado los clips nuevos de strafe (`run_left`/`run_right`,
+## Left/Right Strafe) están autorados mirando hacia el movimiento: el torso
+## queda girado ~±53° y, al encarar la raíz al enemigo, el héroe se ve de lado
+## o de espaldas. No hay un offset de yaw limpio que arregle la mirada sin
+## torcer también el paso lateral, así que con objetivo se reutilizan los
+## strafes frontales (Great Sword Strafe: `walk_left`/`walk_right`). El ritmo
+## de `actualizar_ritmo()` los acelera a la velocidad de carrera. Los clips
+## nuevos quedan reservados para cuando no hay objetivo fijado.
 func _variante_lado(nombre: String, input: Vector2, rel: float) -> String:
 	if input.length() < 0.1:
 		return nombre
 	if absf(rel) > 2.356 and puede(nombre + "_back"):
 		return nombre + "_back"
+	var con_objetivo: bool = personaje._mirada_fija()
 	if nombre == "walk":
 		if rel > 0.785 and puede("walk_right"):
 			return "walk_right"
 		if rel < -0.785 and puede("walk_left"):
 			return "walk_left"
 	elif nombre == "run":
-		# Con objetivo fijado, correr de lado usa el strafe de carrera real;
-		# antes caía en el clip `run` de frente y los pies patinaban.
-		if rel > 0.785 and puede("run_right"):
-			return "run_right"
-		if rel < -0.785 and puede("run_left"):
-			return "run_left"
+		if rel > 0.785:
+			if con_objetivo and puede("walk_right"):
+				return "walk_right"
+			if not con_objetivo and puede("run_right"):
+				return "run_right"
+		if rel < -0.785:
+			if con_objetivo and puede("walk_left"):
+				return "walk_left"
+			if not con_objetivo and puede("run_left"):
+				return "run_left"
 	return nombre
 ## Límites del ritmo de locomoción (al arrancar y frenar no baja de aquí).
+## El máximo pasa de 1,5 a 2,4 para poder compensar la proyección isométrica
+## (andar al norte cubre el doble de suelo que al este) y el strafe de carrera
+## con clips de andar.
 const RITMO_MIN := 0.2
-const RITMO_MAX := 1.5
+const RITMO_MAX := 2.4
 
 
 ## Final del frame: el ciclo de andar/correr va al ritmo de la velocidad real
 ## (velocidad / velocidad de referencia de esa animación), así los pies no
 ## patinan durante la aceleración y el frenado. El resto, a ritmo normal.
+##
+## `velocidad` está en píxeles de pantalla, pero la animación avanza sobre el
+## suelo. La proyección aplasta la vertical (ISO = 0,5), así que la misma
+## velocidad de pantalla al norte cubre el doble de suelo que al este: hay que
+## llevar la velocidad a suelo antes de compararla con la referencia o las
+## piernas patinan al subir/bajar y en diagonal.
 func actualizar_ritmo() -> void:
 	if cuerpo == null:
 		return
@@ -129,8 +152,13 @@ func actualizar_ritmo() -> void:
 	var referencia: float = p.walk_speed * factor_profundidad
 	if anim in ["run", "run_back", "run_left", "run_right"]:
 		referencia *= p.multiplicador_correr
-	var v: float = p.movimiento.velocidad.length()
-	cuerpo.ajustar_ritmo(clampf(v / maxf(referencia, 1.0), RITMO_MIN, RITMO_MAX))
+	var vel: Vector2 = p.movimiento.velocidad
+	var rapidez: float = vel.length()
+	if rapidez > 0.001:
+		# Longitud del vector de suelo equivalente (1 al este, 2 al norte,
+		# ~1,26 con la diagonal del stick). Compensa dirección, no escala.
+		rapidez *= ControladorMovimiento.pantalla_a_suelo(vel / rapidez).length()
+	cuerpo.ajustar_ritmo(clampf(rapidez / maxf(referencia, 1.0), RITMO_MIN, RITMO_MAX))
 
 
 ## Duración efectiva de una animación lógica, en segundos.

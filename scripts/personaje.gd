@@ -503,6 +503,11 @@ func _seguir_accion() -> void:
 			defensa.seguir_parry()
 		"pocima":
 			estadisticas.seguir_pocima()
+		"levantarse":
+			# Transición de guardia a de pie: se deja correr entera. Al acabar,
+			# el cuerpo avisa por `accion_terminada` y `_fin_accion` vuelve a
+			# neutral; daño, aturdimiento y muerte la interrumpen como siempre.
+			pass
 
 
 func _process(delta: float) -> void:

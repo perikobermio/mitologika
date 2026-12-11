@@ -35,10 +35,13 @@ func _initialize() -> void:
 		" enemigo_accion=", enemigo.get("_accion"), " (esperado aturdido)",
 		" ps=", estado.ps)
 
-	# Al soltar la defensa se vuelve a neutral.
+	# Al soltar la defensa se pasa por el clip de incorporarse antes de volver
+	# a neutral, en vez de cortar la transición de cuclillas a de pie.
 	Input.action_release("bloquear")
-	await create_timer(0.10).timeout
-	print("tras soltar: accion=", heroe.get("_accion"), " (esperado neutral)")
+	await create_timer(0.06).timeout
+	print("tras soltar: accion=", heroe.get("_accion"), " (esperado levantarse)")
+	await create_timer(0.75).timeout
+	print("tras levantarse: accion=", heroe.get("_accion"), " (esperado neutral)")
 
 	# Parry fallido (sin golpe enemigo): aun manteniendo defensa, queda expuesto.
 	heroe.global_position = Vector2(600, 420)

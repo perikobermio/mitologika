@@ -25,7 +25,7 @@ func _initialize() -> void:
 		" retroceso=", snappedf(heroe.global_position.x - x0, 0.1), "px")
 
 	# Cubierto también se puede andar, pero más lento.
-	await create_timer(0.4).timeout
+	await create_timer(0.8).timeout
 	heroe.global_position = Vector2(600, 420)
 	estado.ps = estado.ps_max
 	Input.action_press("bloquear")
@@ -40,7 +40,7 @@ func _initialize() -> void:
 	Input.action_release("mando_derecha")
 	Input.action_release("bloquear")
 
-	# Al soltar cubrirse, atacar en el mismo frame debe entrar ya.
+	# Al soltar cubrirse se pasa por `levantarse`; al acabar, atacar ya entra.
 	enemigo.set("sparring", false)
 	enemigo.set("vida", 100.0)
 	heroe.global_position = Vector2(600, 420)
@@ -48,6 +48,7 @@ func _initialize() -> void:
 	Input.action_press("bloquear")
 	await create_timer(0.12).timeout
 	Input.action_release("bloquear")
+	await create_timer(0.75).timeout
 	Input.action_press("atacar")
 	await create_timer(0.7).timeout
 	Input.action_release("atacar")

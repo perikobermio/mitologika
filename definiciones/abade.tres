@@ -86,6 +86,7 @@ animaciones_3d = {
 "hurt": "hurt",
 "idle": "idle",
 "item": "item",
+"levantarse": "levantarse",
 "roll": "roll",
 "run": "run",
 "run_back": "run_back",
@@ -110,7 +111,7 @@ pose = 0.9
 [sub_resource type="Resource" id="Resource_t25dc"]
 script = ExtResource("6_qvgl1")
 velocidad_anim_caminar = 3.43
-velocidad_anim_correr = 3.0
+velocidad_anim_correr = 2.45
 velocidad_anim_ataque = 4.0
 velocidad_anim_esquivar = 2.0
 radio_pies = 9.0

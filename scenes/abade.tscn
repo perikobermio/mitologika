@@ -58,6 +58,7 @@ animaciones_3d = {
 "hurt": "dodge",
 "idle": "",
 "item": "cast_magic",
+"levantarse": "levantarse",
 "roll": "dodge",
 "run": "run",
 "run_back": "run_back",
@@ -75,7 +76,7 @@ mezclas_animacion = {
 }
 walk_speed = 75.0
 velocidad_anim_caminar = 3.43
-velocidad_anim_correr = 3.0
+velocidad_anim_correr = 2.45
 velocidad_anim_esquivar = 2.0
 pose_bloqueo = 0.0
 pose_lanzar = 0.9

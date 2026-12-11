@@ -1,7 +1,13 @@
 extends SceneTree
 ## Comprueba que, con objetivo fijado, andar/correr hacia atrás usan los clips
-## walk_back/run_back, avanzar usa walk/run y los lados usan los strafes
-## walk_left/walk_right sin girar el cuerpo.
+## walk_back/run_back, avanzar usa walk/run y los lados usan strafes que
+## mantienen la mirada en el enemigo. Los strafes de carrera nuevos
+## (run_left/run_right) están autorados mirando al movimiento y con objetivo
+## dejarían al héroe de lado/espaldas: con foco se usan los strafes frontales
+## walk_left/walk_right y los nuevos quedan reservados para sin objetivo.
+
+var fallos := 0
+
 
 func _initialize() -> void:
 	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
@@ -16,69 +22,87 @@ func _initialize() -> void:
 	heroe.global_position = Vector2(600, 420)
 	heroe.call("_fijar", enemigo)
 	var cuerpo = heroe.get("_cuerpo")
+	var mov = heroe.get("movimiento")
 
 	# Alejarse del objetivo (izquierda) andando: walk_back.
 	_mover(Vector2.LEFT)
 	await create_timer(0.5).timeout
-	print("atras andando: loc=", heroe.get("estados").locomocion, " entrada=", cuerpo.get("_entrada"),
-		" (esperado walk, walk_back)")
+	_check(heroe.get("estados").locomocion == "walk", "alejarse andando es walk")
+	_check(cuerpo.get("_anim") == "walk_back", "alejarse andando usa walk_back")
 
 	# Alejarse corriendo: run_back.
 	Input.action_press("correr")
 	await create_timer(0.4).timeout
-	print("atras corriendo: loc=", heroe.get("estados").locomocion, " entrada=", cuerpo.get("_entrada"),
-		" (esperado run, run_back)")
+	_check(heroe.get("estados").locomocion == "run", "alejarse corriendo es run")
+	_check(cuerpo.get("_anim") == "run_back", "alejarse corriendo usa run_back")
 	Input.action_release("correr")
 
 	# Acercarse al objetivo (derecha) corriendo: run normal.
 	_mover(Vector2.RIGHT)
 	Input.action_press("correr")
 	await create_timer(0.5).timeout
-	print("adelante corriendo: loc=", heroe.get("estados").locomocion, " entrada=", cuerpo.get("_entrada"),
-		" (esperado run, run)")
+	_check(heroe.get("estados").locomocion == "run", "acercarse corriendo es run")
+	_check(cuerpo.get("_anim") == "run", "acercarse corriendo usa run")
 	Input.action_release("correr")
 
 	# Con objetivo fijado, desplazarse de lado usa el strafe real y el
 	# personaje sigue mirando al objetivo (no gira con el clip).
 	_mover(Vector2.DOWN)
 	await create_timer(0.5).timeout
-	var mov = heroe.get("movimiento")
-	var hacia: float = mov.angulo_hacia(enemigo.global_position)
-	print("lado derecho: clip=", cuerpo.get("_anim"),
-		" desvio_mirada=", snappedf(heroe.get("_mira") - hacia, 0.01),
-		" (esperado walk_right, ~0)")
+	_check(cuerpo.get("_anim") == "walk_right", "lado derecho andando usa walk_right")
+	_check(_mira_al_enemigo(heroe, enemigo), "andando de lado sigue mirando al enemigo")
 	_mover(Vector2.UP)
 	await create_timer(0.5).timeout
-	hacia = mov.angulo_hacia(enemigo.global_position)
-	print("lado izquierdo: clip=", cuerpo.get("_anim"),
-		" desvio_mirada=", snappedf(heroe.get("_mira") - hacia, 0.01),
-		" (esperado walk_left, ~0)")
+	_check(cuerpo.get("_anim") == "walk_left", "lado izquierdo andando usa walk_left")
+	_check(_mira_al_enemigo(heroe, enemigo), "el otro lado también mira al enemigo")
 
-	# Los mismos lados, pero corriendo: deben usar los strafes de carrera.
+	# Los mismos lados, pero corriendo: con foco se usan los strafes frontales
+	# (Great Sword Strafe), nunca run_left/run_right que giran el cuerpo.
 	_mover(Vector2.DOWN)
 	Input.action_press("correr")
 	await create_timer(0.5).timeout
-	hacia = mov.angulo_hacia(enemigo.global_position)
-	print("lado derecho corriendo: clip=", cuerpo.get("_anim"),
-		" desvio_mirada=", snappedf(heroe.get("_mira") - hacia, 0.01),
-		" (esperado run_right, ~0)")
+	_check(cuerpo.get("_anim") == "walk_right", "lado derecho corriendo usa walk_right")
+	_check(not cuerpo.get("_anim") in ["run_left", "run_right"],
+		"correr de lado con foco no usa los strafes que giran el cuerpo")
+	_check(_mira_al_enemigo(heroe, enemigo), "corriendo de lado sigue mirando al enemigo")
 	_mover(Vector2.UP)
 	await create_timer(0.5).timeout
-	hacia = mov.angulo_hacia(enemigo.global_position)
-	print("lado izquierdo corriendo: clip=", cuerpo.get("_anim"),
-		" desvio_mirada=", snappedf(heroe.get("_mira") - hacia, 0.01),
-		" (esperado run_left, ~0)")
-	# Los strafes de carrera se reproducen más despacio que el run para que la
-	# zancada coincida con el desplazamiento de lado y los pies no patinen.
-	var velocidades: Dictionary = cuerpo.get("velocidades")
-	print("escala strafes carrera: run_left/run=",
-		snappedf(velocidades["run_left"] / velocidades["run"], 0.01),
-		" run_right/run=",
-		snappedf(velocidades["run_right"] / velocidades["run"], 0.01),
-		" (esperado ~0.62)")
+	_check(cuerpo.get("_anim") == "walk_left", "lado izquierdo corriendo usa walk_left")
+	_check(_mira_al_enemigo(heroe, enemigo), "corriendo al otro lado también mira al enemigo")
 	Input.action_release("correr")
+
+	# Sin objetivo, los clips nuevos sí quedan disponibles. Se comprueba la
+	# elección directa (sin dejar que Movimiento gire la mirada hacia la
+	# entrada), que es lo que ocurriría con una referencia distinta del foco.
+	var fisica := heroe.is_physics_processing()
+	heroe.set_physics_process(false)
+	heroe.objetivo.soltar()
+	mov.encarar(PI / 2.0)   # mira al este
+	_mover(Vector2.UP)
+	await process_frame
+	var variante: String = heroe.get("animacion")._variante_locomocion("run")
+	_check(variante == "run_left", "sin objetivo correr a la izquierda usa run_left")
+	_check(heroe.defensa.clip_bloqueo(Vector2.UP) == "block_walk_left",
+		"sin objetivo la guardia lateral usa block_walk_left")
 	_mover(Vector2.ZERO)
-	quit()
+	heroe.set_physics_process(fisica)
+
+	print("locomocion_direccional: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
+	quit(1 if fallos > 0 else 0)
+
+
+func _mira_al_enemigo(heroe: Node, enemigo: Node) -> bool:
+	var mov = heroe.get("movimiento")
+	var hacia: float = mov.angulo_hacia(enemigo.global_position)
+	return absf(wrapf(heroe.get("_mira") - hacia, -PI, PI)) < 0.05
+
+
+func _check(condicion: bool, mensaje: String) -> void:
+	if condicion:
+		print("  OK: ", mensaje)
+	else:
+		fallos += 1
+		print("  FALLO: ", mensaje)
 
 
 ## Entrada de stick izquierdo por eventos, como el resto de tests: evita

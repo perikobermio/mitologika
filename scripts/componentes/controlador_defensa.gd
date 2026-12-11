@@ -38,7 +38,12 @@ func clip_bloqueo(input: Vector2) -> String:
 	var rel := wrapf(ControladorMovimiento.angulo_de(input) - p.movimiento.mira, -PI, PI)
 	if absf(rel) > 0.785:
 		var lateral := "block_walk_right" if rel > 0.0 else "block_walk_left"
-		if p.animacion.puede(lateral):
+		# Los clips agachados nuevos (Crouched Sneaking) están autorados
+		# mirando al movimiento: con objetivo (sobre todo el derecho, ~180°)
+		# dejan al héroe de espaldas. Sin un offset limpio se usa el paso
+		# frontal `block_walk`, que mantiene la mirada en el enemigo. Los
+		# laterales quedan para cuando no hay objetivo fijado.
+		if not p._mirada_fija() and p.animacion.puede(lateral):
 			clip = lateral
 	return clip if p.animacion.puede(clip) else "block"
 
@@ -64,11 +69,17 @@ func seguir_bloqueo() -> void:
 	p.movimiento.andar_comprometido(input, p.walk_speed * p.multiplicador_bloqueo)
 
 
-## Sale del bloqueo al soltar el botón: estado normal inmediato.
+## Sale del bloqueo al soltar el botón. Si el modelo trae el clip de
+## incorporarse (`levantarse`), pasa por él antes de volver a idle para no
+## cortar la transición de cuclillas a de pie; las interrupciones por daño o
+## muerte siguen entrando desde este estado.
 func salir_bloqueo() -> void:
 	var p = personaje
-	p.estados.accion = ""
 	p.animacion.agachar(false)
+	if p.animacion.puede("levantarse") and p.estados.cambiar("levantarse"):
+		p.animacion.poner("levantarse")
+		return
+	p.estados.accion = ""
 	p.animacion.poner("idle")
 
 
