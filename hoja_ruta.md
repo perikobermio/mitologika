@@ -309,6 +309,7 @@ Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia
 Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 
 **Último punto implementado: fase 4.1, ataque doble y triple.**
+**Combo del héroe: `doble_tajo_y_salto` («Doble Tajo y Salto»), ya como entidad `DefinicionCombo`.**
 **Siguiente: fase 4.2, buffer de pulsaciones.**
 
 | Fase | Punto | Estado |
@@ -353,7 +354,7 @@ Personaje (CharacterBody2D)      personaje.gd + cerebro: jugador.gd (entrada) / 
 ├── Animacion                    AnimationTree: representa lo que deciden los demás
 ├── Movimiento                   MovementController: desplazamiento, voltereta, retroceso, orientación
 ├── Estados                      StateMachine: locomoción (idle/walk/run) + acción ("" o attack, block...)
-├── Combate                      CombatController: combo, impacto único, onda, recuperación
+├── Combate                      CombatController: combo activo (DefinicionCombo), impacto único, onda, recuperación
 ├── Defensa                      DefenseController: bloqueo, parry, esquiva (i-frames)
 ├── Objetivo                     TargetController: fijado, cambio, indicador
 ├── Estadisticas                 StatsController: vida y magia (local o Estado global), poción
@@ -364,7 +365,7 @@ Personaje (CharacterBody2D)      personaje.gd + cerebro: jugador.gd (entrada) / 
 ```
 
 - `scripts/componentes/`: un script por componente. Todos heredan de `ComponentePersonaje`. No usan su propio `_physics_process`: la raíz los llama en un orden fijo (muerte > aturdimiento > retroceso > magia > acción > control), así el comportamiento es determinista.
-- `scripts/definiciones/`: recursos de movimiento (`DefinicionMovimiento`), cuerpo (`DefinicionCuerpo`), hit zones (`DefinicionZona`), ataques (`DefinicionAtaque`), magias (`DefinicionMagia`) y ficha completa (`DefinicionPersonaje`).
+- `scripts/definiciones/`: recursos de movimiento (`DefinicionMovimiento`), cuerpo (`DefinicionCuerpo`), hit zones (`DefinicionZona`), ataques (`DefinicionAtaque`), combos (`DefinicionCombo`), magias (`DefinicionMagia`) y ficha completa (`DefinicionPersonaje`).
 - `definiciones/abade.tres` y `definiciones/enemigo.tres`: ejemplos reales.
 - `scripts/personaje.gd`: raíz común. Guarda la configuración (exports + definición), crea los componentes que falten en la escena, reparte el frame y ofrece los hooks del cerebro (`_actualizar_control`, `_leer_movimiento`, `_mantiene_bloqueo`, `_mantiene_magia`, `_al_onda`, `_al_parry`...). Conserva los nombres antiguos (`_accion`, `_mira`, `vida`, `_empezar_ataque`...) como fachada hacia los componentes.
 - `scripts/jugador.gd`: cerebro del héroe (entrada de teclado/mando, cámara, depuración F3 y conexión con el HUD `Estado`).
@@ -529,7 +530,7 @@ El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo 
 - **Distancias por profundidad:** `ControladorAnimacion.factor_profundidad` (la escala de perspectiva sin `escala_heroe`) multiplica la velocidad de andar/correr, el retroceso y la voltereta, y `actualizar_ritmo()` lo usa como referencia para que los pies no patinen. Así una misma acción cubre las mismas "alturas" de personaje en todo el isométrico: en pantalla la distancia crece con la profundidad, pero relativa al cuerpo se mantiene. La voltereta, además, es uniforme sobre el suelo (`voltereta_uniforme_suelo`): recorre la misma distancia de suelo en todas las direcciones, así que en pantalla el eje vertical se ve a la mitad. `tests/distancias_perspectiva.gd` lo mide a Y = 180, 401, 620 y 760 (variación <2 %).
 - **Salida de la voltereta:** la velocidad se resuelve con `v·dur + v²/(2a) = distancia_voltereta × factor_profundidad`, donde `a` es el ritmo de frenado. Así la acción más la inercia de salida suman la distancia pedida; si se sigue andando al salir, el enlace es suave y la distancia total puede variar unos píxeles.
 - **Fases del combo:** `fases_golpe`/`impactos_golpe` para Brute (en `scenes/abade.tscn`): `attack = [0.622, 0.784]` e impacto `0.703`; `attack2 = [0.233, 0.419]` e impacto `0.372`; `attack3 = [0.318, 0.386]` e impacto `0.364`; `estocada = [0.25, 0.35]` e impacto `0.30`.
-- **Cortes del combo:** el primer y el segundo golpe salen del mismo ataque doble (`Standing Melee Combo Attack Ver. 3`): `attack` son los frames 3–40 y `attack2` los frames 40–83, compartiendo el frame 40; así la pose del hacha al final del primero y al inicio del segundo coincide exactamente. El tercero es `Standing Melee Run Jump Attack` (frames 22–110): se conserva la altura del salto y se elimina el avance horizontal, y remata con la onda al caer. Los tiempos están en el modelo estándar (ver la sección de 4.1); `velocidad_animacion` ya no interviene.
+- **Cortes del combo:** el primer y el segundo golpe salen del mismo ataque doble (`Standing Melee Combo Attack Ver. 3`): `attack` son los frames 3–40 y `attack2` los frames 40–83, compartiendo el frame 40; así la pose del hacha al final del primero y al inicio del segundo coincide exactamente. El tercero es `Standing Melee Run Jump Attack` (frames 22–110): se conserva la altura del salto y se elimina el avance horizontal, y remata con la onda al caer. Estos tres ataques forman el combo `doble_tajo_y_salto` («Doble Tajo y Salto»). Los tiempos están en el modelo estándar (ver la sección de 4.1); `velocidad_animacion` ya no interviene.
 - **Arma y estela:** Brute no trae el bastón ni la estela del pastor. El hacha es parte del modelo y sigue a la mano; `cuerpo_3d` ignora el bastón/estela al no encontrarlos. La estela queda desactivada.
 - **Tamaño y colisión:** `radio_pies = 9` y `zona_cuerpo.radio = 9` para el cuerpo grande. `scenes/abade.tscn` fija `pose_bloqueo = 0.0` para congelar la guardia del bloqueo de Brute.
 - **Velocidad de las piernas:** medida con la zancada real del Brute. `walk`/`walk_back` usan `velocidad_anim_caminar = 3.43` y `run`/`run_back` `velocidad_anim_correr = 3.0` (base 110). El valor exacto para no patinar era 4.1, pero se dejó en 3.0 para que las piernas vayan tranquilas; hay un deslizamiento moderado. El `run_back` va ×1.2 porque su paso es más corto. `block_walk` usa el 81,6 % de la velocidad del walk; con el 45 % de la guardia el paso cuadra.
@@ -542,7 +543,7 @@ blender --background assets/characters/pastor_animado/source/pastor_animado.blen
   --python assets/characters/brute/generar_brute.py
 ```
 
-Pruebas: `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
+Pruebas: `tests/combos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
 
 ### Máquina de estados (fase 2.2 del roadmap)
 
@@ -693,7 +694,7 @@ La fase 3 ya existía de antes; en la auditoría se revisó punto por punto y se
 
 ### Ataque doble y triple (fase 4.1)
 
-El combo de tres golpes vuelve a estar activo siempre: `ControladorCombate.total_combo()` lee la definición del personaje. El héroe tiene tres ataques; el enemigo, uno.
+El combo de tres golpes vuelve a estar activo siempre: `ControladorCombate.total_combo()` lee la definición del personaje. El héroe tiene el combo `doble_tajo_y_salto` («Doble Tajo y Salto») de tres ataques; el enemigo, uno.
 
 **Datos de los tres golpes** (`abade.tres`), ya en el modelo estándar:
 
@@ -714,6 +715,22 @@ El combo de tres golpes vuelve a estar activo siempre: `ControladorCombate.total
 - El buffer es básico y vive dentro del ataque; el buffer general entre estados llegará en 4.2.
 
 **El test** es `tests/combo.gd`: combo completo 1→2→3, daño único por golpe más la onda del remate, sin pulsar no encadena, pulsación en la recuperación que arranca el segundo al acabar el primero, interrupción que corta el combo y reinicio al terminar. `tests/onda_combo.gd` comprueba los alcances y el daño de la onda del tercer golpe.
+
+### Combos como entidades (implementado; ampliación futura)
+
+Un combo es un `DefinicionCombo` con `id`, `nombre`, `entrada`, `ataques` y `recuperacion_final`. `DefinicionPersonaje.combos` guarda todos los combos del personaje y `combo_inicial` elige el de por defecto.
+
+El héroe usa el combo:
+
+| id | nombre | ataques |
+|---|---|---|
+| `doble_tajo_y_salto` | **Doble Tajo y Salto** | `attack` → `attack2` → `attack3` (doble tajo + salto) |
+
+- `ControladorCombate.empezar_combo(id)` lanza el combo por id; `seleccionar_combo(id)` lo elige sin lanzarlo y `combo_actual_id()` lo consulta.
+- `DefinicionPersonaje.combo` queda como compatibilidad para personajes de un solo combo (el enemigo): si `combos` está vacío, se usa esa lista.
+- El nombre y el id se editan en `definiciones/abade.tres`.
+
+**Anotación para futuras actualizaciones:** cada combo nuevo debe ser su propio `DefinicionCombo` y añadirse a `combos`, sin compartir ataques ni parámetros con los demás. Queda pendiente por combo: reglas de encadenado (ventana/cancelación), selección por entrada y presencia en el HUD. El test `tests/combos.gd` comprueba que una copia de un combo no comparte el daño de sus ataques.
 
 ### Sparring estático (plaza)
 

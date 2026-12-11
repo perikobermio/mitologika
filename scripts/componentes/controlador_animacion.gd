@@ -248,10 +248,11 @@ func _crear_cuerpo_3d() -> void:
 		cuerpo.velocidades["block_walk"] = cuerpo.velocidades["walk"] * 0.816
 
 	if p.definicion:
-		for i in p.definicion.total_combo():
-			var a: DefinicionAtaque = p.definicion.ataque(i + 1)
-			if a:
-				cuerpo.velocidades[a.animacion] = a.velocidad_animacion * p.multiplicador_velocidad_ataque
+		for a in p.definicion.todos_los_ataques():
+			var ataque := a as DefinicionAtaque
+			if ataque:
+				cuerpo.velocidades[ataque.animacion] = \
+					ataque.velocidad_animacion * p.multiplicador_velocidad_ataque
 	else:
 		cuerpo.velocidades["attack"] = p.velocidad_anim_ataque * p.multiplicador_velocidad_ataque
 		cuerpo.velocidades["attack2"] = p.velocidad_anim_ataque * 0.8 * p.multiplicador_velocidad_ataque

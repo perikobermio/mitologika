@@ -2,7 +2,7 @@ class_name ControladorCombate
 extends ComponentePersonaje
 ## CombatController del roadmap: ataques, combos y daño.
 ##
-## Ejecuta el combo descrito por la DefinicionPersonaje (DefinicionAtaque por
+## Ejecuta el combo activo (`DefinicionCombo`, con una DefinicionAtaque por
 ## golpe): fases del golpe, impacto único por ataque (a través de la Hitbox),
 ## encadenado del siguiente golpe, onda expansiva y recuperación obligatoria
 ## tras el último golpe. No lee la entrada: el controlador de la raíz le dice
@@ -34,19 +34,77 @@ var ataque_tras_rodar := false
 ## El ataque actual es el encadenado tras la voltereta: mantiene su dirección
 ## y no deja mover al personaje.
 var ataque_rodar_activo := false
+## Combo activo. Null = se usa el combo por defecto de la definición o, si no
+## hay, la lista legada `combo`.
+var combo_def: DefinicionCombo
 
 
-## Total de golpes del combo configurado.
+## Combo que se está usando. Si no hay uno elegido, toma el de por defecto.
+func combo_actual() -> DefinicionCombo:
+	if combo_def and combo_def.total() > 0:
+		return combo_def
+	var d: DefinicionPersonaje = personaje.definicion
+	if d:
+		combo_def = d.combo_por_defecto()
+		if combo_def and combo_def.total() > 0:
+			return combo_def
+	return null
+
+
+## Id del combo activo ("" si el personaje usa la lista legada).
+func combo_actual_id() -> String:
+	var c := combo_actual()
+	return c.id if c else ""
+
+
+## Elige un combo por id sin lanzarlo. Devuelve false si no existe.
+func seleccionar_combo(id: String) -> bool:
+	var d: DefinicionPersonaje = personaje.definicion
+	if d == null:
+		return false
+	var c := d.combo_por_id(id)
+	if c == null or c.total() == 0:
+		return false
+	combo_def = c
+	return true
+
+
+## Lanza el primer golpe de un combo. `id` vacío = combo por defecto.
+func empezar_combo(id := "") -> bool:
+	var d: DefinicionPersonaje = personaje.definicion
+	if d == null:
+		return false
+	var c: DefinicionCombo
+	if id != "":
+		c = d.combo_por_id(id)
+	else:
+		c = d.combo_por_defecto()
+	if c == null or c.total() == 0:
+		return false
+	combo_def = c
+	empezar_ataque(1)
+	return ataque_actual == 1
+
+
+## Total de golpes del combo activo.
 func total_combo() -> int:
+	var c := combo_actual()
+	if c:
+		return c.total()
 	var d: DefinicionPersonaje = personaje.definicion
 	if d and d.total_combo() > 0:
 		return d.total_combo()
 	return 3
 
 
-## Definición de ataque 1..n, con respaldo si el personaje no trae recurso.
+## Definición de ataque 1..n del combo activo, con respaldo si no hay recurso.
 func ataque_por_indice(indice: int) -> DefinicionAtaque:
 	var p = personaje
+	var c := combo_actual()
+	if c:
+		var a := c.ataque(indice)
+		if a:
+			return a
 	if p.definicion:
 		var d: DefinicionAtaque = p.definicion.ataque(indice)
 		if d:
@@ -257,11 +315,12 @@ func terminar_golpe() -> void:
 	else:
 		# Ataques antiguos: recuperación larga en el último golpe del combo.
 		var total_def := total_combo()
-		var d: DefinicionPersonaje = p.definicion
-		if d and d.total_combo() > 0:
-			total_def = d.total_combo()
+		var rec_final: float = p.recuperacion_tras_combo
+		var c := combo_actual()
+		if c and c.recuperacion_final >= 0.0:
+			rec_final = c.recuperacion_final
 		if ataque_actual >= total_def and total_def > 1:
-			rec = p.recuperacion_tras_combo
+			rec = rec_final
 	if rec > 0.0:
 		recuperacion = rec
 		p.estados.accion = "recuperacion"
@@ -320,6 +379,7 @@ func _dejar_derrape() -> void:
 func reiniciar() -> void:
 	ataque_actual = 0
 	ataque_def = null
+	combo_def = null
 	t_ataque = 0.0
 	golpe_dado = false
 	ventana_activa = false

@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://dxo0xu4a0xmmt" path="res://scripts/definiciones/definicion_magia.gd" id="5_alvlr"]
 [ext_resource type="Script" uid="uid://bdxpmpcx0kj4k" path="res://scripts/definiciones/definicion_movimiento.gd" id="6_qvgl1"]
 [ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="7_si28i"]
+[ext_resource type="Script" uid="uid://cqvudpnjch8sj" path="res://scripts/definiciones/definicion_combo.gd" id="8_combo"]
 
 [sub_resource type="Resource" id="Resource_p5p4j"]
 script = ExtResource("2_llrsg")
@@ -52,6 +53,13 @@ anticipacion = 0.45
 activo = 0.12
 recuperacion = 0.55
 onda = true
+
+[sub_resource type="Resource" id="Resource_combo_tajo"]
+script = ExtResource("8_combo")
+id = "doble_tajo_y_salto"
+nombre = "Doble Tajo y Salto"
+entrada = "atacar"
+ataques = [SubResource("Resource_by84c"), SubResource("Resource_pw6pe"), SubResource("Resource_yfsuk")]
 
 [sub_resource type="Resource" id="Resource_m2qhj"]
 script = ExtResource("4_65kqm")
@@ -107,5 +115,6 @@ grupo_propio = "heroe"
 movimiento = SubResource("Resource_t25dc")
 cuerpo = SubResource("Resource_m2qhj")
 zona_cuerpo = SubResource("Resource_dd0mo")
-combo = [SubResource("Resource_by84c"), SubResource("Resource_pw6pe"), SubResource("Resource_yfsuk")]
+combos = [SubResource("Resource_combo_tajo")]
+combo_inicial = "doble_tajo_y_salto"
 magias = [SubResource("Resource_a5dys")]

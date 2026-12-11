@@ -28,14 +28,58 @@ extends Resource
 @export var zona_cuerpo: DefinicionZona
 
 @export_group("Habilidades")
-## Array de DefinicionAtaque. El orden es el orden del combo.
+## Combos con identidad propia (DefinicionCombo). Cada uno agrupa sus propios
+## ataques y parámetros. Si hay varios, `combo_inicial` elige el de por defecto.
+@export var combos: Array = []
+## Id del combo que se usa por defecto (vacío = el primero de `combos`).
+@export var combo_inicial := ""
+## LEGADO: ataques sueltos de un personaje de un solo combo. Solo se usan si
+## `combos` está vacío (por ejemplo, el enemigo).
 @export var combo: Array = []
 ## Array de DefinicionMagia.
 @export var magias: Array = []
 
 
-## Ataque 1..n (null si no existe).
+## Combo por id (null si no existe).
+func combo_por_id(id: String) -> DefinicionCombo:
+	for c in combos:
+		if c is DefinicionCombo and (c as DefinicionCombo).id == id:
+			return c
+	return null
+
+
+## Combo que se usa por defecto: el de `combo_inicial` o el primero.
+func combo_por_defecto() -> DefinicionCombo:
+	if combos.is_empty():
+		return null
+	if combo_inicial != "":
+		var elegido := combo_por_id(combo_inicial)
+		if elegido:
+			return elegido
+	return combos[0] as DefinicionCombo
+
+
+## Todos los ataques de todos los combos (y del legado si no hay combos).
+## Lo usa el cuerpo 3D para registrar las velocidades de cada animación.
+func todos_los_ataques() -> Array:
+	var lista: Array = []
+	for c in combos:
+		if c is DefinicionCombo:
+			for a in (c as DefinicionCombo).ataques:
+				if a is DefinicionAtaque:
+					lista.append(a)
+	if lista.is_empty():
+		for a in combo:
+			if a is DefinicionAtaque:
+				lista.append(a)
+	return lista
+
+
+## Ataque 1..n del combo por defecto (null si no existe).
 func ataque(indice: int) -> DefinicionAtaque:
+	var c := combo_por_defecto()
+	if c:
+		return c.ataque(indice)
 	if indice < 1 or indice > combo.size():
 		return null
 	return combo[indice - 1] as DefinicionAtaque
@@ -49,4 +93,7 @@ func magia(indice: int) -> DefinicionMagia:
 
 
 func total_combo() -> int:
+	var c := combo_por_defecto()
+	if c:
+		return c.total()
 	return combo.size()

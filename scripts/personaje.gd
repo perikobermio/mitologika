@@ -635,6 +635,16 @@ func _empezar_ataque(indice: int, forzar_reposo := false, anim := "") -> void:
 	combate.empezar_ataque(indice, forzar_reposo, anim)
 
 
+## Lanza un combo por id (vacío = el de por defecto).
+func _empezar_combo(id := "") -> bool:
+	return combate.empezar_combo(id)
+
+
+## Selecciona un combo por id sin lanzarlo.
+func _seleccionar_combo(id: String) -> bool:
+	return combate.seleccionar_combo(id)
+
+
 ## El ataque impacta (lo llama el cuerpo 3D o el retardo del golpe).
 func _al_golpear() -> void:
 	combate.al_golpear()
