@@ -511,9 +511,9 @@ El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo 
 | `idle` | `idle` | `Unarmed Idle.fbx` |
 | `walk`, `run` | `walk`, `run` | Mixamo: `Standing Walk Forward`, `Unarmed Run Forward` |
 | `walk_back`, `run_back` | `walk_back`, `run_back` | Mixamo: `Standing Walk Back`, `Unarmed Run Back` |
-| `attack` | `attack` | `Standing Melee Attack Horizontal.fbx` |
-| `attack2` | `attack2` | `Standing Melee Combo Attack Ver. 2.fbx`, frames 37–63 (swing inverso) |
-| `attack3` | `attack3` | `Standing Melee Attack 360 Low.fbx` |
+| `attack` | `attack` | `Standing Melee Combo Attack Ver. 3.fbx`, frames 3–40 (primer golpe) |
+| `attack2` | `attack2` | `Standing Melee Combo Attack Ver. 3.fbx`, frames 40–83 (segundo golpe; comparte el frame 40 con `attack`) |
+| `attack3` | `attack3` | `Standing Melee Attack 360 High.fbx`, frames 1–96 (remate) |
 | `estocada` | `estocada` | `Standing Melee Attack Kick Ver. 1.fbx` |
 | `block` | `block` | `Standing Block Idle.fbx` |
 | `block_walk` | `block_walk` | `Crouched Walking.fbx` |
@@ -528,8 +528,8 @@ El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo 
 - **Velocidad de los strafes:** los clips laterales tienen zancada propia. Su ciclo se ajusta a la zancada del `walk` con `walk_left = walk × 0,96` y `walk_right = walk × 0,88`; así los pies no patinan al desplazarse de lado.
 - **Distancias por profundidad:** `ControladorAnimacion.factor_profundidad` (la escala de perspectiva sin `escala_heroe`) multiplica la velocidad de andar/correr, el retroceso y la voltereta, y `actualizar_ritmo()` lo usa como referencia para que los pies no patinen. Así una misma acción cubre las mismas "alturas" de personaje en todo el isométrico: en pantalla la distancia crece con la profundidad, pero relativa al cuerpo se mantiene. La voltereta, además, es uniforme sobre el suelo (`voltereta_uniforme_suelo`): recorre la misma distancia de suelo en todas las direcciones, así que en pantalla el eje vertical se ve a la mitad. `tests/distancias_perspectiva.gd` lo mide a Y = 180, 401, 620 y 760 (variación <2 %).
 - **Salida de la voltereta:** la velocidad se resuelve con `v·dur + v²/(2a) = distancia_voltereta × factor_profundidad`, donde `a` es el ritmo de frenado. Así la acción más la inercia de salida suman la distancia pedida; si se sigue andando al salir, el enlace es suave y la distancia total puede variar unos píxeles.
-- **Fases del combo:** `fases_golpe`/`impactos_golpe` para Brute: `attack = [0.30, 0.44]` e impacto `0.40`; `attack2 = [0.31, 0.62]` e impacto `0.46`; `attack3 = [0.33, 0.43]` e impacto `0.37`; `estocada = [0.25, 0.35]` e impacto `0.30`.
-- **Velocidad:** el primer golpe va a `velocidad_animacion = 1.5` y los golpes nuevos a `2.0` (×1.15 del abade); `carga_primer_ataque = 0.6`. El primer golpe dura ~1,15 s y el segundo entra al acabar el tramo activo (~0,40 s). El segundo es el swing inverso extraído de `Standing Melee Combo Attack Ver. 2` (frames 37–63) y el tercero un giro bajo (`360 Low`) que remata con la onda.
+- **Fases del combo:** `fases_golpe`/`impactos_golpe` para Brute (en `scenes/abade.tscn`): `attack = [0.622, 0.784]` e impacto `0.703`; `attack2 = [0.233, 0.419]` e impacto `0.372`; `attack3 = [0.274, 0.400]` e impacto `0.347`; `estocada = [0.25, 0.35]` e impacto `0.30`.
+- **Cortes del combo:** el primer y el segundo golpe salen del mismo ataque doble (`Standing Melee Combo Attack Ver. 3`): `attack` son los frames 3–40 y `attack2` los frames 40–83, compartiendo el frame 40; así la pose del hacha al final del primero y al inicio del segundo coincide exactamente. El tercero es `Standing Melee Attack 360 High` (frames 1–96) y remata con la onda. Los tiempos están en el modelo estándar (ver la sección de 4.1); `velocidad_animacion` ya no interviene.
 - **Arma y estela:** Brute no trae el bastón ni la estela del pastor. El hacha es parte del modelo y sigue a la mano; `cuerpo_3d` ignora el bastón/estela al no encontrarlos. La estela queda desactivada.
 - **Tamaño y colisión:** `radio_pies = 9` y `zona_cuerpo.radio = 9` para el cuerpo grande. `scenes/abade.tscn` fija `pose_bloqueo = 0.0` para congelar la guardia del bloqueo de Brute.
 - **Velocidad de las piernas:** medida con la zancada real del Brute. `walk`/`walk_back` usan `velocidad_anim_caminar = 3.43` y `run`/`run_back` `velocidad_anim_correr = 3.0` (base 110). El valor exacto para no patinar era 4.1, pero se dejó en 3.0 para que las piernas vayan tranquilas; hay un deslizamiento moderado. El `run_back` va ×1.2 porque su paso es más corto. `block_walk` usa el 81,6 % de la velocidad del walk; con el 45 % de la guardia el paso cuadra.
@@ -635,7 +635,7 @@ El `AnimationTree` de 2.3 ya mezclaba, pero con un tiempo por animación de dest
 | `hurt>idle` | 0,10 s |
 | `block>idle` | 0,15 s |
 
-Se pueden sobrescribir por personaje con `mezclas_animacion` en la definición del cuerpo, usando la misma clave (`"walk>run": 0.07`).
+Se pueden sobrescribir por personaje con `mezclas_animacion` en la definición del cuerpo, usando la misma clave (`"walk>run": 0.07`). El abade las sobrescribe en `scenes/abade.tscn`: `idle>attack` 0,10 s, `attack>idle` 0,25 s y los encadenados `attack>attack2`/`attack2>attack3` 0,02 s; como los cortes comparten pose, los encadenados apenas necesitan mezcla.
 
 **Sincronía de fase.** Al cambiar entre dos animaciones de locomoción (`CON_RITMO`), `poner()` calcula la fase normalizada del clip anterior y hace `seek` a la misma fase del nuevo. Así walk→run, run→walk o walk→walk_right no reinician el ciclo ni dan un tirón de pies. Las acciones (ataque, voltereta, daño) empiezan desde su inicio: no heredan la fase de la locomoción.
 
@@ -682,7 +682,7 @@ La fase 3 ya existía de antes; en la auditoría se revisó punto por punto y se
 - **Combos siempre activos.** Ya no hay interruptor: `ControladorCombate.total_combo()` usa el combo de la definición (3 en el héroe y 1 en el enemigo). El encadenado se explica en la sección de 4.1.
 - **Ventanas estándar del ataque.** Cada ataque declara tres tiempos en segundos, como pide el PDF (`startup/active/recovery`): `anticipacion` (desde que pulsas hasta que el arma contacta), `activo` (cuánto dura la hitbox) y `recuperacion` (compromiso posterior). El total es la suma y la animación se retima para encajar: `[0, contacto]` dura la anticipación, `[contacto, fin]` el tramo activo y `[fin, len]` la recuperación. El daño se abre al final de la anticipación y se muestrea cada frame durante el tramo activo; la `Hitbox` recuerda los objetivos ya alcanzados.
 - **Compatibilidad.** `retardo` y `ventana_golpe` siguen existiendo como alias de `anticipacion` y `activo`; `duracion`, `fases_golpe`, `impactos_golpe`, `fraccion_carga` y `carga_primer_ataque` solo se usan en ataques antiguos sin ventanas. Al fijar `anticipacion` o `activo`, el ataque pasa al modelo estándar.
-- **Inspector.** `DefinicionAtaque.anticipacion`, `activo` y `recuperacion` son los tres campos que se tocan; la calibración del clip (`Personaje.fases_golpe`) solo indica qué trozo de la animación es el barrido. Los tres ataques de `abade.tres` ya están migrados (`0.34/0.06/0.75`, `0.14/0.09/0.18` y `0.41/0.07/1.37`). El segundo clip dura 0,87 s; sus ventanas se ajustaron para reproducirlo a la misma velocidad que el primero.
+- **Inspector.** `DefinicionAtaque.anticipacion`, `activo` y `recuperacion` son los tres campos que se tocan; la calibración del clip (`Personaje.fases_golpe`) solo indica qué trozo de la animación es el barrido. Los tres ataques de `abade.tres` ya están migrados (`0.35/0.10/0.15`, `0.30/0.12/0.45` y `0.50/0.12/0.80`).
 - **Panel F3.** F3 abre una tabla con 14 parámetros del héroe: daño, alcance, semiángulo del cono, anticipación, activo, recuperación, inicio/fin del barrido, andar, giro, voltereta, bloqueo y ventana de parry. ↑/↓ elige la fila, ←/→ cambia el valor (Mayús ×10) y Enter lo devuelve al valor de partida. Con el panel abierto las flechas no mueven al personaje; WASD sigue disponible. Los cambios se aplican en vivo y los de ataque entran en el siguiente golpe. Los ajustes de F3 viven en memoria; para conservarlos hay que fijarlos en el inspector y guardar el recurso.
 - **Contacto visual.** `_posicion_ataque` convierte las fracciones del clip a segundos (`× len`) antes de hacer `seek` en el AnimationTree. Antes mezclaba fracciones y segundos: con un clip de 2,4 s, el golpe buscaba 0,40 s (16,7 % del clip) en vez del 40 %, así que el enemigo se iluminaba mientras el arma seguía cargando. Ahora el impacto y el contacto visual del arma coinciden (`tests/fase3_ataque.gd` lo comprueba).
 - **Alcance por profundidad.** La zona del ataque se escala con `factor_profundidad` del atacante (la misma referencia que movimiento y voltereta), y la hurtbox del objetivo con su `factor_perspectiva`. Así el alcance se mide en alturas de personaje y no en píxeles de pantalla: antes, a Y=620 el mismo ataque llegaba un 27 % menos lejos en relación al cuerpo.
@@ -699,9 +699,11 @@ El combo de tres golpes vuelve a estar activo siempre: `ControladorCombate.total
 
 | Golpe | Anticipación | Activo | Recuperación | Total |
 |---|---:|---:|---:|---:|
-| `attack` | 0.34 | 0.06 | 0.75 | 1.15 s |
-| `attack2` (swing inverso) | 0.14 | 0.09 | 0.18 | 0.41 s |
-| `attack3` (giro bajo + onda) | 0.41 | 0.07 | 1.37 | 1.85 s |
+| `attack` (primer golpe del doble) | 0.35 | 0.10 | 0.15 | 0.60 s |
+| `attack2` (segundo golpe del doble) | 0.30 | 0.12 | 0.45 | 0.87 s |
+| `attack3` (360 High + onda) | 0.50 | 0.12 | 0.80 | 1.42 s |
+
+**Un doble cortado en dos.** `attack` y `attack2` son dos tramos del mismo clip `Combo Attack Ver. 3`. El corte está en el frame 40, que se incluye en los dos; la pose del hacha al final del primero y al inicio del segundo es la misma, así que el encadenado no tiene salto. El tercero empieza en el idle del `360 High`, que coincide con el idle en el que termina el segundo.
 
 **Encadenado secuencial.** El siguiente golpe no empieza hasta que el actual termina del todo, incluida su recuperación:
 
@@ -744,7 +746,7 @@ Rayo: se carga manteniendo L1 o Z; un toque corto cancela la carga sin gastar ma
 
 El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe de Brute arranca con el 60 % de la carga (`carga_primer_ataque = 0.6`) y, desde la fase 3, el ataque compromete al personaje: no se camina mientras dura. Los combos están siempre activos: pulsar dentro de la ventana encadena el revés y el giro bajo, y el tercero remata con la onda expansiva.
 
-Ajustes de combate del héroe Brute: `walk_speed = 85`, `multiplicador_velocidad_ataque = 1.15`, `duracion_ataque = 0.85` s (base; el primer golpe Mixamo a `velocidad_animacion = 1.5` queda en ~1,18 s para que el movimiento se lea) y `recuperacion_tras_combo = 0.8` s. `attack2` (revés) y `attack3` (giro bajo) van a `2.0`. El enemigo de la plaza mantiene su multiplicador a `1.0` y su ataque de pastor.
+Ajustes de combate del héroe Brute: `walk_speed = 85`, `multiplicador_velocidad_ataque = 1.15`, `duracion_ataque = 0.85` s (base; el modelo estándar de los ataques usa anticipación/activo/recuperación, así que `velocidad_animacion` ya no interviene en ellos) y `recuperacion_tras_combo = 0.8` s. El primer y el segundo golpe salen del ataque doble `Combo Attack Ver. 3` y el tercero del `360 High`. El enemigo de la plaza mantiene su multiplicador a `1.0` y su ataque de pastor.
 
 Oclusión: la ventana de transparencia vuelve a aplicarse al edificio entero (no tira a tira). No se abre hasta que el abade está al menos `margen_oclusion = 12` px (a escala 1) por detrás de la base del edificio, para no transparentar casas que quedan detrás del héroe.
 

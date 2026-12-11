@@ -1,28 +1,20 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene format=3 uid="uid://vf6mkohyspac"]
 
-[ext_resource type="Script" path="res://scripts/jugador.gd" id="1"]
-[ext_resource type="Shader" path="res://shaders/abadea.gdshader" id="2"]
-[ext_resource type="Script" path="res://scripts/sombra_dinamica.gd" id="3"]
-[ext_resource type="PackedScene" path="res://assets/characters/pastor_animado/pastor_animado.glb" id="4"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_animacion.gd" id="c0"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_movimiento.gd" id="c1"]
-[ext_resource type="Script" path="res://scripts/componentes/maquina_estados.gd" id="c2"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_combate.gd" id="c3"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_defensa.gd" id="c4"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_objetivo.gd" id="c5"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_estadisticas.gd" id="c6"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_rayo.gd" id="c7"]
-[ext_resource type="Script" path="res://scripts/componentes/hitbox.gd" id="c8"]
-[ext_resource type="Script" path="res://scripts/componentes/hurtbox.gd" id="c9"]
-[ext_resource type="Script" path="res://scripts/componentes/detector_objetivos.gd" id="c10"]
-
-[sub_resource type="ShaderMaterial" id="mat_abadea"]
-shader = ExtResource("2")
-shader_parameter/desaturar = 0.45
-shader_parameter/tinte = Color(0.78, 0.76, 0.8, 1)
-
-[sub_resource type="CircleShape2D" id="pies"]
-radius = 5.0
+[ext_resource type="Script" uid="uid://drfij8ahiic4c" path="res://scripts/jugador.gd" id="1"]
+[ext_resource type="Shader" uid="uid://dg0qrpjvkk5ah" path="res://shaders/abadea.gdshader" id="2"]
+[ext_resource type="Script" uid="uid://71scwhs1qrjk" path="res://scripts/sombra_dinamica.gd" id="3"]
+[ext_resource type="PackedScene" uid="uid://d7l5qhyyx2dj" path="res://assets/characters/pastor_animado/pastor_animado.glb" id="4"]
+[ext_resource type="Script" uid="uid://cjerdhjwmgswp" path="res://scripts/componentes/controlador_animacion.gd" id="c0"]
+[ext_resource type="Script" uid="uid://dsfko1hrlioyv" path="res://scripts/componentes/controlador_movimiento.gd" id="c1"]
+[ext_resource type="Script" uid="uid://b0vf38qiloy2q" path="res://scripts/componentes/maquina_estados.gd" id="c2"]
+[ext_resource type="Script" uid="uid://dqi2sm1un4pk0" path="res://scripts/componentes/controlador_combate.gd" id="c3"]
+[ext_resource type="Script" uid="uid://xnanusfyxbii" path="res://scripts/componentes/controlador_defensa.gd" id="c4"]
+[ext_resource type="Script" uid="uid://bdb82qs2ujjh8" path="res://scripts/componentes/controlador_objetivo.gd" id="c5"]
+[ext_resource type="Script" uid="uid://ch72unckuesob" path="res://scripts/componentes/controlador_estadisticas.gd" id="c6"]
+[ext_resource type="Script" uid="uid://x4ggv5bcbl45" path="res://scripts/componentes/controlador_rayo.gd" id="c7"]
+[ext_resource type="Script" uid="uid://c3k5aqhc3xy2q" path="res://scripts/componentes/hitbox.gd" id="c8"]
+[ext_resource type="Script" uid="uid://b8gjn2kub8ypt" path="res://scripts/componentes/hurtbox.gd" id="c9"]
+[ext_resource type="Script" uid="uid://c1o3ip8js3mlb" path="res://scripts/componentes/detector_objetivos.gd" id="c10"]
 
 [sub_resource type="Gradient" id="Gradient_sombra"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -34,90 +26,114 @@ width = 48
 height = 24
 fill = 1
 fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0.0)
+fill_to = Vector2(0.5, 0)
 
-[node name="Abade" type="CharacterBody2D"]
+[sub_resource type="ShaderMaterial" id="mat_abadea"]
+shader = ExtResource("2")
+shader_parameter/desaturar = 0.45
+shader_parameter/tinte = Color(0.78, 0.76, 0.8, 1)
+shader_parameter/brillo_estela = 3.0
+
+[sub_resource type="CircleShape2D" id="pies"]
+radius = 5.0
+
+[node name="Abade" type="CharacterBody2D" unique_id=2078751002]
 motion_mode = 1
 script = ExtResource("1")
+duracion_min_rayo = 1.0
+retardo_rayo = 0.9
 modelo_3d = ExtResource("4")
 animaciones_3d = {
-"idle": "",
-"walk": "walk",
-"run": "run",
 "attack": "attack",
 "attack2": "attack2",
 "attack3": "attack3",
+"block": "cast_magic",
 "cast": "cast_magic",
 "cast_walk": "walk_cast",
-"hurt": "dodge",
 "die": "die",
-"block": "cast_magic",
+"hurt": "dodge",
+"idle": "",
+"item": "cast_magic",
 "roll": "dodge",
-"item": "cast_magic"
+"run": "run",
+"walk": "walk"
 }
 pose_reposo = 0.04
-pose_bloqueo = 0.0
-pose_lanzar = 0.9
-retardo_rayo = 0.9
-duracion_min_rayo = 1.0
+mezclas_animacion = {
+"attack2>attack3": 0.02,
+"attack>attack2": 0.02,
+"attack>idle": 0.25,
+"idle>attack": 0.1
+}
 walk_speed = 85.0
 velocidad_anim_caminar = 3.43
 velocidad_anim_correr = 3.0
-velocidad_anim_ataque = 4.0
 velocidad_anim_esquivar = 2.0
-distancia_voltereta = 90.0
+pose_bloqueo = 0.0
+pose_lanzar = 0.9
 recuperacion_tras_combo = 0.8
+velocidad_anim_ataque = 4.0
 multiplicador_velocidad_ataque = 1.15
 carga_primer_ataque = 0.6
-carga_segundo_ataque = 1.0
-carga_tercer_ataque = 1.0
 duracion_ataque = 0.85
+fases_golpe = {
+"attack": [0.622, 0.784],
+"attack2": [0.233, 0.419],
+"attack3": [0.274, 0.4],
+"estocada": [0.25, 0.35]
+}
+impactos_golpe = {
+"attack": 0.703,
+"attack2": 0.372,
+"attack3": 0.347,
+"estocada": 0.3
+}
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=1328603500]
 
-[node name="SombraPies" type="Sprite2D" parent="Visual"]
-texture = SubResource("GradientTexture2D_sombra")
+[node name="SombraPies" type="Sprite2D" parent="Visual" unique_id=539462723]
 scale = Vector2(0.7, 0.45)
+texture = SubResource("GradientTexture2D_sombra")
 
-[node name="Sombras" type="Node2D" parent="Visual"]
+[node name="Sombras" type="Node2D" parent="Visual" unique_id=181519468]
 script = ExtResource("3")
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visual"]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visual" unique_id=1566069289]
 material = SubResource("mat_abadea")
 scale = Vector2(0.42, 0.42)
 
-[node name="Pies" type="CollisionShape2D" parent="."]
+[node name="Pies" type="CollisionShape2D" parent="." unique_id=1206837729]
 shape = SubResource("pies")
 
-[node name="Animacion" type="Node" parent="."]
+[node name="Animacion" type="Node" parent="." unique_id=2006610420]
 script = ExtResource("c0")
 
-[node name="Movimiento" type="Node" parent="."]
+[node name="Movimiento" type="Node" parent="." unique_id=1448346569]
 script = ExtResource("c1")
 
-[node name="Estados" type="Node" parent="."]
+[node name="Estados" type="Node" parent="." unique_id=631740782]
 script = ExtResource("c2")
 
-[node name="Combate" type="Node" parent="."]
+[node name="Combate" type="Node" parent="." unique_id=342627571]
 script = ExtResource("c3")
 
-[node name="Defensa" type="Node" parent="."]
+[node name="Defensa" type="Node" parent="." unique_id=361569933]
 script = ExtResource("c4")
 
-[node name="Objetivo" type="Node" parent="."]
+[node name="Objetivo" type="Node" parent="." unique_id=1209187632]
 script = ExtResource("c5")
 
-[node name="Estadisticas" type="Node" parent="."]
+[node name="Estadisticas" type="Node" parent="." unique_id=961841448]
 script = ExtResource("c6")
 
-[node name="Magia" type="Node" parent="."]
+[node name="Magia" type="Node" parent="." unique_id=1651077797]
 script = ExtResource("c7")
 
-[node name="Hitbox" type="Node2D" parent="."]
+[node name="Hitbox" type="Node2D" parent="." unique_id=430860236]
 script = ExtResource("c8")
 
-[node name="Hurtbox" type="Node2D" parent="."]
+[node name="Hurtbox" type="Node2D" parent="." unique_id=1416287418]
 script = ExtResource("c9")
 
-[node name="DetectorObjetivos" type="Node2D" parent="."]
+[node name="DetectorObjetivos" type="Node2D" parent="." unique_id=1140133875]
 script = ExtResource("c10")

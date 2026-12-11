@@ -17,11 +17,10 @@ angulo = 1.7213645995715827
 [sub_resource type="Resource" id="Resource_by84c"]
 script = ExtResource("1_qcat1")
 id = "attack"
-anticipacion = 0.34
-activo = 0.06
-recuperacion = 0.75
 zona = SubResource("Resource_p5p4j")
-velocidad_animacion = 1.5
+anticipacion = 0.35
+activo = 0.1
+recuperacion = 0.15
 
 [sub_resource type="Resource" id="Resource_yve1r"]
 script = ExtResource("2_llrsg")
@@ -33,11 +32,10 @@ angulo = 1.7213645995715827
 script = ExtResource("1_qcat1")
 id = "attack2"
 animacion = "attack2"
-anticipacion = 0.14
-activo = 0.09
-recuperacion = 0.18
 zona = SubResource("Resource_yve1r")
-velocidad_animacion = 2.0
+anticipacion = 0.3
+activo = 0.12
+recuperacion = 0.45
 
 [sub_resource type="Resource" id="Resource_5nf25"]
 script = ExtResource("2_llrsg")
@@ -49,11 +47,10 @@ angulo = 1.7213645995715827
 script = ExtResource("1_qcat1")
 id = "attack3"
 animacion = "attack3"
-anticipacion = 0.41
-activo = 0.07
-recuperacion = 1.37
 zona = SubResource("Resource_5nf25")
-velocidad_animacion = 2.0
+anticipacion = 0.5
+activo = 0.12
+recuperacion = 0.8
 onda = true
 
 [sub_resource type="Resource" id="Resource_m2qhj"]

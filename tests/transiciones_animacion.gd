@@ -42,7 +42,7 @@ func _initialize() -> void:
 
 	_cambiar("attack")
 	_cambiar("idle")
-	_imprimir("attack>idle", 0.15)
+	_imprimir("attack>idle", 0.25)
 
 	_cambiar("block")
 	_cambiar("block_walk")

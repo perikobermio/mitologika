@@ -244,13 +244,21 @@ def hornear_puppet(accion, nombre, aplanar_pies=True):
     return act
 
 # --------------------------------------------------------------- animaciones ----
-# Mixamo: idle, ataque, combo (2 golpes), bloqueo, daño, roll, poción, estocada.
+# Mixamo: idle, combo de tres golpes, bloqueo, daño, roll, poción, estocada.
+#
+# El primer y el segundo golpe salen del MISMO ataque doble (Combo Ver. 3):
+#   - attack  = frames 3..40 (primer golpe + llegada al segundo)
+#   - attack2 = frames 40..83 (segundo golpe + vuelta a idle)
+# El frame 40 se comparte en los dos clips, así que la pose de salida de
+# `attack` y la de entrada de `attack2` son idénticas y el encadenado no salta.
+# `attack3` es el remate nuevo (360 High) desde el idle, con la onda expansiva.
 hornear_mixamo(ASSETS + "/Unarmed Idle.fbx", "idle")
-hornear_mixamo(ASSETS + "/Standing Melee Attack Horizontal.fbx", "attack")
-hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 2.fbx", "attack2",
-               src_ini=37, src_fin=63, quitar_raiz_xz=True)
-hornear_mixamo(ASSETS + "/Standing Melee Attack 360 Low.fbx", "attack3",
-               quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx", "attack",
+               src_ini=3, src_fin=40, quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx", "attack2",
+               src_ini=40, src_fin=83, quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Standing Melee Attack 360 High.fbx", "attack3",
+               src_ini=1, src_fin=96, quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Melee Attack Kick Ver. 1.fbx", "estocada",
                quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Block Idle.fbx", "block")
