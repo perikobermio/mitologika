@@ -1,7 +1,8 @@
 extends SceneTree
-## Comprueba que cambiar de dirección mientras se corre usa los clips de giro
-## (cambio brusco y giro progresivo del stick), que la raíz no duplica el giro
-## y que, al terminar, se vuelve a la carrera normal.
+## Comprueba que solo una inversión inmediata de ~180° mientras se corre lanza
+## `run_turn_180`: los cambios de 90° y los giros progresivos del stick no
+## interrumpen la carrera. Además, que la raíz no duplica el giro y que se
+## vuelve a `run` al terminar.
 
 var fallos := 0
 var heroe: Node
@@ -28,12 +29,12 @@ func _initialize() -> void:
 	await create_timer(0.50).timeout
 	_check(cuerpo.get("_anim") == "run", "correr recto usa run")
 
-	# Cambio brusco de 180: giro de 180.
+	# Inversión inmediata de 180°: giro de 180.
 	_mover(Vector2.LEFT)
 	await physics_frame
 	await physics_frame
 	_check(cuerpo.get("_anim") == "run_turn_180",
-		"el cambio brusco de 180 usa run_turn_180")
+		"la inversión inmediata de 180 usa run_turn_180")
 	_check(mov.giro_bloqueado, "el giro bloquea la raíz")
 	var mira_antes: float = mov.mira
 	await physics_frame
@@ -46,42 +47,57 @@ func _initialize() -> void:
 	_check(_alineado(mov.mira, mov.mira_deseada),
 		"al acabar la raíz queda alineada con la mirada deseada")
 
-	# Cambio brusco de 90: cambio de dirección.
+	# Cambio brusco de 90°: no debe usar ningún clip de giro.
 	_mover(Vector2.UP)
 	await physics_frame
 	await physics_frame
-	_check(cuerpo.get("_anim") == "change_direction",
-		"el cambio brusco de 90 usa change_direction")
-	await create_timer(2.00).timeout
-	_check(cuerpo.get("_anim") == "run", "tras el cambio de 90 vuelve a run")
+	_check(not _es_giro(cuerpo.get("_anim")),
+		"el cambio brusco de 90 no lanza ningún giro")
+	await create_timer(0.60).timeout
+	_check(cuerpo.get("_anim") == "run",
+		"tras el cambio de 90 sigue corriendo")
+	_check(not mov.giro_bloqueado, "el cambio de 90 no bloquea la raíz")
 
 	# Giro progresivo: rotar el stick en pasos de 15° desde arriba hacia la
-	# derecha. Con la detección acumulada debe lanzar el giro sin necesidad de
-	# un cambio brusco de la entrada.
+	# derecha. Ningún salto de entrada debe llegar a una inversión de 180°.
 	var lanzo := false
-	var direccion_actual := Vector2.UP
 	for paso in range(1, 7):
 		var theta: float = paso * PI / 12.0
-		direccion_actual = Vector2(sin(theta), -cos(theta))
-		_mover(direccion_actual)
+		_mover(Vector2(sin(theta), -cos(theta)))
 		await physics_frame
-		if cuerpo.get("_anim") == "change_direction":
+		if _es_giro(cuerpo.get("_anim")):
 			lanzo = true
-			break
-	_check(lanzo, "un giro progresivo del stick también lanza change_direction")
-
-	# Mantener la dirección final (derecha) mientras dura el clip: al acabar,
-	# la raíz debe quedar apuntando ahí.
-	_mover(Vector2.RIGHT)
-	await create_timer(2.00).timeout
-	_check(cuerpo.get("_anim") == "run", "tras el giro progresivo vuelve a run")
+	_check(not lanzo, "un giro progresivo del stick no lanza ningún giro")
+	await create_timer(0.50).timeout
+	_check(cuerpo.get("_anim") == "run",
+		"tras el giro progresivo sigue corriendo")
 	_check(_alineado(mov.mira, atan2(1.0, 0.0)),
-		"el giro progresivo deja la raíz alineada con la entrada")
+		"el giro progresivo deja la raíz apuntando a la entrada")
+	_check(not mov.giro_bloqueado, "el giro progresivo no bloquea la raíz")
+
+	# Con objetivo fijado mandan los strafes: una inversión de entrada tampoco
+	# lanza el giro de carrera.
+	heroe.call("_fijar", enemigo)
+	_mover(Vector2.RIGHT)
+	await create_timer(0.50).timeout
+	_mover(Vector2.LEFT)
+	await physics_frame
+	await physics_frame
+	_check(not _es_giro(cuerpo.get("_anim")),
+		"con objetivo fijado la inversión no lanza giro")
+	_check(not mov.giro_bloqueado,
+		"con objetivo fijado la raíz no se bloquea para girar")
+	heroe.get("objetivo").soltar()
 
 	Input.action_release("correr")
 	_mover(Vector2.ZERO)
 	print("giro_carrera: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
 	quit(1 if fallos > 0 else 0)
+
+
+## ¿La animación es alguno de los clips de giro de carrera?
+func _es_giro(anim: String) -> bool:
+	return anim == "change_direction" or anim == "run_turn_180"
 
 
 ## ¿Dos ángulos coinciden salvo una tolerancia pequeña?

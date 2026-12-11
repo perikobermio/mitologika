@@ -60,7 +60,7 @@ func montar() -> void:
 func poner(nombre: String, al_instante := false) -> void:
 	var mov: ControladorMovimiento = personaje.movimiento
 	if nombre != "walk" and nombre != "run":
-		_reiniciar_carrera()
+		_ultimo_input = Vector2.ZERO
 	if _turno != "" and (not nombre in ["walk", "run"] or personaje._mirada_fija()):
 		# Un cambio de velocidad puede hacer que la locomoción diga `walk`
 		# durante un frame (p. ej. al invertir 180°); el giro no debe cortarse
@@ -88,17 +88,12 @@ const LOCOMOCION := ["walk", "walk_back", "walk_left", "walk_right", "block_walk
 ## lado se usa el strafe correspondiente (andar o correr).
 var _turno := ""
 var _t_turno := 0.0
-## Dirección de la entrada con la que empezó la carrera actual. Los giros se
-## detectan comparando la entrada con esta referencia, no con el frame
-## anterior: así un giro progresivo del stick también se acumula y se nota.
-var _direccion_carrera := Vector2.ZERO
-## ¿La carrera está en curso? (para fijar la referencia al arrancar).
-var _corriendo := false
-## Cambio acumulado de dirección que lanza un giro de carrera. ~30° para el
-## cambio normal y ~120° para el giro de 180; por debajo se considera zigzag
-## del stick y no se interrumpe la carrera.
-const UMBRAL_GIRO := 0.5236
-const UMBRAL_GIRO_180 := 2.0944
+## Entrada del frame anterior. El giro de carrera solo se lanza con una
+## inversión inmediata (~180° entre dos frames), no con giros progresivos.
+var _ultimo_input := Vector2.ZERO
+## Cambio angular entre dos frames consecutivos que cuenta como inversión
+## (~150°). Por debajo no se interrumpe la carrera.
+const UMBRAL_INVERSION := 2.6
 
 
 func _variante_locomocion(nombre: String) -> String:
@@ -107,34 +102,20 @@ func _variante_locomocion(nombre: String) -> String:
 	if _turno != "":
 		return _turno
 	var input: Vector2 = personaje._leer_movimiento()
-	var sin_entrada := input.length() < 0.1
-	if nombre != "run" or sin_entrada:
-		# Al andar, parar o soltar la dirección no hay referencia de carrera:
-		# el próximo arranque fija una nueva.
-		_reiniciar_carrera()
-	elif personaje._mirada_fija():
-		# Con objetivo fijado mandan los strafes: no se lanzan giros de carrera.
-		# La referencia se mantiene al día por si se suelta el objetivo.
-		_corriendo = true
-		_direccion_carrera = input
-	elif not _corriendo:
-		# Arranque de carrera: la dirección actual es la referencia.
-		_corriendo = true
-		_direccion_carrera = input
-	else:
-		# Giro acumulado desde que empezó a correr (o desde el último giro).
+	var anterior := _ultimo_input
+	_ultimo_input = input
+	if input.length() < 0.1:
+		return nombre
+	if nombre == "run" and anterior.length() >= 0.1 and not personaje._mirada_fija():
+		# Solo una inversión brusca de la entrada lanza el giro de 180. Los
+		# giros progresivos o los cambios de 30–90° no interrumpen la carrera.
 		# La raíz no gira durante el clip; lo hace la animación.
 		var cambio := absf(wrapf(
-			ControladorMovimiento.angulo_de(input) - ControladorMovimiento.angulo_de(_direccion_carrera),
+			ControladorMovimiento.angulo_de(input) - ControladorMovimiento.angulo_de(anterior),
 			-PI, PI))
-		if cambio > UMBRAL_GIRO_180 and puede("run_turn_180"):
+		if cambio > UMBRAL_INVERSION and puede("run_turn_180"):
 			_empezar_turno("run_turn_180")
 			return _turno
-		if cambio > UMBRAL_GIRO and puede("change_direction"):
-			_empezar_turno("change_direction")
-			return _turno
-	if sin_entrada:
-		return nombre
 	var rel := wrapf(ControladorMovimiento.angulo_de(input) - personaje.movimiento.mira, -PI, PI)
 	return _variante_lado(nombre, input, rel)
 
@@ -161,13 +142,6 @@ func _variante_lado(nombre: String, input: Vector2, rel: float) -> String:
 	return nombre
 
 
-## Olvida la referencia de carrera (al parar, andar, cambiar de acción o acabar
-## un giro).
-func _reiniciar_carrera() -> void:
-	_corriendo = false
-	_direccion_carrera = Vector2.ZERO
-
-
 ## Empieza una transición de giro de carrera.
 func _empezar_turno(nombre: String) -> void:
 	_turno = nombre
@@ -183,7 +157,7 @@ func _terminar_turno() -> void:
 	_t_turno = 0.0
 	personaje.movimiento.giro_bloqueado = false
 	personaje.movimiento.encarar_deseada()
-	_reiniciar_carrera()
+	_ultimo_input = personaje._leer_movimiento()
 ## Límites del ritmo de locomoción (al arrancar y frenar no baja de aquí).
 const RITMO_MIN := 0.2
 const RITMO_MAX := 1.5
@@ -338,9 +312,9 @@ func _crear_cuerpo_3d() -> void:
 	if str(p.animaciones_3d.get("run_right", "")) != "":
 		cuerpo.velocidades["run_right"] = cuerpo.velocidades["run"] * 0.62
 	if str(p.animaciones_3d.get("change_direction", "")) != "":
-		# El clip de cambio de dirección dura ~2,2 s y se sentía lento; se
-		# reproduce algo más rápido. `duracion()` ya divide por esta escala,
-		# así que `_t_turno` usa la duración efectiva sin tocar más lógica.
+		# Clip reservado: hoy no se dispara automáticamente (solo la inversión
+		# inmediata usa `run_turn_180`), pero queda mapeado y con su velocidad
+		# preparada para más adelante. `duracion()` ya divide por esta escala.
 		cuerpo.velocidades["change_direction"] = 1.4
 	if str(p.animaciones_3d.get("run_turn_180", "")) != "":
 		cuerpo.velocidades["run_turn_180"] = 1.0
