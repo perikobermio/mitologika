@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DefinicionIA" format=3 uid="uid://crggwj4vstcu0"]
+
+[ext_resource type="Script" uid="uid://dogcvn6eonfom" path="res://scripts/ia/definiciones/definicion_ia.gd" id="1_ia"]
+[ext_resource type="Script" uid="uid://1wt7vbywd2rw" path="res://scripts/ia/definiciones/definicion_percepcion.gd" id="2_perc"]
+
+[sub_resource type="Resource" id="Resource_percepcion"]
+script = ExtResource("2_perc")
+
+[resource]
+script = ExtResource("1_ia")
+id = "sparring"
+nombre = "Sparring"
+percepcion = SubResource("Resource_percepcion")

@@ -22,7 +22,7 @@ func _initialize() -> void:
 	var pies_h: CapsuleShape2D = heroe.get_node("Pies").shape
 	var pies_e: CapsuleShape2D = enemigo.get_node("Pies").shape
 	print("pies: heroe ancho=", pies_h.height, " enemigo ancho=", pies_e.height,
-		" (esperado 18 (Brute) y 28)")
+		" (esperado 18 (Brute) y 36 (sparring 2×))")
 
 	# Andando hacia el enemigo: se queda pegado, sin atravesarlo.
 	enemigo.global_position = Vector2(700, 420)
@@ -31,7 +31,7 @@ func _initialize() -> void:
 	await create_timer(1.2).timeout
 	_mover_stick_izquierdo(Vector2.ZERO)
 	print("andando: heroe_x=", snappedf(heroe.global_position.x, 0.1),
-		" (esperado ~679, < 700)")
+		" (esperado ~673, < 700)")
 
 	# Rodando hacia el enemigo: tampoco lo atraviesa.
 	heroe.global_position = Vector2(640, 420)
@@ -45,6 +45,8 @@ func _initialize() -> void:
 		" (esperado < 700)")
 
 	# Muro vertical: andando en diagonal se para en x y sigue bajando en y.
+	# Con velocidad uniforme sobre el suelo, la componente vertical de pantalla
+	# va a la mitad; se le da más tiempo para recorrer la misma altura.
 	enemigo.global_position = Vector2(2000, 420)
 	var muro := StaticBody2D.new()
 	var forma := CollisionShape2D.new()
@@ -57,7 +59,7 @@ func _initialize() -> void:
 	heroe.global_position = Vector2(640, 360)
 	await create_timer(0.3).timeout
 	_mover_stick_izquierdo(Vector2(1, 1).normalized())
-	await create_timer(0.8).timeout
+	await create_timer(1.6).timeout
 	_mover_stick_izquierdo(Vector2.ZERO)
 	print("muro: x=", snappedf(heroe.global_position.x, 0.1), " (esperado < 680)",
 		" y_avanza=", heroe.global_position.y > 400.0, " (esperado true)")

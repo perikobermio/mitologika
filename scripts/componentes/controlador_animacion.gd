@@ -125,9 +125,8 @@ func _variante_lado(nombre: String, input: Vector2, rel: float) -> String:
 				return "run_left"
 	return nombre
 ## Límites del ritmo de locomoción (al arrancar y frenar no baja de aquí).
-## El máximo pasa de 1,5 a 2,4 para poder compensar la proyección isométrica
-## (andar al norte cubre el doble de suelo que al este) y el strafe de carrera
-## con clips de andar.
+## El máximo de 2,4 cubre el strafe de carrera con clips de andar y, si una
+## escena usa velocidad de pantalla uniforme, la compensación vertical.
 const RITMO_MIN := 0.2
 const RITMO_MAX := 2.4
 
@@ -137,10 +136,11 @@ const RITMO_MAX := 2.4
 ## patinan durante la aceleración y el frenado. El resto, a ritmo normal.
 ##
 ## `velocidad` está en píxeles de pantalla, pero la animación avanza sobre el
-## suelo. La proyección aplasta la vertical (ISO = 0,5), así que la misma
-## velocidad de pantalla al norte cubre el doble de suelo que al este: hay que
-## llevar la velocidad a suelo antes de compararla con la referencia o las
-## piernas patinan al subir/bajar y en diagonal.
+## suelo. La proyección aplasta la vertical (ISO = 0,5), así que hay que llevar
+## la velocidad a suelo antes de compararla con la referencia. Con velocidad
+## uniforme sobre el suelo el cociente queda en ~1 en todas las direcciones;
+## con velocidad de pantalla uniforme, subir/bajar cicla el doble para que los
+## pies no patinen, porque recorre el doble de suelo.
 func actualizar_ritmo() -> void:
 	if cuerpo == null:
 		return
@@ -274,6 +274,8 @@ func _crear_cuerpo_3d() -> void:
 		"cast_walk": p.velocidad_anim_caminar * p.walk_speed / base,
 		"roll": p.velocidad_anim_esquivar,
 	}
+	if p.definicion and p.definicion.cuerpo:
+		cuerpo.tipo_estela = int(p.definicion.cuerpo.estela)
 	if str(p.animaciones_3d.get("walk_back", "")) != "":
 		cuerpo.velocidades["walk_back"] = cuerpo.velocidades["walk"]
 	if str(p.animaciones_3d.get("run_back", "")) != "":
@@ -313,21 +315,29 @@ func _crear_cuerpo_3d() -> void:
 		# Misma cuenta con 1,16 m en 1,10 s: 0,816 × (1,33 / 1,05) ≈ 1,03.
 		cuerpo.velocidades["block_walk_right"] = cuerpo.velocidades["walk"] * 1.03
 
+	var rangos_estela := {}
 	if p.definicion:
 		for a in p.definicion.todos_los_ataques():
 			var ataque := a as DefinicionAtaque
 			if ataque:
 				cuerpo.velocidades[ataque.animacion] = \
 					ataque.velocidad_animacion * p.multiplicador_velocidad_ataque
+				if ataque.estela_fin > ataque.estela_inicio and ataque.estela_fin > 0.0:
+					rangos_estela[ataque.animacion] = [ataque.estela_inicio, ataque.estela_fin]
 	else:
 		cuerpo.velocidades["attack"] = p.velocidad_anim_ataque * p.multiplicador_velocidad_ataque
 		cuerpo.velocidades["attack2"] = p.velocidad_anim_ataque * 0.8 * p.multiplicador_velocidad_ataque
 		cuerpo.velocidades["attack3"] = p.velocidad_anim_ataque * 0.75 * p.multiplicador_velocidad_ataque
+	cuerpo.rangos_estela = rangos_estela
 	cuerpo.material = sprite.material
 	cuerpo.accion_terminada.connect(p._fin_accion)
-	# Los enemigos conservan su ataque de siempre: animación natural y golpe por
-	# retardo, sin fases de combo. El abade usa las fases sincronizadas.
-	var con_fases: bool = not p.is_in_group("enemigos")
+	# Las fases de ataque se deciden por datos, no por el flag de gameplay
+	# `sparring`: un cuerpo con `usar_fases_ataque` golpea en el contacto real
+	# del hacha y usa las ventanas de su DefinicionAtaque. El Abade y el
+	# sparring lo declaran en su ficha; el enemigo genérico conserva el ataque
+	# por `anticipacion` con temporizador.
+	var con_fases: bool = not p.is_in_group("enemigos") \
+		or (p.definicion and p.definicion.cuerpo and p.definicion.cuerpo.usar_fases_ataque)
 	cuerpo.usar_fases_ataque = con_fases
 	if con_fases and cuerpo.has_signal("golpe_ataque") and cuerpo.has_signal("fin_golpe_ataque"):
 		var combate: ControladorCombate = p.combate

@@ -21,7 +21,7 @@ func _initialize() -> void:
 	enemigo.call("_al_golpear")
 	await create_timer(0.35).timeout
 	Input.action_release("bloquear")
-	print("bloqueo: ps=", snappedf(estado.ps, 0.1), " (esperado 97.6)",
+	print("bloqueo: ps=", snappedf(estado.ps, 0.1), " (esperado 96.4)",
 		" retroceso=", snappedf(heroe.global_position.x - x0, 0.1), "px")
 
 	# Cubierto también se puede andar, pero más lento.

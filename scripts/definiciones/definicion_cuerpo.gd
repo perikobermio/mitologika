@@ -24,6 +24,20 @@ extends Resource
 ## (idle 0.2, walk/run 0.15, ataques 0.05, resto 0.08).
 @export var mezclas_animacion := {}
 
+@export_group("Efectos")
+## Estela del ataque: AUTO usa la malla `Estela` del modelo si existe y, si no,
+## la estela de viento procedural en personajes con fases de ataque. MODELO
+## fuerza la malla del GLB, VIENTO fuerza la procedural y NINGUNA la desactiva.
+## Así cada personaje, arma o bestia elige su efecto desde su ficha.
+enum Estela { AUTO, MODELO, VIENTO, NINGUNA }
+@export var estela := Estela.AUTO
+
+@export_group("Combate")
+## Fases de ataque por datos: anticipación, activo y recuperación con el
+## contacto real del arma (`golpe_ataque`), en vez del ataque por temporizador
+## del enemigo legado. Lo activan el héroe y el sparring desde su ficha.
+@export var usar_fases_ataque := false
+
 @export_group("Sprites 2D")
 ## Plantilla de ruta: se formatea con (animación, animación, dirección).
 @export var ruta_sprites := "res://assets/characters/ABADEA/%s/ABADEA_%s_%s"

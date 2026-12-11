@@ -9,6 +9,8 @@ Juego isométrico en **Godot 4.7** con GDScript. Escena principal:
   defensa, magia, estadísticas, objetivo, animación, entrada).
 - `scripts/definiciones/`: recursos de datos (`DefinicionAtaque`,
   `DefinicionCombo`, `DefinicionMagia`, etc.).
+- `scripts/efectos/`: efectos visuales desacoplados (`estela_viento.gd`,
+  `onda_expansiva.gd`).
 - `scenes/`, `shaders/`, `definiciones/`: escenas y recursos.
 - `tests/`: pruebas ejecutables con Godot headless.
 - `hoja_ruta.md`: hoja de ruta viva. Si un cambio deja obsoleta una sección,
@@ -44,6 +46,16 @@ El HUD de gameplay se define en `roadmap_hud_soulslike_isometrico.pdf`. Para
 cualquier cambio de HUD (barras, atajos, barra de enemigo o jefe, avisos,
 diálogos, pantalla de muerte), valora usar el agente `hud`. Regla: el HUD solo
 escucha señales y dibuja; nunca decide lógica de combate.
+
+## IA enemiga (`ia`)
+
+La IA de enemigos y jefes se define en `roadmap_ia_enemiga.md`. Para cualquier
+cambio de percepción, navegación, spacing, selección de ataques, grupos, jefes
+o parametrización por arquetipo, valora usar el agente `ia`, que es su
+responsable. La IA solo decide; `Personaje` y `MaquinaEstados` ejecutan y
+comprometen. Si toca código compartido (`scripts/personaje.gd`,
+`scripts/componentes/`), debe comprobar que el héroe y el sparring siguen
+funcionando.
 
 ## Verificación
 

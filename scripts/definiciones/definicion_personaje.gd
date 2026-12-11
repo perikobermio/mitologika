@@ -5,6 +5,8 @@ extends Resource
 ## .tres de este tipo (o heredando de él) y una escena con el controlador.
 
 @export var nombre := "personaje"
+## Ficha de IA del personaje. Null = comportamiento heredado (compatibilidad).
+@export var ia: DefinicionIA
 
 @export_group("Grupos")
 ## Grupo al que se añade el personaje ("heroe", "enemigos"...).

@@ -1,0 +1,131 @@
+[gd_resource type="Resource" script_class="DefinicionPersonaje" format=3 uid="uid://biqt6kiy2iqfw"]
+
+[ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_qcat1"]
+[ext_resource type="Script" uid="uid://cbywfi54lj73m" path="res://scripts/definiciones/definicion_zona.gd" id="2_llrsg"]
+[ext_resource type="PackedScene" uid="uid://cxaxwgwmc81t0" path="res://assets/characters/brute/brute.glb" id="3_gfvh2"]
+[ext_resource type="Script" uid="uid://b3uc7pkcymm2k" path="res://scripts/definiciones/definicion_cuerpo.gd" id="4_65kqm"]
+[ext_resource type="Script" uid="uid://bdxpmpcx0kj4k" path="res://scripts/definiciones/definicion_movimiento.gd" id="6_qvgl1"]
+[ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="7_si28i"]
+[ext_resource type="Script" uid="uid://cqvudpnjch8sj" path="res://scripts/definiciones/definicion_combo.gd" id="8_combo"]
+[ext_resource type="Resource" path="res://definiciones/ia/sparring.tres" id="9_ia"]
+
+[sub_resource type="Resource" id="Resource_p5p4j"]
+script = ExtResource("2_llrsg")
+forma = 1
+radio = 140.0
+angulo = 1.7213645995715827
+
+[sub_resource type="Resource" id="Resource_by84c"]
+script = ExtResource("1_qcat1")
+id = "attack"
+dano = 18.0
+coste_stamina = 10.0
+zona = SubResource("Resource_p5p4j")
+anticipacion = 0.35
+activo = 0.1
+recuperacion = 0.15
+
+[sub_resource type="Resource" id="Resource_yve1r"]
+script = ExtResource("2_llrsg")
+forma = 1
+radio = 140.0
+angulo = 1.7213645995715827
+
+[sub_resource type="Resource" id="Resource_pw6pe"]
+script = ExtResource("1_qcat1")
+id = "attack2"
+animacion = "attack2"
+dano = 22.0
+coste_stamina = 12.0
+zona = SubResource("Resource_yve1r")
+anticipacion = 0.3
+activo = 0.12
+recuperacion = 0.3
+
+[sub_resource type="Resource" id="Resource_5nf25"]
+script = ExtResource("2_llrsg")
+forma = 1
+radio = 140.0
+angulo = 1.7213645995715827
+
+[sub_resource type="Resource" id="Resource_yfsuk"]
+script = ExtResource("1_qcat1")
+id = "attack3"
+animacion = "attack3"
+dano = 30.0
+coste_stamina = 25.0
+zona = SubResource("Resource_5nf25")
+anticipacion = 0.45
+activo = 0.12
+recuperacion = 0.75
+onda = true
+
+[sub_resource type="Resource" id="Resource_combo_tajo"]
+script = ExtResource("8_combo")
+id = "doble_tajo_y_salto"
+nombre = "Doble Tajo y Salto"
+entrada = "atacar"
+ataques = [SubResource("Resource_by84c"), SubResource("Resource_pw6pe"), SubResource("Resource_yfsuk")]
+escala_dano = [1.0, 1.0, 1.2]
+
+[sub_resource type="Resource" id="Resource_m2qhj"]
+script = ExtResource("4_65kqm")
+modelo_3d = ExtResource("3_gfvh2")
+animaciones_3d = {
+"attack": "attack",
+"attack2": "attack2",
+"attack3": "attack3",
+"block": "block",
+"block_walk": "block_walk",
+"block_walk_left": "block_walk_left",
+"block_walk_right": "block_walk_right",
+"cast": "cast",
+"cast_walk": "cast_walk",
+"change_direction": "change_direction",
+"die": "die",
+"hurt": "hurt",
+"idle": "idle",
+"item": "item",
+"levantarse": "levantarse",
+"roll": "roll",
+"run": "run",
+"run_back": "run_back",
+"run_left": "run_left",
+"run_right": "run_right",
+"run_turn_180": "run_turn_180",
+"walk": "walk",
+"walk_back": "walk_back",
+"walk_left": "walk_left",
+"walk_right": "walk_right"
+}
+pose_reposo = 0.04
+ruta_sprites = ""
+usar_fases_ataque = true
+
+[sub_resource type="Resource" id="Resource_t25dc"]
+script = ExtResource("6_qvgl1")
+velocidad_anim_caminar = 3.43
+velocidad_anim_correr = 2.45
+velocidad_anim_ataque = 4.0
+velocidad_anim_esquivar = 2.0
+radio_pies = 9.0
+pose_bloqueo = 0.4
+pose_lanzar = 0.9
+
+[sub_resource type="Resource" id="Resource_dd0mo"]
+script = ExtResource("2_llrsg")
+radio = 18.0
+
+[resource]
+script = ExtResource("7_si28i")
+nombre = "sparring"
+ia = ExtResource("9_ia")
+grupo_propio = "enemigos"
+grupo_objetivos = "heroe"
+magia_base = 0.0
+recarga_magia = 0.0
+movimiento = SubResource("Resource_t25dc")
+cuerpo = SubResource("Resource_m2qhj")
+zona_cuerpo = SubResource("Resource_dd0mo")
+combos = [SubResource("Resource_combo_tajo")]
+combo_inicial = "doble_tajo_y_salto"

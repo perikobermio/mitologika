@@ -1,6 +1,10 @@
 extends SceneTree
 ## Prueba del rayo: alcance +10 % y daño al enemigo (a 280 px, fuera del
-## alcance anterior y dentro del nuevo).
+## alcance anterior y dentro del nuevo). El rayo pasa al héroe como atacante,
+## así que el daño también fija objetivo y despierta el COMBATE del enemigo.
+
+var fallos := 0
+
 
 func _initialize() -> void:
 	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
@@ -9,6 +13,10 @@ func _initialize() -> void:
 		await process_frame
 	var abade: Node = escena.get_node("Mundo/Abade")
 	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	var cerebro: CerebroIA = enemigo.get("cerebro")
+	# El maniquí estático no gasta IA al recibir daño; para medir el aggro del
+	# rayo se trata como un sparring vivo, con la física apagada.
+	enemigo.set("estatico", false)
 	enemigo.set_physics_process(false)
 	var estado: Node = root.get_node("Estado")
 	abade.global_position = Vector2(600, 420)
@@ -34,4 +42,20 @@ func _initialize() -> void:
 		print("t ", t, " enemigo_ps ", enemigo.get("_ps") if is_instance_valid(enemigo) else "muerto",
 			" magia ", round(estado.magia), " vivo ", is_instance_valid(enemigo))
 	Input.action_release("rayo")
-	quit()
+	# El rayo confirma al héroe como atacante aunque el enemigo no lo vea.
+	if is_instance_valid(enemigo):
+		_check(cerebro.memoria.objetivo == abade,
+			"el rayo fija al héroe como objetivo")
+		_check(cerebro.modos.modo == MaquinaModosIA.COMBATE,
+			"el rayo despierta el COMBATE del enemigo")
+	else:
+		_check(false, "el enemigo murió antes de comprobar el aggro del rayo")
+	quit(1 if fallos > 0 else 0)
+
+
+func _check(condicion: bool, mensaje: String) -> void:
+	if condicion:
+		print("  OK: ", mensaje)
+	else:
+		fallos += 1
+		print("  FALLO: ", mensaje)

@@ -12,7 +12,12 @@ func _initialize() -> void:
 		await process_frame
 	var heroe: Node = escena.get_node("Mundo/Abade")
 	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	var cerebro: CerebroIA = enemigo.get("cerebro")
 	enemigo.set("sparring", false)
+	# El maniquí de la plaza no gasta IA al recibir daño (es estático). Para
+	# medir el aggro de la onda se usa como un sparring vivo, con la física
+	# apagada para que no se mueva.
+	enemigo.set("estatico", false)
 	enemigo.set_physics_process(false)
 	heroe.set("sparring", false)
 	heroe.global_position = Vector2(600, 420)
@@ -28,6 +33,12 @@ func _initialize() -> void:
 	await create_timer(0.7).timeout
 	_check(is_equal_approx(enemigo.get("_ps"), 80.0),
 		"100 px: solo la onda daña (ps %.0f)" % enemigo.get("_ps"))
+	# La onda pasa al lanzador como atacante: el cerebro lo fija y entra en
+	# COMBATE aunque la física del enemigo esté apagada.
+	_check(cerebro.memoria.objetivo == heroe,
+		"la onda fija al héroe como objetivo")
+	_check(cerebro.modos.modo == MaquinaModosIA.COMBATE,
+		"la onda despierta el COMBATE del enemigo")
 	await _esperar_libre(heroe)
 	await _esperar_sin_ondas(escena)
 
@@ -58,7 +69,7 @@ func _initialize() -> void:
 func _contar_ondas(escena: Node) -> int:
 	var n := 0
 	for hijo in escena.get_node("Mundo").get_children():
-		if hijo.get_script() == load("res://scripts/onda.gd"):
+		if hijo.get_script() == load("res://scripts/efectos/onda_expansiva.gd"):
 			n += 1
 	return n
 

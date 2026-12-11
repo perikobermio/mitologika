@@ -339,9 +339,11 @@ Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 | 5. Defensa y parry | 5.1–5.5 | pendiente |
 | 6. Esquiva | 6.1–6.5 | pendiente |
 | 7. Target Lock | 7.1–7.6 | pendiente |
-| 8. IA enemiga | 8.1–8.6 | pendiente |
+| 8. IA enemiga | 8.1–8.6 | en curso (IA 8.1 ✅) |
 
 En las fases 3 a 8 parte del comportamiento ya existía antes del roadmap (combo de tres golpes, parry, voltereta, fijado, IA básica). Cada punto se revisará y se marcará al llegar a él. La fase 3 se revisó punto por punto y se corrigieron los defectos de la sección «Fase 3».
+
+La fase 8 se desarrolla en detalle en `roadmap_ia_enemiga.md`: expande los puntos 8.1–8.6 y añade percepción, navegación, utilidad, grupos, jefes, parametrización por arquetipo, depuración y rendimiento.
 
 Además se ha añadido un punto fuera del roadmap: el sparring estático de la plaza.
 
@@ -370,6 +372,7 @@ Personaje (CharacterBody2D)      personaje.gd + cerebro: jugador.gd (entrada) / 
 
 - `scripts/componentes/`: un script por componente. Todos heredan de `ComponentePersonaje`. No usan su propio `_physics_process`: la raíz los llama en un orden fijo (muerte > aturdimiento > retroceso > magia > acción > control), así el comportamiento es determinista.
 - `scripts/definiciones/`: recursos de movimiento (`DefinicionMovimiento`), cuerpo (`DefinicionCuerpo`), hit zones (`DefinicionZona`), ataques (`DefinicionAtaque`), combos (`DefinicionCombo`), magias (`DefinicionMagia`) y ficha completa (`DefinicionPersonaje`).
+- `scripts/efectos/`: efectos visuales genéricos y reutilizables. `estela_viento.gd` reúne el muestreo de la trayectoria del hacha, la detección del barrido, la proyección al plano de la cámara y la malla de la cinta; `onda_expansiva.gd` es el anillo del remate con su recorte contra muros y su daño en el frente. Cada personaje, arma o bestia configura el efecto desde sus datos: `DefinicionCuerpo.estela` elige `AUTO` (malla del modelo si existe; si no, viento en personajes con fases), `MODELO`, `VIENTO` o `NINGUNA`; `DefinicionAtaque` aporta `estela_inicio`/`estela_fin` (tramo del clip), `efecto` (escena propia) y los parámetros de `onda`; `DefinicionCuerpo` aporta el modelo y el mapeo de animaciones. El cuerpo del personaje solo monta el nodo y lo revela.
 - `definiciones/abade.tres` y `definiciones/enemigo.tres`: ejemplos reales.
 - `scripts/personaje.gd`: raíz común. Guarda la configuración (exports + definición), crea los componentes que falten en la escena, reparte el frame y ofrece los hooks del cerebro (`_actualizar_control`, `_leer_movimiento`, `_mantiene_bloqueo`, `_mantiene_magia`, `_al_onda`, `_al_parry`...). Conserva los nombres antiguos (`_accion`, `_mira`, `vida`, `_empezar_ataque`...) como fachada hacia los componentes.
 - `scripts/jugador.gd`: cerebro del héroe (entrada de teclado/mando, cámara, depuración F3 y conexión con el HUD `Estado`).
@@ -391,8 +394,8 @@ La cámara isométrica 2:1 mira al suelo de frente, con el norte arriba de la pa
 
 Con `velocidad_uniforme_suelo` (export del nodo Movimiento):
 
-- **false** (por defecto): la velocidad es igual en píxeles de pantalla en todas las direcciones.
-- **true**: la velocidad es igual sobre el suelo, y en pantalla el movimiento vertical va a la mitad.
+- **true** (héroe, `scenes/abade.tscn`): la velocidad es igual sobre el suelo; en pantalla el movimiento vertical va a la mitad. Es el modo isométrico natural y el que evita que subir/bajar se sienta más rápido.
+- **false** (valor por defecto del componente, para otras escenas): la velocidad es igual en píxeles de pantalla en todas las direcciones.
 
 El test es `tests/movimiento_camara.gd`.
 
@@ -471,11 +474,11 @@ El test es `tests/camara.gd`.
 
 ### Idle, caminar y correr (fase 2.1 del roadmap)
 
-- **Locomoción por velocidad real.** `ControladorMovimiento.locomocion()` elige idle, walk o run según la velocidad del personaje, no según la tecla:
+- **Locomoción por velocidad real.** `ControladorMovimiento.locomocion()` elige idle, walk o run según la velocidad del personaje, no según la tecla. Con velocidad uniforme sobre el suelo mide la velocidad en coordenadas de suelo; si la escena usa velocidad de pantalla uniforme, mide los píxeles de pantalla:
   - pasa a correr por encima de 1,35 × `walk_speed`;
   - deja de correr por debajo de 1,15 × `walk_speed`, un margen que evita el parpadeo entre las dos;
   - al frenar desde la carrera pasa por walk antes de idle.
-- **Ritmo del ciclo.** `ControladorAnimacion.actualizar_ritmo()` ajusta cada frame la velocidad de reproducción de walk, run y cast_walk a la velocidad real ÷ velocidad de referencia, entre 0,2 y 2,4. La velocidad se lleva antes a coordenadas de suelo (`pantalla_a_suelo(velocidad.normalizada()).length()`): la proyección isométrica aplasta la vertical, así que andar al norte o al sur cubre el doble de suelo que al este con la misma velocidad de pantalla y el ciclo debe ir el doble de rápido. Así los pies no patinan ni al acelerar/frenar ni al subir, bajar o ir en diagonal.
+- **Ritmo del ciclo.** `ControladorAnimacion.actualizar_ritmo()` ajusta cada frame la velocidad de reproducción de walk, run y cast_walk a la velocidad real ÷ velocidad de referencia, entre 0,2 y 2,4. La velocidad se lleva antes a coordenadas de suelo (`pantalla_a_suelo(velocidad.normalizada()).length()`), porque la proyección aplasta la vertical (ISO = 0,5). Con el héroe en velocidad uniforme sobre el suelo, la distancia de suelo por segundo es la misma en todas las direcciones y el ciclo queda en ~1× también al subir, bajar o ir en diagonal; con velocidad de pantalla uniforme, subir/bajar recorrería el doble de suelo y el ciclo iría al doble. Así los pies no patinan ni al acelerar/frenar.
 - **Idle actual.** El modelo trae una acción `idle` retargetada de Mixamo (`assets/source/Unarmed Idle.fbx`), que se detecta sola, se reproduce en bucle y se mezcla con 0,2 s. Ya no se usa la pose de caminar congelada; `pose_reposo` queda como respaldo para modelos sin idle.
 
 **Cómo cambiar el idle:**
@@ -541,7 +544,7 @@ El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo 
 - **Salida de la voltereta:** la velocidad se resuelve con `v·dur + v²/(2a) = distancia_voltereta × factor_profundidad`, donde `a` es el ritmo de frenado. Así la acción más la inercia de salida suman la distancia pedida; si se sigue andando al salir, el enlace es suave y la distancia total puede variar unos píxeles.
 - **Fases del combo:** `fases_golpe`/`impactos_golpe` para Brute (en `scenes/abade.tscn`): `attack = [0.622, 0.784]` e impacto `0.703`; `attack2 = [0.233, 0.419]` e impacto `0.372`; `attack3 = [0.318, 0.386]` e impacto `0.364`; `estocada = [0.25, 0.35]` e impacto `0.30`.
 - **Cortes del combo:** el primer y el segundo golpe salen del mismo ataque doble (`Standing Melee Combo Attack Ver. 3`): `attack` son los frames 3–40 y `attack2` los frames 40–83, compartiendo el frame 40; así la pose del hacha al final del primero y al inicio del segundo coincide exactamente. El tercero es `Standing Melee Run Jump Attack` (frames 22–110): se conserva la altura del salto y se elimina el avance horizontal, y remata con la onda al caer. Estos tres ataques forman el combo `doble_tajo_y_salto` («Doble Tajo y Salto»). Los tiempos están en el modelo estándar (ver la sección de 4.1); `velocidad_animacion` ya no interviene.
-- **Arma y estela:** Brute no trae el bastón ni la malla `Estela` del pastor. El hacha es parte del modelo y sigue a la mano. Para que los tres ataques del héroe dejen rastro, `cuerpo_3d` crea abanicos de viento procedurales (`shaders/viento.gdshader`) para `attack`, `attack2` y `attack3`: una medialuna ancha (0,95–2,6 m de radio, 1,65 m de cinta) que se afina en las puntas, `unshaded` con alfa alto (0,85 en el centro), borde difuminado, filo exterior algo más blanco, ruido/ondulación, cola visible del 80 % del recorrido y `ESTELA_LINGER` al apagarse. Las mallas viven en `_estela_verts` y comparten `_estela_vert`/`_estela_mat`; `_usar_estela` elige la malla del golpe. Si el modelo algún día trae `Estela`, se conserva la estela antigua y no se crean las de viento. Los enemigos y la estocada no llevan esta estela.
+- **Arma y estela:** Brute no trae el bastón ni la malla `Estela` del pastor. El hacha es parte del modelo y sigue a la mano. El efecto vive en `scripts/efectos/estela_viento.gd`; `cuerpo_3d` solo monta el nodo, guarda la malla y la revela. Para los tres ataques se reconstruye la **trayectoria real de la hoja** con el `AnimationPlayer`: se muestrea el clip entero, se mide la **distancia de la punta al punto de contacto** (o la velocidad como respaldo) y el tramo de barrido va del **último máximo local antes del contacto** (fin del backswing) al **primero después** (fin del golpe). Así no entra el backswing y sí el barrido completo del primer ataque y el golpe del segundo, que sucede antes del contacto de la ventana. Se toma la mano que sujeta el arma y el vértice más lejano del hacha. La malla se reconstruye para el **rumbo actual**: la trayectoria se gira al yaw del héroe y se proyecta al plano de la cámara, para que el tajo se vea en las 8 direcciones. La cinta se traza perpendicular a la marcha de la punta (`EstelaViento.ANCHO`, 1,15 m, limitado al 55 % del recorrido para que un tajo corto no se pliegue) y se afina en los extremos. El revelado (`progreso`) va con la **posición real del clip dentro de ese tramo**: en el backswing no se ve nada; cuando la hoja empieza el barrido la estela crece con ella hasta el final; al pasar el final se apaga en `EstelaViento.FADE` (0,05 s). El tercer ataque (salto y hachazo) deja una gran franja vertical de arriba abajo. `unshaded` con alfa alto (0,85 en el centro), borde difuminado, filo algo más blanco, ruido/ondulación y cola visible del 80 % del recorrido. Las mallas viven en `_estela_verts` y comparten `_estela_vert`/`_estela_mat`; `_usar_estela` elige y reorienta la malla del golpe. Si no hay esqueleto se usan los abanicos de respaldo (`EstelaViento.ARCOS`). Si el modelo algún día trae `Estela`, se conserva la estela antigua. Los enemigos y la estocada no llevan esta estela.
 - **Tamaño y colisión:** `radio_pies = 9` y `zona_cuerpo.radio = 9` para el cuerpo grande. `scenes/abade.tscn` fija `pose_bloqueo = 0.0` para congelar la guardia del bloqueo de Brute.
 - **Velocidad de las piernas:** medida con la zancada real del Brute. `walk`/`walk_back` usan `velocidad_anim_caminar = 3.43` y `run`/`run_back`/`run_left`/`run_right` `velocidad_anim_correr = 2.45` (base 110). El valor exacto para no patinar era 4.1; se fue bajando a 3.0 y ahora a 2.45 para que las piernas de correr se vean más pausadas sin tocar `walk_speed` ni `multiplicador_correr`. El `run_back` va ×1.2 porque su paso es más corto. `block_walk` usa el 81,6 % de la velocidad del walk; con el 45 % de la guardia el paso cuadra. Los pasos laterales agachados parten de esa referencia y se ajustan por zancada: `block_walk_left = walk × 1,10` (1,25 m en 1,27 s frente a los 1,37 m en 1,03 s del `block_walk`) y `block_walk_right = walk × 1,03` (1,16 m en 1,10 s). Al tener menos zancada por ciclo, giran algo más rápido para no patinar.
 - **Guardia andando:** `ControladorDefensa.seguir_bloqueo()` elige el clip según la entrada respecto a la mirada. De frente o atrás usa `block_walk`; si el desvío es claramente lateral (`|rel| > 0,785`) usa `block_walk_right` con `rel > 0` y `block_walk_left` con `rel < 0` **solo sin objetivo fijado**. Con objetivo, los clips `Crouched Sneaking` miran al movimiento (el derecho ~180°) y dejaban al héroe de espaldas, así que la guardia lateral usa `block_walk` para mantener la mirada en el enemigo. Sin entrada vuelve a `block` (pose retenida). La velocidad no cambia (45 % de la guardia). `Crouched Walking` y `Crouched Sneaking Left/Right` son los clips.
@@ -554,7 +557,7 @@ blender --background assets/characters/pastor_animado/source/pastor_animado.blen
   --python assets/characters/brute/generar_brute.py
 ```
 
-Pruebas: `tests/stamina.gd`, `tests/dano_combo.gd`, `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/ritmo_vertical.gd`, `tests/giro_carrera.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/estelas_brute.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/bloqueo_direccional.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
+Pruebas: `tests/stamina.gd`, `tests/dano_combo.gd`, `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/ritmo_vertical.gd`, `tests/giro_carrera.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/estelas_brute.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/bloqueo_direccional.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd`, `tests/sparring.gd`, `tests/sparring_movset.gd` y `tests/sparring_golpe.gd`. La IA la cubren `tests/ia_compatibilidad.gd`, `tests/ia_vision_cono.gd`, `tests/ia_percepcion.gd`, `tests/ia_memoria.gd`, `tests/ia_oido.gd` y `tests/ia_alerta_aliados.gd`.
 
 ### Máquina de estados (fase 2.2 del roadmap)
 
@@ -787,7 +790,7 @@ La stamina es el recurso que limita las acciones ofensivas. En esta fase solo se
 | `attack2` | 12 | |
 | `attack3` | 25 | 47 |
 
-El enemigo y los ataques heredados mantienen `coste_stamina = 0`: su IA y el sparring no cambian. Los valores del héroe están en `definiciones/abade.tres`.
+Los ataques heredados de `enemigo.tres` mantienen `coste_stamina = 0`: la IA genérica sigue atacando gratis. El maniquí de la plaza usa la ficha del héroe (`sparring.tres`), así que sus golpes cuestan lo mismo que al Abade. Los valores del héroe están en `definiciones/abade.tres`.
 
 **Reglas:**
 
@@ -796,10 +799,10 @@ El enemigo y los ataques heredados mantienen `coste_stamina = 0`: su IA y el spa
 - El ataque tras la voltereta también paga el coste del primer golpe; sin stamina no hay estocada ni marca de derrape.
 - La fuente de verdad del héroe sigue siendo el autoload `Estado`: `ControladorEstadisticas` refleja `stamina`/`stamina_max` cada frame y delega en él `tiene_stamina()`/`pagar_stamina()`. Los enemigos usan su stamina local con `recarga_stamina` y `espera_stamina` de `Personaje`.
 - `Estado` conserva la proporción de stamina al cambiar de nivel o `configurar(def)`, la recarga en `_process` tras la espera y la rellena al subir de nivel. `tiene_stamina()`, `gastar_stamina()` y `consumir_stamina()` dejan preparado el gasto continuo para defensa y esquiva.
-- **HUD:** tercera barra `STAMINA` (amarillo-verde) debajo de PS y MAGIA, construida por `EsquinaJugador` con `BarraRecurso`; muestra el gasto y la regeneración, se oculta llena y avisa si un golpe no se puede pagar.
+- **HUD:** tercera barra `STAMINA` (amarillo-verde) debajo de PS y MAGIA, construida por `EsquinaJugador` con `BarraRecurso`; muestra el gasto y la regeneración, **permanece siempre visible** (llena, gastada o agotada) y avisa si un golpe no se puede pagar.
 - **F3:** el panel del héroe muestra la stamina actual/máxima y el coste del siguiente golpe del combo.
 
-**El test** es `tests/stamina.gd`: gasto, regeneración tras la espera, suelo en 0, ataque sin stamina que no arranca, coste por golpe, corte del combo sin stamina para el siguiente (con el actual reproducido entero), duración fija intacta y enemigo con coste 0. `tests/ataques_fijos.gd` rellena la stamina entre tramos porque mide tiempos, no economía.
+**El test** es `tests/stamina.gd`: gasto, regeneración tras la espera, suelo en 0, ataque sin stamina que no arranca, coste por golpe, corte del combo sin stamina para el siguiente (con el actual reproducido entero), duración fija intacta y enemigo genérico con coste 0. `tests/ataques_fijos.gd` rellena la stamina entre tramos porque mide tiempos, no economía.
 
 ### Diferentes daños y recuperaciones (fase 4.5)
 
@@ -824,9 +827,44 @@ El enemigo de la plaza es un maniquí de entrenamiento: `estatico = true` y `ata
 - Con `atacar = true` vuelve el ritmo fijo cada `intervalo_estatico` (3 s), esté donde esté el héroe; si al tocar está ocupado (aturdido por un parry, golpeado), ataca en cuanto queda libre.
 - Sigue en modo sparring: revive al morir.
 
+**Ficha del maniquí.** La plaza se genera con `tools/plaza/gen_tscn.py` y no se edita a mano. Desde la corrección de auditoría, el generador emite el contrato completo del sparring (`sparring`, `estatico`, `atacar`, `ps_max`, `danio`, distancias, `intervalo_estatico`, pausas, `probabilidad_parar`, `walk_speed`, velocidades y escala), así que regenerarla no borra el maniquí; cualquier cambio en `scenes/plaza.tscn` debe copiarse al generador. El fallback de `scripts/enemigo.gd` carga `definiciones/sparring.tres` cuando `sparring = true` y `definiciones/enemigo.tres` en caso contrario. `sparring.tres` copia del Abade el cuerpo Brute con todas sus `animaciones_3d`, el combo `doble_tajo_y_salto` (ids, animaciones, daño, coste de stamina, `anticipacion`/`activo`/`recuperacion`, `onda` y `escala_dano`) y las velocidades de animación. Además lo escala a 2×: `zona_cuerpo.radio = 18`, `radio_pies = 9` (con `escala_heroe = 2` la cápsula queda en alto 36 y semieje 9) y las zonas de los tres ataques a radio 140 (2× los 70 del Abade, misma forma y ángulo). El daño no se duplica; solo crece la hitbox/hurtbox. La oleada del remate usa 140 × 2 = 280. Los enemigos genéricos conservan `enemigo.tres` (pastor y ataque legado de un solo golpe).
+
+**Impacto y reacción.** El maniquí es una instancia 2× del héroe, así que su `Cuerpo3D` usa fases de ataque (`DefinicionCuerpo.usar_fases_ataque = true` en `sparring.tres`, no el flag `sparring`) y `ControladorCombate.impacto_sincronizado`: el daño se abre con la señal `golpe_ataque` en el contacto real del hacha, no con el retardo del enemigo genérico. Al recibir un golpe corta el ataque en curso (limpia `ataque_actual`, `ataque_def`, `cola_ataque`, `ventana_activa`, `golpe_dado` y la hitbox) y reproduce `hurt`, también si el golpe le pilla en reposo; no queda un impacto pendiente del hacha. El enemigo genérico (`enemigo.tres`, sin `usar_fases_ataque`) conserva el ataque por retardo y no reacciona en reposo. La onda del remate pasa al lanzador como atacante y golpea al `grupo_objetivos` del maniquí (`heroe`); el test es `tests/sparring_onda.gd`.
+
+Los overrides de `plaza.tscn` (`walk_speed = 70`, `velocidad_anim_ataque = 2`, `multiplicador_velocidad_ataque = 1`) solo afectan a la locomoción y al ataque legado; con las ventanas estándar del combo los tiempos del maniquí son los mismos que los del Abade.
+
 Con `estatico = false` vuelve la IA normal: perseguir, atacar al alcance y deambular (si `atacar` sigue activo).
 
-El test es `tests/sparring_estatico.gd`.
+El test es `tests/sparring_estatico.gd`. El contrato del moveset (ficha, modelo, clips, combo, zonas ×2, fases por datos y sincronización) lo fija `tests/sparring_movset.gd`, la cancelación/reacción al daño `tests/sparring_golpe.gd` y la onda que daña al héroe `tests/sparring_onda.gd`.
+
+### Fase IA 8.0 — Esqueleto y compatibilidad (✅)
+
+La IA nueva empezó a existir sin cambiar el comportamiento visible. `DefinicionPersonaje` acepta una ficha opcional `ia: DefinicionIA` (null = legado) y `Enemigo` crea su `CerebroIA` en `_ready()`, después de aplicar la definición. En 8.0 el cerebro se actualizaba desde `_actualizar_control()` (en 8.1 pasó a `_physics_process()`), pero el modo se quedaba en `MaquinaModosIA.LEGADO`: la persecución recta, el ataque por distancia/cooldown y el deambular seguían siendo los de siempre. El modo `estatico` sigue devolviendo antes a `_control_estatico()`.
+
+- `scripts/ia/definiciones/definicion_ia.gd` y `definicion_percepcion.gd`: datos del arquetipo y de la percepción (visión, oído, consciencia y agresión) con los valores del roadmap. `combate`, `movimiento`, `grupo` y `jefe` quedan como TODO para sus fases.
+- `scripts/ia/cerebro_ia.gd`, `percepcion_enemigo.gd`, `memoria_enemigo.gd`, `maquina_modos_ia.gd` y `depuracion_ia.gd`: en 8.0 eran un esqueleto sin lógica (`PercepcionEnemigo.visible()` devolvía false); la fase 8.1 los activa.
+- `definiciones/ia/sparring.tres`: ficha de IA del maniquí, asignada desde `definiciones/sparring.tres`. `definiciones/enemigo.tres` sigue sin IA y usa el fallback legado.
+
+El test es `tests/ia_compatibilidad.gd`: ficha, valores por defecto, modo inicial, `actualizar()` sin mover/atacar y maniquí estático con `atacar` apagado/encendido. La fase 8.1 (percepción y memoria) lo sustituye por la IA activa.
+
+### Fase IA 8.1 — Percepción y memoria (✅)
+
+Los enemigos que tienen `DefinicionIA` dejan de estar en `LEGADO` y arrancan en `PATRULLA`. Sin ficha siguen exactamente con el cerebro antiguo. La percepción y la memoria se actualizan en `Enemigo._physics_process()` **antes** de la raíz, así siguen funcionando mientras el enemigo ataca o está herido; el maniquí `estatico` y los muertos no gastan IA, tampoco al recibir daño (solo reproducen `hurt`).
+
+- **Vista** (`PercepcionEnemigo`): cono de `vision_rango` píxeles de pantalla y `vision_angulo` grados totales, más la burbuja `vision_rango_cercano` que ignora el cono. El ángulo se mide sobre el suelo con `movimiento.angulo_hacia()` para que `ISO = 0.5` no deforme el cono. Se muestrean cabeza, torso y pies (`vision_puntos`) con un rayo por punto contra `mascara_vision` (solo `Capas.MUNDO`; los cuerpos de personajes no tapan). Basta con que un punto esté libre. `ignorar_muerto` descarta al héroe caído.
+- **Tick escalonado**: `vision_intervalo` (0,12 s) descontando el intervalo del acumulador (el periodo efectivo se acerca al configurado) y un desfase estable por `DefinicionIA.semilla` (0 = `get_instance_id()`, único por enemigo; != 0 = determinista para tests), para que 30 enemigos no hagan raycasts el mismo frame. `visible(objetivo)` se puede llamar al instante; `actualizar(delta)` acepta deltas grandes y fuerza chequeo.
+- **Consciencia** 0..1: el aporte combina distancia y ángulo; sube con `velocidad_subida` y, tras `perdida_gracia` sin ver, baja con `velocidad_bajada`. `sospecha_umbral` pasa a `SOSPECHA` y `alerta_umbral` a `COMBATE`.
+- **Memoria** (`MemoriaEnemigo`): objetivo, `ultima_pos` vista, confianza y reloj interno. `recordar()` fija posición y confianza; `actualizar()` decae la confianza tras la gracia y `olvidar()` suelta el objetivo conservando el rastro. `presupuesto_busqueda` cierra `INVESTIGAR` y `terminar_busqueda()` limpia el rastro al volver a `PATRULLA` para no reinvestigar una posición vieja.
+- **Oído lógico**: sondea el estado del héroe (sin bus de eventos y sin tocar al héroe). Atacar, lanzar magia, beber poción, correr y andar tienen radios distintos (`oido_radio_ataque/magia/correr`); `oido_intervalo` evita repetir el mismo sonido cada frame. En esta fase **no** se bloquea con paredes. El ruido deja `estimulo_pos`, sube la consciencia como mucho a `aggro_por_aliado` y lleva a `SOSPECHA` → `INVESTIGAR`; nunca a `COMBATE` por sí solo.
+- **Modos**: `DORMIDO` (quieto), `PATRULLA` (deambular actual como placeholder), `SOSPECHA` (quieto mirando al estímulo), `INVESTIGAR` (va a `ultima_pos` y barre la mirada), `COMBATE` y `VOLVER` (placeholder de leash). El combate de 8.1 sigue siendo persecución recta y `empezar_ataque(1)`, pero usa `memoria.objetivo` y, si no lo ve, persigue `ultima_pos`, nunca la posición real del héroe. El límite `distancia_persecucion` queda solo para el modo legado.
+- **Alertas entre aliados**: al entrar en `COMBATE` por vista o daño se avisa a los `enemigos` dentro de `radio_alerta_aliados` con la última posición conocida y `aggro_por_aliado`. El receptor sube a `SOSPECHA`, investiga esa posición, conserva su objetivo si ya lo tenía y no retransmite la alerta. Con `heredar_objetivo` adopta la referencia con `confianza` (`MemoriaEnemigo.heredar`), sin recibir la posición real; así caduca por `olvido_segundos` y nunca combate sin ver.
+- **Salida de COMBATE**: manda la memoria, no la consciencia. Sin ver, se sale cuando `memoria.objetivo` es null o `confianza <= 0`; un ruido nuevo en `COMBATE` lleva a `INVESTIGAR` con la posición del sonido, y en `INVESTIGAR` el oído no mueve el destino.
+- **Daño**: `Enemigo.recibir_golpe()` llama a `CerebroIA.recibir_dano()`, que llena la consciencia a `aggro_por_dano`, fija al atacante y entra en `COMBATE`. La onda del remate (`OndaExpansiva`) y el rayo pasan al lanzador como atacante y usan su `grupo_objetivos`; el maniquí estático no ejecuta el cerebro.
+- **Depuración**: `Enemigo.depurar_ia` imprime `DepuracionIA.resumen()` como máximo una vez por segundo (apagado por defecto). El resumen incluye modo, consciencia, objetivo, última posición, si ve y último estímulo.
+
+Parámetros nuevos de `DefinicionPercepcion`: `oido_intervalo` (0,5 s) y `ver_a_traves_de_paredes` (false). El resto ya existía en 8.0.
+
+Tests: `tests/ia_vision_cono.gd` (delante/lateral/detrás, borde, burbuja, muro, ángulo isométrico, héroe muerto), `tests/ia_percepcion.gd` (sube/baja la consciencia, `SOSPECHA`/`COMBATE`, muro, daño), `tests/ia_memoria.gd` (objetivo, última posición, presupuesto, limpieza del rastro, olvido por muerte), `tests/ia_oido.gd` (ataque/correr/magia/andar lejos, sin llegar a `COMBATE`), `tests/ia_alerta_aliados.gd` (radio, última posición, `heredar_objetivo`, caducidad, sin bucles), `tests/ia_combate_reloj.gd` (salida por memoria y ruido nuevo) y `tests/ia_compatibilidad.gd` actualizado (el sparring con IA arranca en `PATRULLA`; el genérico sin IA sigue en `LEGADO`; el maniquí estático no cambia ni alerta al recibir daño). La fase 8.2 (navegación y spacing) es la siguiente.
 
 El mundo sigue siendo 2D (`CharacterBody2D`, colisiones 2D, Y-sort) con el cuerpo 3D renderizado en un SubViewport; el roadmap habla de `CharacterBody3D`/`Area3D`, pero se mantiene el mundo 2D para no romper escenarios ni colisiones. Las hitbox/hurtbox se resuelven por datos en lugar de con Area.
 
@@ -840,13 +878,13 @@ Hit zones: se resuelven por datos (círculo, cono o rectángulo), sin Area2D. Ca
 
 Ajustes por escena: la definición solo sobrescribe los campos que siguen en su valor por defecto; si una escena fija `walk_speed`, `usar_perspectiva`, etc., se respeta (por ejemplo, el abade de Santa Eufemia conserva 150 px/s).
 
-Fijado de objetivo: L3 (mando) o Tab (teclado) fija al enemigo visible y lo mantiene fijado hasta volver a pulsar; R3 o R pasa al siguiente enemigo visible. El héroe mira al enemigo fijado, puede moverse en cualquier dirección y dirige hacia él sus golpes y magias. El héroe usa el modelo Brute con esqueleto y hacha; el enemigo de la plaza mantiene el pastor. Ambos van por el mismo cuerpo 3D isométrico y orientación continua de 360°.
+Fijado de objetivo: L3 (mando) o Tab (teclado) fija al enemigo visible y lo mantiene fijado hasta volver a pulsar; R3 o R pasa al siguiente enemigo visible. El héroe mira al enemigo fijado, puede moverse en cualquier dirección y dirige hacia él sus golpes y magias. El héroe usa el modelo Brute con esqueleto y hacha; el maniquí de la plaza usa la misma ficha Brute (`sparring.tres`) y los enemigos genéricos mantienen el pastor (`enemigo.tres`). Ambos van por el mismo cuerpo 3D isométrico y orientación continua de 360°.
 
 Rayo: se carga manteniendo cuadrado o C; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Si el parry acierta y se sigue manteniendo cubrirse, vuelve al bloqueo en lugar de quedar en idle; si falla (no para ningún golpe), queda expuesto hasta que acabe la acción. El test es `tests/parry_bloqueo.gd`. Cubrirse: L1 o Z; reduce el daño, se puede andar al 45 % y el golpe lanza al héroe hacia atrás. Al soltar la guardia se reproduce `levantarse` (~0,63 s) antes de volver a idle. Poción: triángulo o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. Correr con R2; atacar con X/cruz; rodar con círculo (la dirección la elige el stick izquierdo, aunque haya objetivo fijado; si está centrado, rueda hacia donde mira). El enemigo de la plaza es un maniquí y no ataca (`atacar = false`); con `atacar = true` vuelve a golpear cada ~2,6 s.
 
 El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe de Brute arranca con el 60 % de la carga (`carga_primer_ataque = 0.6`) y, desde la fase 3, el ataque compromete al personaje: no se camina mientras dura. Los combos están siempre activos: pulsar dentro de la ventana encadena el revés y el giro bajo, y el tercero remata con la onda expansiva.
 
-Ajustes de combate del héroe Brute: `walk_speed = 85`, `multiplicador_velocidad_ataque = 1.15`, `duracion_ataque = 0.85` s (base; el modelo estándar de los ataques usa anticipación/activo/recuperación, así que `velocidad_animacion` ya no interviene en ellos) y `recuperacion_tras_combo = 0.8` s. El primer y el segundo golpe salen del ataque doble `Combo Attack Ver. 3` y el tercero del `Run Jump Attack`. El enemigo de la plaza mantiene su multiplicador a `1.0` y su ataque de pastor.
+Ajustes de combate del héroe Brute: `walk_speed = 85`, `multiplicador_velocidad_ataque = 1.15`, `duracion_ataque = 0.85` s (base; el modelo estándar de los ataques usa anticipación/activo/recuperación, así que `velocidad_animacion` ya no interviene en ellos) y `recuperacion_tras_combo = 0.8` s. El primer y el segundo golpe salen del ataque doble `Combo Attack Ver. 3` y el tercero del `Run Jump Attack`. El maniquí de la plaza usa la ficha del héroe (`sparring.tres`) con su multiplicador a `1.0`; los enemigos genéricos conservan el ataque de pastor.
 
 Oclusión: la ventana de transparencia vuelve a aplicarse al edificio entero (no tira a tira). No se abre hasta que el abade está al menos `margen_oclusion = 12` px (a escala 1) por detrás de la base del edificio, para no transparentar casas que quedan detrás del héroe.
 
@@ -872,21 +910,26 @@ sigue en `Estado` y su API pública no cambia.
   (`HUDJuego` en `scripts/hud/hud.gd`) que solo escucha `cambio` y
   `recurso_insuficiente`. Si se borra el HUD, el juego sigue funcionando.
 - **Barra reutilizable.** `BarraRecurso` (`scripts/hud/barra_recurso.gd`) pinta
-  fondo, relleno real sin interpolar, rastro de daño retardado (~0,5 s),
-  recuperación continua y aviso breve. `EstiloBarra`
-  (`scripts/hud/estilo_barra.gd`) expone colores, grosor, `px_por_punto`,
-  `largo_max`, tiempos y números opcionales en el Inspector.
+  relleno real sin interpolar, rastro de daño retardado (~0,5 s), recuperación
+  continua y aviso breve; el fondo oscuro es opcional (`mostrar_fondo`).
+  `EstiloBarra` (`scripts/hud/estilo_barra.gd`) expone colores, grosor,
+  `px_por_punto`, `largo_max`, tiempos, fondo/adornos y números opcionales en el
+  Inspector.
 - **Vida con daño retardado y magia con aviso.** El relleno baja al instante;
   el rastro crema permanece y luego baja. `Estado` emite
   `recurso_insuficiente("magia"|"stamina")` en lugar de tocar barras.
 - **Píxeles enteros.** Tamaños y tramos de barra se redondean en pantalla; el
-  avatar usa filtro nearest.
-- **Números visibles.** Las barras muestran `actual/máximo` por defecto, sin
-  etiqueta (el color identifica el recurso). El texto usa **Cinzel**
-  (`assets/ui/fonts/Cinzel.ttf`, SIL OFL) con MSDF y un engrosado sintético;
-  va centrado, con sombra y contorno oscuro, y se reduce automáticamente si no
-  cabe. Se puede apagar con `BarraRecurso.mostrar_numeros` o
-  `EstiloBarra.mostrar_numeros`.
+  retrato del héroe Brute (`assets/ui/avatar_brute.png`) usa filtro linear para
+  que su escalado no se vea dentado.
+- **Números solo en PS.** La barra de vida muestra `actual/máximo` por
+  defecto, sin etiqueta (el color ya identifica el recurso). Magia y stamina
+  no escriben cifra: heredan el bloque y no reservan ancho extra
+  (`ancho_extra_numeros()` devuelve 0), así que la esquina no deja huecos
+  huérfanos. El texto de PS usa **Cinzel** (`assets/ui/fonts/Cinzel.ttf`,
+  SIL OFL) con MSDF y un engrosado sintético; sin fondo va a la derecha de la
+  barra (`numeros_fuera`) con contorno oscuro de 2 px para leerse sobre el
+  juego. Se puede apagar con `BarraRecurso.mostrar_numeros` o
+  `EstiloBarra.mostrar_numeros`; ambos flags se respetan.
 
 ### Fase 2. Stamina (✅)
 
@@ -895,9 +938,9 @@ sigue en `Estado` y su API pública no cambia.
   combate); la barra refleja cada `cambio`.
 - Aviso de stamina insuficiente con el mismo evento que la magia.
 - Agotamiento: con stamina a 0 el borde se vuelve rojo, sin parpadeo continuo.
-- Ocultación al estar llena mediante atenuación, y reaparición al gastarla. La
-  cifra de stamina se desvanece con la barra: no queda un número flotando sin
-  barra.
+- La stamina permanece visible siempre, también llena: se descartó la
+  ocultación al llenarse para que el recurso esté siempre a la vista. La barra
+  no lleva cifra, así que no queda un número flotando sin barra.
 
 ### Fase 3. Estado del personaje (🟡 parcial)
 
@@ -909,6 +952,22 @@ sigue en `Estado` y su API pública no cambia.
 - Pantalla de muerte: con PS a 0 se oculta el HUD de combate y queda solo
   «HAS MUERTO»; al revivir (sparring o curación) se retira.
 - Pendiente: estados alterados (veneno, sangrado, mejoras) y su acumulación.
+
+### Fase 4. Atajos (🟡 parcial)
+
+- `Atajos` (`scripts/hud/atajos.gd`) es una tira inferior izquierda con tres
+  ranuras: **HACHA**, **RAYO** y **POCION**. Cuelga de `HUDJuego`, no bloquea
+  la entrada y se oculta al morir junto al resto del HUD de combate.
+- Iconos **procedurales** en `ArteHUD` (`icono_hacha`, `icono_rayo`,
+  `icono_pocion`), etiquetas Cinzel en mayúsculas con contorno, marco fino de
+  hierro/oro con un lauburu discreto y ranura activa resaltada en oro. La
+  colocación, el tamaño, la escala y la opacidad de las ranuras inactivas son
+  exports del Inspector.
+- El coste del rayo se lee de `Estado.coste_rayo` si existe; sin `Estado` la
+  pieza monta igual y simplemente no muestra cifra. No hay ciclo de selección,
+  inventario ni contador de usos inventado.
+- Pendiente: selección/ciclo real de armas y magias, usos de poción, cambio de
+  atajo con transición y estado gris para atajos no disponibles.
 
 ### Fase 5. Enemigos (🟡 básico)
 
@@ -929,22 +988,40 @@ líquido. No se copian assets: todo se dibuja con primitivas, shaders y texturas
 de ruido generadas y cacheadas en `scripts/hud/arte_hud.gd`.
 
 - **`ArteHUD`:** genera una sola vez texturas de hierro, piedra y arañazos con
-  `FastNoiseLite`/`ImageTexture`; ofrece remaches, puntas y calaveras
-  reutilizables. No se regenera nada por frame.
-- **`EsquinaJugador`:** panel de piedra con bisel, remaches, puntas y calavera;
-  marco circular de hierro con oro; retrato recortado con un shader circular;
-  gema roja, violeta y verde al inicio de cada barra. El marco del avatar y el
-  panel se adaptan al ancho de las barras.
-- **`BarraRecurso`:** marco metálico con extremos en punta, remaches, gema,
-  bisel, relleno por bandas (líquido), menisco en el borde del recurso, brillo
-  lento y números con Cinzel. Sigue siendo la misma pieza reutilizable para
-  jugador, enemigos y futuros jefes.
+  `FastNoiseLite`/`ImageTexture`; ofrece remaches, puntas, calaveras, filigrana,
+  trenza circular, lauburu e iconos de hacha, rayo y poción reutilizables. No se
+  regenera nada por frame.
+- **`EsquinaJugador` (bloque gótico de barras):** sin placa de piedra ni fondo
+  detrás de las barras; el estado se lee directamente sobre el juego. PS es la
+  barra gruesa (16 px) y la única con cifra; magia y stamina son líneas finas
+  (8 px) **pegadas** debajo, sin `separacion_barras`, con el mismo arranque y
+  el mismo largo para que el bloque cierre a la derecha como una sola pieza.
+  `hilo_superior`/`hilo_inferior` de `EstiloBarra` reparten los hilos: solo PS
+  abre el borde superior y cada barra cierra el inferior, de modo que cada
+  unión comparte una línea. Un raíl de hierro/oro con gemas en las uniones y
+  un gablete apuntado sobre PS refuerzan el bloque como una pieza gótica. El
+  medallón del avatar muestra el busto del héroe Brute
+  (`assets/ui/avatar_brute.png`) dentro de una corona de **trenzado celta**
+  procedural (dos hebras sinusoidales con sombra de hierro). Como única
+  floritura lleva un **lauburu grande** (radio ~13 px) centrado abajo, trazado
+  con la geometría tradicional de cuatro cabezas de coma (tres arcos SVG por
+  brazo), relleno de oro con filo de hierro y pin central; no hay gemas, puntas
+  cardinales, calavera ni otros adornos. El retrato queda libre dentro de su
+  máscara circular. La cifra de PS va fuera, a la derecha, en Cinzel 11 con
+  contorno de 2 px.
+- **`BarraRecurso`:** sigue siendo la pieza reutilizable para jugador, enemigos
+  y futuros jefes. El marco metálico con bisel, remaches, gema y rastro se
+  conserva para enemigos y jefes; el fondo oscuro es configurable
+  (`EstiloBarra.mostrar_fondo`) y el marco fino del jugador se activa con
+  `usar_adornos_finos`: filo oscuro, hilos superior/inferior y arquería, sin
+  gema de inicio ni remate en punta. El relleno por bandas (líquido), el menisco
+  y el brillo lento no cambian.
 - **`BarraEnemigo`:** línea de vida mínima (52 × 3 de diseño), sin números,
-  marco metálico, remaches, gema, borde ni rastro. Solo fondo oscuro
-  semitransparente y el relleno de vida actual; a ese grosor un segundo color
-  de rastro ensuciaba más que informaba. Conserva aparición por daño/fijado,
-  desvanecimiento, ocultación al morir y compensación del `CanvasModulate`
-  nocturno.
+  marco metálico, remaches, gema, borde ni rastro. Mantiene su fondo oscuro
+  semitransparente (`mostrar_fondo` activo) y el relleno de vida actual; a ese
+  grosor un segundo color de rastro ensuciaba más que informaba. Conserva
+  aparición por daño/fijado, desvanecimiento, ocultación al morir y
+  compensación del `CanvasModulate` nocturno.
 - **`Atenuador`:** viñeta de sangre más oscura y esquinas de hierro forjado,
   visibles solo con daño o vida baja.
 - **`AvisoMuerte`:** panel central de piedra/hierro con remaches, puntas,
@@ -962,7 +1039,8 @@ de ruido generadas y cacheadas en `scripts/hud/arte_hud.gd`.
 
 - **Fase 3:** estados alterados y acumulación (la viñeta, el aviso de vida
   baja, la curación visible y la pantalla de muerte ya están).
-- **Fase 4:** atajos de magia, objeto rápido, armas y usos.
+- **Fase 4:** ciclo real de atajos, usos de poción, transiciones y gris para
+  atajos no disponibles (la tira de tres ranuras seleccionadas ya está).
 - **Fase 6:** barra de jefe con nombre y marcas de fase.
 - **Fase 7:** avisos de recogida, contador de moneda, interacción contextual,
   nombre de zona y objetos del suelo destacados.
@@ -976,14 +1054,23 @@ de ruido generadas y cacheadas en `scripts/hud/arte_hud.gd`.
 ### Pruebas de HUD
 
 - `tests/hud_barras.gd`: separación estado/HUD, API de `Estado`, rastro
-  retardado, avisos de magia y stamina, agotamiento, ocultación de stamina
-  llena, píxeles enteros y números activos con formato `actual/máximo`,
-  ajuste al ancho y desactivación por flags.
+  retardado, avisos de magia y stamina, agotamiento, stamina siempre visible
+  al llenarse, píxeles enteros y números solo en PS con formato `actual/máximo`.
+  Comprueba además el bloque: las tres barras del jugador sin fondo, PS de
+  16 px frente a magia/stamina de 8 px, sin hueco entre ellas, mismo arranque
+  y mismo largo, hilos compartidos, cifra externa legible (11 px) y ancho
+  reservado solo para PS (magia y stamina devuelven 0).
 - `tests/hud_estado.gd`: viñeta de daño, aviso de vida baja, pantalla de
   muerte, número de vida actual/máximo y vuelta al estado normal al revivir.
 - `tests/hud_enemigo.gd`: barra de mundo sobre el enemigo, aparición al dañar,
   altura de 2–3 px, ausencia de números, borde, gema y rastro, compensación del
-  `CanvasModulate`, ocultación al morir, fijado y desvanecimiento.
+  `CanvasModulate`, ocultación al morir, fijado y desvanecimiento. Verifica que
+  el rediseño del jugador no cambia su estilo: la barra de enemigo conserva
+  fondo oscuro, sin adornos finos ni números externos.
+- `tests/hud_atajos.gd`: tira montada en el HUD, tres ranuras con etiquetas e
+  iconos, una sola ranura activa, coste del rayo leído de `Estado`, dentro de
+  pantalla, píxeles enteros, sin solape con el bloque de barras, sin bloquear
+  entrada y montaje correcto sin `Estado`.
 - Las pruebas se ejecutan con
   `timeout 120 godot --headless --path . --script tests/<archivo>.gd`.
   `tests/combate.gd` necesita renderizador (hace capturas) y no debe lanzarse

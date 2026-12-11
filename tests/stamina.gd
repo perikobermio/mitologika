@@ -165,8 +165,11 @@ func _probar_duracion_fija() -> void:
 	_reiniciar()
 
 
-## El enemigo mantiene coste 0 y ataca igual aunque su stamina sea 0.
+## El enemigo genérico mantiene coste 0 y ataca igual aunque su stamina sea 0.
+## El maniquí de la plaza ya no vale para esta comprobación: usa la ficha del
+## héroe (`sparring.tres`) y sus golpes cuestan stamina como los del Abade.
 func _probar_enemigo_sin_cambios() -> void:
+	enemigo.set("definicion", load("res://definiciones/enemigo.tres"))
 	var def: DefinicionAtaque = enemigo.combate.ataque_por_indice(1)
 	_check(is_equal_approx(def.coste_stamina, 0.0), "el ataque del enemigo no cuesta stamina")
 	enemigo.estados.forzar("")

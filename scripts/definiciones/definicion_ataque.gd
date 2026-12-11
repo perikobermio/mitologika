@@ -33,6 +33,11 @@ extends Resource
 @export var duracion := 0.0
 ## Multiplicador de velocidad de la animación del modelo.
 @export var velocidad_animacion := 1.0
+## Tramo del clip para la estela de viento, en fracciones 0..1. 0 = automático
+## (el efecto detecta el barrido real del arma). Permite afinar por ataque sin
+## tocar el código del efecto; p. ej. el segundo ataque de Brute.
+@export_range(0.0, 1.0, 0.01) var estela_inicio := 0.0
+@export_range(0.0, 1.0, 0.01) var estela_fin := 0.0
 ## Efecto visual opcional que se instancia en el impacto.
 @export var efecto: PackedScene
 ## Onda expansiva al impactar (para remates).

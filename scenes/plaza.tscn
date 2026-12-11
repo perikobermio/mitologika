@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bjw5j0ky2epd7" path="res://scripts/plaza.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://bc5ndfbn8g6bw" path="res://assets/scenes/plaza/fondo.png" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/abade.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://vf6mkohyspac" path="res://scenes/abade.tscn" id="3"]
 [ext_resource type="Script" uid="uid://b4f56dpqmttdm" path="res://scripts/enemigo.gd" id="4"]
 [ext_resource type="Script" uid="uid://caax7ugbhue0j" path="res://scripts/luz_farola.gd" id="5"]
 [ext_resource type="Script" uid="uid://xq2i2bvnlesl" path="res://scripts/salida.gd" id="6"]
@@ -93,12 +93,13 @@ danio = 12.0
 distancia_ataque = 110.0
 distancia_persecucion = 300.0
 cooldown_ataque = 2.6
-estatico = true
 atacar = false
+estatico = true
 intervalo_estatico = 3.0
 pausa_min = 0.8
 pausa_max = 2.8
 probabilidad_parar = 0.25
+depurar_ia = false
 walk_speed = 70.0
 velocidad_anim_ataque = 2.0
 multiplicador_velocidad_ataque = 1.0

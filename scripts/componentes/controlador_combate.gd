@@ -8,7 +8,7 @@ extends ComponentePersonaje
 ## tras el último golpe. No lee la entrada: el controlador de la raíz le dice
 ## cuándo atacar y si quiere encadenar (`_quiere_encadenar_ataque`).
 
-const ONDA := preload("res://scripts/onda.gd")
+const ONDA := preload("res://scripts/efectos/onda_expansiva.gd")
 const DERRAPE := preload("res://scripts/derrape.gd")
 
 ## Golpe del combo en curso (1..n; 0 = ninguno) y su definición.
@@ -304,6 +304,10 @@ func crear_onda(radio: float, danio: float, duracion: float) -> void:
 	onda.set("radio", radio)
 	onda.set("danio", danio)
 	onda.set("duracion", duracion)
+	# La onda golpea al grupo contrario al lanzador. Así el héroe daña a
+	# `enemigos` y el sparring a `heroe` sin duplicar el efecto.
+	onda.set("grupo_objetivos", personaje.grupo_objetivos)
+	onda.set("lanzador", personaje)
 	onda.position = personaje.position
 	padre.add_child(onda)
 	padre.move_child(onda, 0)
@@ -353,20 +357,6 @@ func terminar_golpe() -> void:
 	p.estados.accion = ""
 	cola_ataque = false
 	ataque_actual = 0
-
-
-## Cancela el ataque en curso al recibir un impacto y deja la reacción de daño.
-func interrumpir() -> void:
-	var p = personaje
-	var estaba: String = p.estados.accion
-	reiniciar()
-	if estaba == "attack" or estaba == "recuperacion":
-		if p.animacion.puede("hurt"):
-			p.estados.accion = "hurt"
-			p.animacion.poner("hurt")
-		else:
-			p.estados.accion = ""
-			p.animacion.poner("idle")
 
 
 ## Al acabar una voltereta con ataque pedido: estocada en la misma dirección de

@@ -1,0 +1,210 @@
+extends SceneTree
+## Fase IA 8.1: la IA nueva convive con el cerebro legado.
+## Comprueba la ficha de IA del sparring, los valores por defecto de la
+## percepción, que el sparring arranca en PATRULLA (ya no en LEGADO), que
+## `actualizar()` no mueve ni ataca, que un enemigo genérico sin DefinicionIA
+## sigue en LEGADO y que el maniquí estático de la plaza no cambia.
+
+var fallos := 0
+
+
+func _initialize() -> void:
+	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	root.add_child(escena)
+	for i in 6:
+		await process_frame
+	var heroe: Node2D = escena.get_node("Mundo/Abade")
+	var enemigo: Node2D = escena.get_node("Mundo/Enemigo")
+
+	# ------------------------------------------------------------------ Ficha ----
+	var def: DefinicionPersonaje = enemigo.get("definicion")
+	_check(def != null, "el sparring tiene DefinicionPersonaje")
+	if def == null:
+		_finalizar()
+		return
+	_check(def.resource_path.ends_with("definiciones/sparring.tres"),
+		"el sparring carga sparring.tres")
+	_check(def.ia != null, "sparring.tres trae una DefinicionIA")
+	var cerebro: CerebroIA = enemigo.get("cerebro")
+	_check(cerebro != null, "el enemigo crea su CerebroIA")
+	if def.ia != null:
+		_check(def.ia.id == "sparring", "la ficha de IA se llama sparring")
+		_check(def.ia.nombre == "Sparring", "la ficha de IA tiene nombre visible")
+
+	# ------------------------------------------------- Valores por defecto ----
+	var d := DefinicionPercepcion.new()
+	_check(is_equal_approx(d.vision_rango, 420.0), "visión: rango 420 px")
+	_check(is_equal_approx(d.vision_angulo, 100.0), "visión: ángulo 100°")
+	_check(is_equal_approx(d.vision_rango_cercano, 90.0), "visión: burbuja cercana 90 px")
+	_check(is_equal_approx(d.vision_intervalo, 0.12), "visión: intervalo 0,12 s")
+	_check(d.vision_puntos.size() == 3
+		and d.vision_puntos[0] == Vector2(0, -20)
+		and d.vision_puntos[1] == Vector2.ZERO
+		and d.vision_puntos[2] == Vector2(0, 12),
+		"visión: muestrea cabeza, torso y pies")
+	_check(d.requiere_linea_vision, "visión: requiere línea de visión")
+	_check(d.mascara_vision == Capas.MUNDO, "visión: solo el mundo tapa la vista")
+	_check(is_equal_approx(d.oido_radio, 260.0)
+		and is_equal_approx(d.oido_radio_correr, 380.0)
+		and is_equal_approx(d.oido_radio_ataque, 300.0)
+		and is_equal_approx(d.oido_radio_magia, 420.0)
+		and is_equal_approx(d.oido_intervalo, 0.5),
+		"oído: radios 260/380/300/420 e intervalo 0,5 s")
+	_check(is_equal_approx(d.sospecha_umbral, 0.30)
+		and is_equal_approx(d.alerta_umbral, 1.0),
+		"consciencia: umbrales 0,30 y 1,0")
+	_check(is_equal_approx(d.reaccion_retardo, 0.25)
+		and is_equal_approx(d.perdida_gracia, 0.8)
+		and is_equal_approx(d.memoria_segundos, 12.0)
+		and is_equal_approx(d.olvido_segundos, 8.0),
+		"consciencia: reacción, gracia, memoria y olvido")
+	_check(d.velocidad_subida > d.velocidad_bajada,
+		"consciencia: sube más rápido de lo que baja (%.1f > %.1f)" % [
+			d.velocidad_subida, d.velocidad_bajada])
+	_check(is_equal_approx(d.aggro_por_dano, 1.0)
+		and is_equal_approx(d.aggro_por_aliado, 0.6)
+		and is_equal_approx(d.radio_alerta_aliados, 420.0)
+		and d.heredar_objetivo
+		and d.ignorar_muerto
+		and not d.ver_a_traves_de_paredes,
+		"agresión: daño, aliado, radio, herencia, ignorar muerto y paredes")
+
+	var ficha := DefinicionIA.new()
+	_check(ficha.id == "enemigo" and ficha.nombre == "Enemigo",
+		"DefinicionIA: id y nombre por defecto")
+	_check(ficha.arquetipo == DefinicionIA.Arquetipo.SOLDADO,
+		"DefinicionIA: arquetipo por defecto SOLDADO")
+	_check(ficha.semilla == 0 and ficha.depuracion_color == Color.CYAN,
+		"DefinicionIA: semilla 0 y color de depuración cian")
+	_check(ficha.percepcion == null, "DefinicionIA: percepción opcional (null por defecto)")
+
+	# -------------------------------------------------- Modo con ficha IA ----
+	if cerebro != null:
+		_check(cerebro.definicion == def.ia, "el cerebro lee definicion.ia")
+		_check(cerebro.percepcion != null, "el cerebro crea percepción")
+		_check(cerebro.memoria != null, "el cerebro crea memoria")
+		_check(cerebro.modos != null, "el cerebro crea la máquina de modos")
+		_check(cerebro.percepcion.definicion != null,
+			"la percepción tiene su DefinicionPercepcion")
+		if cerebro.percepcion.definicion:
+			_check(cerebro.percepcion.definicion == def.ia.percepcion,
+				"la percepción usa la ficha del arquetipo")
+		_check(cerebro.modos.modo == MaquinaModosIA.PATRULLA,
+			"con ficha de IA el modo inicial es PATRULLA")
+		_check(not cerebro.usando_legado(), "usando_legado() es false")
+		_check(cerebro.memoria.objetivo == null, "la memoria arranca sin objetivo")
+		_check(is_equal_approx(cerebro.percepcion.consciencia, 0.0),
+			"la consciencia arranca en 0")
+		var resumen: String = DepuracionIA.resumen(cerebro)
+		_check(resumen.contains("modo=patrulla"),
+			"DepuracionIA resume el modo (%s)" % resumen)
+
+		# ------------------------------------------- actualizar() no mueve ----
+		var accion_antes: String = enemigo.estados.accion
+		var pos_antes: Vector2 = enemigo.global_position
+		var vida_antes: float = enemigo.get("vida")
+		cerebro.actualizar(0.1)
+		_check(enemigo.estados.accion == accion_antes,
+			"actualizar() no cambia la acción")
+		_check(enemigo.global_position.is_equal_approx(pos_antes),
+			"actualizar() no mueve al enemigo")
+		_check(is_equal_approx(float(enemigo.get("vida")), float(vida_antes)),
+			"actualizar() no cambia la vida")
+
+	# ------------------------------------------- Enemigo genérico sin IA ----
+	var generico: Node2D = load("res://scenes/abade.tscn").instantiate()
+	generico.set_script(load("res://scripts/enemigo.gd"))
+	generico.set("sparring", false)
+	generico.set("estatico", true)
+	generico.set("atacar", false)
+	generico.global_position = Vector2(3000, 3000)
+	escena.get_node("Mundo").add_child(generico)
+	generico.set_physics_process(false)
+	await process_frame
+	await process_frame
+	var def_generica: DefinicionPersonaje = generico.get("definicion")
+	_check(def_generica != null, "el enemigo genérico carga su definición")
+	if def_generica:
+		_check(def_generica.resource_path.ends_with("definiciones/enemigo.tres"),
+			"el enemigo genérico carga enemigo.tres")
+		_check(def_generica.ia == null, "enemigo.tres no tiene DefinicionIA")
+	var cerebro_generico: CerebroIA = generico.get("cerebro")
+	_check(cerebro_generico != null, "el enemigo genérico también crea CerebroIA")
+	if cerebro_generico:
+		_check(cerebro_generico.definicion == null, "sin ficha de IA, el cerebro no tiene definición")
+		_check(cerebro_generico.percepcion != null,
+			"sin ficha de IA, la percepción usa valores por defecto")
+		_check(cerebro_generico.modos.modo == MaquinaModosIA.LEGADO,
+			"sin ficha de IA, el modo es LEGADO")
+		_check(cerebro_generico.usando_legado(), "sin ficha de IA, usando_legado() es true")
+		var pos_generico: Vector2 = generico.global_position
+		cerebro_generico.actualizar(1.0)
+		_check(is_equal_approx(cerebro_generico.percepcion.consciencia, 0.0),
+			"actualizar() en LEGADO no percibe")
+		_check(generico.global_position.is_equal_approx(pos_generico),
+			"actualizar() en LEGADO no mueve")
+
+	# ------------------------------------------ Maniquí estático de la plaza ----
+	enemigo.set("atacar", false)
+	enemigo.set("_t_estatico", maxf(enemigo.get("intervalo_estatico"), 1.0))
+	var ataques: Array = []
+	enemigo.estados.accion_cambiada.connect(func(_anterior: String, nueva: String):
+		if nueva == "attack":
+			ataques.append(nueva))
+	var inicio := enemigo.global_position
+	await create_timer(1.2).timeout
+	_check(enemigo.global_position.distance_to(inicio) < 0.5,
+		"el maniquí estático no se mueve (sigue con _control_estatico)")
+	_check(ataques.is_empty(), "con atacar=false no ataca (ataques=%s)" % [ataques])
+
+	enemigo.set("atacar", true)
+	enemigo.set("_t_estatico", 0.0)
+	enemigo.call("_control_estatico")
+	_check(enemigo.estados.accion == "attack",
+		"con atacar=true vuelve a golpear")
+
+	# -------------------------------------- El estático no ejecuta el cerebro ----
+	# Un testigo con IA cerca del maniquí: si el golpe despertara al estático,
+	# su alerta lo pondría en SOSPECHA. El maniquí sí debe reaccionar con hurt.
+	var testigo: Node2D = load("res://scenes/abade.tscn").instantiate()
+	testigo.set_script(load("res://scripts/enemigo.gd"))
+	testigo.set("definicion", load("res://definiciones/sparring.tres"))
+	testigo.set("sparring", false)
+	testigo.set("estatico", false)
+	testigo.set("atacar", false)
+	testigo.global_position = enemigo.global_position + Vector2(0, 180)
+	escena.get_node("Mundo").add_child(testigo)
+	testigo.set_physics_process(false)
+	await process_frame
+	await process_frame
+	var cerebro_testigo: CerebroIA = testigo.get("cerebro")
+	enemigo.estados.forzar("")
+	enemigo.combate.reiniciar()
+	var modo_antes := cerebro.modos.modo
+	var consciencia_antes := cerebro_testigo.percepcion.consciencia
+	enemigo.call("recibir_golpe", 5.0, heroe)
+	_check(cerebro.modos.modo == modo_antes,
+		"el maniquí estático no cambia de modo al recibir daño")
+	_check(cerebro.memoria.objetivo == null,
+		"el maniquí estático no fija objetivo al recibir daño")
+	_check(cerebro_testigo.modos.modo == MaquinaModosIA.PATRULLA
+		and is_equal_approx(cerebro_testigo.percepcion.consciencia, consciencia_antes),
+		"el maniquí estático no alerta a los aliados")
+	_check(enemigo.estados.accion == "hurt",
+		"el maniquí estático sí reproduce hurt")
+	testigo.queue_free()
+
+	_finalizar()
+
+
+func _finalizar() -> void:
+	print("ia_compatibilidad: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
+	quit(1 if fallos > 0 else 0)
+
+
+func _check(condicion: bool, mensaje: String) -> void:
+	if condicion:
+		print("  OK: ", mensaje)
+	else:
+		fallos += 1
+		print("  FALLO: ", mensaje)

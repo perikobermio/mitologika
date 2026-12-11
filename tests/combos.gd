@@ -51,11 +51,17 @@ func _initialize() -> void:
 		_check(is_equal_approx(heroe.combate.ataque_por_indice(1).dano, 99.0),
 			"ataque_por_indice usa el combo activo")
 
-	# El enemigo conserva la lista legada de un solo combo.
-	var de: DefinicionPersonaje = enemigo.definicion
-	_check(de.combos.is_empty(), "el enemigo no declara combos")
-	_check(de.combo_por_defecto() == null, "el enemigo no tiene combo por defecto")
-	_check(enemigo.combate.total_combo() == 1, "el enemigo conserva su combo legado")
+	# El maniquí de la plaza usa la ficha del héroe para probar la IA con su
+	# mismo moveset; el enemigo genérico sigue con su ataque legado.
+	var ds: DefinicionPersonaje = enemigo.definicion
+	_check(ds.combo_por_id("doble_tajo_y_salto") != null,
+		"el sparring usa el combo doble_tajo_y_salto")
+	_check(enemigo.combate.total_combo() == 3, "el sparring tiene tres golpes")
+
+	var dg: DefinicionPersonaje = load("res://definiciones/enemigo.tres")
+	_check(dg.combos.is_empty(), "enemigo.tres no declara combos")
+	_check(dg.combo_por_defecto() == null, "enemigo.tres no tiene combo por defecto")
+	_check(dg.total_combo() == 1, "enemigo.tres conserva su ataque legado")
 
 	print("combos: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
 	quit(1 if fallos > 0 else 0)

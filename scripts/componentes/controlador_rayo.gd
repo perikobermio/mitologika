@@ -269,7 +269,7 @@ func _dano_rayo() -> void:
 	var dir_n := dir.normalized()
 	var perp := Vector2(-dir_n.y, dir_n.x)
 	var cos_limite := cos(p.angulo_rayo)
-	for enemigo in p.get_tree().get_nodes_in_group("enemigos"):
+	for enemigo in p.get_tree().get_nodes_in_group(p.grupo_objetivos):
 		if not is_instance_valid(enemigo) or not (enemigo is Node2D):
 			continue
 		if enemigo.get("_muerto"):
@@ -286,7 +286,9 @@ func _dano_rayo() -> void:
 		if not (en_cono or en_iman):
 			continue
 		if enemigo.has_method("recibir_golpe"):
-			enemigo.recibir_golpe(p.dano_rayo)
+			# El héroe es el atacante: el rayo también confirma objetivo y
+			# despierta la IA, igual que un golpe cuerpo a cuerpo.
+			enemigo.recibir_golpe(p.dano_rayo, p)
 
 
 ## Rayo hacia donde apunta, sobre el plano del suelo (isométrico 2:1).

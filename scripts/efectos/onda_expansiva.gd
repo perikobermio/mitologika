@@ -22,6 +22,12 @@ const RAYOS := 256
 @export var color := Color(0.68, 0.9, 1.0, 1.0)
 ## Achatado isométrico del anillo (2:1).
 @export var achatado := 0.5
+## Grupo al que daña la onda. El héroe golpea a `enemigos` y el sparring a
+## `heroe`; así la misma onda sirve para ambos y no hay daño cruzado.
+@export var grupo_objetivos := "enemigos"
+## Quién lanzó la onda. Se pasa como atacante para que el daño también fije
+## objetivo y despierte a la IA (aggro), no solo reste PS.
+var lanzador: Node
 
 var _mat: ShaderMaterial
 ## Enemigos que ya ha alcanzado el frente (para no repetir el daño).
@@ -136,22 +142,24 @@ func _limite_dano(ang: float) -> float:
 
 func _avanzar(p: float) -> void:
 	_mat.set_shader_parameter("progreso", p)
-	# El daño viaja con el frente: cada enemigo lo recibe al alcanzarlo, y solo
+	# El daño viaja con el frente: cada objetivo lo recibe al alcanzarlo, y solo
 	# si el frente no se ha detenido antes en una pared u objeto.
-	for enemigo in get_tree().get_nodes_in_group("enemigos"):
-		if not is_instance_valid(enemigo) or not (enemigo is Node2D):
+	for objetivo in get_tree().get_nodes_in_group(grupo_objetivos):
+		if not is_instance_valid(objetivo) or not (objetivo is Node2D):
 			continue
-		if _golpeados.has(enemigo) or enemigo.get("_muerto"):
+		if _golpeados.has(objetivo) or objetivo.get("_muerto"):
 			continue
-		var v: Vector2 = (enemigo as Node2D).global_position - global_position
+		var v: Vector2 = (objetivo as Node2D).global_position - global_position
 		var d := v.length() / radio
 		if d > p:
 			continue
 		if d > _limite_dano(atan2(v.y, v.x)):
 			continue
-		_golpeados[enemigo] = true
-		if enemigo.has_method("recibir_golpe"):
-			enemigo.recibir_golpe(danio)
+		_golpeados[objetivo] = true
+		if objetivo.has_method("recibir_golpe"):
+			# El lanzador viaja como atacante: sin él el cerebro ignora el
+			# impacto y el enemigo se retuerce sin fijar objetivo ni alertar.
+			objetivo.recibir_golpe(danio, lanzador if is_instance_valid(lanzador) else null)
 
 
 ## Fogonazo de luz en el epicentro para dar peso al golpe.
