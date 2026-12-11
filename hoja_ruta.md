@@ -872,6 +872,11 @@ sigue en `Estado` y su API pública no cambia.
   `recurso_insuficiente("magia"|"stamina")` en lugar de tocar barras.
 - **Píxeles enteros.** Tamaños y tramos de barra se redondean en pantalla; el
   avatar usa filtro nearest.
+- **Números visibles.** Las barras muestran `actual/máximo` por defecto, sin
+  etiqueta (el color identifica el recurso). El texto va centrado, con contorno
+  oscuro de 2 px y tamaño `EstiloBarra.tamano_texto`; si no cabe, se reduce
+  automáticamente sin salirse del ancho. Se puede apagar con
+  `BarraRecurso.mostrar_numeros` o `EstiloBarra.mostrar_numeros`.
 
 ### Fase 2. Stamina (✅)
 
@@ -880,7 +885,9 @@ sigue en `Estado` y su API pública no cambia.
   combate); la barra refleja cada `cambio`.
 - Aviso de stamina insuficiente con el mismo evento que la magia.
 - Agotamiento: con stamina a 0 el borde se vuelve rojo, sin parpadeo continuo.
-- Ocultación al estar llena mediante atenuación, y reaparición al gastarla.
+- Ocultación al estar llena mediante atenuación, y reaparición al gastarla. La
+  cifra de stamina se desvanece con la barra: no queda un número flotando sin
+  barra.
 
 ### Fase 3. Estado del personaje (🟡 parcial)
 
@@ -899,7 +906,8 @@ sigue en `Estado` y su API pública no cambia.
   parte superior de la pantalla por una barra anclada sobre la cabeza del
   enemigo, en espacio de mundo y con la escala de perspectiva.
 - Aparece al recibir daño o al fijar el objetivo; el fijado la mantiene visible
-  y después se desvanece sola. Usa el mismo rastro retardado de `BarraRecurso`.
+  y después se desvanece sola. Usa el mismo rastro retardado de `BarraRecurso` y
+  muestra también `actual/máximo` sobre la cabeza.
 - Pendiente: daño acumulado del combo, marcas de aturdimiento/ruptura de guardia
   y pulido de la transición.
 
@@ -912,8 +920,8 @@ sigue en `Estado` y su API pública no cambia.
 - **Fase 7:** avisos de recogida, contador de moneda, interacción contextual,
   nombre de zona y objetos del suelo destacados.
 - **Fase 8:** diálogos, texto progresivo, opciones y bocadillos.
-- **Fase 9:** atenuación global, escala/opacidad, números opcionales, paletas
-  para daltonismo y tamaño de subtítulos.
+- **Fase 9:** atenuación global, escala/opacidad, paletas para daltonismo y
+  tamaño de subtítulos. Los números ya son opcionales con los flags actuales.
 - Visibilidad contextual completa (exploración/combate/jefe/diálogo/muerte):
   la base está preparada, pero falta la señal de inicio/fin de combate y de
   diálogo.
@@ -922,11 +930,12 @@ sigue en `Estado` y su API pública no cambia.
 
 - `tests/hud_barras.gd`: separación estado/HUD, API de `Estado`, rastro
   retardado, avisos de magia y stamina, agotamiento, ocultación de stamina
-  llena y píxeles enteros.
+  llena, píxeles enteros y números activos con formato `actual/máximo`,
+  ajuste al ancho y desactivación por flags.
 - `tests/hud_estado.gd`: viñeta de daño, aviso de vida baja, pantalla de
-  muerte y vuelta al estado normal al revivir.
+  muerte, número de vida actual/máximo y vuelta al estado normal al revivir.
 - `tests/hud_enemigo.gd`: barra de mundo sobre el enemigo, aparición al dañar,
-  fijado y desvanecimiento.
+  números, fijado y desvanecimiento.
 - Las pruebas se ejecutan con
   `timeout 120 godot --headless --path . --script tests/<archivo>.gd`.
   `tests/combate.gd` necesita renderizador (hace capturas) y no debe lanzarse

@@ -23,12 +23,36 @@ func _initialize() -> void:
 		return
 	_check(esquina.barra_vida != null and esquina.barra_magia != null
 		and esquina.barra_stamina != null, "las tres barras están montadas")
+	_probar_numeros()
 
 	await _probar_vida_y_rastro()
 	await _probar_magia()
 	await _probar_stamina()
 	await _probar_api()
 	_finalizar()
+
+
+func _probar_numeros() -> void:
+	var barra = esquina.barra_vida
+	_check(barra.numeros_visibles(), "la vida muestra números por defecto")
+	_check(barra.texto_numeros() == "%d/%d" % [roundi(barra.valor), roundi(barra.maximo)],
+		"el formato es actual/máximo (%s)" % barra.texto_numeros())
+	_check(barra.tamano_texto_efectivo() <= int(barra.estilo.tamano_texto),
+		"el texto no crece por encima del estilo")
+	_check(_cabe_texto(barra), "el texto cabe en el ancho de la barra")
+	_check(esquina.barra_magia.numeros_visibles(),
+		"la magia también muestra números")
+	_check(esquina.barra_stamina.numeros_visibles(),
+		"la stamina también muestra números")
+
+	# Los dos flags deben poder apagarlos: barra o estilo.
+	barra.mostrar_numeros = false
+	_check(not barra.numeros_visibles(), "el flag de la barra apaga los números")
+	barra.mostrar_numeros = true
+	barra.estilo.mostrar_numeros = false
+	_check(not barra.numeros_visibles(), "el flag del estilo apaga los números")
+	barra.estilo.mostrar_numeros = true
+	_check(barra.numeros_visibles(), "al reactivar los flags vuelven los números")
 
 
 func _probar_vida_y_rastro() -> void:
@@ -47,6 +71,8 @@ func _probar_vida_y_rastro() -> void:
 	await process_frame
 	_check(is_equal_approx(barra.valor, inicial - 25.0),
 		"el relleno baja al instante (%.0f)" % barra.valor)
+	_check(barra.texto_numeros() == "%d/%d" % [roundi(barra.valor), roundi(barra.maximo)],
+		"el número acompaña al valor tras el daño (%s)" % barra.texto_numeros())
 	_check(barra.rastro > barra.valor,
 		"el rastro conserva el tramo perdido (rastro %.0f, relleno %.0f)" % [
 			barra.rastro, barra.valor])
@@ -91,6 +117,14 @@ func _probar_stamina() -> void:
 	_check(not estado.gastar_stamina(999.0), "gastar de más falla")
 	_check(barra.aviso_restante > 0.0, "la barra de stamina muestra el aviso")
 	_check(estado.stamina >= 0.0, "la stamina nunca es negativa")
+
+
+func _cabe_texto(barra) -> bool:
+	var fuente := ThemeDB.fallback_font
+	var tamano: int = barra.tamano_texto_efectivo()
+	var ancho: float = fuente.get_string_size(barra.texto_numeros(),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x
+	return ancho <= barra.size.x - 3.0
 
 
 func _probar_api() -> void:

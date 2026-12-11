@@ -11,7 +11,7 @@ const EstiloBarraScript := preload("res://scripts/hud/estilo_barra.gd")
 @export var posicion := Vector2(14, 12)
 @export var tamano_avatar := 68
 @export_group("Barras")
-@export var separacion_barras := 12.0
+@export var separacion_barras := 8.0
 @export var desplazamiento_x := 76.0
 
 var estado: Node
@@ -74,6 +74,10 @@ func _crear_barra(etiqueta: String, propiedad_estilo: String, color: Color):
 		e.color_relleno = color
 		e.px_por_punto = _numero("px_por_punto", 1.6)
 		e.largo_max = _numero("largo_max_barra", 420.0)
+		# Con números activos hace falta un poco más de alto para el texto.
+		e.grosor = 14
+		e.tamano_texto = 11
+		e.mostrar_numeros = true
 	var barra := BarraRecursoScript.new()
 	barra.name = "Barra" + etiqueta.capitalize()
 	barra.etiqueta = etiqueta

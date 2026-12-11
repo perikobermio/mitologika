@@ -38,6 +38,11 @@ func _initialize() -> void:
 	await create_timer(0.25).timeout
 	_check(barra.barra.valor < barra.barra.maximo,
 		"la barra refleja el daño recibido")
+	_check(barra.barra.numeros_visibles(),
+		"la barra de enemigo muestra números")
+	_check(barra.barra.texto_numeros() == "%d/%d" % [
+		roundi(barra.barra.valor), roundi(barra.barra.maximo)],
+		"el número del enemigo usa actual/máximo (%s)" % barra.barra.texto_numeros())
 	_check(barra.modulate.a > 0.5, "al dañarlo la barra aparece")
 
 	heroe.objetivo.fijar(enemigo)

@@ -23,9 +23,17 @@ func _initialize() -> void:
 	estado.cambio.emit()
 	await process_frame
 	_check(esquina.visible, "con vida se ve el estado del jugador")
+	_check(esquina.barra_vida.numeros_visibles(),
+		"la vida muestra su número en la HUD")
+	_check(esquina.barra_vida.texto_numeros() == "%d/%d" % [
+		roundi(esquina.barra_vida.valor), roundi(esquina.barra_vida.maximo)],
+		"el número de vida usa actual/máximo")
 	_check(not muerte.esta_visible(), "con vida no hay pantalla de muerte")
 
 	estado.danar(10.0)
+	_check(esquina.barra_vida.texto_numeros() == "%d/%d" % [
+		roundi(esquina.barra_vida.valor), roundi(esquina.barra_vida.maximo)],
+		"el número de vida cambia con el golpe")
 	_check(atenuador.pulso > 0.9, "recibir daño dispara la viñeta")
 	await create_timer(0.15).timeout
 	_check(atenuador._textura.modulate.a > 0.0, "la viñeta se dibuja")

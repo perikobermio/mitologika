@@ -10,8 +10,8 @@ const BarraRecursoScript := preload("res://scripts/hud/barra_recurso.gd")
 const EstiloBarraScript := preload("res://scripts/hud/estilo_barra.gd")
 
 @export var distancia_cabeza := 52.0
-@export var ancho := 72.0
-@export var alto := 6
+@export var ancho := 84.0
+@export var alto := 12
 ## Segundos que sigue visible después del último daño.
 @export var tiempo_visible := 3.0
 @export var velocidad_aparicion := 4.0
@@ -30,6 +30,8 @@ func _ready() -> void:
 	e.grosor = alto
 	e.borde = 1
 	e.largo_min = ancho
+	e.tamano_texto = 10
+	e.mostrar_numeros = true
 	e.color_relleno = Color("#DB292E")
 	e.color_rastro = Color("#E8D9A8")
 	barra = BarraRecursoScript.new()

@@ -18,6 +18,10 @@ extends Resource
 @export var color_aviso := Color(1.0, 0.92, 0.78, 1.0)
 ## Borde de agotamiento (stamina a 0). No parpadea.
 @export var color_agotado := Color("#DB292E")
+## Texto de los números actual/máximo.
+@export var color_texto := Color(1.0, 1.0, 1.0, 0.94)
+## Contorno oscuro del texto para leerlo sobre pixel art y rellenos claros.
+@export var color_contorno_texto := Color(0.0, 0.0, 0.0, 0.9)
 
 @export_group("Geometría")
 ## Alto visible de la barra, en píxeles enteros.
@@ -43,9 +47,10 @@ extends Resource
 @export var parpadeo_aviso := 0.08
 
 @export_group("Opciones")
-## Números actual/máximo. Desactivados por defecto (minimalismo).
-@export var mostrar_numeros := false
-@export var tamano_texto := 11
+## Números actual/máximo. Activos por defecto; se pueden apagar en el
+## Inspector o con `BarraRecurso.mostrar_numeros`.
+@export var mostrar_numeros := true
+@export_range(6, 24) var tamano_texto := 11
 ## Oculta la barra con una atenuación cuando está llena (stamina).
 @export var ocultar_llena := false
 ## Opacidad cuando el elemento está atenuado fuera de combate.

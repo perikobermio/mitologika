@@ -14,8 +14,8 @@ const EstiloBarraScript := preload("res://scripts/hud/estilo_barra.gd")
 
 @export var estilo: Resource
 @export var etiqueta := ""
-## Números actual/máximo. Si se deja en false, manda `EstiloBarra`.
-@export var mostrar_numeros := false
+## Números actual/máximo. Se muestran solo si también lo permite el estilo.
+@export var mostrar_numeros := true
 ## Al llenarse, la barra se atenúa hasta desaparecer (stamina).
 @export var ocultar_llena := false
 ## Opacidad reducida fuera del combate.
@@ -83,6 +83,36 @@ func largo_para(maximo_nuevo: float) -> float:
 	return _largo_para(_estilo(), maximo_nuevo)
 
 
+## ¿Se deben pintar los números? Los dos flags (barra y estilo) deben permitirlo.
+func numeros_visibles() -> bool:
+	return mostrar_numeros and bool(_estilo().mostrar_numeros)
+
+
+## Texto actual/máximo, sin etiqueta: el color de la barra ya identifica el
+## recurso y así cabe en barras pequeñas.
+func texto_numeros() -> String:
+	return "%d/%d" % [roundi(valor), roundi(maximo)]
+
+
+## Tamaño de fuente efectivo tras reducirlo para que quepa en el ancho y alto.
+func tamano_texto_efectivo() -> int:
+	var e = _estilo()
+	var tamano: int = int(e.tamano_texto)
+	var fuente := ThemeDB.fallback_font
+	var texto := texto_numeros()
+	var ancho := maxf(size.x, 1.0)
+	var alto := maxf(size.y, float(e.grosor))
+	var disponible := maxf(ancho - 4.0, 1.0)
+	while tamano > 6:
+		var ancho_texto: float = fuente.get_string_size(texto,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x
+		var alto_texto: float = fuente.get_ascent(tamano) + fuente.get_descent(tamano)
+		if ancho_texto <= disponible and alto_texto <= alto - 1.0:
+			break
+		tamano -= 1
+	return tamano
+
+
 func _process(delta: float) -> void:
 	var e = _estilo()
 	if _espere_rastro > 0.0:
@@ -124,15 +154,21 @@ func _draw() -> void:
 				draw_rect(Rect2(-b, -b, ancho + b * 2.0, alto + b * 2.0),
 					e.color_aviso)
 
-	if mostrar_numeros or e.mostrar_numeros:
+	if numeros_visibles():
 		var fuente := ThemeDB.fallback_font
-		var texto := "%s%d/%d" % [etiqueta + " " if etiqueta != "" else "",
-			roundi(valor), roundi(maximo)]
-		var pos := Vector2(4, alto - 2)
-		draw_string_outline(fuente, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			e.tamano_texto, 2, Color(0, 0, 0, 0.9))
-		draw_string(fuente, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			e.tamano_texto, Color(1, 1, 1, 0.92))
+		var texto := texto_numeros()
+		var tamano := tamano_texto_efectivo()
+		var ancho_texto: float = fuente.get_string_size(texto,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x
+		var ascent: float = fuente.get_ascent(tamano)
+		var descent: float = fuente.get_descent(tamano)
+		var x := clampf(roundf((ancho - ancho_texto) * 0.5), 2.0,
+			maxf(2.0, ancho - ancho_texto - 2.0))
+		var y := roundf((alto - (ascent + descent)) * 0.5 + ascent)
+		draw_string_outline(fuente, Vector2(x, y), texto,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, 2, e.color_contorno_texto)
+		draw_string(fuente, Vector2(x, y), texto,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, e.color_texto)
 
 
 func _estilo():
