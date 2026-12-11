@@ -39,6 +39,12 @@ extends Resource
 @export var onda_duracion := 0.9
 
 
+## Duración total fija del ataque: startup + active + recovery.
+## El combo no corta esta duración al encadenar; el siguiente golpe espera.
+func duracion_total() -> float:
+	return anticipacion_efectiva() + activo_efectivo() + maxf(recuperacion, 0.0)
+
+
 ## ¿El ataque usa las ventanas estándar en segundos? Si no, se calculan desde
 ## el clip (modelo anterior) para no romper los recursos existentes.
 func usa_ventanas() -> bool:

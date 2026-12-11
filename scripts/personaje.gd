@@ -15,6 +15,7 @@ class_name Personaje
 ##   ├── Objetivo                       ← TargetController (fijado)
 ##   ├── Estadisticas                   ← StatsController (vida, magia)
 ##   ├── Magia                          ← magias (ControladorMagia / ControladorRayo)
+##   ├── Buffer                         ← BufferEntrada: pulsaciones pendientes
 ##   ├── Hitbox                         ← zona que produce daño
 ##   ├── Hurtbox                        ← zona que recibe daño
 ##   └── DetectorObjetivos              ← TargetDetector
@@ -133,6 +134,11 @@ var velocidad_voltereta := 0.0
 ## Grupo de nodos a los que dañan los ataques (normalmente "enemigos").
 @export var grupo_objetivos := "enemigos"
 
+@export_group("Entrada")
+## Segundos que una pulsación queda en el buffer esperando a poder ejecutarse.
+## 0 desactiva el buffer.
+@export_range(0.0, 0.6, 0.01) var buffer_ventana := 0.18
+
 @export_group("Ataques (tiempos)")
 ## Multiplica la velocidad de las animaciones de ataque del personaje.
 @export_range(0.5, 3.0, 0.05) var multiplicador_velocidad_ataque := 1.0
@@ -209,6 +215,7 @@ var velocidad_voltereta := 0.0
 @onready var hitbox: Hitbox = get_node_or_null("Hitbox")
 @onready var hurtbox: Hurtbox = get_node_or_null("Hurtbox")
 @onready var detector_objetivos: DetectorObjetivos = get_node_or_null("DetectorObjetivos")
+@onready var buffer: BufferEntrada = get_node_or_null("Buffer")
 
 # ---------------------------------------------- Fachada de compatibilidad ----
 # Nombres anteriores a la arquitectura por componentes. Los usan escenas,
@@ -320,8 +327,9 @@ func _asegurar_componentes() -> void:
 	hitbox = _componente("Hitbox", Hitbox)
 	hurtbox = _componente("Hurtbox", Hurtbox)
 	detector_objetivos = _componente("DetectorObjetivos", DetectorObjetivos)
+	buffer = _componente("Buffer", BufferEntrada)
 	for c in [animacion, movimiento, estados, combate, defensa, objetivo,
-			estadisticas, hechizos, hitbox, hurtbox, detector_objetivos]:
+			estadisticas, hechizos, hitbox, hurtbox, detector_objetivos, buffer]:
 		c.configurar(self)
 
 
@@ -428,6 +436,8 @@ func _aplicar_definicion() -> void:
 ## Orden fijo de los componentes en cada frame de física. Lo que ocurre antes
 ## tiene prioridad: muerte > aturdimiento > retroceso > magia > acción > control.
 func _physics_process(delta: float) -> void:
+	if buffer:
+		buffer.actualizar(delta)
 	animacion.actualizar_perspectiva(delta)
 	movimiento.empezar_frame()
 	movimiento.decidir_orientacion()
@@ -440,6 +450,8 @@ func _physics_process(delta: float) -> void:
 ## La lógica del frame, en orden fijo de prioridad.
 func _paso_logico(delta: float) -> void:
 	if estados.muerto:
+		if buffer:
+			buffer.limpiar()
 		velocity = Vector2.ZERO
 		return
 	# Aturdido por un parry: no se mueve, no ataca y no lanza magia.

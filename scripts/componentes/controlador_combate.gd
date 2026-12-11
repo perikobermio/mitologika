@@ -331,6 +331,8 @@ func terminar_golpe() -> void:
 	# El combo encadena al acabar el ataque completo, con su recuperación ya
 	# reproducida. Si el héroe recibe daño antes, la cola se limpia y no hay
 	# segundo golpe.
+	# Decisión de diseño: el siguiente golpe no empieza hasta el total; no se
+	# cancela la recuperación ni se corta la animación del golpe actual.
 	if cola_ataque and ataque_actual < total_combo():
 		cola_ataque = false
 		empezar_ataque(ataque_actual + 1)

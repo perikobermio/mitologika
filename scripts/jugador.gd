@@ -145,10 +145,17 @@ func _configurar_control() -> void:
 ## Antes de la lógica común: ataque pedido durante la voltereta y fijado de
 ## objetivo. Hacia dónde mira lo decide Movimiento según el estado.
 func _physics_process(delta: float) -> void:
+	_grabar_pulsaciones()
 	if combate.ataque_rodar_activo and estados.accion != "attack":
 		combate.ataque_rodar_activo = false
-	if estados.accion == "roll" and Input.is_action_just_pressed("atacar"):
-		combate.ataque_tras_rodar = true
+	if estados.accion == "roll":
+		var ataque_rodar := false
+		if buffer and buffer.activo():
+			ataque_rodar = not buffer.consumir("attack").is_empty()
+		else:
+			ataque_rodar = Input.is_action_just_pressed("atacar")
+		if ataque_rodar:
+			combate.ataque_tras_rodar = true
 	if not estados.muerto and Input.is_action_just_pressed("fijar"):
 		objetivo.alternar()
 	if not estados.muerto and Input.is_action_just_pressed("fijar_siguiente"):
@@ -157,26 +164,84 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 
 
+## Guarda las pulsaciones de este frame. Se hace antes de la lógica común para
+## que el buffer siga recibiendo entradas aunque el personaje esté en una acción.
+func _grabar_pulsaciones() -> void:
+	if buffer == null:
+		return
+	if estados.muerto:
+		buffer.limpiar()
+		return
+	if not buffer.activo():
+		return
+	if Input.is_action_just_pressed("parry"):
+		buffer.pulsar("parry")
+	if Input.is_action_just_pressed("atacar"):
+		buffer.pulsar("attack")
+	if Input.is_action_just_pressed("rayo"):
+		buffer.pulsar("magia")
+	if Input.is_action_just_pressed("rodar"):
+		var dir := _leer_movimiento()
+		if dir.length() <= 0.01:
+			# Sin stick, la voltereta guarda la mirada del momento de pulsar.
+			dir = ControladorMovimiento.vector_de(movimiento.mira)
+		buffer.pulsar("roll", dir)
+	if Input.is_action_just_pressed("pocima"):
+		buffer.pulsar("pocima")
+
+
+## Pulsación leída directamente, sin buffer (ventana 0 o buffer ausente).
+func _leer_pulsacion_directa() -> Dictionary:
+	if Input.is_action_just_pressed("parry"):
+		return {"accion": "parry"}
+	if Input.is_action_just_pressed("atacar"):
+		return {"accion": "attack"}
+	if Input.is_action_just_pressed("rayo"):
+		return {"accion": "magia"}
+	if Input.is_action_just_pressed("rodar"):
+		return {"accion": "roll", "direccion": _leer_movimiento()}
+	if Input.is_action_just_pressed("pocima"):
+		return {"accion": "pocima"}
+	return {}
+
+
 ## Personaje libre: lee la entrada y decide la siguiente acción.
 func _actualizar_control(_delta: float) -> void:
 	var input := _leer_movimiento()
-	if Input.is_action_just_pressed("parry"):
-		defensa.empezar_parry()
-		return
-	if Input.is_action_just_pressed("atacar"):
-		combate.empezar_ataque(1)
-		return
-	if Input.is_action_just_pressed("rayo"):
-		hechizos.empezar()
-		return
+	var pulso := {}
+	if buffer and buffer.activo():
+		pulso = buffer.consumir()
+	else:
+		pulso = _leer_pulsacion_directa()
+	if not pulso.is_empty():
+		var accion_pulso := str(pulso.get("accion", ""))
+		var arrancada := false
+		match accion_pulso:
+			"parry":
+				defensa.empezar_parry()
+				arrancada = estados.accion == "parry"
+			"attack":
+				combate.empezar_ataque(1)
+				arrancada = estados.accion == "attack"
+			"magia":
+				hechizos.empezar()
+				arrancada = hechizos.activa
+			"roll":
+				defensa.empezar_esquiva(pulso.get("direccion", Vector2.ZERO))
+				arrancada = estados.accion == "roll"
+			"pocima":
+				estadisticas.empezar_pocima()
+				arrancada = estados.accion == "pocima"
+		if arrancada:
+			return
+		# No pudo arrancar (sin maná, sin cuerpo 3D...): se devuelve al buffer
+		# con el tiempo que le quedaba y se sigue con el movimiento normal.
+		if buffer and buffer.activo():
+			buffer.restaurar(pulso)
+	# El bloqueo es una postura: se entra al pulsar, no se bufferiza. Así un
+	# parry fallido sigue dejando expuesto aunque se mantenga el botón.
 	if Input.is_action_just_pressed("bloquear"):
 		_empezar_accion("block")
-		return
-	if Input.is_action_just_pressed("rodar"):
-		defensa.empezar_esquiva()
-		return
-	if Input.is_action_just_pressed("pocima"):
-		estadisticas.empezar_pocima()
 		return
 	var corre := Input.is_action_pressed("correr") and animacion.puede("run")
 	movimiento.mover(input, corre)
@@ -184,7 +249,9 @@ func _actualizar_control(_delta: float) -> void:
 
 
 func _quiere_encadenar_ataque() -> bool:
-	return Input.is_action_just_pressed("atacar")
+	if buffer == null or not buffer.activo():
+		return Input.is_action_just_pressed("atacar")
+	return not buffer.consumir("attack").is_empty()
 
 
 ## El ataque compromete al personaje: no se desplaza mientras dura (se puede
@@ -194,7 +261,7 @@ func _permite_movimiento_ataque(_indice: int) -> bool:
 
 
 func _quiere_parry() -> bool:
-	return Input.is_action_just_pressed("parry")
+	return buffer != null and not buffer.consumir("parry").is_empty()
 
 
 func _mantiene_bloqueo() -> bool:
@@ -258,6 +325,8 @@ func _al_revivir() -> void:
 	hechizos.reiniciar()
 	combate.ataque_tras_rodar = false
 	combate.ataque_rodar_activo = false
+	if buffer:
+		buffer.limpiar()
 
 
 ## Autoload con PS y magia (scenes/estado.tscn); null si no está cargado.
@@ -499,9 +568,11 @@ func _actualizar_debug() -> void:
 		var marca := ">" if i == _debug_fila else " "
 		var valor := String.num(_valor_ajuste(fila.clave), int(fila.get("dec", 2)))
 		texto += "%s %-20s %8s %s\n" % [marca, fila.nombre, valor, fila.get("unidad", "")]
-	texto += "\naccion=%s  loco=%s  mira=%.2f  vel=%s\nrechazos=%d %s\nraw=%s  input=%s" % [
+	texto += "\naccion=%s  loco=%s  mira=%.2f  vel=%s\nrechazos=%d %s\nbuffer=%s t=%.2f\nraw=%s  input=%s" % [
 		estados.accion, estados.locomocion, movimiento.mira, velocity,
-		estados.rechazos, estados.ultimo_rechazo, raw, _leer_movimiento()]
+		estados.rechazos, estados.ultimo_rechazo,
+		buffer.accion if buffer and buffer.hay() else "-", buffer.t if buffer else 0.0,
+		raw, _leer_movimiento()]
 	_debug_label.text = texto
 
 

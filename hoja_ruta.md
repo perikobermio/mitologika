@@ -308,9 +308,9 @@ Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia
 
 Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 
-**Último punto implementado: fase 4.1, ataque doble y triple.**
+**Último punto implementado: fase 4.2, buffer de pulsaciones.**
 **Combo del héroe: `doble_tajo_y_salto` («Doble Tajo y Salto»), ya como entidad `DefinicionCombo`.**
-**Siguiente: fase 4.2, buffer de pulsaciones.**
+**Siguiente: fase 4.3, ventanas de encadenamiento (solo validación de entrada; la animación no se corta).**
 
 | Fase | Punto | Estado |
 |---|---|---|
@@ -332,7 +332,9 @@ Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 | | 3.5 Reacción del enemigo | ✅ |
 | | 3.6 Recuperación obligatoria | ✅ |
 | 4. Combos | 4.1 Ataque doble y triple | ✅ |
-| | 4.2–4.5 | pendiente |
+| | 4.2 Buffer de pulsaciones | ✅ |
+| | 4.3 Ventanas de encadenamiento | pendiente (solo validación de entrada; sin cortar animación) |
+| | 4.4–4.5 | pendiente |
 | 5. Defensa y parry | 5.1–5.5 | pendiente |
 | 6. Esquiva | 6.1–6.5 | pendiente |
 | 7. Target Lock | 7.1–7.6 | pendiente |
@@ -355,6 +357,7 @@ Personaje (CharacterBody2D)      personaje.gd + cerebro: jugador.gd (entrada) / 
 ├── Movimiento                   MovementController: desplazamiento, voltereta, retroceso, orientación
 ├── Estados                      StateMachine: locomoción (idle/walk/run) + acción ("" o attack, block...)
 ├── Combate                      CombatController: combo activo (DefinicionCombo), impacto único, onda, recuperación
+├── Buffer                       BufferEntrada: última pulsación pendiente y su ventana
 ├── Defensa                      DefenseController: bloqueo, parry, esquiva (i-frames)
 ├── Objetivo                     TargetController: fijado, cambio, indicador
 ├── Estadisticas                 StatsController: vida y magia (local o Estado global), poción
@@ -543,7 +546,7 @@ blender --background assets/characters/pastor_animado/source/pastor_animado.blen
   --python assets/characters/brute/generar_brute.py
 ```
 
-Pruebas: `tests/combos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
+Pruebas: `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd` y `tests/sparring.gd`.
 
 ### Máquina de estados (fase 2.2 del roadmap)
 
@@ -712,7 +715,9 @@ El combo de tres golpes vuelve a estar activo siempre: `ControladorCombate.total
 - `fin_golpe()` solo cierra la ventana de daño; ya no encadena.
 - `terminar_golpe()` (final del total del ataque) arranca el siguiente golpe si hay cola. La recuperación del actual se reproduce entera y es vulnerable.
 - Si el héroe recibe daño durante la anticipación o la recuperación, `recibir_golpe()` interrumpe la acción y limpia la cola: el combo no continúa.
-- El buffer es básico y vive dentro del ataque; el buffer general entre estados llegará en 4.2.
+- El buffer es general desde la fase 4.2 (`BufferEntrada`): una pulsación durante la recuperación se guarda y la consume el encadenado o la siguiente acción; ver la sección «Buffer de pulsaciones».
+
+**Duración fija.** Decisión de diseño: cada ataque conserva siempre su `DefinicionAtaque.duracion_total()` (anticipación + activo + recuperación). El combo no cancela la recuperación ni corta la animación: `terminar_golpe()` arranca el siguiente golpe al llegar al total. `tests/ataques_fijos.gd` mide que no se adelanta el encadenado y que la animación del golpe actual llega cerca del final antes de cambiar. Las ventanas de la fase 4.3 quedan para validar/encolar la entrada, no para cancelar animaciones.
 
 **El test** es `tests/combo.gd`: combo completo 1→2→3, daño único por golpe más la onda del remate, sin pulsar no encadena, pulsación en la recuperación que arranca el segundo al acabar el primero, interrupción que corta el combo y reinicio al terminar. `tests/onda_combo.gd` comprueba los alcances y el daño de la onda del tercer golpe.
 
@@ -731,6 +736,25 @@ El héroe usa el combo:
 - El nombre y el id se editan en `definiciones/abade.tres`.
 
 **Anotación para futuras actualizaciones:** cada combo nuevo debe ser su propio `DefinicionCombo` y añadirse a `combos`, sin compartir ataques ni parámetros con los demás. Queda pendiente por combo: reglas de encadenado (ventana/cancelación), selección por entrada y presencia en el HUD. El test `tests/combos.gd` comprueba que una copia de un combo no comparte el daño de sus ataques.
+
+### Buffer de pulsaciones (fase 4.2)
+
+El buffer general es el componente `BufferEntrada` (`scripts/componentes/buffer_entrada.gd`). Guarda la **última pulsación** y su dirección durante `Personaje.buffer_ventana` (0,18 s por defecto; 0 lo desactiva y la entrada se lee directamente) y la consume cuando el estado permite ejecutarla.
+
+- `Jugador._grabar_pulsaciones()` apunta parry, ataque, magia, voltereta y poción **antes** de la lógica común, así que la pulsación se guarda aunque el personaje esté en otra acción.
+- Al quedar libre, `_actualizar_control()` consume la pulsación y ejecuta la acción; si no hay ninguna, sigue con movimiento/locomoción.
+- El encadenado del combo sigue viviendo en `ControladorCombate.encolar_si_se_pide()`, pero ahora `_quiere_encadenar_ataque()` lee y consume del buffer.
+- `_quiere_parry()` también consume del buffer: un parry pulsado durante el bloqueo entra en cuanto la máquina lo permite.
+- Un ataque pulsado durante la voltereta se consume en `Jugador._physics_process()` para activar la estocada tras rodar.
+- El buffer envejece cada frame de física, se limpia al morir/revivir y **no** se limpia al recibir daño: una pulsación durante el `hurt` puede ejecutarse al acabar si llega dentro de la ventana.
+- Una pulsación en los últimos 0,18 s del último golpe del combo puede iniciar un combo nuevo al quedar libre; es el comportamiento del buffer, no un encadenado del combo anterior.
+- La voltereta guarda la dirección del stick al pulsar. Si estaba centrado, guarda la mirada de ese momento; no usa la dirección que haya al ejecutarse.
+- Si la acción no llega a arrancar (por ejemplo, magia sin maná o parry sin cuerpo 3D), la pulsación se devuelve al buffer con el tiempo que le queda y se reintenta mientras dure la ventana.
+- Si se pulsan dos acciones en el mismo frame, manda la última registrada.
+- El bloqueo no se bufferiza: es una postura que se mantiene. Así un parry fallido sigue dejando al héroe expuesto aunque el botón de cubrirse siga pulsado.
+- El panel F3 muestra la acción pendiente y el tiempo que le queda.
+
+El test es `tests/buffer.gd`: ventana y caducidad, consumo único, prioridad de la última pulsación, dirección de la voltereta, ejecución tras `hurt`, voltereta y poción bufferizadas, magia sin maná con reintento, ataque tras rodar, ataque al soltar el bloqueo, parry desde bloqueo, combo nuevo tras el último golpe, y ventana 0 tanto sin buffer como con entrada directa.
 
 ### Sparring estático (plaza)
 
