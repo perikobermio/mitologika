@@ -9,9 +9,10 @@ extends Node2D
 const BarraRecursoScript := preload("res://scripts/hud/barra_recurso.gd")
 const EstiloBarraScript := preload("res://scripts/hud/estilo_barra.gd")
 
-@export var distancia_cabeza := 52.0
-@export var ancho := 68.0
-@export var alto := 12
+@export var distancia_cabeza := 58.0
+## Línea de vida: fina, moderada y sin adornos de panel.
+@export var ancho := 52.0
+@export var alto := 5
 ## Segundos que sigue visible después del último daño.
 @export var tiempo_visible := 3.0
 @export var velocidad_aparicion := 4.0
@@ -31,15 +32,15 @@ func _ready() -> void:
 	z_as_relative = false
 	var e := EstiloBarraScript.new()
 	e.grosor = alto
-	e.borde = 2
+	e.borde = 1
 	e.largo_min = ancho
-	e.tamano_texto = 9
-	e.engrosar_texto = 0.50
-	e.mostrar_numeros = true
-	e.usar_marco_metalico = true
-	e.usar_gema = true
+	e.mostrar_numeros = false
+	e.usar_marco_metalico = false
+	e.usar_gema = false
 	e.color_relleno = Color("#C41F28")
-	e.color_rastro = Color("#E8D9A8")
+	e.color_rastro = Color(0.68, 0.58, 0.42, 0.38)
+	e.color_fondo = Color(0.02, 0.02, 0.025, 0.62)
+	e.color_borde = Color(0, 0, 0, 0.45)
 	barra = BarraRecursoScript.new()
 	barra.name = "Barra"
 	barra.estilo = e

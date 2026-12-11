@@ -152,14 +152,12 @@ func _draw() -> void:
 	var caja := Rect2(0, 0, ancho, alto)
 	if e.usar_marco_metalico:
 		_dibujar_marco_metalico(e, ancho, alto)
-	else:
-		_dibujar_marco_plano(e, caja)
-
-	# Receso interior: casi negro, con una textura de hierro muy tenue.
-	draw_rect(caja, e.color_fondo)
-	if e.usar_marco_metalico:
+		# Receso interior: casi negro, con una textura de hierro muy tenue.
+		draw_rect(caja, e.color_fondo)
 		draw_texture_rect(ArteHUDScript.textura_hierro(), caja, true,
 			Color(0.72, 0.65, 0.52, 0.10))
+	else:
+		_dibujar_marco_plano(e, caja)
 
 	var fraccion := clampf(valor / maximo, 0.0, 1.0)
 	var fraccion_rastro := clampf(rastro / maximo, 0.0, 1.0)
@@ -235,7 +233,9 @@ func _dibujar_brillo_marco(e, ancho: float, alto: float) -> void:
 
 
 func _dibujar_marco_plano(e, caja: Rect2) -> void:
-	draw_rect(caja.grow(2), e.color_borde)
+	var ext := float(e.borde)
+	if ext > 0.0:
+		draw_rect(caja.grow(ext), e.color_borde)
 	draw_rect(caja, e.color_fondo)
 
 

@@ -42,11 +42,17 @@ func _initialize() -> void:
 	await create_timer(0.25).timeout
 	_check(barra.barra.valor < barra.barra.maximo,
 		"la barra refleja el daño recibido")
-	_check(barra.barra.numeros_visibles(),
-		"la barra de enemigo muestra números")
-	_check(barra.barra.texto_numeros() == "%d/%d" % [
-		roundi(barra.barra.valor), roundi(barra.barra.maximo)],
-		"el número del enemigo usa actual/máximo (%s)" % barra.barra.texto_numeros())
+	_check(not barra.barra.numeros_visibles(),
+		"la barra de enemigo no muestra números")
+	_check(barra.alto >= 4.0 and barra.alto <= 6.0,
+		"la altura de diseño es fina (%.1f px)" % barra.alto)
+	_check(barra.ancho >= 48.0 and barra.ancho <= 56.0,
+		"el ancho es moderado (%.1f px)" % barra.ancho)
+	_check(barra.barra.size.y >= 4.0 and barra.barra.size.y <= 6.0,
+		"la barra dibujada es fina (%.1f px)" % barra.barra.size.y)
+	_check(not barra.barra.estilo.usar_marco_metalico
+		and not barra.barra.estilo.usar_gema,
+		"la barra no lleva marco de panel ni gema")
 	_check(barra.modulate.a > 0.5, "al dañarlo la barra aparece")
 
 	heroe.objetivo.fijar(enemigo)

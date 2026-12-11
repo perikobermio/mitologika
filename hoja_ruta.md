@@ -533,7 +533,7 @@ El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo 
 
 - **Generación:** `assets/characters/brute/generar_brute.py` importa Brute, copia las animaciones Mixamo (comparten el rig `mixamorig:*`) y retargetea las del pastor con deltas de mundo, usando la pose del idle de Brute como referencia. Guarda `source/brute.blend` y exporta `brute.glb`.
 - **Locomoción direccional:** `ControladorAnimacion._variante_locomocion()` elige el clip según el movimiento respecto a la mirada: `walk_left`/`walk_right` y `run_left`/`run_right` para los lados, `walk_back`/`run_back` para atrás y `walk`/`run` de frente. Los laterales son strafes reales: el cuerpo sigue mirando al objetivo y los pies se desplazan de lado, sin espejo ni giro artificial. Al correr de lado con objetivo fijado ya no se usa el clip `run` de frente. El GLB conserva `walk_unarmed`; para la marcha relajada basta mapear `"walk": "walk_unarmed"`.
-- **Giros de carrera:** solo se lanza `run_turn_180` cuando la entrada se invierte de forma inmediata: la entrada del frame anterior y la actual tienen longitud y su cambio angular supera ~2,6 rad (~150°). Un giro progresivo del stick o un cambio de 30–90° no interrumpe la carrera. Durante el clip se bloquea el giro de la raíz (`ControladorMovimiento.giro_bloqueado`) para que no se sumen el giro lógico y el de la animación, y un `walk` transitorio por el frenado no cancela el giro; al acabar, la raíz se alinea con la dirección deseada y vuelve a `run`. Con objetivo fijado no se usan estos giros: mandan los strafes. `change_direction` queda mapeado y con velocidad preparada, pero hoy no se dispara automáticamente. `tests/giro_carrera.gd` cubre la inversión de 180° (sí gira), el cambio de 90° y el giro progresivo (no giran) y que la raíz no duplica el giro.
+- **Giros de carrera:** de momento están **suprimidos**. Cambiar de dirección mientras se corre no lanza `change_direction` ni `run_turn_180`; la carrera y la rotación normal de la raíz siguen funcionando. Los dos clips quedan mapeados y con velocidad preparada para retomarlos más adelante. `tests/giro_carrera.gd` comprueba que una inversión de 180°, un cambio de 90° y un giro progresivo del stick **no** activan ningún giro.
 - **Velocidad de los strafes:** los clips laterales tienen zancada propia. Su ciclo se ajusta a la zancada del `walk` con `walk_left = walk × 0,96` y `walk_right = walk × 0,88`; en carrera, `run_left`/`run_right = run × 0,62` para que el clip (más rápido de natural) no mueva las piernas de más al correr de lado. El strafe de carrera no está en `CON_RITMO`, así que `actualizar_ritmo()` no lo reacelera.
 - **Distancias por profundidad:** `ControladorAnimacion.factor_profundidad` (la escala de perspectiva sin `escala_heroe`) multiplica la velocidad de andar/correr, el retroceso y la voltereta, y `actualizar_ritmo()` lo usa como referencia para que los pies no patinen. Así una misma acción cubre las mismas "alturas" de personaje en todo el isométrico: en pantalla la distancia crece con la profundidad, pero relativa al cuerpo se mantiene. La voltereta, además, es uniforme sobre el suelo (`voltereta_uniforme_suelo`): recorre la misma distancia de suelo en todas las direcciones, así que en pantalla el eje vertical se ve a la mitad. `tests/distancias_perspectiva.gd` lo mide a Y = 180, 401, 620 y 760 (variación <2 %).
 - **Salida de la voltereta:** la velocidad se resuelve con `v·dur + v²/(2a) = distancia_voltereta × factor_profundidad`, donde `a` es el ritmo de frenado. Así la acción más la inercia de salida suman la distancia pedida; si se sigue andando al salir, el enlace es suave y la distancia total puede variar unos píxeles.
@@ -911,8 +911,8 @@ sigue en `Estado` y su API pública no cambia.
   parte superior de la pantalla por una barra anclada sobre la cabeza del
   enemigo, en espacio de mundo y con la escala de perspectiva.
 - Aparece al recibir daño o al fijar el objetivo; el fijado la mantiene visible
-  y después se desvanece sola. Usa el mismo rastro retardado de `BarraRecurso` y
-  muestra también `actual/máximo` sobre la cabeza.
+  y después se desvanece sola. Es una línea fina sin números para no obstaculizar
+  el combate; mantiene un rastro de daño discreto.
 - Pendiente: daño acumulado del combo, marcas de aturdimiento/ruptura de guardia
   y pulido de la transición.
 
@@ -934,9 +934,11 @@ de ruido generadas y cacheadas en `scripts/hud/arte_hud.gd`.
   bisel, relleno por bandas (líquido), menisco en el borde del recurso, brillo
   lento y números con Cinzel. Sigue siendo la misma pieza reutilizable para
   jugador, enemigos y futuros jefes.
-- **`BarraEnemigo`:** mismo lenguaje visual, más compacta (68 × 12 de diseño)
-  para no tapar el mundo; compensa el `CanvasModulate` nocturno para conservar
-  el brillo y la lectura del texto.
+- **`BarraEnemigo`:** línea de vida mínima (52 × 5 de diseño), sin números,
+  marco metálico, remaches ni gema. Solo fondo oscuro semitransparente, borde
+  mínimo y rastro de daño tenue. Conserva aparición por daño/fijado,
+  desvanecimiento, ocultación al morir y compensación del `CanvasModulate`
+  nocturno.
 - **`Atenuador`:** viñeta de sangre más oscura y esquinas de hierro forjado,
   visibles solo con daño o vida baja.
 - **`AvisoMuerte`:** panel central de piedra/hierro con remaches, puntas,
@@ -974,8 +976,8 @@ de ruido generadas y cacheadas en `scripts/hud/arte_hud.gd`.
 - `tests/hud_estado.gd`: viñeta de daño, aviso de vida baja, pantalla de
   muerte, número de vida actual/máximo y vuelta al estado normal al revivir.
 - `tests/hud_enemigo.gd`: barra de mundo sobre el enemigo, aparición al dañar,
-  números, compensación del `CanvasModulate`, ocultación al morir, fijado y
-  desvanecimiento.
+  altura fina, ausencia de números, compensación del `CanvasModulate`,
+  ocultación al morir, fijado y desvanecimiento.
 - Las pruebas se ejecutan con
   `timeout 120 godot --headless --path . --script tests/<archivo>.gd`.
   `tests/combate.gd` necesita renderizador (hace capturas) y no debe lanzarse
