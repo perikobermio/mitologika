@@ -1,8 +1,7 @@
 extends SceneTree
-## Comprueba que solo una inversión inmediata de ~180° mientras se corre lanza
-## `run_turn_180`: los cambios de 90° y los giros progresivos del stick no
-## interrumpen la carrera. Además, que la raíz no duplica el giro y que se
-## vuelve a `run` al terminar.
+## Los giros de carrera (`change_direction`/`run_turn_180`) están suprimidos:
+## cambiar de dirección mientras se corre no debe lanzar ningún clip de giro
+## ni bloquear la rotación normal de la raíz.
 
 var fallos := 0
 var heroe: Node
@@ -23,43 +22,36 @@ func _initialize() -> void:
 	cuerpo = heroe.get("_cuerpo")
 	mov = heroe.get("movimiento")
 
-	# Arrancar a correr hacia la derecha sin giro inicial.
+	# Correr recto.
 	_mover(Vector2.RIGHT)
 	Input.action_press("correr")
 	await create_timer(0.50).timeout
 	_check(cuerpo.get("_anim") == "run", "correr recto usa run")
 
-	# Inversión inmediata de 180°: giro de 180.
+	# Inversión inmediata de 180: no debe usar el giro de carrera.
 	_mover(Vector2.LEFT)
 	await physics_frame
 	await physics_frame
-	_check(cuerpo.get("_anim") == "run_turn_180",
-		"la inversión inmediata de 180 usa run_turn_180")
-	_check(mov.giro_bloqueado, "el giro bloquea la raíz")
-	var mira_antes: float = mov.mira
-	await physics_frame
-	await physics_frame
-	_check(is_equal_approx(mov.mira, mira_antes),
-		"durante el giro la raíz no gira por su cuenta")
-	await create_timer(0.85).timeout
-	_check(cuerpo.get("_anim") == "run", "tras el giro de 180 vuelve a run")
-	_check(not mov.giro_bloqueado, "al acabar el giro se libera la raíz")
-	_check(_alineado(mov.mira, mov.mira_deseada),
-		"al acabar la raíz queda alineada con la mirada deseada")
+	_check(not _es_giro(cuerpo.get("_anim")),
+		"la inversión de 180 no lanza giro")
+	_check(_es_run_normal(cuerpo.get("_anim")),
+		"la inversión usa un clip normal de carrera")
+	await create_timer(0.30).timeout
+	_check(not _es_giro(cuerpo.get("_anim")),
+		"la inversión sigue sin giro tras varios frames")
+	_check(_es_run_normal(cuerpo.get("_anim")),
+		"sigue con un clip normal tras la inversión")
 
-	# Cambio brusco de 90°: no debe usar ningún clip de giro.
+	# Cambio brusco de 90: tampoco.
 	_mover(Vector2.UP)
 	await physics_frame
 	await physics_frame
 	_check(not _es_giro(cuerpo.get("_anim")),
-		"el cambio brusco de 90 no lanza ningún giro")
-	await create_timer(0.60).timeout
-	_check(cuerpo.get("_anim") == "run",
-		"tras el cambio de 90 sigue corriendo")
-	_check(not mov.giro_bloqueado, "el cambio de 90 no bloquea la raíz")
+		"el cambio de 90 no lanza giro")
+	_check(_es_run_normal(cuerpo.get("_anim")),
+		"el cambio de 90 usa un clip normal de carrera")
 
-	# Giro progresivo: rotar el stick en pasos de 15° desde arriba hacia la
-	# derecha. Ningún salto de entrada debe llegar a una inversión de 180°.
+	# Giro progresivo del stick: tampoco.
 	var lanzo := false
 	for paso in range(1, 7):
 		var theta: float = paso * PI / 12.0
@@ -67,27 +59,14 @@ func _initialize() -> void:
 		await physics_frame
 		if _es_giro(cuerpo.get("_anim")):
 			lanzo = true
-	_check(not lanzo, "un giro progresivo del stick no lanza ningún giro")
-	await create_timer(0.50).timeout
-	_check(cuerpo.get("_anim") == "run",
-		"tras el giro progresivo sigue corriendo")
-	_check(_alineado(mov.mira, atan2(1.0, 0.0)),
-		"el giro progresivo deja la raíz apuntando a la entrada")
-	_check(not mov.giro_bloqueado, "el giro progresivo no bloquea la raíz")
+			break
+	_check(not lanzo, "el giro progresivo no lanza giro")
 
-	# Con objetivo fijado mandan los strafes: una inversión de entrada tampoco
-	# lanza el giro de carrera.
-	heroe.call("_fijar", enemigo)
+	# Y la raíz sigue girando normalmente hacia la entrada, sin bloqueos.
 	_mover(Vector2.RIGHT)
-	await create_timer(0.50).timeout
-	_mover(Vector2.LEFT)
-	await physics_frame
-	await physics_frame
-	_check(not _es_giro(cuerpo.get("_anim")),
-		"con objetivo fijado la inversión no lanza giro")
-	_check(not mov.giro_bloqueado,
-		"con objetivo fijado la raíz no se bloquea para girar")
-	heroe.get("objetivo").soltar()
+	await create_timer(0.35).timeout
+	_check(_alineado(mov.mira, PI / 2.0),
+		"la mirada sigue girando con la entrada (sin bloqueo)")
 
 	Input.action_release("correr")
 	_mover(Vector2.ZERO)
@@ -95,12 +74,14 @@ func _initialize() -> void:
 	quit(1 if fallos > 0 else 0)
 
 
-## ¿La animación es alguno de los clips de giro de carrera?
-func _es_giro(anim: String) -> bool:
-	return anim == "change_direction" or anim == "run_turn_180"
+func _es_giro(nombre) -> bool:
+	return nombre == "change_direction" or nombre == "run_turn_180"
 
 
-## ¿Dos ángulos coinciden salvo una tolerancia pequeña?
+func _es_run_normal(nombre) -> bool:
+	return nombre in ["run", "run_back", "run_left", "run_right"]
+
+
 func _alineado(a: float, b: float) -> bool:
 	return absf(wrapf(a - b, -PI, PI)) < 0.05
 

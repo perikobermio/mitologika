@@ -59,13 +59,6 @@ func montar() -> void:
 ## Pone una animación (nombre lógico) mirando a la dirección actual.
 func poner(nombre: String, al_instante := false) -> void:
 	var mov: ControladorMovimiento = personaje.movimiento
-	if nombre != "walk" and nombre != "run":
-		_ultimo_input = Vector2.ZERO
-	if _turno != "" and (not nombre in ["walk", "run"] or personaje._mirada_fija()):
-		# Un cambio de velocidad puede hacer que la locomoción diga `walk`
-		# durante un frame (p. ej. al invertir 180°); el giro no debe cortarse
-		# por eso, solo al empezar una acción, parar o fijar objetivo.
-		_terminar_turno()
 	if cuerpo:
 		var variante := _variante_locomocion(nombre)
 		cuerpo.poner(variante, mov.dir, al_instante)
@@ -85,37 +78,14 @@ const LOCOMOCION := ["walk", "walk_back", "walk_left", "walk_right", "block_walk
 ## Variante de marcha según el movimiento respecto a la mirada. Con objetivo
 ## fijado el personaje mira siempre al enemigo; solo se cambia a `walk_back`/
 ## `run_back` cuando se aleja, para que el retroceso no parezca patinaje. De
-## lado se usa el strafe correspondiente (andar o correr).
-var _turno := ""
-var _t_turno := 0.0
-## Entrada del frame anterior. El giro de carrera solo se lanza con una
-## inversión inmediata (~180° entre dos frames), no con giros progresivos.
-var _ultimo_input := Vector2.ZERO
-## Cambio angular entre dos frames consecutivos que cuenta como inversión
-## (~150°). Por debajo no se interrumpe la carrera.
-const UMBRAL_INVERSION := 2.6
-
-
+## lado se usa el strafe correspondiente (andar o correr). Los giros de carrera
+## (`change_direction`/`run_turn_180`) quedan desactivados de momento.
 func _variante_locomocion(nombre: String) -> String:
 	if nombre != "walk" and nombre != "run":
 		return nombre
-	if _turno != "":
-		return _turno
 	var input: Vector2 = personaje._leer_movimiento()
-	var anterior := _ultimo_input
-	_ultimo_input = input
 	if input.length() < 0.1:
 		return nombre
-	if nombre == "run" and anterior.length() >= 0.1 and not personaje._mirada_fija():
-		# Solo una inversión brusca de la entrada lanza el giro de 180. Los
-		# giros progresivos o los cambios de 30–90° no interrumpen la carrera.
-		# La raíz no gira durante el clip; lo hace la animación.
-		var cambio := absf(wrapf(
-			ControladorMovimiento.angulo_de(input) - ControladorMovimiento.angulo_de(anterior),
-			-PI, PI))
-		if cambio > UMBRAL_INVERSION and puede("run_turn_180"):
-			_empezar_turno("run_turn_180")
-			return _turno
 	var rel := wrapf(ControladorMovimiento.angulo_de(input) - personaje.movimiento.mira, -PI, PI)
 	return _variante_lado(nombre, input, rel)
 
@@ -140,24 +110,6 @@ func _variante_lado(nombre: String, input: Vector2, rel: float) -> String:
 		if rel < -0.785 and puede("run_left"):
 			return "run_left"
 	return nombre
-
-
-## Empieza una transición de giro de carrera.
-func _empezar_turno(nombre: String) -> void:
-	_turno = nombre
-	_t_turno = maxf(duracion(nombre), 0.1)
-	personaje.movimiento.giro_bloqueado = true
-
-
-## Termina el giro y alinea la raíz con la dirección deseada.
-func _terminar_turno() -> void:
-	if _turno == "":
-		return
-	_turno = ""
-	_t_turno = 0.0
-	personaje.movimiento.giro_bloqueado = false
-	personaje.movimiento.encarar_deseada()
-	_ultimo_input = personaje._leer_movimiento()
 ## Límites del ritmo de locomoción (al arrancar y frenar no baja de aquí).
 const RITMO_MIN := 0.2
 const RITMO_MAX := 1.5
@@ -167,10 +119,6 @@ const RITMO_MAX := 1.5
 ## (velocidad / velocidad de referencia de esa animación), así los pies no
 ## patinan durante la aceleración y el frenado. El resto, a ritmo normal.
 func actualizar_ritmo() -> void:
-	if _turno != "":
-		_t_turno -= personaje.get_physics_process_delta_time()
-		if _t_turno <= 0.0:
-			_terminar_turno()
 	if cuerpo == null:
 		return
 	var p = personaje
@@ -312,9 +260,9 @@ func _crear_cuerpo_3d() -> void:
 	if str(p.animaciones_3d.get("run_right", "")) != "":
 		cuerpo.velocidades["run_right"] = cuerpo.velocidades["run"] * 0.62
 	if str(p.animaciones_3d.get("change_direction", "")) != "":
-		# Clip reservado: hoy no se dispara automáticamente (solo la inversión
-		# inmediata usa `run_turn_180`), pero queda mapeado y con su velocidad
-		# preparada para más adelante. `duracion()` ya divide por esta escala.
+		# Clips reservados: hoy no se disparan automáticamente, pero quedan
+		# mapeados y con su velocidad preparada para más adelante. `duracion()`
+		# ya divide por esta escala.
 		cuerpo.velocidades["change_direction"] = 1.4
 	if str(p.animaciones_3d.get("run_turn_180", "")) != "":
 		cuerpo.velocidades["run_turn_180"] = 1.0

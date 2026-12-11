@@ -89,9 +89,6 @@ var dir := 4
 var mira := PI
 ## Ángulo hacia el que quiere mirar; `mira` gira hacia él.
 var mira_deseada := PI
-## El modelo está reproduciendo un giro de carrera: no se gira la raíz, la
-## animación es la que muestra el cambio de dirección.
-var giro_bloqueado := false
 ## Velocidad real (px/s en pantalla) con la que se desplazó el último frame.
 var velocidad := Vector2.ZERO
 ## ¿Se ha desplazado en este frame? (si no, `velocidad` vuelve a cero).
@@ -285,8 +282,6 @@ func decidir_orientacion() -> void:
 ## Final del frame: gira `mira` hacia `mira_deseada` a `giro` grados por
 ## segundo y el modelo copia el resultado.
 func girar(delta: float) -> void:
-	if giro_bloqueado:
-		return
 	var dif := wrapf(mira_deseada - mira, -PI, PI)
 	var paso := deg_to_rad(personaje.giro) * delta
 	if absf(dif) <= paso:
