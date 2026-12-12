@@ -5,8 +5,8 @@ extends Control
 ## Cuelga del autoload `Estado` (CanvasLayer), pero no comparte su lógica: solo
 ## escucha señales y dibuja. Aquí se irán añadiendo las piezas del roadmap
 ## (jefe, avisos, diálogo y atenuador); la base es la esquina del jugador con
-## la tira de atajos integrada bajo el avatar, la viñeta de daño y la pantalla
-## de muerte.
+## la columna de atajos integrada bajo el avatar, la viñeta de daño y la
+## pantalla de muerte.
 
 const EsquinaJugadorScript := preload("res://scripts/hud/esquina_jugador.gd")
 const AtenuadorScript := preload("res://scripts/hud/atenuador.gd")

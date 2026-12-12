@@ -1,7 +1,8 @@
 ﻿class_name Atajos
 extends Control
-## Tira superior izquierda con el equipamiento seleccionado: arma, magia y
-## objeto rápido. Es una capa de presentación: no decide selección ni combate.
+## Columna superior izquierda con el equipamiento seleccionado: arma, magia y
+## objeto rápido, apilados en vertical. Es una capa de presentación: no decide
+## selección ni combate.
 ##
 ## Vive integrada en `EsquinaJugador`, colgando justo debajo del medallón del
 ## avatar para leerse como una sola pieza; también puede montarse suelta. Los
@@ -16,9 +17,10 @@ const FUENTE_CINZEL := preload("res://assets/ui/fonts/Cinzel.ttf")
 ## Desplazamiento desde la esquina superior izquierda de su contenedor. El HUD
 ## lo ajusta para colgarlo bajo el medallón del avatar.
 @export var margen := Vector2(18, 18)
-## Tamaño de cada ranura antes de aplicar `escala`.
-@export var tamano_ranura := Vector2(64, 70)
-@export var separacion := 8.0
+## Tamaño de cada ranura antes de aplicar `escala`. La columna es compacta:
+## icono, etiqueta y coste caben en este cuadrado.
+@export var tamano_ranura := Vector2(46, 46)
+@export var separacion := 6.0
 @export_range(0.5, 3.0, 0.05) var escala := 1.0
 ## Ranura resaltada en oro. Las tres están equipadas; solo una es la activa.
 @export var indice_activo := 0
@@ -76,18 +78,28 @@ func _ready() -> void:
 	queue_redraw()
 
 
-## Recalcula el ancho/alto de la tira y la ancla a la esquina superior izquierda
-## de su contenedor. `margen` decide dónde cuelga (bajo el avatar en el HUD).
+## Recalcula el ancho/alto de la columna y la ancla a la esquina superior
+## izquierda de su contenedor. `margen` decide dónde cuelga (bajo el avatar en
+## el HUD).
 func _actualizar_layout() -> void:
 	var n := maxi(ranuras.size(), 1)
-	var ancho_slots := float(n) * tamano_ranura.x \
+	var ancho := (tamano_ranura.x + 18.0) * escala
+	var alto_slots := float(n) * tamano_ranura.y \
 		+ float(maxi(n - 1, 0)) * separacion
-	var ancho := (ancho_slots + 18.0) * escala
-	var alto := (tamano_ranura.y + 8.0) * escala
+	var alto := (alto_slots + 8.0) * escala
 	offset_left = margen.x
 	offset_top = margen.y
 	offset_right = margen.x + ancho
 	offset_bottom = margen.y + alto
+
+
+## Rectángulo local de una ranura dentro de la columna. Lo usa el dibujo y lo
+## consultan los tests para verificar la disposición vertical.
+func rect_ranura(indice: int) -> Rect2:
+	var x := 9.0 * escala
+	var y := 4.0 * escala \
+		+ float(indice) * (tamano_ranura.y + separacion) * escala
+	return Rect2(x, y, tamano_ranura.x * escala, tamano_ranura.y * escala)
 
 
 func _actualizar_ranuras() -> void:
@@ -127,13 +139,8 @@ func _draw() -> void:
 		return
 	var caja := Rect2(Vector2.ZERO, size)
 	_dibujar_marco(caja)
-	var x := 14.0 * escala
-	var y := 4.0 * escala
 	for i in ranuras.size():
-		var rect := Rect2(x, y, tamano_ranura.x * escala,
-			tamano_ranura.y * escala)
-		_dibujar_ranura(rect, ranuras[i])
-		x += (tamano_ranura.x + separacion) * escala
+		_dibujar_ranura(rect_ranura(i), ranuras[i])
 
 
 ## Marco fino de hierro con hilo de oro, remate y un lauburu discreto al borde.
@@ -182,21 +189,21 @@ func _dibujar_ranura(rect: Rect2, ranura: Dictionary) -> void:
 		rect.position.y + rect.size.y * 0.40)
 	_dibujar_icono(tipo, centro_icono, lado, alfa)
 
-	var tam := maxi(int(round(9.0 * escala)), 6)
+	var tam := _tamano_letra()
 	var color_etiqueta := color_oro_brillo if activa else color_texto_tenue
 	_dibujar_texto_espaciado(String(ranura.get("etiqueta", "")),
 		rect.position.x + rect.size.x * 0.5,
-		rect.position.y + rect.size.y - 7.0 * escala, tam,
+		rect.position.y + rect.size.y - 6.0 * escala, tam,
 		_con_alfa(color_etiqueta, alfa))
 
 	if tipo == "rayo" and mostrar_coste_magia and coste_magia > 0.0:
 		var texto := "%d" % roundi(coste_magia)
-		var tam_coste := maxi(int(round(8.0 * escala)), 6)
+		var tam_coste := maxi(int(round(7.0 * escala)), 6)
 		var ancho := _fuente_cinzel().get_string_size(texto,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, tam_coste).x
 		_dibujar_texto_simple(texto,
-			Vector2(rect.end.x - 6.0 * escala - ancho,
-				rect.position.y + 11.0 * escala),
+			Vector2(rect.end.x - 4.0 * escala - ancho,
+				rect.position.y + 10.0 * escala),
 			tam_coste, _con_alfa(color_rayo_brillo, alfa))
 
 
@@ -223,16 +230,29 @@ func _dibujar_icono(tipo: String, centro: Vector2, lado: float,
 				_con_alfa(color_hierro_oscuro, alfa))
 
 
+## Ancho de una etiqueta con el tamaño y espaciado actuales. Se usa al dibujar
+## y permite comprobar que la etiqueta más larga cabe en la ranura.
+func ancho_etiqueta(texto: String) -> float:
+	return _ancho_texto_espaciado(texto, _tamano_letra(),
+		_espaciado_texto())
+
+
+func _ancho_texto_espaciado(texto: String, tamano: int, esp: float) -> float:
+	var fuente := _fuente_cinzel()
+	var ancho := esp * float(maxi(texto.length() - 1, 0))
+	for i in texto.length():
+		ancho += fuente.get_string_size(texto.substr(i, 1),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x
+	return ancho
+
+
 func _dibujar_texto_espaciado(texto: String, centro_x: float, y: float,
 		tamano: int, color: Color) -> void:
 	if texto.is_empty():
 		return
 	var fuente := _fuente_cinzel()
-	var esp := maxf(1.0 * escala, 0.7)
-	var ancho := esp * float(maxi(texto.length() - 1, 0))
-	for i in texto.length():
-		ancho += fuente.get_string_size(texto.substr(i, 1),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x
+	var esp := _espaciado_texto()
+	var ancho := _ancho_texto_espaciado(texto, tamano, esp)
 	var x := centro_x - ancho * 0.5
 	for i in texto.length():
 		var ch := texto.substr(i, 1)
@@ -253,6 +273,14 @@ func _dibujar_texto_simple(texto: String, pos: Vector2, tamano: int,
 		-1, tamano, 2, Color(0.02, 0.02, 0.02, 0.96))
 	draw_string(fuente, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano,
 		color)
+
+
+func _tamano_letra() -> int:
+	return maxi(int(round(8.0 * escala)), 6)
+
+
+func _espaciado_texto() -> float:
+	return maxf(0.8 * escala, 0.5)
 
 
 func _fuente_cinzel() -> FontVariation:

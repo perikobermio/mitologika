@@ -1,5 +1,5 @@
 extends SceneTree
-## Atajos del HUD (fase 4 parcial): tira superior izquierda integrada bajo el
+## Atajos del HUD (fase 4 parcial): columna vertical compacta integrada bajo el
 ## medallón del avatar, con hacha, rayo y poción, iconos procedurales, ranura
 ## activa y comportamiento sin `Estado`.
 
@@ -26,7 +26,7 @@ func _initialize() -> void:
 	_check(hud.atajos == esquina.atajos,
 		"el HUD expone la tira integrada como hud.atajos")
 	_check(atajos.mouse_filter == Control.MOUSE_FILTER_IGNORE,
-		"la tira no bloquea la entrada")
+		"la columna no bloquea la entrada")
 	_check(atajos.ranuras.size() == 3, "hay tres ranuras")
 	var etiquetas := []
 	var tipos := []
@@ -67,11 +67,28 @@ func _initialize() -> void:
 		"la tira comparte el margen izquierdo con el avatar")
 	_check(is_equal_approx(atajos.size.x, roundf(atajos.size.x))
 		and is_equal_approx(atajos.size.y, roundf(atajos.size.y)),
-		"el tamaño de la tira está en píxeles enteros")
+		"el tamaño de la columna está en píxeles enteros")
+	_check(atajos.tamano_ranura.x <= 48.0 and atajos.tamano_ranura.y <= 48.0
+		and atajos.tamano_ranura.x < 64.0 and atajos.tamano_ranura.y < 70.0,
+		"las ranuras son compactas (%s)" % [atajos.tamano_ranura])
+
+	var r0: Rect2 = atajos.rect_ranura(0)
+	var r1: Rect2 = atajos.rect_ranura(1)
+	var r2: Rect2 = atajos.rect_ranura(2)
+	_check(is_equal_approx(r1.position.x, r0.position.x)
+		and is_equal_approx(r2.position.x, r0.position.x),
+		"las tres ranuras comparten la misma x: columna vertical")
+	_check(r1.position.y >= r0.end.y and r2.position.y >= r1.end.y,
+		"cada ranura queda debajo de la anterior sin solaparse")
+	_check(r0.position.x >= 0.0 and r2.end.y <= atajos.size.y,
+		"las ranuras caben dentro del marco de la columna")
+	_check(atajos.ancho_etiqueta("POCIÓN") <= atajos.tamano_ranura.x - 6.0,
+		"la etiqueta más larga cabe en la ranura (%.1f px)"
+		% atajos.ancho_etiqueta("POCIÓN"))
 	_check(not caja.intersects(esquina.barra_vida.get_global_rect())
 		and not caja.intersects(esquina.barra_magia.get_global_rect())
 		and not caja.intersects(esquina.barra_stamina.get_global_rect()),
-		"la tira no se solapa con las barras PS/magia/stamina")
+		"la columna no se solapa con las barras PS/magia/stamina")
 
 	# La tira se oculta junto al HUD de combate al morir y vuelve al revivir.
 	estado.ps = 0.0
@@ -91,13 +108,17 @@ func _initialize() -> void:
 	root.add_child(libre)
 	await process_frame
 	_check(libre.ranuras.size() == 3,
-		"la tira funciona sin Estado y mantiene sus tres ranuras")
+		"la columna funciona sin Estado y mantiene sus tres ranuras")
 	_check(libre.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 		"la versión sin Estado tampoco bloquea la entrada")
 	_check(libre.coste_magia <= 0.0,
 		"sin Estado no inventa coste de magia")
 	_check(libre.get_global_rect().position.y < vista.size.y * 0.5,
-		"sin Estado la tira también se monta arriba")
+		"sin Estado la columna también se monta arriba")
+	_check(libre.rect_ranura(1).position.y > libre.rect_ranura(0).position.y
+		and is_equal_approx(libre.rect_ranura(1).position.x,
+			libre.rect_ranura(0).position.x),
+		"sin Estado las ranuras también se apilan en vertical")
 	libre.queue_free()
 	await process_frame
 

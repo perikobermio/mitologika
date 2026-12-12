@@ -7,8 +7,8 @@ extends Control
 ## medallón con trenzado celta y un único lauburu superior. La masa es mínima;
 ## el detalle, gótico. PS es la barra gruesa y lleva la cifra actual/máximo;
 ## magia y stamina van pegadas debajo, finas y sin números, compartiendo los
-## hilos del bloque. La tira de atajos cuelga integrada bajo el medallón, unida
-## por un pequeño enganche de oro. Solo escucha a `Estado` (`cambio` y
+## hilos del bloque. La columna de atajos cuelga integrada bajo el medallón,
+## unida por un pequeño enganche de oro. Solo escucha a `Estado` (`cambio` y
 ## `recurso_insuficiente`) y dibuja; si se borra, el juego sigue funcionando.
 
 const BarraRecursoScript := preload("res://scripts/hud/barra_recurso.gd")
@@ -90,9 +90,9 @@ func _montar() -> void:
 	_montar_atajos()
 
 
-## La tira de atajos es una pieza hija de la esquina: cuelga bajo el medallón,
-## comparte el margen izquierdo y se oculta con el bloque al morir. El HUD la
-## expone como `hud.atajos` para conservar la API existente.
+## La columna de atajos es una pieza hija de la esquina: cuelga bajo el
+## medallón, comparte el margen izquierdo y se oculta con el bloque al morir.
+## El HUD la expone como `hud.atajos` para conservar la API existente.
 func _montar_atajos() -> void:
 	if not mostrar_atajos:
 		return
@@ -267,7 +267,7 @@ func _draw() -> void:
 func _dibujar_enganche_atajos() -> void:
 	if atajos == null or not atajos.visible or atajos.size.y <= 0.0:
 		return
-	var x := tamano_avatar * 0.5
+	var x: float = float(atajos.position.x) + float(atajos.size.x) * 0.5
 	# Borde inferior del lauburu: centro + radio exterior + asiento + radio.
 	var lauburu_y := float(tamano_avatar) + 18.0
 	var y_fin := float(atajos.position.y)
