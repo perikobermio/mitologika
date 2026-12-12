@@ -25,10 +25,16 @@ func _initialize() -> void:
 		"la tira está integrada en la esquina del jugador")
 	_check(hud.atajos == esquina.atajos,
 		"el HUD expone la tira integrada como hud.atajos")
-	_check(not atajos.has_method("_dibujar_marco"),
+	_check(not atajos.has_method("_dibujar_marco")
+		and not atajos.usa_placa_contenedora(),
 		"la columna no dibuja placa ni marco contenedor")
-	_check(not atajos.usa_placa_contenedora() and not atajos.rellena_ranuras(),
-		"las ranuras son solo cuadros: sin placa ni relleno")
+	_check(atajos.rellena_ranuras()
+		and atajos.color_relleno.a >= 0.85
+		and atajos.color_relleno.r < 0.1
+		and atajos.color_relleno.g < 0.1
+		and atajos.color_relleno.b < 0.1,
+		"las ranuras tienen relleno negro casi opaco (%s)"
+		% [atajos.color_relleno])
 	_check(atajos.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 		"la columna no bloquea la entrada")
 	_check(atajos.ranuras.size() == 3, "hay tres ranuras")
@@ -48,6 +54,24 @@ func _initialize() -> void:
 	_check(activas == 1, "solo una ranura está activa y resaltada")
 	_check(atajos.indice_activo >= 0 and atajos.indice_activo < 3,
 		"el índice activo está dentro de la tira")
+	var rellenas := 0
+	for i in atajos.ranuras.size():
+		if atajos.rellena_ranura(i):
+			rellenas += 1
+	_check(rellenas == 3, "las tres ranuras tienen relleno propio")
+	var con_selector := 0
+	for i in atajos.ranuras.size():
+		if atajos.tiene_indicador(i):
+			con_selector += 1
+	_check(con_selector == 1, "solo la ranura activa muestra el selector")
+	_check(atajos.tiene_indicador(atajos.indice_activo),
+		"el selector apunta a la ranura activa")
+	var selector_solo_activa := true
+	for i in atajos.ranuras.size():
+		if i != atajos.indice_activo and atajos.tiene_indicador(i):
+			selector_solo_activa = false
+	_check(selector_solo_activa,
+		"las ranuras inactivas no muestran el selector")
 	_check(atajos.coste_magia > 0.0,
 		"lee el coste del rayo de Estado (%.0f)" % atajos.coste_magia)
 
@@ -86,6 +110,11 @@ func _initialize() -> void:
 		"cada ranura queda debajo de la anterior sin solaparse")
 	_check(r0.position.x >= 0.0 and r2.end.y <= atajos.size.y,
 		"las ranuras caben dentro del Control de la columna")
+	var r_activa: Rect2 = atajos.rect_ranura(atajos.indice_activo)
+	var selector: Rect2 = atajos.rect_indicador(atajos.indice_activo)
+	_check(selector.position.x >= 0.0 and selector.end.x <= r_activa.position.x
+		and selector.end.y <= atajos.size.y,
+		"el selector cabe a la izquierda del cuadro activo")
 	_check(esquina.size.y >= atajos.position.y + r2.end.y,
 		"el panel de la esquina crece hasta el último cuadro")
 	_check(atajos.ancho_etiqueta("POCIÓN") <= atajos.tamano_ranura.x - 6.0,
