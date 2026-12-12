@@ -7,11 +7,15 @@ extends CanvasLayer
 ## `cambio` y `recurso_insuficiente` y dibuja. Este script no conoce ni toca
 ## las barras; si se borra el HUD, el juego sigue funcionando.
 ##
+## Los paneles (pausa) viven en otra `CanvasLayer` (`Paneles`, layer 20) con
+## `PROCESS_MODE_ALWAYS`, para seguir leyendo Start/Esc con el árbol detenido.
+##
 ## Todo se ajusta en el inspector de scenes/estado.tscn. Los máximos crecen con
 ## el nivel: valor = base * crecimiento ^ (nivel - 1). Las barras se alargan
 ## con el máximo, para que se note que el abade es más fuerte.
 
 const HUDJuegoScript := preload("res://scripts/hud/hud.gd")
+const PausaScript := preload("res://scripts/paneles/pausa.gd")
 
 signal cambio
 ## Al perder PS (el héroe reacciona: golpe o muerte).
@@ -103,6 +107,7 @@ func _ready() -> void:
 	magia = magia_max
 	stamina = stamina_max
 	_montar_hud()
+	_montar_paneles()
 
 
 ## Aplica los valores base de una definición de personaje conservando la
@@ -236,3 +241,16 @@ func _montar_hud() -> void:
 	hud.name = "HUD"
 	hud.configurar(self)
 	add_child(hud)
+
+
+## Los paneles viven en su propia capa por encima del HUD y siguen procesando
+## con el árbol detenido: la pausa necesita leer Start/Esc mientras pausa.
+func _montar_paneles() -> void:
+	var capa := CanvasLayer.new()
+	capa.name = "Paneles"
+	capa.layer = 20
+	capa.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(capa)
+	var pausa := PausaScript.new()
+	pausa.name = "Pausa"
+	capa.add_child(pausa)

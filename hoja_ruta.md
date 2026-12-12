@@ -1122,3 +1122,58 @@ de ruido generadas y cacheadas en `scripts/hud/arte_hud.gd`.
   `timeout 120 godot --headless --path . --script tests/<archivo>.gd`.
   `tests/combate.gd` necesita renderizador (hace capturas) y no debe lanzarse
   con `--headless`.
+
+## Progreso de paneles
+
+Los paneles son presentación: escuchan señales y dibujan, emiten intenciones y
+no deciden combate, HUD, IA ni escenas. Viven en su propia `CanvasLayer`
+(`Paneles`, layer 20) montada por el autoload `Estado`, con
+`PROCESS_MODE_ALWAYS` para seguir leyendo entrada con el árbol pausado.
+
+### Fase 1. Pausa (✅)
+
+- **Apertura:** Start del mando (`JOY_BUTTON_START`) o Esc. La acción `pausa`
+  se registra en runtime desde `PanelPausa` (no hay sección `[input]` en
+  `project.godot`), sin duplicar eventos si ya existiera. `ui_cancel` sigue
+  cerrando/retrocediendo.
+- **Menú:** `scripts/paneles/pausa.gd` monta dos opciones, «Reanudar» y
+  «Salir del juego». No hay opciones ni inventario inventados.
+- **Dueño único de la pausa:** `get_tree().paused = true/false` solo desde
+  `PanelPausa`; la capa y el panel son `PROCESS_MODE_ALWAYS`. La transición de
+  0,15 s bloquea dobles toggles y el evento se marca como manejado.
+- **Foco y navegación:** foco inicial en «Reanudar»; arriba/abajo e
+  izquierda/derecha mueven en ciclo, Enter/A acepta y el ratón posa y pulsa.
+  Foco = hilo dorado de 1 px + diamante de 3 px; «Salir» lleva un diamante de
+  sangre mínimo como única marca destructiva.
+- **Estilo:** `scripts/paneles/estilo_panel.gd` (`EstiloPanel`, Resource con
+  `@export`) reúne velo 0,60, fondo `#0B0A09` al 0,92, hueso, oro viejo, filo
+  de 1 px, corchetes, tres remaches, Cinzel y transición ease-out. Un solo
+  adorno: una punta dorada sobre el marco.
+- **Base reutilizable:** `scripts/paneles/panel.gd` (`PanelBase`) aporta velo,
+  marco, layout, foco, navegación teclado/mando/ratón, apertura/cierre y la
+  señal `opcion_elegida(id)`; las subclases solo declaran opciones y ganchos.
+- **Muerte:** con `Estado.ps <= 0` la pausa no se abre; la pantalla de muerte
+  conserva la prioridad.
+- **Entrada acumulada:** al abrir y cerrar se limpia el buffer del héroe
+  (`BufferEntrada.limpiar()`), de modo que no salta un ataque o voltereta
+  pendiente al reanudar. El héroe queda congelado por la pausa real del árbol.
+- **Salida:** «Salir del juego» emite `salir`, despausa y llama a
+  `get_tree().quit()`. El flag `salir_cierra_aplicacion` permite a los tests y
+  a un futuro menú decidir el destino sin cerrar el proceso.
+
+### Pendiente de paneles
+
+- Menú principal (continuar, nueva partida, opciones, salir).
+- Opciones (volumen, pantalla, accesibilidad).
+- Inventario cuando exista su contrato de datos; no se inventan objetos ni
+  contadores.
+- Un menú de confirmación para «Salir» si el diseño lo pide; hoy sale directo.
+
+### Pruebas de paneles
+
+- `tests/paneles_pausa.gd`: montaje en `Estado/Paneles/Pausa` con layer ≥ 20 y
+  `PROCESS_MODE_ALWAYS`, acción `pausa` con Esc y Start, dos opciones exactas,
+  apertura/cierre real de `paused` con Esc y Start, foco inicial y navegación
+  cíclica, ratón, señal `reanudar`, señal `salir` sin cerrar la aplicación,
+  bloqueo con el héroe muerto, héroe inmóvil durante la pausa y vivo/móvil al
+  reanudar, buffer vacío y ausencia de nodos nuevos tras abrir/cerrar.
