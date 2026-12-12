@@ -71,6 +71,8 @@ const ESTATURA := 46.0
 @export var walk_speed := VELOCIDAD_BASE
 ## Al correr, la velocidad se multiplica por esto.
 @export var multiplicador_correr := 1.9
+## Velocidad agachado, como fracción de `walk_speed`. Agachado no se corre.
+@export_range(0.0, 1.0) var multiplicador_agachado := 0.45
 ## Multiplicadores de velocidad de las animaciones del modelo.
 @export var velocidad_anim_caminar := 1.0
 @export var velocidad_anim_correr := 1.0
@@ -86,6 +88,11 @@ var velocidad_voltereta := 0.0
 @export var tiempo_aceleracion := 0.1
 ## Segundos para pararse, bajar de velocidad o invertir el sentido.
 @export var tiempo_frenado := 0.07
+
+## Agachado persistente (lo alterna el Jugador con `agacharse`). No cambia la
+## postura de la guardia: ControladorDefensa sigue mandando mientras L1 esté
+## pulsado y, al soltar, se vuelve a este estado.
+var agachado := false
 
 @export_group("Colisión")
 ## Radio de los pies sobre el suelo (px, antes de `escala_heroe`). En pantalla
@@ -113,6 +120,11 @@ var velocidad_voltereta := 0.0
 ## Retroceso al bloquear un golpe.
 @export var retroceso_bloqueo := 140.0
 @export var duracion_retroceso := 0.18
+## Stamina que cuesta defender un impacto, un parry acertado o una voltereta.
+## Sin stamina para el bloqueo, la guardia se rompe y el daño pasa entero.
+@export var coste_bloqueo := 10.0
+@export var coste_parry := 8.0
+@export var coste_voltereta := 25.0
 
 @export_group("Combate")
 ## Parámetros de respaldo si el personaje no trae definición.
@@ -277,6 +289,9 @@ var _sprite: AnimatedSprite2D:
 	get: return animacion.sprite
 var _cuerpo: Sprite2D:
 	get: return animacion.cuerpo
+## Dirección del último golpe recibido respecto a la mirada (radianes). La fija
+## `recibir_golpe` para que `_reaccion_hurt` elija el lateral correcto.
+var _hurt_direccion := 0.0
 
 
 func _ready() -> void:
@@ -369,6 +384,8 @@ func _aplicar_definicion() -> void:
 			walk_speed = m.walk_speed
 		if is_equal_approx(multiplicador_correr, 1.9):
 			multiplicador_correr = m.multiplicador_correr
+		if is_equal_approx(multiplicador_agachado, 0.45):
+			multiplicador_agachado = m.multiplicador_agachado
 		if is_equal_approx(velocidad_anim_caminar, 1.0):
 			velocidad_anim_caminar = m.velocidad_anim_caminar
 		if is_equal_approx(velocidad_anim_correr, 1.0):
@@ -397,6 +414,9 @@ func _aplicar_definicion() -> void:
 		# Estos dos son específicos del bloqueo; la definición manda.
 		retroceso_bloqueo = m.retroceso_bloqueo
 		duracion_retroceso = m.duracion_retroceso
+		coste_bloqueo = m.coste_bloqueo
+		coste_parry = m.coste_parry
+		coste_voltereta = m.coste_voltereta
 		if is_equal_approx(escala_heroe, 1.0):
 			escala_heroe = m.escala_heroe
 		if not usar_perspectiva:
@@ -459,6 +479,7 @@ func _physics_process(delta: float) -> void:
 	movimiento.girar(delta)
 	movimiento.terminar_frame()
 	animacion.actualizar_ritmo()
+	animacion.seguir_reposo(delta)
 
 
 ## La lógica del frame, en orden fijo de prioridad.
@@ -547,6 +568,11 @@ func _quiere_parry() -> bool:
 	return false
 
 
+## ¿Pide correr ahora mismo? El Jugador mira la tecla; la IA no corre.
+func _quiere_correr() -> bool:
+	return false
+
+
 ## ¿Sigue manteniendo el bloqueo? El Jugador mira la tecla; la IA no bloquea.
 func _mantiene_bloqueo() -> bool:
 	return false
@@ -596,12 +622,20 @@ func _cancelar_acciones(incluir_pocima := true, parar_movimiento := false) -> vo
 	animacion.liberar()
 
 
-## Reacción estándar a un golpe: hurt si el modelo lo tiene; si no, neutral.
-func _reaccion_hurt() -> void:
+## Reacción estándar a un golpe. Con `direccion` (ángulo del atacante respecto
+## a la mirada) elige el clip lateral: `hurt_left` si viene de la izquierda,
+## `hurt_right` si viene de la derecha y `hurt` de frente. El estado sigue
+## siendo "hurt" en los tres casos.
+func _reaccion_hurt(direccion := 0.0) -> void:
 	animacion.agachar(false)
-	if animacion.puede("hurt"):
+	var clip := "hurt"
+	if direccion < -0.785 and animacion.puede("hurt_left"):
+		clip = "hurt_left"
+	elif direccion > 0.785 and animacion.puede("hurt_right"):
+		clip = "hurt_right"
+	if animacion.puede(clip):
 		estados.accion = "hurt"
-		animacion.poner("hurt")
+		animacion.poner(clip)
 	else:
 		estados.accion = ""
 		animacion.poner("idle")
@@ -620,7 +654,7 @@ func _al_recibir_dano(_cantidad: float) -> void:
 		return
 	if estados.accion == "pocima":
 		estadisticas.cancelar_pocima()
-	_reaccion_hurt()
+	_reaccion_hurt(_hurt_direccion)
 
 
 ## Termina una animación con acción asociada (señal del cuerpo o los sprites).
@@ -632,7 +666,9 @@ func _fin_accion(nombre: String) -> void:
 	if nombre == "block" and estados.accion != "block":
 		return
 	var es_ataque := combate.en_combo()
-	if not (nombre == estados.accion or (es_ataque and estados.accion == "attack" and nombre == combate.ataque_def.animacion)):
+	# Los laterales de daño comparten estado "hurt" con el clip frontal.
+	var es_hurt := nombre in ["hurt", "hurt_left", "hurt_right"] and estados.accion == "hurt"
+	if not (nombre == estados.accion or es_hurt or (es_ataque and estados.accion == "attack" and nombre == combate.ataque_def.animacion)):
 		return
 	if not es_ataque:
 		estados.accion = ""
@@ -696,6 +732,13 @@ func recibir_golpe(cantidad: float, atacante: Node = null) -> void:
 		return
 	if defensa.esquiva_golpe():
 		return
+	# Dirección del atacante respecto a la mirada: elige la reacción lateral.
+	var direccion := 0.0
+	if atacante is Node2D and is_instance_valid(atacante):
+		var v: Vector2 = (atacante as Node2D).global_position - global_position
+		if v.length() > 0.01:
+			direccion = wrapf(ControladorMovimiento.angulo_de(v) - movimiento.mira, -PI, PI)
+	_hurt_direccion = direccion
 	# El primer golpe que impacta corta la acción que el rival tuviera en curso:
 	# ataque, magia, parry o poción (salvo el bloqueo, que absorbe). La poción
 	# del héroe se decide en su _al_recibir_dano.
@@ -705,7 +748,7 @@ func recibir_golpe(cantidad: float, atacante: Node = null) -> void:
 	# Si el cerebro no reaccionó al daño (p. ej. el enemigo, que no tiene
 	# reacción propia), corta igualmente la acción comprometida.
 	if estados.accion in ["attack", "recuperacion", "magia", "cast", "parry", "roll"]:
-		_reaccion_hurt()
+		_reaccion_hurt(direccion)
 
 
 ## Deja al personaje aturdido y sin control durante `tiempo` segundos.

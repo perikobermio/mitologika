@@ -28,6 +28,9 @@ var factor_perspectiva := 1.0
 ## para que una misma acción cubra las mismas "alturas" de personaje.
 var factor_profundidad := 1.0
 var _alto_mundo := 576.0
+## Tiempo restante del idle ambiental ("mirar alrededor"). Mientras es > 0 el
+## reposo normal no pisa el clip y `seguir_reposo()` lo deja acabar.
+var _mirando := 0.0
 
 
 func configurar(p) -> void:
@@ -58,6 +61,20 @@ func montar() -> void:
 
 ## Pone una animación (nombre lógico) mirando a la dirección actual.
 func poner(nombre: String, al_instante := false) -> void:
+	# Idle ambiental: mientras corre una variante de "mirar alrededor", el
+	# reposo normal no la pisa. Cualquier otra animación sí la cancela.
+	if _mirando > 0.0:
+		if nombre == "idle":
+			return
+		if nombre != "idle_look_1" and nombre != "idle_look_2":
+			_mirando = 0.0
+	# Agachado: idle y walk/run se representan con los clips de cuclillas. La
+	# dirección (atrás/lados) la resuelve `_variante_locomocion`.
+	if personaje.agachado:
+		if nombre == "idle" and puede("crouch_idle"):
+			nombre = "crouch_idle"
+		elif nombre in ["walk", "run"] and puede("crouch_walk"):
+			nombre = "crouch_walk"
 	var mov: ControladorMovimiento = personaje.movimiento
 	if cuerpo:
 		var variante := _variante_locomocion(nombre)
@@ -71,20 +88,49 @@ func poner(nombre: String, al_instante := false) -> void:
 		sprite.play(nombre + "_" + DIRS[mov.dir])
 
 
+## Reproduce una variante de idle ambiental ("mirar alrededor") una sola vez.
+## La llamada el cerebro tras unos segundos quieto; al acabar `seguir_reposo()`
+## devuelve el reposo normal.
+func mirar_alrededor(clip: String) -> void:
+	if not puede(clip):
+		return
+	_mirando = 0.0
+	poner(clip)
+	_mirando = maxf(duracion(clip), 0.0)
+
+
+## Avanza el idle ambiental: al agotarse su tiempo, vuelve a `idle`.
+func seguir_reposo(delta: float) -> void:
+	if _mirando <= 0.0:
+		return
+	_mirando = maxf(_mirando - delta, 0.0)
+	if _mirando <= 0.0:
+		poner("idle")
+
+
+## ¿Está reproduciéndose un idle ambiental? Evita re-dispararlo mientras dura.
+func mirando_alrededor() -> bool:
+	return _mirando > 0.0
+
+
 ## Animaciones de locomoción cuyo ritmo sigue a la velocidad real.
-const LOCOMOCION := ["walk", "walk_back", "walk_left", "walk_right", "block_walk", "block_walk_left", "block_walk_right", "run", "run_back", "run_left", "run_right", "cast_walk"]
+const LOCOMOCION := ["walk", "walk_back", "walk_left", "walk_right", "crouch_walk", "crouch_walk_back", "crouch_walk_left", "crouch_walk_right", "defense_walk", "defense_walk_back", "defense_walk_left", "defense_walk_right", "run", "run_back", "run_fijado", "run_back_fijado", "run_left", "run_right", "cast_walk"]
 
 
 ## Variante de marcha según el movimiento respecto a la mirada. Con objetivo
 ## fijado el personaje mira siempre al enemigo; solo se cambia a `walk_back`/
-## `run_back` cuando se aleja, para que el retroceso no parezca patinaje. De
-## lado se usa el strafe correspondiente (andar o correr). Los giros de carrera
-## (`change_direction`/`run_turn_180`) quedan desactivados de momento.
+## `run_back_fijado` cuando se aleja, para que el retroceso no parezca
+## patinaje. De lado se usa el strafe correspondiente (andar o correr). Los
+## giros de carrera (`change_direction`/`run_turn_180`) quedan desactivados.
 func _variante_locomocion(nombre: String) -> String:
-	if nombre != "walk" and nombre != "run":
+	if nombre not in ["walk", "run", "crouch_walk"]:
 		return nombre
 	var input: Vector2 = personaje._leer_movimiento()
 	if input.length() < 0.1:
+		# Con el objetivo fijado, la carrera siempre usa el set Standing aunque
+		# el stick esté centrado (inercia al soltar): el cuerpo mira al enemigo.
+		if nombre == "run" and personaje._mirada_fija() and puede("run_fijado"):
+			return "run_fijado"
 		return nombre
 	var rel := wrapf(ControladorMovimiento.angulo_de(input) - personaje.movimiento.mira, -PI, PI)
 	return _variante_lado(nombre, input, rel)
@@ -93,36 +139,58 @@ func _variante_locomocion(nombre: String) -> String:
 ## Elige el clip lateral o de retroceso para una dirección de entrada y un
 ## desvío `rel` respecto a la mirada.
 ##
-## Con objetivo fijado los clips nuevos de strafe (`run_left`/`run_right`,
-## Left/Right Strafe) están autorados mirando hacia el movimiento: el torso
-## queda girado ~±53° y, al encarar la raíz al enemigo, el héroe se ve de lado
-## o de espaldas. No hay un offset de yaw limpio que arregle la mirada sin
-## torcer también el paso lateral, así que con objetivo se reutilizan los
-## strafes frontales (Great Sword Strafe: `walk_left`/`walk_right`). El ritmo
-## de `actualizar_ritmo()` los acelera a la velocidad de carrera. Los clips
-## nuevos quedan reservados para cuando no hay objetivo fijado.
+## Carrera: sin objetivo los clips Unarmed (`run`, `run_back`, `run_left/right`)
+## son los que miran al movimiento. Con objetivo fijado se usan los Standing
+## (`run_fijado`, `run_back_fijado`) y, de lado, los strafes frontales
+## `walk_left/right`: el cuerpo sigue mirando al enemigo mientras las piernas
+## se desplazan de lado y `actualizar_ritmo()` las acelera a la carrera.
 func _variante_lado(nombre: String, input: Vector2, rel: float) -> String:
 	if input.length() < 0.1:
 		return nombre
-	if absf(rel) > 2.356 and puede(nombre + "_back"):
-		return nombre + "_back"
-	var con_objetivo: bool = personaje._mirada_fija()
-	if nombre == "walk":
-		if rel > 0.785 and puede("walk_right"):
-			return "walk_right"
-		if rel < -0.785 and puede("walk_left"):
-			return "walk_left"
-	elif nombre == "run":
-		if rel > 0.785:
-			if con_objetivo and puede("walk_right"):
+	var foco: bool = personaje._mirada_fija()
+	if absf(rel) > 2.356:
+		if nombre == "run":
+			if foco:
+				if puede("run_back_fijado"):
+					return "run_back_fijado"
+			elif puede("run_back"):
+				return "run_back"
+			return nombre
+		if nombre == "crouch_walk":
+			if puede("crouch_walk_back"):
+				return "crouch_walk_back"
+			return nombre
+		if puede(nombre + "_back"):
+			return nombre + "_back"
+		return nombre
+	if rel > 0.785:
+		if nombre == "walk":
+			if puede("walk_right"):
 				return "walk_right"
-			if not con_objetivo and puede("run_right"):
+		elif nombre == "crouch_walk":
+			if puede("crouch_walk_right"):
+				return "crouch_walk_right"
+		elif nombre == "run":
+			if foco:
+				if puede("walk_right"):
+					return "walk_right"
+			elif puede("run_right"):
 				return "run_right"
-		if rel < -0.785:
-			if con_objetivo and puede("walk_left"):
+	elif rel < -0.785:
+		if nombre == "walk":
+			if puede("walk_left"):
 				return "walk_left"
-			if not con_objetivo and puede("run_left"):
+		elif nombre == "crouch_walk":
+			if puede("crouch_walk_left"):
+				return "crouch_walk_left"
+		elif nombre == "run":
+			if foco:
+				if puede("walk_left"):
+					return "walk_left"
+			elif puede("run_left"):
 				return "run_left"
+	if nombre == "run" and foco and puede("run_fijado"):
+		return "run_fijado"
 	return nombre
 ## Límites del ritmo de locomoción (al arrancar y frenar no baja de aquí).
 ## El máximo de 2,4 cubre el strafe de carrera con clips de andar y, si una
@@ -150,7 +218,7 @@ func actualizar_ritmo() -> void:
 		cuerpo.ajustar_ritmo(1.0)
 		return
 	var referencia: float = p.walk_speed * factor_profundidad
-	if anim in ["run", "run_back", "run_left", "run_right"]:
+	if anim in ["run", "run_back", "run_left", "run_right", "run_fijado", "run_back_fijado"]:
 		referencia *= p.multiplicador_correr
 	var vel: Vector2 = p.movimiento.velocidad
 	var rapidez: float = vel.length()
@@ -278,17 +346,38 @@ func _crear_cuerpo_3d() -> void:
 		cuerpo.tipo_estela = int(p.definicion.cuerpo.estela)
 	if str(p.animaciones_3d.get("walk_back", "")) != "":
 		cuerpo.velocidades["walk_back"] = cuerpo.velocidades["walk"]
-	if str(p.animaciones_3d.get("run_back", "")) != "":
-		# El paso del run_back es más corto que el del run: se acelera algo.
-		cuerpo.velocidades["run_back"] = cuerpo.velocidades["run"] * 1.2
 	if str(p.animaciones_3d.get("run_left", "")) != "":
 		# Los strafes de carrera tienen zancada propia; se ajusta el ciclo para
-		# que el pie no patine al correr de lado con el objetivo fijado. Este
-		# clip (Left Strafe) va naturalmente más rápido que `run`: a 0,85 los
-		# pies iban demasiado deprisa, así que se baja a ~0,62 de la carrera.
+		# que el pie no patine al correr de lado sin objetivo. Este clip
+		# (Left Strafe) va naturalmente más rápido que `run`: se deja a ~0,62
+		# de la carrera, igual que antes.
 		cuerpo.velocidades["run_left"] = cuerpo.velocidades["run"] * 0.62
 	if str(p.animaciones_3d.get("run_right", "")) != "":
 		cuerpo.velocidades["run_right"] = cuerpo.velocidades["run"] * 0.62
+	# Factores de ciclo de las dos carreras, medidos con la zancada real de
+	# cada clip para que el pie no patine. La velocidad de juego es la misma
+	# (walk_speed 75 × multiplicador_correr 1,9 = 142,5 px/s ≈ 5,59 m/s con
+	# px_por_metro 25,5). La base de `cuerpo.velocidades` ya aplica
+	# walk_speed / 110 = 0,682, así que la referencia de carrera es 1,670.
+	#   run             Unarmed Run Forward: 2,507 m / 0,80 s = 3,134 m/s
+	#                   → 5,59 / (3,134 × 1,670) ≈ 1,068
+	#   run_back        Unarmed Run Back:    1,865 m / 0,77 s = 2,422 m/s
+	#                   → 5,59 / (2,422 × 1,670) ≈ 1,381
+	#   run_fijado      Standing Run Forward: 2,139 m / 0,73 s = 2,930 m/s
+	#                   → 5,59 / (2,930 × 1,670) ≈ 1,142
+	#   run_back_fijado Standing Run Back:    1,792 m / 0,80 s = 2,240 m/s
+	#                   → 5,59 / (2,240 × 1,670) ≈ 1,494
+	# Los dos últimos son los factores antiguos (run ×1,14 y run_back ×1,245
+	# sobre el ×1,2 previo); quedan separados de los Unarmed.
+	var carrera: float = cuerpo.velocidades["run"]
+	if str(p.animaciones_3d.get("run", "")) != "":
+		cuerpo.velocidades["run"] = carrera * 1.068
+	if str(p.animaciones_3d.get("run_back", "")) != "":
+		cuerpo.velocidades["run_back"] = carrera * 1.381
+	if str(p.animaciones_3d.get("run_fijado", "")) != "":
+		cuerpo.velocidades["run_fijado"] = carrera * 1.142
+	if str(p.animaciones_3d.get("run_back_fijado", "")) != "":
+		cuerpo.velocidades["run_back_fijado"] = carrera * 1.494
 	if str(p.animaciones_3d.get("change_direction", "")) != "":
 		# Clips reservados: hoy no se disparan automáticamente, pero quedan
 		# mapeados y con su velocidad preparada para más adelante. `duracion()`
@@ -302,18 +391,33 @@ func _crear_cuerpo_3d() -> void:
 		cuerpo.velocidades["walk_left"] = cuerpo.velocidades["walk"] * 0.96
 	if str(p.animaciones_3d.get("walk_right", "")) != "":
 		cuerpo.velocidades["walk_right"] = cuerpo.velocidades["walk"] * 0.88
-	if str(p.animaciones_3d.get("block_walk", "")) != "":
-		# La zancada agachada es más corta que la de andar; a la velocidad de
-		# guardia (45 %) el clip debe ir algo más lento que el walk.
-		cuerpo.velocidades["block_walk"] = cuerpo.velocidades["walk"] * 0.816
-	if str(p.animaciones_3d.get("block_walk_left", "")) != "":
+	if str(p.animaciones_3d.get("crouch_walk", "")) != "":
+		# Cuclillas: la zancada agachada es más corta que la de andar, así que
+		# el ciclo va más rápido. `actualizar_ritmo()` lo frena al 45 % de la
+		# velocidad de andar, igual que antes con los clips `block_walk`.
+		cuerpo.velocidades["crouch_walk"] = cuerpo.velocidades["walk"] * 0.816
+	if str(p.animaciones_3d.get("crouch_walk_back", "")) != "":
+		# Mismo ciclo que `crouch_walk` invertido: misma zancada y velocidad.
+		cuerpo.velocidades["crouch_walk_back"] = cuerpo.velocidades["crouch_walk"]
+	if str(p.animaciones_3d.get("crouch_walk_left", "")) != "":
 		# Paso lateral agachado: 1,25 m en 1,27 s frente a los 1,37 m en 1,03 s
-		# de `block_walk`. Al tener menos zancada por ciclo debe girar más
+		# de `crouch_walk`. Al tener menos zancada por ciclo debe girar más
 		# rápido para no patinar: 0,816 × (1,33 / 0,99) ≈ 1,10 del walk.
-		cuerpo.velocidades["block_walk_left"] = cuerpo.velocidades["walk"] * 1.10
-	if str(p.animaciones_3d.get("block_walk_right", "")) != "":
+		cuerpo.velocidades["crouch_walk_left"] = cuerpo.velocidades["walk"] * 1.10
+	if str(p.animaciones_3d.get("crouch_walk_right", "")) != "":
 		# Misma cuenta con 1,16 m en 1,10 s: 0,816 × (1,33 / 1,05) ≈ 1,03.
-		cuerpo.velocidades["block_walk_right"] = cuerpo.velocidades["walk"] * 1.03
+		cuerpo.velocidades["crouch_walk_right"] = cuerpo.velocidades["walk"] * 1.03
+	# Guardia con piernas de andar: mismo clip de piernas que walk/strafe, así
+	# que hereda su velocidad. El ritmo de `actualizar_ritmo()` lo frena al
+	# 45 % de la guardia, que es justo la velocidad con la que se mueve.
+	if str(p.animaciones_3d.get("defense_walk", "")) != "":
+		cuerpo.velocidades["defense_walk"] = cuerpo.velocidades["walk"]
+	if str(p.animaciones_3d.get("defense_walk_back", "")) != "":
+		cuerpo.velocidades["defense_walk_back"] = cuerpo.velocidades["walk_back"]
+	if str(p.animaciones_3d.get("defense_walk_left", "")) != "":
+		cuerpo.velocidades["defense_walk_left"] = cuerpo.velocidades["walk_left"]
+	if str(p.animaciones_3d.get("defense_walk_right", "")) != "":
+		cuerpo.velocidades["defense_walk_right"] = cuerpo.velocidades["walk_right"]
 
 	var rangos_estela := {}
 	if p.definicion:

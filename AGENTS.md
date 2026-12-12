@@ -26,6 +26,11 @@ delegar queda a criterio del agente principal según el alcance. Para una sesió
 larga de trabajo sobre el héroe, se puede cambiar a ese agente como principal
 (Tab).
 
+El agente `heroe` se auto-contextualiza: si arranca sin contexto, barre y audita
+todo lo del Abade desde el código (escena, scripts, componentes, definiciones,
+shaders, cámara y tests) antes de editar. No hace falta pasarle un resumen del
+estado; sí conviene darle el objetivo concreto.
+
 Si un cambio toca código compartido (`scripts/personaje.gd`,
 `scripts/componentes/`), hay que comprobar que el enemigo y el sparring siguen
 funcionando.
@@ -77,5 +82,9 @@ propia, ni al terminar un cambio ni al detectar archivos modificados.
 - Lánzalo con `/auditar [alcance]`. El comando corre en segundo plano
   (`subagent: true`): la sesión principal queda libre mientras audita.
 - Si no se indica alcance, audita el árbol de trabajo y los últimos commits.
-- Al terminar, muestra al usuario el resumen, los hallazgos graves y la ruta
-  del informe.
+- Además de auditar, **borra los ficheros huérfanos** que detecte (`.uid` sin
+  dueño, scripts o recursos sin referencias, basura temporal) y deja constancia
+  en el apartado "Limpieza de huérfanos" del informe. No toca el índice de git:
+  las bajas aparecen como cambios del árbol de trabajo.
+- Al terminar, muestra al usuario el resumen, los hallazgos graves, los
+  ficheros borrados y la ruta del informe.

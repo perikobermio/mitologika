@@ -65,7 +65,7 @@ var velocidades := {}
 ## valor por defecto. La definición del personaje puede cambiar cualquiera.
 var mezclas := {
 	"*": 0.08,
-	"idle": 0.2, "walk": 0.15, "walk_back": 0.15, "walk_left": 0.15, "walk_right": 0.15, "block_walk": 0.15, "block_walk_left": 0.15, "block_walk_right": 0.15, "run": 0.15, "run_back": 0.15, "cast_walk": 0.15,
+	"idle": 0.2, "walk": 0.15, "walk_back": 0.15, "walk_left": 0.15, "walk_right": 0.15, "crouch_walk": 0.15, "crouch_walk_back": 0.15, "crouch_walk_left": 0.15, "crouch_walk_right": 0.15, "defense_walk": 0.15, "defense_walk_back": 0.15, "defense_walk_left": 0.15, "defense_walk_right": 0.15, "run": 0.15, "run_back": 0.15, "run_fijado": 0.15, "run_back_fijado": 0.15, "cast_walk": 0.15,
 	"attack": 0.05, "attack2": 0.05, "attack3": 0.05,
 	# Transiciones por pareja (origen>destino). Mandan sobre la clave del
 	# destino. Las de locomoción se sincronizan de fase en `poner()`.
@@ -76,8 +76,25 @@ var mezclas := {
 	"walk>walk_left": 0.12, "walk_left>walk": 0.12,
 	"walk>walk_right": 0.12, "walk_right>walk": 0.12,
 	"walk_left>walk_right": 0.1, "walk_right>walk_left": 0.1,
-	"block>block_walk": 0.1, "block_walk>block": 0.1,
-	"block_walk_left>block_walk_right": 0.1, "block_walk_right>block_walk_left": 0.1,
+	"block>defense_walk": 0.1, "defense_walk>block": 0.1,
+	"defense_walk>defense_walk_back": 0.15, "defense_walk_back>defense_walk": 0.15,
+	"defense_walk_back>defense_walk_left": 0.1, "defense_walk_back>defense_walk_right": 0.1,
+	"defense_walk_back>block": 0.1,
+	"defense_walk_left>defense_walk_right": 0.1, "defense_walk_right>defense_walk_left": 0.1,
+	# Cuclillas: entrada y salida del reposo/marcha, y pasos laterales.
+	"idle>crouch_idle": 0.15, "crouch_idle>idle": 0.15,
+	"walk>crouch_walk": 0.12, "crouch_walk>walk": 0.12,
+	"crouch_walk>crouch_walk_back": 0.15, "crouch_walk_back>crouch_walk": 0.15,
+	"crouch_walk_back>crouch_walk_left": 0.1, "crouch_walk_back>crouch_walk_right": 0.1,
+	"crouch_walk_left>crouch_walk_right": 0.1, "crouch_walk_right>crouch_walk_left": 0.1,
+	"crouch_walk>crouch_idle": 0.15, "crouch_idle>crouch_walk": 0.15,
+	# Guardia sobre cuclillas: al salir de L1 se vuelve a la marcha agachada.
+	"defense_walk>crouch_walk": 0.12, "crouch_walk>defense_walk": 0.12,
+	# Idle ambiental: mirar alrededor entra y sale del reposo con calma.
+	"idle_look_1": 0.25, "idle_look_2": 0.25,
+	"idle>idle_look_1": 0.25, "idle>idle_look_2": 0.25,
+	"idle_look_1>idle": 0.25, "idle_look_2>idle": 0.25,
+	"idle_look_1>idle_look_2": 0.25, "idle_look_2>idle_look_1": 0.25,
 	"block>levantarse": 0.1, "levantarse>idle": 0.15,
 	"attack>idle": 0.15, "attack2>idle": 0.15, "attack3>idle": 0.15,
 	"estocada>idle": 0.15,
@@ -86,7 +103,7 @@ var mezclas := {
 	"hurt>idle": 0.1, "block>idle": 0.15, "levantarse": 0.1,
 }
 ## Animaciones lógicas cuyo ritmo sigue a la velocidad real (ajustar_ritmo).
-const CON_RITMO := ["walk", "walk_back", "walk_left", "walk_right", "block_walk", "block_walk_left", "block_walk_right", "run", "run_back", "cast_walk"]
+const CON_RITMO := ["walk", "walk_back", "walk_left", "walk_right", "crouch_walk", "crouch_walk_back", "crouch_walk_left", "crouch_walk_right", "defense_walk", "defense_walk_back", "defense_walk_left", "defense_walk_right", "run", "run_back", "run_fijado", "run_back_fijado", "cast_walk"]
 ## Reproduce los ataques por fases (carga/golpe/reposo). El héroe lo usa; los
 ## enemigos lo desactivan para conservar su animación de ataque de siempre.
 var usar_fases_ataque := true
@@ -276,7 +293,7 @@ func _ready() -> void:
 			_detectar_idle()
 			# Algunos modelos traen caminar/correr sin bucle: el héroe se pararía
 			# en el último fotograma. Los ciclos siempre se repiten.
-			for nombre in ["idle", "walk", "walk_back", "walk_left", "walk_right", "block_walk", "block_walk_left", "block_walk_right", "run", "run_back", "cast_walk"]:
+			for nombre in ["idle", "walk", "walk_back", "walk_left", "walk_right", "crouch_idle", "crouch_walk", "crouch_walk_back", "crouch_walk_left", "crouch_walk_right", "defense_walk", "defense_walk_back", "defense_walk_left", "defense_walk_right", "run", "run_back", "run_fijado", "run_back_fijado", "cast_walk", "idle_look_1", "idle_look_2"]:
 				if tiene(nombre):
 					_ap.get_animation(animaciones[nombre]).loop_mode = Animation.LOOP_LINEAR
 		_preparar_estela(m)

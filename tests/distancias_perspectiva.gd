@@ -93,6 +93,11 @@ func _medir_andar(direccion: Vector2, y: float) -> Vector2:
 
 func _medir_rodar(direccion: Vector2, y: float) -> Dictionary:
 	heroe.global_position = Vector2(X, y)
+	# La voltereta cuesta stamina (fase 6): cada medición parte con la barra
+	# llena para poder repetir la prueba varias veces.
+	var estado: Node = root.get_node_or_null("Estado")
+	if estado:
+		estado.stamina = estado.stamina_max
 	await create_timer(0.15).timeout
 	_mover(direccion)
 	await physics_frame

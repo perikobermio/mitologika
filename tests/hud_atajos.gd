@@ -1,7 +1,7 @@
 extends SceneTree
 ## Atajos del HUD (fase 4 parcial): columna vertical compacta integrada bajo el
-## medallón del avatar, con hacha, rayo y poción, iconos procedurales, ranura
-## activa y comportamiento sin `Estado`.
+## medallón del avatar, con hacha, rayo y poción, iconos procedurales, tres
+## cuadros de estilo uniforme y comportamiento sin `Estado`.
 
 var fallos := 0
 
@@ -47,31 +47,34 @@ func _initialize() -> void:
 		"las etiquetas son HACHA, RAYO y POCIÓN (%s)" % [etiquetas])
 	_check(tipos == ["hacha", "rayo", "pocion"],
 		"cada ranura declara su icono (%s)" % [tipos])
-	var activas := 0
+	var sin_marca_activa := true
 	for ranura in atajos.ranuras:
-		if bool(ranura.get("activa", false)):
-			activas += 1
-	_check(activas == 1, "solo una ranura está activa y resaltada")
-	_check(atajos.indice_activo >= 0 and atajos.indice_activo < 3,
-		"el índice activo está dentro de la tira")
+		if ranura.has("activa"):
+			sin_marca_activa = false
+	_check(sin_marca_activa,
+		"ninguna ranura lleva marca visual de activa")
+	_check(not atajos.has_method("tiene_indicador")
+		and not atajos.has_method("rect_indicador")
+		and not atajos.has_method("_dibujar_selector"),
+		"no queda ningún selector ni indicador de activa")
 	var rellenas := 0
 	for i in atajos.ranuras.size():
 		if atajos.rellena_ranura(i):
 			rellenas += 1
 	_check(rellenas == 3, "las tres ranuras tienen relleno propio")
-	var con_selector := 0
-	for i in atajos.ranuras.size():
-		if atajos.tiene_indicador(i):
-			con_selector += 1
-	_check(con_selector == 1, "solo la ranura activa muestra el selector")
-	_check(atajos.tiene_indicador(atajos.indice_activo),
-		"el selector apunta a la ranura activa")
-	var selector_solo_activa := true
-	for i in atajos.ranuras.size():
-		if i != atajos.indice_activo and atajos.tiene_indicador(i):
-			selector_solo_activa = false
-	_check(selector_solo_activa,
-		"las ranuras inactivas no muestran el selector")
+	var estilo0: Dictionary = atajos.estilo_ranura(0)
+	var estilo1: Dictionary = atajos.estilo_ranura(1)
+	var estilo2: Dictionary = atajos.estilo_ranura(2)
+	_check(estilo1 == estilo0 and estilo2 == estilo0,
+		"las tres ranuras comparten exactamente el mismo estilo")
+	var relleno_comun: Color = estilo0["relleno"]
+	var borde_comun: Color = estilo0["borde"]
+	_check(relleno_comun == atajos.color_relleno
+		and relleno_comun.a >= 0.85
+		and borde_comun.a > 0.0
+		and float(estilo0["grosor"]) > 0.0
+		and is_equal_approx(float(estilo0["opacidad"]), 1.0),
+		"mismo relleno negro, borde, grosor y opacidad en las tres")
 	_check(atajos.coste_magia > 0.0,
 		"lee el coste del rayo de Estado (%.0f)" % atajos.coste_magia)
 
@@ -110,11 +113,6 @@ func _initialize() -> void:
 		"cada ranura queda debajo de la anterior sin solaparse")
 	_check(r0.position.x >= 0.0 and r2.end.y <= atajos.size.y,
 		"las ranuras caben dentro del Control de la columna")
-	var r_activa: Rect2 = atajos.rect_ranura(atajos.indice_activo)
-	var selector: Rect2 = atajos.rect_indicador(atajos.indice_activo)
-	_check(selector.position.x >= 0.0 and selector.end.x <= r_activa.position.x
-		and selector.end.y <= atajos.size.y,
-		"el selector cabe a la izquierda del cuadro activo")
 	_check(esquina.size.y >= atajos.position.y + r2.end.y,
 		"el panel de la esquina crece hasta el último cuadro")
 	_check(atajos.ancho_etiqueta("POCIÓN") <= atajos.tamano_ranura.x - 6.0,

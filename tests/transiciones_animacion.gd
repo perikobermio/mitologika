@@ -45,10 +45,10 @@ func _initialize() -> void:
 	_imprimir("attack>idle", 0.25)
 
 	_cambiar("block")
-	_cambiar("block_walk")
-	_imprimir("block>block_walk", 0.1)
+	_cambiar("defense_walk")
+	_imprimir("block>defense_walk", 0.1)
 	_cambiar("block")
-	_imprimir("block_walk>block", 0.1)
+	_imprimir("defense_walk>block", 0.1)
 
 	print("\n--- sincronía de fase")
 	_cambiar("walk")

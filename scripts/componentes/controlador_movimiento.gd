@@ -183,10 +183,12 @@ func andar(input: Vector2, rapidez: float) -> void:
 	desplazar(vel)
 
 
-## Movimiento normal: caminar o correr.
-func mover(input: Vector2, correr: bool) -> void:
+## Movimiento normal: caminar o correr. `multiplicador` deja escalar la
+## velocidad (agachado o cualquier otra marcha lenta) sin tocar `walk_speed`.
+func mover(input: Vector2, correr: bool, multiplicador := 1.0) -> void:
 	var p = personaje
-	andar(input, p.walk_speed * (p.multiplicador_correr if correr else 1.0))
+	andar(input, p.walk_speed * multiplicador * (
+		p.multiplicador_correr if correr else 1.0))
 
 
 ## Andar durante una acción que lo permite (primer golpe, cubrirse). La mirada

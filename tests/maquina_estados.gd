@@ -5,7 +5,8 @@ extends SceneTree
 ##  - Las transiciones prohibidas se rechazan y cuentan (rechazos).
 ##  - Las interrupciones (golpeado, aturdido, muerte) entran desde cualquier
 ##    acción; de la muerte solo se sale con revivir.
-##  - Desde el bloqueo se puede pasar al parry (en el juego, con V).
+##  - Desde el bloqueo se puede pasar a parry, ataque, voltereta, poción y
+##    magia; al terminar, si L1 sigue pulsado se vuelve a `block`.
 
 func _initialize() -> void:
 	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
@@ -30,7 +31,7 @@ func _initialize() -> void:
 		["roll", "block"], ["roll", "attack"], ["recuperacion", "attack"],
 		["attack", "block"], ["attack", "roll"], ["parry", "attack"],
 		["pocima", "attack"], ["aturdido", "attack"], ["cast", "attack"],
-		["hurt", "roll"], ["block", "attack"],
+		["hurt", "roll"],
 	]
 	var rechazadas := 0
 	for par in prohibidas:
@@ -42,7 +43,9 @@ func _initialize() -> void:
 
 	var permitidas := [
 		["attack", "recuperacion"], ["attack", "attack"], ["recuperacion", ""],
-		["block", "parry"], ["block", ""], ["magia", "cast"], ["roll", ""],
+		["block", "parry"], ["block", "attack"], ["block", "roll"],
+		["block", "pocima"], ["block", "magia"], ["block", ""],
+		["magia", "cast"], ["roll", ""],
 	]
 	var aceptadas := 0
 	for par in permitidas:

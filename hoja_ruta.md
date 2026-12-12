@@ -308,9 +308,9 @@ Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia
 
 Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 
-**Último punto implementado: fase 4.5, diferentes daños y recuperaciones.**
+**Último punto implementado: fases 5 (defensa y parry) y 6 (esquiva) con coste de stamina.**
 **Combo del héroe: `doble_tajo_y_salto` («Doble Tajo y Salto»), ya como entidad `DefinicionCombo`.**
-**Siguiente: fase 5, defensa y parry.** La fase 4.3 queda cerrada: no hay ventana de cancelación; se mantiene la duración fija y el buffer valida la entrada.
+**Siguiente: fase 7, Target Lock.** La fase 4.3 queda cerrada: no hay ventana de cancelación; se mantiene la duración fija y el buffer valida la entrada.
 
 | Fase | Punto | Estado |
 |---|---|---|
@@ -336,8 +336,8 @@ Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 | | 4.3 Ventanas de encadenamiento | ✅ cerrada sin cancelar animación (duración fija) |
 | | 4.4 Coste de stamina | ✅ ataques y combos |
 | | 4.5 Diferentes daños y recuperaciones | ✅ escala de daño y remate más fuerte/lento |
-| 5. Defensa y parry | 5.1–5.5 | pendiente |
-| 6. Esquiva | 6.1–6.5 | pendiente |
+| 5. Defensa y parry | 5.1–5.5 | ✅ direccional, persistente, parry y stamina |
+| 6. Esquiva | 6.1–6.5 | ✅ dirección, i-frames y stamina |
 | 7. Target Lock | 7.1–7.6 | pendiente |
 | 8. IA enemiga | 8.1–8.6 | en curso (IA 8.1 ✅) |
 
@@ -516,28 +516,39 @@ El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo 
 
 | Animación lógica | Clip del GLB | Origen |
 |---|---|---|
-| `idle` | `idle` | `Unarmed Idle.fbx` |
-| `walk`, `run` | `walk`, `run` | Mixamo: `Standing Walk Forward`, `Unarmed Run Forward` |
-| `walk_back`, `run_back` | `walk_back`, `run_back` | Mixamo: `Standing Walk Back`, `Unarmed Run Back` |
+| `idle` | `idle` | `Standing Idle.fbx` (`assets/moves/Brute`) |
+| `idle_look_1`, `idle_look_2` | `idle_look_1`, `idle_look_2` | `Standing Idle Looking Ver. 1/2.fbx` (`assets/moves/Brute`) |
+| `walk` | `walk` | Mixamo: `Standing Walk Forward` |
+| `walk_back` | `walk_back` | Mixamo: `Standing Walk Back` |
+| `run` | `run` | `Unarmed Run Forward.fbx` (sin objetivo) |
+| `run_back` | `run_back` | `Unarmed Run Back.fbx` (sin objetivo) |
+| `run_fijado` | `run_fijado` | `Standing Run Forward.fbx` (`assets/moves/Brute`, con objetivo) |
+| `run_back_fijado` | `run_back_fijado` | `Standing Run Back.fbx` (`assets/moves/Brute`, con objetivo) |
 | `walk_left`, `walk_right` | `walk_left`, `walk_right` | `Great Sword Strafe Left/Right.fbx` (strafe andando) |
-| `run_left`, `run_right` | `run_left`, `run_right` | `Left Strafe.fbx`, `Right Strafe.fbx` (strafe corriendo) |
+| `run_left`, `run_right` | `run_left`, `run_right` | `Left Strafe.fbx`, `Right Strafe.fbx` (strafe corriendo sin objetivo) |
 | `change_direction`, `run_turn_180` | `change_direction`, `run_turn_180` | `Change Direction.fbx`, `Running Turn 180.fbx` (giros de carrera) |
 | `attack` | `attack` | `Standing Melee Combo Attack Ver. 3.fbx`, frames 3–40 (primer golpe) |
 | `attack2` | `attack2` | `Standing Melee Combo Attack Ver. 3.fbx`, frames 40–83 (segundo golpe; comparte el frame 40 con `attack`) |
 | `attack3` | `attack3` | `Standing Melee Run Jump Attack.fbx`, frames 22–110 (salto y golpe descendente) |
 | `estocada` | `estocada` | `Standing Melee Attack Kick Ver. 1.fbx` |
 | `block` | `block` | `Standing Block Idle.fbx` |
-| `block_walk` | `block_walk` | `Crouched Walking.fbx` |
-| `block_walk_left`, `block_walk_right` | `block_walk_left`, `block_walk_right` | `Crouched Sneaking Left.fbx` (39 frames, ~1,27 s), `Crouched Sneaking Right.fbx` (34 frames, ~1,10 s) |
+| `block_react` | `block_react` | `Standing Block React Large.fbx` (`assets/moves/Brute`) |
+| `defense_walk`, `defense_walk_back` | `defense_walk`, `defense_walk_back` | Compuesto: torso de `Standing Block Idle` + piernas de `Standing Walk Forward/Back` |
+| `defense_walk_left`, `defense_walk_right` | `defense_walk_left`, `defense_walk_right` | Compuesto: torso de `Standing Block Idle` + piernas de `Great Sword Strafe Left/Right` |
+| `crouch_idle` | `crouch_idle` | `Crouch Idle.fbx` (`assets/moves/Brute`) |
+| `crouch_walk` | `crouch_walk` | `Crouched Walking.fbx` |
+| `crouch_walk_back` | `crouch_walk_back` | `Crouched Walking.fbx` invertido en el tiempo (misma zancada) |
+| `crouch_walk_left`, `crouch_walk_right` | `crouch_walk_left`, `crouch_walk_right` | `Crouched Sneaking Left.fbx`, `Crouched Sneaking Right.fbx` (este horneado con giro de 180°) |
 | `levantarse` | `levantarse` | `Crouch To Standing Idle.fbx` (20 frames, ~0,63 s) |
-| `hurt` | `hurt` | `Hit To Body.fbx` |
+| `hurt` | `hurt` | `Standing React Large Gut.fbx` (`assets/moves/Brute`) |
+| `hurt_left`, `hurt_right` | `hurt_left`, `hurt_right` | `Standing React Large From Left/Right.fbx` (`assets/moves/Brute`) |
 | `roll` | `roll` | `Sprinting Forward Roll.fbx` |
 | `item` | `item` | `Drinking.fbx`, escalado a 2 s |
 | `cast`, `cast_walk` | `cast`, `cast_walk` | pastor retargeteado |
 | `die` | `die` | pastor retargeteado |
 
-- **Generación:** `assets/characters/brute/generar_brute.py` importa Brute, copia las animaciones Mixamo (comparten el rig `mixamorig:*`) y retargetea las del pastor con deltas de mundo, usando la pose del idle de Brute como referencia. Guarda `source/brute.blend` y exporta `brute.glb`.
-- **Locomoción direccional:** `ControladorAnimacion._variante_locomocion()` elige el clip según el movimiento respecto a la mirada: `walk_left`/`walk_right` y `run_left`/`run_right` para los lados, `walk_back`/`run_back` para atrás y `walk`/`run` de frente. Los laterales de andar son strafes reales (Great Sword Strafe): el cuerpo sigue mirando al objetivo y los pies se desplazan de lado. **Con objetivo fijado, correr de lado usa también `walk_left`/`walk_right`**, porque los clips nuevos `run_left`/`run_right` (Left/Right Strafe) están autorados mirando al movimiento (~±53° de yaw de hombros) y, al encarar la raíz al enemigo, sacaban al héroe de lado o de espaldas. No hay un offset de yaw que corrija la mirada sin torcer el paso lateral, así que se reservan para sin objetivo y el ritmo de `actualizar_ritmo()` acelera los strafes frontales a velocidad de carrera. El GLB conserva `walk_unarmed`; para la marcha relajada basta mapear `"walk": "walk_unarmed"`.
+- **Generación:** `assets/characters/brute/generar_brute.py` importa Brute, copia las animaciones Mixamo (comparten el rig `mixamorig:*`) y retargetea las del pastor con deltas de mundo, usando la pose del idle de Brute como referencia. Los clips nuevos de Brute se leen de `assets/moves/Brute/` (constante `MOVES_BRUTE`; carpeta local en `.gitignore` de ~190 MB, necesaria para regenerar el GLB). Guarda `source/brute.blend` y exporta `brute.glb`. `hornear_mixamo` admite `giro` (grados de yaw horneados solo en la cadera, por conjugación pre-multiplicada con el eje Y local) y `reversa` (muestrea el clip de fin a inicio). `hornear_compuesto` combina dos FBX por nombre de hueso: torso/brazos/hacha de un clip estático y cadera/piernas del clip de paso; se usa para `defense_walk*`.
+- **Locomoción direccional y dos sets de carrera:** `ControladorAnimacion._variante_locomocion()` elige el clip según el movimiento respecto a la mirada. **Sin objetivo** el cuerpo gira hacia la entrada y la carrera usa el set Unarmed: `run`, `run_back`, `run_left`/`run_right` (Left/Right Strafe). **Con objetivo fijado** el cuerpo mira siempre al enemigo y se usa el set Standing: `run_fijado` delante, `run_back_fijado` atrás y `walk_left`/`walk_right` de lado (strafes frontales acelerados por `actualizar_ritmo()`). Los strafes de carrera `run_left/right` están autorados mirando al movimiento (~±53° de hombros) y con foco sacaban al héroe de lado/espaldas, así que quedan reservados para sin objetivo. El GLB conserva `walk_unarmed`; para la marcha relajada basta mapear `"walk": "walk_unarmed"`.
 - **Giros de carrera:** de momento están **suprimidos**. Cambiar de dirección mientras se corre no lanza `change_direction` ni `run_turn_180`; la carrera y la rotación normal de la raíz siguen funcionando. Los dos clips quedan mapeados y con velocidad preparada para retomarlos más adelante. `tests/giro_carrera.gd` comprueba que una inversión de 180°, un cambio de 90° y un giro progresivo del stick **no** activan ningún giro.
 - **Velocidad de los strafes:** los clips laterales tienen zancada propia. Su ciclo se ajusta a la zancada del `walk` con `walk_left = walk × 0,96` y `walk_right = walk × 0,88`; en carrera, `run_left`/`run_right = run × 0,62` para que el clip (más rápido de natural) no mueva las piernas de más al correr de lado. El strafe de carrera no está en `CON_RITMO`, así que `actualizar_ritmo()` no lo reacelera. Con objetivo fijado no se usan `run_left`/`run_right`: el héroe corre de lado con `walk_left`/`walk_right`, que sí están en `CON_RITMO` y suben a ~1,9× para acompañar la velocidad de carrera.
 - **Distancias por profundidad:** `ControladorAnimacion.factor_profundidad` (la escala de perspectiva sin `escala_heroe`) multiplica la velocidad de andar/correr, el retroceso y la voltereta, y `actualizar_ritmo()` lo usa como referencia para que los pies no patinen. Así una misma acción cubre las mismas "alturas" de personaje en todo el isométrico: en pantalla la distancia crece con la profundidad, pero relativa al cuerpo se mantiene. La voltereta, además, es uniforme sobre el suelo (`voltereta_uniforme_suelo`): recorre la misma distancia de suelo en todas las direcciones, así que en pantalla el eje vertical se ve a la mitad. `tests/distancias_perspectiva.gd` lo mide a Y = 180, 401, 620 y 760 (variación <2 %).
@@ -546,9 +557,14 @@ El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo 
 - **Cortes del combo:** el primer y el segundo golpe salen del mismo ataque doble (`Standing Melee Combo Attack Ver. 3`): `attack` son los frames 3–40 y `attack2` los frames 40–83, compartiendo el frame 40; así la pose del hacha al final del primero y al inicio del segundo coincide exactamente. El tercero es `Standing Melee Run Jump Attack` (frames 22–110): se conserva la altura del salto y se elimina el avance horizontal, y remata con la onda al caer. Estos tres ataques forman el combo `doble_tajo_y_salto` («Doble Tajo y Salto»). Los tiempos están en el modelo estándar (ver la sección de 4.1); `velocidad_animacion` ya no interviene.
 - **Arma y estela:** Brute no trae el bastón ni la malla `Estela` del pastor. El hacha es parte del modelo y sigue a la mano. El efecto vive en `scripts/efectos/estela_viento.gd`; `cuerpo_3d` solo monta el nodo, guarda la malla y la revela. Para los tres ataques se reconstruye la **trayectoria real de la hoja** con el `AnimationPlayer`: se muestrea el clip entero, se mide la **distancia de la punta al punto de contacto** (o la velocidad como respaldo) y el tramo de barrido va del **último máximo local antes del contacto** (fin del backswing) al **primero después** (fin del golpe). Así no entra el backswing y sí el barrido completo del primer ataque y el golpe del segundo, que sucede antes del contacto de la ventana. Se toma la mano que sujeta el arma y el vértice más lejano del hacha. La malla se reconstruye para el **rumbo actual**: la trayectoria se gira al yaw del héroe y se proyecta al plano de la cámara, para que el tajo se vea en las 8 direcciones. La cinta se traza perpendicular a la marcha de la punta (`EstelaViento.ANCHO`, 1,15 m, limitado al 55 % del recorrido para que un tajo corto no se pliegue) y se afina en los extremos. El revelado (`progreso`) va con la **posición real del clip dentro de ese tramo**: en el backswing no se ve nada; cuando la hoja empieza el barrido la estela crece con ella hasta el final; al pasar el final se apaga en `EstelaViento.FADE` (0,05 s). El tercer ataque (salto y hachazo) deja una gran franja vertical de arriba abajo. `unshaded` con alfa alto (0,85 en el centro), borde difuminado, filo algo más blanco, ruido/ondulación y cola visible del 80 % del recorrido. Las mallas viven en `_estela_verts` y comparten `_estela_vert`/`_estela_mat`; `_usar_estela` elige y reorienta la malla del golpe. Si no hay esqueleto se usan los abanicos de respaldo (`EstelaViento.ARCOS`). Si el modelo algún día trae `Estela`, se conserva la estela antigua. Los enemigos y la estocada no llevan esta estela.
 - **Tamaño y colisión:** `radio_pies = 9` y `zona_cuerpo.radio = 9` para el cuerpo grande. `scenes/abade.tscn` fija `pose_bloqueo = 0.0` para congelar la guardia del bloqueo de Brute.
-- **Velocidad de las piernas:** medida con la zancada real del Brute. `walk`/`walk_back` usan `velocidad_anim_caminar = 3.43` y `run`/`run_back`/`run_left`/`run_right` `velocidad_anim_correr = 2.45` (base 110). El valor exacto para no patinar era 4.1; se fue bajando a 3.0 y ahora a 2.45 para que las piernas de correr se vean más pausadas sin tocar `walk_speed` ni `multiplicador_correr`. El `run_back` va ×1.2 porque su paso es más corto. `block_walk` usa el 81,6 % de la velocidad del walk; con el 45 % de la guardia el paso cuadra. Los pasos laterales agachados parten de esa referencia y se ajustan por zancada: `block_walk_left = walk × 1,10` (1,25 m en 1,27 s frente a los 1,37 m en 1,03 s del `block_walk`) y `block_walk_right = walk × 1,03` (1,16 m en 1,10 s). Al tener menos zancada por ciclo, giran algo más rápido para no patinar.
-- **Guardia andando:** `ControladorDefensa.seguir_bloqueo()` elige el clip según la entrada respecto a la mirada. De frente o atrás usa `block_walk`; si el desvío es claramente lateral (`|rel| > 0,785`) usa `block_walk_right` con `rel > 0` y `block_walk_left` con `rel < 0` **solo sin objetivo fijado**. Con objetivo, los clips `Crouched Sneaking` miran al movimiento (el derecho ~180°) y dejaban al héroe de espaldas, así que la guardia lateral usa `block_walk` para mantener la mirada en el enemigo. Sin entrada vuelve a `block` (pose retenida). La velocidad no cambia (45 % de la guardia). `Crouched Walking` y `Crouched Sneaking Left/Right` son los clips.
-- **Salida de la guardia (`levantarse`):** al soltar el bloqueo, `ControladorDefensa.salir_bloqueo()` pasa al estado `levantarse` y reproduce `Crouch To Standing Idle.fbx` (~0,63 s) antes de volver a idle, en lugar de cortar el paso de cuclillas a de pie. La acción no deja moverse; al terminar, `accion_terminada` devuelve a neutral. Daño, aturdimiento y muerte la interrumpen como cualquier otra acción. El clip se exporta como `levantarse` en `generar_brute.py`.
+- **Velocidad de las piernas:** medida con la zancada real del Brute. `walk`/`walk_back` usan `velocidad_anim_caminar = 3.43` y la base de carrera `velocidad_anim_correr = 2.45` (base 110). El valor exacto para no patinar era 4.1; se fue bajando a 3.0 y ahora a 2.45 para que las piernas se vean más pausadas sin tocar `walk_speed` ni `multiplicador_correr`. Cada carrera aplica su factor de ciclo medido con la zancada real (velocidad de juego ≈ 8,20 m/s): `run` Unarmed 2,507 m/0,80 s → ×1,068; `run_back` Unarmed 1,865 m/0,77 s → ×1,381; `run_fijado` Standing 2,139 m/0,73 s → ×1,142; `run_back_fijado` Standing 1,792 m/0,80 s → ×1,494. Los antiguos ×1,14/×1,245 eran solo para Standing y quedan separados. `crouch_walk` usa el 81,6 % de la velocidad del walk y `crouch_walk_back` comparte clip/velocidad; los laterales agachados se ajustan por zancada: `crouch_walk_left = walk × 1,10` y `crouch_walk_right = walk × 1,03`. `defense_walk*` usa las mismas piernas que `walk*`, así que hereda su velocidad y el ritmo de `actualizar_ritmo()` la frena al 45 % de la guardia. Queda pendiente afinar a ojo las zancadas de `run*` y `defense_walk*` en `plaza`.
+- **Guardia andando (compuesta):** `ControladorDefensa.seguir_bloqueo()` elige el clip según la entrada respecto a la mirada: `defense_walk` delante (o como respaldo), `defense_walk_right` a la derecha, `defense_walk_left` a la izquierda y `defense_walk_back` cuando la entrada va contra la mirada (`|rel| > 2,356`). Son clips compuestos por `hornear_compuesto` (torso/hacha de `Standing Block Idle` + piernas del paso), así que miran en la dirección de la mirada y el arma no baja al andar. Sin entrada vuelve a `block` (pose retenida). La velocidad es el 45 % de la guardia. **Reacción al golpe bloqueado:** `ControladorDefensa.amortiguar()` arranca `block_react` y `t_reaccion`; `seguir_bloqueo()` deja pasar su duración sin mover ni cambiar de clip y después vuelve a `block`/`defense_walk`. Soltar el bloqueo cancela la reacción.
+- **Defensa persistente:** mientras L1 siga pulsado, desde `block` arrancan ataque, voltereta, poción, magia y parry (la tabla de `MaquinaEstados` lo permite y `Jugador._leer_acciones_en_guardia()` consume el buffer antes del frame común). Al terminar la acción, `_actualizar_control()` usa `Input.is_action_pressed("bloquear")` y vuelve a `block`; el parry acierta o falla y también retoma la guardia si L1 sigue pulsado.
+- **Stamina de defensa y esquiva (fases 5 y 6):** `coste_bloqueo = 10`, `coste_parry = 8` y `coste_voltereta = 25`, ajustables en `Personaje` y `DefinicionMovimiento`. Bloquear un impacto paga `coste_bloqueo`; si no llega, la guardia se rompe (el daño pasa entero, se pierde la postura y la reacción de daño deja al héroe expuesto). El parry paga al arrancar y no empieza sin stamina. La voltereta paga al arrancar y no empieza sin stamina. La fuente de verdad del héroe sigue siendo el `Estado` global.
+- **Idle ambiental:** tras unos 9 s quieto, sin acción y sin objetivo fijado, `Jugador._actualizar_control()` elige `idle_look_1` o `idle_look_2` al azar y llama `ControladorAnimacion.mirar_alrededor()`. Mientras `_mirando > 0` el reposo normal no pisa el clip; `Personaje._physics_process()` avanza `seguir_reposo(delta)` y al agotarse vuelve a `idle`. Cualquier entrada o acción cancela el idle ambiental.
+- **Salida de la guardia (`levantarse`):** al soltar el bloqueo **parado y de pie**, `ControladorDefensa.salir_bloqueo()` pasa al estado `levantarse` y reproduce `Crouch To Standing Idle.fbx` (~0,63 s) antes de volver a idle. Si se suelta **andando o corriendo**, `_esta_moviendose()` lo detecta y no reproduce la incorporación: se devuelve el control a la locomoción en el acto. Si el toggle `agachado` sigue activo, tampoco se usa `levantarse`: se vuelve a `crouch_idle`/`crouch_walk`. La acción no deja moverse; al terminar, `accion_terminada` devuelve a neutral. Daño, aturdimiento y muerte la interrumpen como cualquier otra acción.
+- **Crouch (toggle cuadrado/Ctrl):** `Personaje.agachado` es persistente y `Jugador._alternar_agachado()` lo cambia con `agacharse`. `ControladorAnimacion.poner()` remapea `idle` → `crouch_idle` y `walk`/`run` → `crouch_walk`; `_variante_lado()` elige `crouch_walk_back`/`crouch_walk_left`/`crouch_walk_right` según la mirada. La velocidad es `walk_speed × multiplicador_agachado` (0,45) y agachado no corre. Funciona con y sin objetivo fijado. Agachado **no** reduce daño: solo el estado `block` amortigua.
+- **Correr cancela la guardia:** `ControladorDefensa.seguir_bloqueo()` comprueba `_quiere_correr()` (el Jugador lee la tecla de correr y no corre si está agachado; la IA no corre). Si hay entrada y correr, sale del bloqueo y el héroe queda expuesto. La defensa persistente no reentra en `block` mientras se siga corriendo con dirección, aunque L1 esté pulsado. Con objetivo fijado la carrera usa `run_fijado`/`run_back_fijado` de frente/atrás y los strafes frontales `walk_left`/`walk_right` acelerados por el ritmo para los lados; el fijado se mantiene.
 - **Voltereta:** `distancia_voltereta = 90` px de suelo por defecto, escalada por `factor_profundidad` y uniforme en todas las direcciones (`ControladorMovimiento.voltereta_uniforme_suelo`). La velocidad se deriva de la duración real del clip (`velocidad_anim_esquivar`) y de la inercia de salida, así que ajustar la distancia no rompe la animación y el total cuadra. En pantalla, el eje vertical se ve a la mitad por ISO. Solo se edita `distancia_voltereta` (en `Personaje`, `DefinicionMovimiento` y el inspector); `velocidad_voltereta` es un valor interno que calcula Defensa al empezar la voltereta.
 - **El modelo manda:** el cuerpo de `abade.tres` sobrescribe el modelo/animaciones de la escena; el enemigo conserva `enemigo.tres`.
 
@@ -557,7 +573,7 @@ blender --background assets/characters/pastor_animado/source/pastor_animado.blen
   --python assets/characters/brute/generar_brute.py
 ```
 
-Pruebas: `tests/stamina.gd`, `tests/dano_combo.gd`, `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/ritmo_vertical.gd`, `tests/giro_carrera.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/estelas_brute.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/bloqueo_direccional.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd`, `tests/sparring.gd`, `tests/sparring_movset.gd` y `tests/sparring_golpe.gd`. La IA la cubren `tests/ia_compatibilidad.gd`, `tests/ia_vision_cono.gd`, `tests/ia_percepcion.gd`, `tests/ia_memoria.gd`, `tests/ia_oido.gd` y `tests/ia_alerta_aliados.gd`.
+Pruebas: `tests/stamina.gd`, `tests/stamina_defensa.gd`, `tests/dano_combo.gd`, `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/carrera_dos_sets.gd`, `tests/ritmo_vertical.gd`, `tests/giro_carrera.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/estelas_brute.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/bloqueo_direccional.gd`, `tests/agacharse.gd`, `tests/defensa_persistente.gd`, `tests/reacciones.gd`, `tests/guarda_movimiento.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd`, `tests/sparring.gd`, `tests/sparring_movset.gd` y `tests/sparring_golpe.gd`. La IA la cubren `tests/ia_compatibilidad.gd`, `tests/ia_vision_cono.gd`, `tests/ia_percepcion.gd`, `tests/ia_memoria.gd`, `tests/ia_oido.gd` y `tests/ia_alerta_aliados.gd`.
 
 ### Máquina de estados (fase 2.2 del roadmap)
 
@@ -572,7 +588,7 @@ Pruebas: `tests/stamina.gd`, `tests/dano_combo.gd`, `tests/combos.gd`, `tests/bu
 | neutral | attack, block, parry, roll, pocima, magia |
 | attack | siguiente golpe, recuperacion, neutral |
 | recuperacion | neutral (no se puede atacar) |
-| block | parry, **levantarse**, neutral |
+| block | parry, attack, roll, pocima, magia, **levantarse**, neutral |
 | levantarse | neutral |
 | parry, roll, pocima, cast, hurt, aturdido | neutral |
 | magia | cast, neutral |
@@ -581,7 +597,7 @@ Pruebas: `tests/stamina.gd`, `tests/dano_combo.gd`, `tests/combos.gd`, `tests/bu
 - **Interrupciones** (hurt, aturdido, die): se permiten desde cualquier acción salvo la muerte. La voltereta no recibe golpes por sus i-frames, no por la tabla. La limpieza de la acción interrumpida está centralizada en `Personaje._cancelar_acciones()` (fase 2.5).
 - **Un único punto de cambio:** todo pasa por `estados.cambiar(nueva)`; asignar `estados.accion` también se valida. Si una transición no está permitida, se rechaza, avisa con `push_warning` y se cuenta en el panel F3 (`rechazos` y la última). Para salir de la muerte se usa `forzar()` o `revivir()`.
 - **Movimiento por estado:** `permite_mover()` indica si la acción deja desplazarse (neutral, block y magia, sí; attack, no: ningún golpe deja caminar).
-- **Bloqueo → parry:** mantener C y pulsar V pasa al parry (hook `_quiere_parry` del cerebro).
+- **Bloqueo persistente:** mantener L1/Z y pulsar ataque, voltereta, poción, magia o parry inicia la acción desde la guardia; al terminar, `Jugador._actualizar_control()` vuelve a `block` mientras L1 siga pulsado. `_leer_acciones_en_guardia()` consume el buffer antes del frame común; el parry sigue gestionado por `ControladorDefensa`.
 
 El test es `tests/maquina_estados.gd`.
 
@@ -644,8 +660,11 @@ El `AnimationTree` de 2.3 ya mezclaba, pero con un tiempo por animación de dest
 | `walk>walk_left` / `walk_left>walk` | 0,12 s |
 | `walk>walk_right` / `walk_right>walk` | 0,12 s |
 | `walk_left>walk_right` / `walk_right>walk_left` | 0,10 s |
-| `block>block_walk` / `block_walk>block` | 0,10 s |
-| `block_walk_left>block_walk_right` / `block_walk_right>block_walk_left` | 0,10 s |
+| `block>defense_walk` / `defense_walk>block` | 0,10 s |
+| `defense_walk>defense_walk_back` / `defense_walk_back>defense_walk` | 0,15 s |
+| `defense_walk_back>defense_walk_left/right` / `defense_walk_back>block` | 0,10 s |
+| `defense_walk_left>defense_walk_right` / `defense_walk_right>defense_walk_left` | 0,10 s |
+| `idle>idle_look_1/2`, `idle_look_1/2>idle`, `idle_look_1>idle_look_2` | 0,25 s |
 | `attack>idle`, `attack2>idle`, `attack3>idle` | 0,15 s |
 | `attack>attack2`, `attack2>attack3` | 0,05 s |
 | `roll>idle`, `roll>walk` | 0,10 s |
@@ -685,7 +704,7 @@ No cambia el estado ni la animación por sí solo: eso lo decide el evento.
 | Muerte | Corta todo, pasa a `die` y deja el cuerpo listo para revivir. |
 | Poción del héroe | Sigue bebiendo aunque reciba daño; si muere, no llega a curarse. |
 
-**Reacción de daño.** `Personaje._reaccion_hurt()` pone `hurt` si el modelo lo tiene; si no, vuelve a neutral. El enemigo, que no define reacción propia, también corta su ataque al recibir un golpe.
+**Reacción de daño.** `Personaje._reaccion_hurt(direccion)` elige el clip según de dónde venga el golpe respecto a la mirada: `hurt_left` si `direccion < -0,785`, `hurt_right` si `> 0,785` y `hurt` de frente; los tres comparten el estado `hurt`. `recibir_golpe()` calcula esa dirección con el atacante y la deja en `_hurt_direccion` para la reacción del cerebro. Si el modelo no tiene el clip, vuelve a neutral. El enemigo, que no define reacción propia, también corta su ataque al recibir un golpe.
 
 **El test** es `tests/interrupciones.gd`: magia cortada por golpe, poción que continúa, ataque y recuperación limpiados, aturdimiento y muerte que cortan la magia, bloqueo que absorbe, voltereta con i-frames y revivir sin rayo activo.
 
@@ -804,6 +823,18 @@ Los ataques heredados de `enemigo.tres` mantienen `coste_stamina = 0`: la IA gen
 
 **El test** es `tests/stamina.gd`: gasto, regeneración tras la espera, suelo en 0, ataque sin stamina que no arranca, coste por golpe, corte del combo sin stamina para el siguiente (con el actual reproducido entero), duración fija intacta y enemigo genérico con coste 0. `tests/ataques_fijos.gd` rellena la stamina entre tramos porque mide tiempos, no economía.
 
+### Defensa, parry y esquiva con stamina (fases 5 y 6)
+
+| Acción | Coste | Sin stamina |
+|---|---:|---|
+| Bloquear un impacto (`coste_bloqueo`) | 10 | La guardia se rompe: daño entero y reacción `hurt`; no se descuenta nada. |
+| Parry (`coste_parry`) | 8 | No arranca; la barra avisa de recurso insuficiente. |
+| Voltereta (`coste_voltereta`) | 25 | No arranca; no se paga ni se mueve. |
+
+Los tres costes son `@export` en `Personaje` y `DefinicionMovimiento`. El bloqueo solo reduce daño con `estados.accion == "block"`; agachado no amortigua. La defensa es persistente: mientras L1 siga pulsado, ataque, voltereta, poción, magia y parry arrancan desde `block` y al terminar se vuelve a `block`. La poción usa la cruceta arriba (el triángulo queda libre) y la cruceta ya no mueve: el movimiento es stick izquierdo o teclado.
+
+**Tests:** `tests/stamina_defensa.gd` (bloqueo con/sin stamina, guardia rota, parry y voltereta), `tests/defensa_persistente.gd` (acciones desde L1 y retorno a `block`), `tests/guarda_movimiento.gd` (salida andando/parada, cancelación por carrera y retorno a crouch), `tests/agacharse.gd` (toggle, clips y daño), `tests/bloqueo_direccional.gd` y `tests/parry_bloqueo.gd`.
+
 ### Diferentes daños y recuperaciones (fase 4.5)
 
 Cada golpe del combo tiene su propio daño base y una escala de combo en `DefinicionCombo.escala_dano`. El daño directo se multiplica por esa escala; la onda expansiva mantiene su `onda_dano` propio y no se escala.
@@ -880,7 +911,7 @@ Ajustes por escena: la definición solo sobrescribe los campos que siguen en su 
 
 Fijado de objetivo: L3 (mando) o Tab (teclado) fija al enemigo visible y lo mantiene fijado hasta volver a pulsar; R3 o R pasa al siguiente enemigo visible. El héroe mira al enemigo fijado, puede moverse en cualquier dirección y dirige hacia él sus golpes y magias. El héroe usa el modelo Brute con esqueleto y hacha; el maniquí de la plaza usa la misma ficha Brute (`sparring.tres`) y los enemigos genéricos mantienen el pastor (`enemigo.tres`). Ambos van por el mismo cuerpo 3D isométrico y orientación continua de 360°.
 
-Rayo: se carga manteniendo cuadrado o C; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Si el parry acierta y se sigue manteniendo cubrirse, vuelve al bloqueo en lugar de quedar en idle; si falla (no para ningún golpe), queda expuesto hasta que acabe la acción. El test es `tests/parry_bloqueo.gd`. Cubrirse: L1 o Z; reduce el daño, se puede andar al 45 % y el golpe lanza al héroe hacia atrás. Al soltar la guardia se reproduce `levantarse` (~0,63 s) antes de volver a idle. Poción: triángulo o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. Correr con R2; atacar con X/cruz; rodar con círculo (la dirección la elige el stick izquierdo, aunque haya objetivo fijado; si está centrado, rueda hacia donde mira). El enemigo de la plaza es un maniquí y no ataca (`atacar = false`); con `atacar = true` vuelve a golpear cada ~2,6 s.
+Rayo: se carga manteniendo **L2** o C; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; cuesta 8 de stamina y, si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Si el parry acierta y se sigue manteniendo cubrirse, vuelve al bloqueo en lugar de quedar en idle; si falla, la defensa persistente también retoma `block` mientras L1 siga pulsado. Cubrirse: L1 o Z; reduce el daño, se puede andar al 45 % con los clips compuestos `defense_walk*` y el golpe lanza al héroe hacia atrás; cada impacto cuesta 10 de stamina y sin ella la guardia se rompe. Al soltar la guardia estando de pie y parado se reproduce `levantarse`; agachado se vuelve a cuclillas. Agacharse: cuadrado o Ctrl (toggle persistente, no corre, no reduce daño). Poción: **cruceta arriba** o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. La cruceta ya no mueve: el desplazamiento es el stick izquierdo o WASD/flechas. Correr con R2; atacar con X/cruz; rodar con círculo (dirección del stick izquierdo; cuesta 25 de stamina y sin ella no arranca). Desde la guardia arrancan ataque, voltereta, poción, magia y parry, y al terminar se vuelve a `block` si L1 sigue pulsado. El enemigo de la plaza es un maniquí y no ataca (`atacar = false`); con `atacar = true` vuelve a golpear cada ~2,6 s.
 
 El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe de Brute arranca con el 60 % de la carga (`carga_primer_ataque = 0.6`) y, desde la fase 3, el ataque compromete al personaje: no se camina mientras dura. Los combos están siempre activos: pulsar dentro de la ventana encadena el revés y el giro bajo, y el tercero remata con la onda expansiva.
 
@@ -965,11 +996,10 @@ sigue en `Estado` y su API pública no cambia.
 - Iconos **procedurales** en `ArteHUD` (`icono_hacha`, `icono_rayo`,
   `icono_pocion`), etiquetas Cinzel en mayúsculas con contorno y **cuadros con
   relleno negro casi opaco** (`Color(0.02, 0.02, 0.02, 0.92)`): no hay placa
-  contenedora, solo los tres cuadros. La ranura activa lleva borde de oro, una
-  marca lateral y un **selector dorado en forma de flecha** a su izquierda; las
-  inactivas quedan con borde de hierro tenue y sin selector. La colocación, el
-  tamaño, la escala y la opacidad de las ranuras inactivas son exports del
-  Inspector.
+  contenedora, solo los tres cuadros. Las tres ranuras se dibujan exactamente
+  iguales: mismo relleno negro, borde de hierro tenue, grosor y opacidad; no
+  hay marca lateral ni selector de activa. La colocación, el tamaño y la escala
+  son exports del Inspector.
 - El coste del rayo se lee de `Estado.coste_rayo` si existe; sin `Estado` la
   pieza monta igual y simplemente no muestra cifra. No hay ciclo de selección,
   inventario ni contador de usos inventado.
@@ -1082,8 +1112,8 @@ de ruido generadas y cacheadas en `scripts/hud/arte_hud.gd`.
   `hud.atajos`, colgando bajo el avatar en la mitad superior, alineada con el
   medallón, dentro de pantalla y sin solape con las barras; ranuras de 46 × 46
   px apiladas en vertical (misma x, cada una bajo la anterior, sin solaparse),
-  cuadros con relleno negro propio y selector solo en la activa, etiqueta más
-  larga dentro de la ranura, una sola ranura activa, coste del
+  tres cuadros con relleno negro y estilo uniforme, sin selector ni marca de
+  activa, etiqueta más larga dentro de la ranura, coste del
   rayo leído de `Estado`, píxeles enteros, ocultación al morir, sin bloquear
   entrada y montaje correcto sin `Estado`.
 - Las pruebas se ejecutan con

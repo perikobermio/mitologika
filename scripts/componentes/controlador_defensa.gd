@@ -13,6 +13,8 @@ extends ComponentePersonaje
 
 ## Tiempo transcurrido de la acción de parry.
 var t_parry := 0.0
+## Tiempo restante de la reacción al golpe bloqueado (`block_react`).
+var t_reaccion := 0.0
 
 
 # ---------------------------------------------------------------- Bloqueo ----
@@ -20,31 +22,35 @@ var t_parry := 0.0
 ## Al empezar la acción "block": pose con el arma en alto y cuerpo agachado.
 func empezar_bloqueo() -> void:
 	var p = personaje
+	t_reaccion = 0.0
 	if p.animacion.cuerpo:
 		p.animacion.retener(p.pose_bloqueo)
 		p.animacion.agachar(true)
 
 
 ## Clip de guardia para una entrada de movimiento concreta. Devuelve `block`
-## sin entrada, `block_walk_left/right` para los lados (si existen) y
-## `block_walk` para delante/atrás o como respaldo.
+## sin entrada, el paso lateral correspondiente (`defense_walk_left/right`), el
+## paso atrás (`defense_walk_back`) cuando la entrada va contra la mirada y
+## `defense_walk` para delante. Son clips compuestos: torso y hacha en la pose
+## de guardia y piernas del paso de andar/strafe, así que miran ya en la
+## dirección de la mirada y se usan también con objetivo fijado.
 func clip_bloqueo(input: Vector2) -> String:
 	var p = personaje
 	if input.length() <= 0.1:
 		return "block"
-	var clip := "block_walk"
+	var clip := "defense_walk"
 	# Con objetivo fijado el cuerpo mira al enemigo, así que la entrada se mide
 	# respecto a la mirada.
 	var rel := wrapf(ControladorMovimiento.angulo_de(input) - p.movimiento.mira, -PI, PI)
-	if absf(rel) > 0.785:
-		var lateral := "block_walk_right" if rel > 0.0 else "block_walk_left"
-		# Los clips agachados nuevos (Crouched Sneaking) están autorados
-		# mirando al movimiento: con objetivo (sobre todo el derecho, ~180°)
-		# dejan al héroe de espaldas. Sin un offset limpio se usa el paso
-		# frontal `block_walk`, que mantiene la mirada en el enemigo. Los
-		# laterales quedan para cuando no hay objetivo fijado.
-		if not p._mirada_fija() and p.animacion.puede(lateral):
-			clip = lateral
+	if absf(rel) > 2.356:
+		if p.animacion.puede("defense_walk_back"):
+			clip = "defense_walk_back"
+	elif rel > 0.785:
+		if p.animacion.puede("defense_walk_right"):
+			clip = "defense_walk_right"
+	elif rel < -0.785:
+		if p.animacion.puede("defense_walk_left"):
+			clip = "defense_walk_left"
 	return clip if p.animacion.puede(clip) else "block"
 
 
@@ -55,11 +61,21 @@ func seguir_bloqueo() -> void:
 	if not p._mantiene_bloqueo():
 		salir_bloqueo()
 		return
+	var input: Vector2 = p._leer_movimiento()
+	# Correr cancela la guardia: el héroe baja el arma y queda expuesto. Si solo
+	# se pulsa correr sin dirección no se sale; la guardia sigue siendo postura.
+	if p._quiere_correr() and input.length() > 0.1:
+		salir_bloqueo()
+		return
 	# Desde el bloqueo se puede pasar directamente al parry.
 	if p._quiere_parry() and puede_parry():
 		empezar_parry()
 		return
-	var input: Vector2 = p._leer_movimiento()
+	# Reacción al golpe bloqueado: se deja acabar sin mover ni cambiar de clip.
+	if t_reaccion > 0.0:
+		t_reaccion = maxf(t_reaccion - p.get_physics_process_delta_time(), 0.0)
+		if t_reaccion > 0.0:
+			return
 	var clip := clip_bloqueo(input)
 	if clip != "block":
 		p.animacion.poner(clip)
@@ -69,26 +85,60 @@ func seguir_bloqueo() -> void:
 	p.movimiento.andar_comprometido(input, p.walk_speed * p.multiplicador_bloqueo)
 
 
-## Sale del bloqueo al soltar el botón. Si el modelo trae el clip de
-## incorporarse (`levantarse`), pasa por él antes de volver a idle para no
-## cortar la transición de cuclillas a de pie; las interrupciones por daño o
-## muerte siguen entrando desde este estado.
+## Sale del bloqueo al soltar el botón. Si el héroe sigue agachado (toggle
+## cuadrado/Ctrl), vuelve directamente a la locomoción agachada sin pasar por
+## `levantarse`: la postura de guardia ya era agachada. Si está de pie y parado,
+## pasa por `levantarse` antes de volver a idle para no cortar la transición de
+## cuclillas a de pie; las interrupciones por daño o muerte siguen entrando
+## desde este estado.
+##
+## `levantarse` es una acción comprometida: solo se reproduce si el héroe está
+## parado. Si sale andando (o corriendo) se devuelve el control en el acto para
+## que la locomoción no espere a la animación de incorporarse.
 func salir_bloqueo() -> void:
 	var p = personaje
+	t_reaccion = 0.0
 	p.animacion.agachar(false)
-	if p.animacion.puede("levantarse") and p.estados.cambiar("levantarse"):
+	var en_movimiento := _esta_moviendose()
+	if not p.agachado and not en_movimiento and p.animacion.puede("levantarse") \
+			and p.estados.cambiar("levantarse"):
 		p.animacion.poner("levantarse")
 		return
 	p.estados.accion = ""
-	p.animacion.poner("idle")
+	if not en_movimiento:
+		p.animacion.poner("idle")
 
 
-## Daño que pasa la defensa. Bloqueando se reduce y el golpe empuja.
+## ¿El personaje se está desplazando al soltar la guardia? Cuenta la entrada
+## actual y la inercia del paso agachado. El umbral es una fracción del walk
+## para no confundir el frenado final con movimiento.
+func _esta_moviendose() -> bool:
+	var p = personaje
+	if p._leer_movimiento().length() > 0.1:
+		return true
+	return p.movimiento.velocidad.length() > p.walk_speed * 0.15
+
+
+## Daño que pasa la defensa. Bloqueando se reduce y el golpe empuja, pero cada
+## impacto cuesta `coste_bloqueo` de stamina. Si no llega, la guardia se rompe:
+## el daño pasa entero, se pierde la postura y la reacción de daño deja al héroe
+## expuesto (opción simple, sin estado extra de "guardia rota").
+## Si el modelo trae reacción de bloqueo (`block_react`), se reproduce una vez y
+## la guardia espera a que acabe antes de volver a su clip.
 func amortiguar(cantidad: float, atacante: Node) -> float:
 	var p = personaje
 	if p.estados.accion == "block":
+		if not p.estadisticas.pagar_stamina(p.coste_bloqueo):
+			t_reaccion = 0.0
+			p.animacion.liberar()
+			p.animacion.agachar(false)
+			p.estados.accion = ""
+			return cantidad
 		cantidad *= 1.0 - p.reduccion_bloqueo
 		aplicar_retroceso(atacante)
+		if p.animacion.puede("block_react"):
+			t_reaccion = p.animacion.duracion("block_react")
+			p.animacion.poner("block_react")
 	return cantidad
 
 
@@ -113,14 +163,19 @@ func puede_parry() -> bool:
 	var p = personaje
 	var est: MaquinaEstados = p.estados
 	return not est.muerto and est.aturdido <= 0.0 and est.puede("parry") \
-		and p.animacion.cuerpo != null and p.animacion.puede("block")
+		and p.animacion.cuerpo != null and p.animacion.puede("block") \
+		and p.estadisticas.tiene_stamina(p.coste_parry)
 
 
 ## Parry desde neutral o desde el bloqueo (la máquina de estados lo valida).
+## Cuesta `coste_parry` al arrancar; sin stamina no hay intento.
 func empezar_parry() -> void:
 	if not puede_parry():
 		return
 	var p = personaje
+	if not p.estadisticas.pagar_stamina(p.coste_parry):
+		return
+	t_reaccion = 0.0
 	if p.estados.accion == "block":
 		p.animacion.agachar(false)
 	if not p.estados.cambiar("parry"):
@@ -198,8 +253,11 @@ func volver_a_bloqueo() -> bool:
 
 ## Arranca la voltereta. La dirección la elige `direccion` o, si es cero, la
 ## entrada de movimiento; si también es cero, se mantiene la mirada actual.
+## Cuesta `coste_voltereta`; sin stamina no arranca.
 func empezar_esquiva(direccion := Vector2.ZERO) -> void:
 	var p = personaje
+	if not p.estadisticas.tiene_stamina(p.coste_voltereta):
+		return
 	p.combate.ataque_tras_rodar = false
 	p.combate.ataque_rodar_activo = false
 	if direccion == Vector2.ZERO:
@@ -228,6 +286,8 @@ func empezar_esquiva(direccion := Vector2.ZERO) -> void:
 			# Resolver v·dur + v²/(2a) = d.
 			p.velocidad_voltereta = -a * dur + sqrt(a * a * dur * dur + 2.0 * a * d)
 	p._empezar_accion("roll")
+	if p.estados.accion == "roll":
+		p.estadisticas.pagar_stamina(p.coste_voltereta)
 
 
 ## Durante la voltereta el personaje avanza sin control.

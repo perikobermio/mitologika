@@ -7,8 +7,9 @@ extends Control
 ## Vive integrada en `EsquinaJugador`, colgando justo debajo del medallón del
 ## avatar para leerse como una sola pieza; también puede montarse suelta. Los
 ## iconos se dibujan de forma procedural con `ArteHUD`; las etiquetas usan
-## Cinzel en mayúsculas. La ranura activa se resalta en oro y las demás quedan
-## legibles pero atenuadas. Si se borra esta pieza, el juego sigue funcionando.
+## Cinzel en mayúsculas. Las tres ranuras comparten exactamente el mismo estilo:
+## relleno negro, borde de hierro e icono/texto a plena opacidad. Si se borra
+## esta pieza, el juego sigue funcionando.
 
 const ArteHUDScript := preload("res://scripts/hud/arte_hud.gd")
 const FUENTE_CINZEL := preload("res://assets/ui/fonts/Cinzel.ttf")
@@ -22,9 +23,6 @@ const FUENTE_CINZEL := preload("res://assets/ui/fonts/Cinzel.ttf")
 @export var tamano_ranura := Vector2(46, 46)
 @export var separacion := 6.0
 @export_range(0.5, 3.0, 0.05) var escala := 1.0
-## Ranura resaltada en oro. Las tres están equipadas; solo una es la activa.
-@export var indice_activo := 0
-@export_range(0.2, 1.0, 0.05) var opacidad_inactiva := 0.72
 ## Muestra el coste de lanzar la magia si `Estado` lo expone.
 @export var mostrar_coste_magia := true
 
@@ -50,9 +48,9 @@ const FUENTE_CINZEL := preload("res://assets/ui/fonts/Cinzel.ttf")
 
 var estado: Node
 var ranuras := [
-	{"tipo": "hacha", "etiqueta": "HACHA", "equipada": true, "activa": true},
-	{"tipo": "rayo", "etiqueta": "RAYO", "equipada": true, "activa": false},
-	{"tipo": "pocion", "etiqueta": "POCIÓN", "equipada": true, "activa": false},
+	{"tipo": "hacha", "etiqueta": "HACHA", "equipada": true},
+	{"tipo": "rayo", "etiqueta": "RAYO", "equipada": true},
+	{"tipo": "pocion", "etiqueta": "POCIÓN", "equipada": true},
 ]
 var coste_magia := 0.0
 
@@ -75,7 +73,6 @@ func _ready() -> void:
 	anchor_right = 0.0
 	anchor_bottom = 0.0
 	_actualizar_layout()
-	_actualizar_ranuras()
 	_conectar()
 	_leer_coste()
 	queue_redraw()
@@ -103,13 +100,6 @@ func rect_ranura(indice: int) -> Rect2:
 	var y := 4.0 * escala \
 		+ float(indice) * (tamano_ranura.y + separacion) * escala
 	return Rect2(x, y, tamano_ranura.x * escala, tamano_ranura.y * escala)
-
-
-func _actualizar_ranuras() -> void:
-	var maximo := maxi(ranuras.size() - 1, 0)
-	var activo := clampi(indice_activo, 0, maximo)
-	for i in ranuras.size():
-		ranuras[i]["activa"] = i == activo
 
 
 func _conectar() -> void:
@@ -140,9 +130,9 @@ func _leer_coste() -> void:
 func _draw() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
-	# Sin placa contenedora: cada ranura es solo su cuadro con relleno propio.
+	# Sin placa contenedora: tres cuadros idénticos con relleno propio.
 	for i in ranuras.size():
-		_dibujar_ranura(rect_ranura(i), ranuras[i], i)
+		_dibujar_ranura(rect_ranura(i), ranuras[i], estilo_ranura(i))
 
 
 ## La pieza no pinta placa ni marco exterior detrás de la columna.
@@ -159,37 +149,28 @@ func rellena_ranura(indice: int) -> bool:
 	return indice >= 0 and indice < ranuras.size()
 
 
-## El selector dorado solo señala la ranura marcada por `indice_activo`.
-func tiene_indicador(indice: int) -> bool:
-	return indice == indice_activo
+## Estilo único de las tres ranuras: mismo borde, relleno, grosor y opacidad.
+## Lo usa el dibujo y lo consultan los tests para verificar la uniformidad.
+func estilo_ranura(_indice: int) -> Dictionary:
+	return {
+		"relleno": color_relleno,
+		"borde": _con_alfa(color_hierro_claro, 0.80),
+		"grosor": 1.0,
+		"opacidad": 1.0,
+	}
 
 
-## Zona local que ocupa el selector de una ranura. Lo usa el dibujo y lo
-## consultan los tests para comprobar que cabe en el Control.
-func rect_indicador(indice: int) -> Rect2:
-	var ranura := rect_ranura(indice)
-	var ancho := 7.0 * escala
-	var alto := 13.0 * escala
-	return Rect2(ranura.position.x - 1.0 * escala - ancho,
-		ranura.position.y + (ranura.size.y - alto) * 0.5, ancho, alto)
-
-
-func _dibujar_ranura(rect: Rect2, ranura: Dictionary, indice: int) -> void:
-	var activa := bool(ranura.get("activa", false))
-	var alfa := 1.0 if activa else opacidad_inactiva
+func _dibujar_ranura(rect: Rect2, ranura: Dictionary,
+		estilo: Dictionary) -> void:
+	var relleno: Color = estilo["relleno"]
+	var borde: Color = estilo["borde"]
+	var grosor: float = float(estilo["grosor"])
+	var alfa: float = float(estilo["opacidad"])
 	var pol := _poligono_chaflan(rect, 4.0 * escala)
-	draw_colored_polygon(pol, color_relleno)
+	draw_colored_polygon(pol, relleno)
 	var cerrado := pol.duplicate()
 	cerrado.append(pol[0])
-	var borde := color_oro if activa else _con_alfa(color_hierro_claro, 0.80)
-	draw_polyline(cerrado, borde, 1.2 if activa else 1.0, true)
-	if activa:
-		# Marca lateral de la ranura activa, dentro del cuadro.
-		draw_rect(Rect2(rect.position.x + 1.0 * escala,
-			rect.position.y + 6.0 * escala, 2.0 * escala,
-			rect.size.y - 12.0 * escala), color_oro)
-	if tiene_indicador(indice):
-		_dibujar_selector(indice)
+	draw_polyline(cerrado, borde, grosor, true)
 
 	var tipo := String(ranura.get("tipo", ""))
 	var lado := minf(24.0 * escala,
@@ -199,11 +180,10 @@ func _dibujar_ranura(rect: Rect2, ranura: Dictionary, indice: int) -> void:
 	_dibujar_icono(tipo, centro_icono, lado, alfa)
 
 	var tam := _tamano_letra()
-	var color_etiqueta := color_oro_brillo if activa else color_texto_tenue
 	_dibujar_texto_espaciado(String(ranura.get("etiqueta", "")),
 		rect.position.x + rect.size.x * 0.5,
 		rect.position.y + rect.size.y - 6.0 * escala, tam,
-		_con_alfa(color_etiqueta, alfa))
+		_con_alfa(color_texto_tenue, alfa))
 
 	if tipo == "rayo" and mostrar_coste_magia and coste_magia > 0.0:
 		var texto := "%d" % roundi(coste_magia)
@@ -214,21 +194,6 @@ func _dibujar_ranura(rect: Rect2, ranura: Dictionary, indice: int) -> void:
 			Vector2(rect.end.x - 4.0 * escala - ancho,
 				rect.position.y + 10.0 * escala),
 			tam_coste, _con_alfa(color_rayo_brillo, alfa))
-
-
-## Flecha dorada en el margen izquierdo: señala sin ambigüedad la ranura
-## seleccionada y no se dibuja en las inactivas.
-func _dibujar_selector(indice: int) -> void:
-	var zona := rect_indicador(indice)
-	var puntos := PackedVector2Array([
-		Vector2(zona.position.x, zona.position.y),
-		Vector2(zona.end.x, zona.position.y + zona.size.y * 0.5),
-		Vector2(zona.position.x, zona.end.y),
-	])
-	draw_colored_polygon(puntos, color_oro_brillo)
-	var cerrado := puntos.duplicate()
-	cerrado.append(puntos[0])
-	draw_polyline(cerrado, color_hierro_oscuro, 1.0, true)
 
 
 func _dibujar_icono(tipo: String, centro: Vector2, lado: float,

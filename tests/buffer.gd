@@ -29,7 +29,7 @@ func _initialize() -> void:
 	await _probar_magia_sin_mana()
 	await _probar_buffer_durante_hurt()
 	await _probar_ataque_tras_rodar()
-	await _probar_ataque_al_soltar_bloqueo()
+	await _probar_ataque_desde_bloqueo()
 	await _probar_parry_desde_bloqueo()
 	await _probar_combo_nuevo_tras_ultimo_golpe()
 	_probar_ventana_cero()
@@ -150,23 +150,20 @@ func _probar_ataque_tras_rodar() -> void:
 	heroe.set_physics_process(false)
 
 
-func _probar_ataque_al_soltar_bloqueo() -> void:
+func _probar_ataque_desde_bloqueo() -> void:
 	_reiniciar()
 	heroe.set_physics_process(true)
 	heroe.estados.forzar("block")
 	Input.action_press("bloquear")
 	heroe.buffer.pulsar("attack")
 	await physics_frame
+	# La defensa persistente arranca el ataque sin esperar a soltar L1.
+	_check(heroe.estados.accion == "attack",
+		"la pulsación de ataque arranca desde la guardia")
 	Input.action_release("bloquear")
-	await physics_frame
-	await physics_frame
-	# El ataque no corta la incorporación: primero se ve `levantarse`.
-	_check(heroe.estados.accion == "levantarse",
-		"soltar el bloqueo pasa por levantarse")
-	await create_timer(0.75).timeout
-	_check(heroe.estados.accion == "",
-		"al acabar levantarse vuelve a neutral")
-	_check(heroe.call("_empezar_ataque", 1), "después de levantarse se puede atacar")
+	await create_timer(1.0).timeout
+	_check(heroe.estados.accion in ["", "recuperacion"],
+		"al soltar L1 el ataque termina y queda libre")
 	heroe.set_physics_process(false)
 
 

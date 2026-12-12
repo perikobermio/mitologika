@@ -29,11 +29,17 @@ extends Resource
 @export var reduccion_bloqueo := 0.8
 ## Velocidad al andar cubierto, como fracción de la velocidad normal.
 @export_range(0.0, 1.0) var multiplicador_bloqueo := 0.45
+## Velocidad agachado, como fracción de la velocidad normal. Agachado no corre.
+@export_range(0.0, 1.0) var multiplicador_agachado := 0.45
 @export var pose_bloqueo := 0.35
 @export var pose_lanzar := 0.55
 ## Fuerza y duración del retroceso al bloquear un golpe.
 @export var retroceso_bloqueo := 140.0
 @export var duracion_retroceso := 0.18
+## Stamina que cuesta defender un impacto, un parry acertado o una voltereta.
+@export var coste_bloqueo := 10.0
+@export var coste_parry := 8.0
+@export var coste_voltereta := 25.0
 
 @export_group("Aspecto")
 @export var escala_heroe := 1.0

@@ -1,10 +1,9 @@
 extends SceneTree
 ## Comprueba que, con objetivo fijado, andar/correr hacia atrás usan los clips
-## walk_back/run_back, avanzar usa walk/run y los lados usan strafes que
-## mantienen la mirada en el enemigo. Los strafes de carrera nuevos
-## (run_left/run_right) están autorados mirando al movimiento y con objetivo
-## dejarían al héroe de lado/espaldas: con foco se usan los strafes frontales
-## walk_left/walk_right y los nuevos quedan reservados para sin objetivo.
+## `*_back`, avanzar usa la carrera fijada y los lados usan strafes que
+## mantienen la mirada en el enemigo. La carrera tiene dos sets: sin objetivo
+## los clips Unarmed (`run`, `run_back`, `run_left/right`); con foco los
+## Standing (`run_fijado`, `run_back_fijado`) y `walk_left/walk_right` de lado.
 
 var fallos := 0
 
@@ -30,19 +29,19 @@ func _initialize() -> void:
 	_check(heroe.get("estados").locomocion == "walk", "alejarse andando es walk")
 	_check(cuerpo.get("_anim") == "walk_back", "alejarse andando usa walk_back")
 
-	# Alejarse corriendo: run_back.
+	# Alejarse corriendo: run_back_fijado (set Standing).
 	Input.action_press("correr")
 	await create_timer(0.4).timeout
 	_check(heroe.get("estados").locomocion == "run", "alejarse corriendo es run")
-	_check(cuerpo.get("_anim") == "run_back", "alejarse corriendo usa run_back")
+	_check(cuerpo.get("_anim") == "run_back_fijado", "alejarse corriendo usa run_back_fijado")
 	Input.action_release("correr")
 
-	# Acercarse al objetivo (derecha) corriendo: run normal.
+	# Acercarse al objetivo (derecha) corriendo: run_fijado (set Standing).
 	_mover(Vector2.RIGHT)
 	Input.action_press("correr")
 	await create_timer(0.5).timeout
 	_check(heroe.get("estados").locomocion == "run", "acercarse corriendo es run")
-	_check(cuerpo.get("_anim") == "run", "acercarse corriendo usa run")
+	_check(cuerpo.get("_anim") == "run_fijado", "acercarse corriendo usa run_fijado")
 	Input.action_release("correr")
 
 	# Con objetivo fijado, desplazarse de lado usa el strafe real y el
@@ -71,7 +70,7 @@ func _initialize() -> void:
 	_check(_mira_al_enemigo(heroe, enemigo), "corriendo al otro lado también mira al enemigo")
 	Input.action_release("correr")
 
-	# Sin objetivo, los clips nuevos sí quedan disponibles. Se comprueba la
+	# Sin objetivo, los clips Unarmed sí quedan disponibles. Se comprueba la
 	# elección directa (sin dejar que Movimiento gire la mirada hacia la
 	# entrada), que es lo que ocurriría con una referencia distinta del foco.
 	var fisica := heroe.is_physics_processing()
@@ -82,8 +81,20 @@ func _initialize() -> void:
 	await process_frame
 	var variante: String = heroe.get("animacion")._variante_locomocion("run")
 	_check(variante == "run_left", "sin objetivo correr a la izquierda usa run_left")
-	_check(heroe.defensa.clip_bloqueo(Vector2.UP) == "block_walk_left",
-		"sin objetivo la guardia lateral usa block_walk_left")
+	_mover(Vector2.DOWN)
+	await process_frame
+	_check(heroe.get("animacion")._variante_locomocion("run") == "run_right",
+		"sin objetivo correr a la derecha usa run_right")
+	_mover(Vector2.RIGHT)
+	await process_frame
+	_check(heroe.get("animacion")._variante_locomocion("run") == "run",
+		"sin objetivo correr hacia delante usa run")
+	_mover(Vector2.LEFT)
+	await process_frame
+	_check(heroe.get("animacion")._variante_locomocion("run") == "run_back",
+		"sin objetivo correr hacia atrás usa run_back")
+	_check(heroe.defensa.clip_bloqueo(Vector2.UP) == "defense_walk_left",
+		"sin objetivo la guardia lateral usa defense_walk_left")
 	_mover(Vector2.ZERO)
 	heroe.set_physics_process(fisica)
 

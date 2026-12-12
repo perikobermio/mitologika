@@ -170,9 +170,11 @@ func consumir_stamina(cantidad: float) -> bool:
 # ----------------------------------------------------------------- Poción ----
 
 ## Poción: unos segundos bebiendo e indefenso; al terminar, toda la vida.
+## Se puede empezar desde neutral o desde la guardia (`block`).
 func empezar_pocima() -> void:
 	var p = personaje
-	if not p.estados.puede_actuar() or not p.estados.cambiar("pocima"):
+	if p.estados.muerto or p.estados.aturdido > 0.0 \
+			or not p.estados.cambiar("pocima"):
 		return
 	t_pocima = 0.0
 	p.animacion.poner("item")

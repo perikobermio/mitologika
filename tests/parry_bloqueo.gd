@@ -1,6 +1,7 @@
 extends SceneTree
 ## Comprueba que un parry acertado mantiene la defensa si se sigue pulsando
-## cubrirse, y que un parry fallido sí deja al héroe expuesto.
+## cubrirse, y que un parry fallido también vuelve a la guardia si L1 sigue
+## pulsado (la defensa es persistente).
 
 func _initialize() -> void:
 	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
@@ -43,7 +44,8 @@ func _initialize() -> void:
 	await create_timer(0.75).timeout
 	print("tras levantarse: accion=", heroe.get("_accion"), " (esperado neutral)")
 
-	# Parry fallido (sin golpe enemigo): aun manteniendo defensa, queda expuesto.
+	# Parry fallido (sin golpe enemigo): si L1 sigue pulsado, la guardia
+	# persistente vuelve a entrar al acabar la acción.
 	heroe.global_position = Vector2(600, 420)
 	Input.action_press("bloquear")
 	await create_timer(0.15).timeout
@@ -51,6 +53,6 @@ func _initialize() -> void:
 	await physics_frame
 	Input.action_release("parry")
 	await create_timer(heroe.get("duracion_parry") + 0.15).timeout
-	print("parry fallido: accion=", heroe.get("_accion"), " (esperado neutral)")
+	print("parry fallido: accion=", heroe.get("_accion"), " (esperado block)")
 	Input.action_release("bloquear")
 	quit()

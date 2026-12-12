@@ -5,38 +5,46 @@ class_name Jugador
 ## También gestiona lo que es solo del jugador: temblor de cámara, overlay de
 ## depuración (F3) y la sincronización con el HUD global (autoload Estado).
 ##
-## Controles: X/espacio ataca, C lanza el rayo, círculo/X rueda,
-## triángulo/E bebe poción, Z se cubre, R1/V hace parry, R2/Mayús
-## corre, L3/Tab fija objetivo y R3/R pasa al siguiente. En el mando, cuadrado
-## lanza la magia y L1 se cubre.
+## Controles: X/espacio ataca, L2/C lanza el rayo, círculo/X rueda, cuadrado/Ctrl
+## alterna agacharse, cruceta arriba/E bebe poción, L1/Z se cubre, R1/V hace
+## parry, R2/Mayús corre, L3/Tab fija objetivo y R3/R pasa al siguiente. En el
+## mando, cuadrado se agacha y L2 lanza la magia.
 
 ## Botones del mando, con nombres de PlayStation y su equivalente Xbox:
-## X (cruz) ataca, cuadrado lanza magia, círculo rueda, triángulo bebe poción,
-## L1 se cubre, R1 hace parry, L3 fija y R3 pasa de objetivo.
-## La voltereta usa la dirección del stick izquierdo.
+## X (cruz) ataca, cuadrado alterna agacharse, círculo rueda, triángulo queda
+## libre, poción en la cruceta arriba, L1 se cubre, R1 hace parry, L3 fija y R3
+## pasa de objetivo. La voltereta usa la dirección del stick izquierdo.
 const MANDO_BOTONES := {
 	"atacar": JOY_BUTTON_A,
-	"rayo": JOY_BUTTON_X,
+	"agacharse": JOY_BUTTON_X,
 	"rodar": JOY_BUTTON_B,
-	"pocima": JOY_BUTTON_Y,
+	"pocima": JOY_BUTTON_DPAD_UP,
 	"bloquear": JOY_BUTTON_LEFT_SHOULDER,
 	"parry": JOY_BUTTON_RIGHT_SHOULDER,
 	"fijar": JOY_BUTTON_LEFT_STICK,
 	"fijar_siguiente": JOY_BUTTON_RIGHT_STICK,
 }
-## Acciones del mando que van en un eje: R2 corre.
+## Acciones del mando que van en un eje: R2 corre y L2 lanza el rayo.
 const MANDO_EJES := {
 	"correr": [JOY_AXIS_TRIGGER_RIGHT, 0.5],
+	"rayo": [JOY_AXIS_TRIGGER_LEFT, 0.5],
 }
-## Movimiento del mando: stick izquierdo (eje, valor) y cruceta (botón).
+## Movimiento del mando: solo el stick izquierdo. La cruceta ya no mueve para
+## no duplicar la entrada con la poción (cruceta arriba).
 const MANDO_MOVIMIENTO := {
-	"mando_izquierda": [JOY_AXIS_LEFT_X, -1.0, JOY_BUTTON_DPAD_LEFT],
-	"mando_derecha": [JOY_AXIS_LEFT_X, 1.0, JOY_BUTTON_DPAD_RIGHT],
-	"mando_arriba": [JOY_AXIS_LEFT_Y, -1.0, JOY_BUTTON_DPAD_UP],
-	"mando_abajo": [JOY_AXIS_LEFT_Y, 1.0, JOY_BUTTON_DPAD_DOWN],
+	"mando_izquierda": [JOY_AXIS_LEFT_X, -1.0],
+	"mando_derecha": [JOY_AXIS_LEFT_X, 1.0],
+	"mando_arriba": [JOY_AXIS_LEFT_Y, -1.0],
+	"mando_abajo": [JOY_AXIS_LEFT_Y, 1.0],
 }
 ## Zona muerta de los sticks analógicos.
 const ZONA_MUERTA_STICK := 0.2
+## Segundos quieto, sin objetivo, antes de que el héroe mire alrededor (idle
+## ambiental). El clip se elige al azar entre los `idle_look_*` disponibles.
+const ESPERA_REPOSO := 9.0
+
+## Tiempo acumulado de reposo para el idle ambiental.
+var _t_reposo := 0.0
 
 @export_group("Rayo")
 ## Alcance del rayo en estaturas del abade.
@@ -161,7 +169,18 @@ func _physics_process(delta: float) -> void:
 		objetivo.alternar()
 	if not estados.muerto and Input.is_action_just_pressed("fijar_siguiente"):
 		objetivo.siguiente()
+	# Agacharse es un toggle persistente: funciona también durante la guardia
+	# y se recuerda para cuando se suelte L1.
+	if not estados.muerto and Input.is_action_just_pressed("agacharse"):
+		_alternar_agachado()
+	# Desde la guardia se puede atacar, rodar, beber, lanzar o hacer parry; al
+	# terminar, si L1 sigue pulsado, `_actualizar_control` vuelve a `block`.
+	if not estados.muerto and estados.accion == "block":
+		_leer_acciones_en_guardia()
 	objetivo.actualizar()
+	# Cualquier acción corta el reposo que alimenta el idle ambiental.
+	if estados.accion != "" or estados.muerto:
+		_t_reposo = 0.0
 	super._physics_process(delta)
 
 
@@ -206,8 +225,48 @@ func _leer_pulsacion_directa() -> Dictionary:
 	return {}
 
 
+## Intenta arrancar la acción de una pulsación (buffer o directa). Devuelve si
+## la acción empezó; si no, quien llama la devuelve al buffer.
+func _intentar_pulso(pulso: Dictionary) -> bool:
+	var arrancada := false
+	match str(pulso.get("accion", "")):
+		"parry":
+			defensa.empezar_parry()
+			arrancada = estados.accion == "parry"
+		"attack":
+			combate.empezar_ataque(1)
+			arrancada = estados.accion == "attack"
+		"magia":
+			hechizos.empezar()
+			arrancada = hechizos.activa
+		"roll":
+			defensa.empezar_esquiva(pulso.get("direccion", Vector2.ZERO))
+			arrancada = estados.accion == "roll"
+		"pocima":
+			estadisticas.empezar_pocima()
+			arrancada = estados.accion == "pocima"
+	return arrancada
+
+
+## Acciones desde la guardia: ataque, voltereta, poción, magia y parry. Se
+## consumen en cuanto se pulsan (no se espera a soltar L1) y la guardia sigue
+## activa para poder retomarla al terminar.
+func _leer_acciones_en_guardia() -> void:
+	if estados.accion != "block":
+		return
+	var pulso := {}
+	if buffer and buffer.activo():
+		pulso = buffer.consumir()
+	else:
+		pulso = _leer_pulsacion_directa()
+	if pulso.is_empty():
+		return
+	if not _intentar_pulso(pulso) and buffer and buffer.activo():
+		buffer.restaurar(pulso)
+
+
 ## Personaje libre: lee la entrada y decide la siguiente acción.
-func _actualizar_control(_delta: float) -> void:
+func _actualizar_control(delta: float) -> void:
 	var input := _leer_movimiento()
 	var pulso := {}
 	if buffer and buffer.activo():
@@ -215,38 +274,47 @@ func _actualizar_control(_delta: float) -> void:
 	else:
 		pulso = _leer_pulsacion_directa()
 	if not pulso.is_empty():
-		var accion_pulso := str(pulso.get("accion", ""))
-		var arrancada := false
-		match accion_pulso:
-			"parry":
-				defensa.empezar_parry()
-				arrancada = estados.accion == "parry"
-			"attack":
-				combate.empezar_ataque(1)
-				arrancada = estados.accion == "attack"
-			"magia":
-				hechizos.empezar()
-				arrancada = hechizos.activa
-			"roll":
-				defensa.empezar_esquiva(pulso.get("direccion", Vector2.ZERO))
-				arrancada = estados.accion == "roll"
-			"pocima":
-				estadisticas.empezar_pocima()
-				arrancada = estados.accion == "pocima"
-		if arrancada:
+		if _intentar_pulso(pulso):
 			return
 		# No pudo arrancar (sin maná, sin cuerpo 3D...): se devuelve al buffer
 		# con el tiempo que le quedaba y se sigue con el movimiento normal.
 		if buffer and buffer.activo():
 			buffer.restaurar(pulso)
-	# El bloqueo es una postura: se entra al pulsar, no se bufferiza. Así un
-	# parry fallido sigue dejando expuesto aunque se mantenga el botón.
-	if Input.is_action_just_pressed("bloquear"):
+	# El bloqueo es una postura: mientras L1 siga pulsado se vuelve a entrar en
+	# guardia al quedar libre (tras ataque, voltereta, poción, magia o parry).
+	# Correr sigue cancelando la defensa: con R2 y dirección no se reentra en
+	# block hasta que se deje de correr.
+	var huyendo := _quiere_correr() and input.length() > 0.1
+	if Input.is_action_pressed("bloquear") and not huyendo:
 		_empezar_accion("block")
 		return
-	var corre := Input.is_action_pressed("correr") and animacion.puede("run")
-	movimiento.mover(input, corre)
+	var corre := _quiere_correr() and animacion.puede("run")
+	var multiplicador := multiplicador_agachado if agachado else 1.0
+	movimiento.mover(input, corre, multiplicador)
 	estados.poner_locomocion(movimiento.locomocion())
+	# Idle ambiental: tras un rato quieto, sin objetivo y sin acción, mira
+	# alrededor una vez. Cualquier entrada o acción reinicia el contador.
+	var quieto := input.length() < 0.1 and estados.accion == "" \
+		and movimiento.locomocion() == "idle" and not objetivo.fijado \
+		and not animacion.mirando_alrededor()
+	if quieto:
+		_t_reposo += delta
+		if _t_reposo >= ESPERA_REPOSO:
+			_t_reposo = 0.0
+			_mirar_alrededor()
+	else:
+		_t_reposo = 0.0
+
+
+## Reproduce al azar una variante de idle ambiental si el modelo la trae.
+func _mirar_alrededor() -> void:
+	var opciones: Array[String] = []
+	for clip in ["idle_look_1", "idle_look_2"]:
+		if animacion.puede(clip):
+			opciones.append(clip)
+	if opciones.is_empty():
+		return
+	animacion.mirar_alrededor(opciones[randi() % opciones.size()])
 
 
 func _quiere_encadenar_ataque() -> bool:
@@ -263,6 +331,20 @@ func _permite_movimiento_ataque(_indice: int) -> bool:
 
 func _quiere_parry() -> bool:
 	return buffer != null and not buffer.consumir("parry").is_empty()
+
+
+func _quiere_correr() -> bool:
+	return Input.is_action_pressed("correr") and not agachado
+
+
+## Alterna agachado. Agachado no corre: al activarlo se deja de correr aunque
+## R2 siga pulsado, y con la guardia activa se recuerda para al soltarla.
+func _alternar_agachado() -> void:
+	agachado = not agachado
+	# Si se activa en reposo, el cambio de clip se ve en este mismo frame; si
+	# hay una acción en curso, la locomoción lo recogerá al terminar.
+	if agachado and estados.accion == "" and movimiento.locomocion() == "idle":
+		animacion.poner("idle")
 
 
 func _mantiene_bloqueo() -> bool:
@@ -316,7 +398,7 @@ func _al_recibir_dano(_cantidad: float) -> void:
 	elif estados.accion == "block":
 		pass
 	else:
-		_reaccion_hurt()
+		_reaccion_hurt(_hurt_direccion)
 
 
 ## Al revivir en sparring, restaura los PS globales y limpia el rayo/aura.
@@ -633,8 +715,9 @@ func _add_inputs() -> void:
 		ev.physical_keycode = keys[action]
 		_agregar_evento(action, ev)
 
-	# Teclado: espacio ataca, C magia, Mayús corre, Z cubre, X rueda, E poción, V parry.
-	var acciones := {"atacar": KEY_SPACE, "rayo": KEY_C, "correr": KEY_SHIFT, "bloquear": KEY_Z, "rodar": KEY_X, "pocima": KEY_E, "parry": KEY_V, "fijar": KEY_TAB, "fijar_siguiente": KEY_R}
+	# Teclado: espacio ataca, C rayo, Mayús corre, Z cubre, X rueda, E poción,
+	# V parry y Ctrl agacharse.
+	var acciones := {"atacar": KEY_SPACE, "rayo": KEY_C, "correr": KEY_SHIFT, "bloquear": KEY_Z, "agacharse": KEY_CTRL, "rodar": KEY_X, "pocima": KEY_E, "parry": KEY_V, "fijar": KEY_TAB, "fijar_siguiente": KEY_R}
 	for nombre in acciones:
 		_preparar_accion(nombre, 0.2)
 		var ev := InputEventKey.new()
@@ -661,9 +744,6 @@ func _add_inputs() -> void:
 		eje.axis = datos[0]
 		eje.axis_value = datos[1]
 		_agregar_evento(nombre, eje)
-		var cruceta := InputEventJoypadButton.new()
-		cruceta.button_index = datos[2]
-		_agregar_evento(nombre, cruceta)
 
 
 ## Crea la acción si no existe y fija su zona muerta (para el stick).

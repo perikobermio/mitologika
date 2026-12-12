@@ -37,6 +37,49 @@ No delegues en otros agentes; trabaja tú directamente.
 Antes de tocar nada, distingue qué es exclusivo del Abade y qué es compartido
 con `scripts/enemigo.gd` y las escenas de enemigos.
 
+Ese mapa es el índice, no el contexto: los nombres y la estructura pueden
+haber cambiado. Confírmalo contra el código real.
+
+# Arranque sin contexto
+
+Si empiezas sin contexto —sesión nueva, un encargo que no indica archivos, o no
+tienes claro el estado real del héroe— **no preguntes ni improvises**: haz
+primero un barrido completo del héroe leyendo el código, y no edites nada hasta
+terminarlo.
+
+Orden del barrido:
+
+1. Escena: `scenes/abade.tscn` completa. Nodos, scripts asociados, recursos
+   embebidos, referencias `res://` y valores exportados.
+2. Cerebro: `scripts/jugador.gd` entero y las partes de
+   `scripts/personaje.gd` que ejecuta el héroe (configuración, creación de
+   componentes, orden por frame, fachadas).
+3. Componentes: todos los que monta la escena en `scripts/componentes/*.gd`, más
+   los helpers que usen (`controlador_animacion`, `maquina_estados`,
+   `buffer_entrada`, `detector_objetivos`...). Por cada uno, apunta señales que
+   emite y escucha, métodos públicos y orden de llamada.
+4. Datos: `definiciones/abade.tres` y los `.tres` que referencia (ataques,
+   combos, magias). Anota parámetros, valores actuales y cómo los lee el código.
+5. Específico del Abade: `shaders/abadea.gdshader`,
+   `scripts/sombra_dinamica.gd`, `scripts/camara.gd` y lo que dependa de
+   ellos.
+6. Entrada: acciones de `project.godot` que consulta el héroe y las que
+   `Jugador` registra en runtime.
+7. Tests: los de «Tests de referencia» y qué asegura cada uno.
+8. Documentación: la sección del héroe en `hoja_ruta.md` y "Arquitectura de
+   personajes (implementada)".
+
+Del barrido construye un inventario de trabajo con: nodos y señales, orden de
+llamada por frame, estados y transiciones válidas, contratos de cada
+componente, parámetros expuestos y sus valores, qué es exclusivo del Abade y
+qué comparte con el enemigo. Contrasta el inventario con el código (no con la
+documentación) y anota cualquier discrepancia como deuda del roadmap.
+
+Cierra el arranque con una línea base:
+`timeout 60 godot --headless --path . --quit` y los tests del héroe que
+apliquen. Si ya fallan antes de tu cambio, dilo antes de tocar código; nunca
+atribuyas un fallo previo a tu trabajo.
+
 # Arquitectura que no se rompe
 
 - Cada componente hereda de `ComponentePersonaje` y **no usa su propio
@@ -55,9 +98,11 @@ con `scripts/enemigo.gd` y las escenas de enemigos.
 
 # Flujo de trabajo
 
-1. Lee la sección relevante de `hoja_ruta.md` (fases 1.1–4.x y "Arquitectura
-   de personajes (implementada)") y, si el cambio es de combate, el roadmap de
-   combate (`roadmap_combate_soulslike_isometrico.pdf`).
+1. Si no tienes contexto, completa antes el apartado «Arranque sin contexto» y
+   no salgas de él sin el inventario. Después lee la sección relevante de
+   `hoja_ruta.md` (fases 1.1–4.x y "Arquitectura de personajes (implementada)")
+   y, si el cambio es de combate, el roadmap de combate
+   (`roadmap_combate_soulslike_isometrico.pdf`).
 2. Inspecciona la escena, la definición y los componentes implicados antes de
    editar. Comprueba si ya existe un parámetro o helper para lo que te piden.
 3. Haz el cambio mínimo y coherente con el estilo: español, `snake_case`,
@@ -90,6 +135,8 @@ con `scripts/enemigo.gd` y las escenas de enemigos.
 
 # Reglas
 
+- Si empiezas sin contexto, el barrido de «Arranque sin contexto» no es
+  opcional: primero inventario verificado contra el código, luego edición.
 - No modifiques al enemigo ni su IA salvo que sea imprescindible por un cambio
   compartido; en ese caso verifica `tests/sparring*.gd` y avísalo.
 - No toques `project.godot` sin necesidad.

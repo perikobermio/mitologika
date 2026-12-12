@@ -1,12 +1,18 @@
 extends SceneTree
-## Bloqueo direccional: la elección de clip para los pasos laterales agachados
-## se prueba de forma determinista sobre `clip_bloqueo()`, sin depender de
-## eventos de joystick ni de temporizadores.
+## Bloqueo direccional: la elección de clip para los pasos de guardia se prueba
+## de forma determinista sobre `clip_bloqueo()`, sin depender de eventos de
+## joystick ni de temporizadores.
 ##
-## Con objetivo fijado los clips `Crouched Sneaking` (block_walk_left/right)
-## miran hacia el movimiento y dejan al héroe de espaldas (el derecho ~180°),
-## así que la guardia usa el paso frontal `block_walk`. Los laterales quedan
-## disponibles cuando no hay objetivo.
+## Los cuatro clips de guardia son compuestos: torso/hacha de `Standing Block
+## Idle` y piernas del paso correspondiente. Miran ya en la dirección de la
+## mirada, así que la guardia usa el lateral/atrás correcto también con
+## objetivo fijado.
+##
+##   delante      -> defense_walk
+##   atrás        -> defense_walk_back
+##   derecha      -> defense_walk_right
+##   izquierda    -> defense_walk_left
+##   sin entrada  -> block
 
 var fallos := 0
 
@@ -27,34 +33,33 @@ func _initialize() -> void:
 
 	var cuerpo = heroe.get("_cuerpo")
 	var anims: Dictionary = heroe.get("animaciones_3d")
-	_check(anims.get("block_walk_left", "") == "block_walk_left",
-		"block_walk_left está mapeado")
-	_check(anims.get("block_walk_right", "") == "block_walk_right",
-		"block_walk_right está mapeado")
-	_check(cuerpo.call("tiene", "block_walk_left"), "existe el clip lateral izquierdo")
-	_check(cuerpo.call("tiene", "block_walk_right"), "existe el clip lateral derecho")
-	_check(cuerpo.call("tiene", "block_walk"), "existe block_walk")
+	for clave in ["defense_walk", "defense_walk_back", "defense_walk_left", "defense_walk_right"]:
+		_check(anims.get(clave, "") == clave, "%s está mapeado" % clave)
+		_check(cuerpo.call("tiene", clave), "existe el clip %s" % clave)
 
-	# El objetivo está al este: la mirada queda al este y las entradas de
-	# pantalla abajo/arriba son los laterales derecho/izquierdo. Con foco,
-	# ambos caen en el paso frontal para no dar la espalda.
+	# El objetivo está al este: la mirada queda al este. Con foco, la entrada se
+	# mide respecto a esa mirada y los cuatro clips ya encaran al enemigo.
 	heroe.movimiento.encarar(heroe.movimiento.angulo_hacia(enemigo.global_position))
-	_check(heroe.defensa.clip_bloqueo(Vector2.DOWN) == "block_walk",
-		"con foco, abajo en guardia usa block_walk (no gira el cuerpo)")
-	_check(heroe.defensa.clip_bloqueo(Vector2.UP) == "block_walk",
-		"con foco, arriba en guardia usa block_walk")
-	_check(heroe.defensa.clip_bloqueo(Vector2.RIGHT) == "block_walk",
-		"acercarse al objetivo usa block_walk")
+	_check(heroe.defensa.clip_bloqueo(Vector2.DOWN) == "defense_walk_right",
+		"con foco, abajo en guardia usa defense_walk_right")
+	_check(heroe.defensa.clip_bloqueo(Vector2.UP) == "defense_walk_left",
+		"con foco, arriba en guardia usa defense_walk_left")
+	_check(heroe.defensa.clip_bloqueo(Vector2.RIGHT) == "defense_walk",
+		"acercarse al objetivo usa defense_walk")
+	_check(heroe.defensa.clip_bloqueo(Vector2.LEFT) == "defense_walk_back",
+		"alejarse del objetivo usa defense_walk_back")
 	_check(heroe.defensa.clip_bloqueo(Vector2.ZERO) == "block",
 		"sin entrada la guardia usa block")
 
-	# Sin objetivo, los clips laterales nuevos sí se usan.
+	# Sin objetivo, la mirada la fija el personaje y los laterales siguen igual.
 	heroe.objetivo.soltar()
 	heroe.movimiento.encarar(PI / 2.0)   # mira al este
-	_check(heroe.defensa.clip_bloqueo(Vector2.DOWN) == "block_walk_right",
-		"sin objetivo, abajo en guardia usa block_walk_right")
-	_check(heroe.defensa.clip_bloqueo(Vector2.UP) == "block_walk_left",
-		"sin objetivo, arriba en guardia usa block_walk_left")
+	_check(heroe.defensa.clip_bloqueo(Vector2.DOWN) == "defense_walk_right",
+		"sin objetivo, abajo en guardia usa defense_walk_right")
+	_check(heroe.defensa.clip_bloqueo(Vector2.UP) == "defense_walk_left",
+		"sin objetivo, arriba en guardia usa defense_walk_left")
+	_check(heroe.defensa.clip_bloqueo(Vector2.LEFT) == "defense_walk_back",
+		"sin objetivo, alejarse de la mirada usa defense_walk_back")
 
 	# La mirada no se modifica al elegir el clip lateral.
 	heroe.call("_fijar", enemigo)

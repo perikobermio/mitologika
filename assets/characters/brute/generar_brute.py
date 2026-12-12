@@ -4,8 +4,10 @@
 #     --python assets/characters/brute/generar_brute.py
 #
 # El .blend de entrada aporta las acciones del pastor (cast_magic, walk_cast,
-# die). Brute y las animaciones Mixamo se importan desde assets/source/.
-# Se guarda assets/characters/brute/source/brute.blend y se exporta
+# die). Brute y las animaciones Mixamo se importan desde assets/source/ y, los
+# clips nuevos de Brute, desde assets/moves/Brute/ (carpeta local en .gitignore;
+# sin ella no se puede regenerar el GLB). Se guarda
+# assets/characters/brute/source/brute.blend y se exporta
 # assets/characters/brute/brute.glb.
 
 import bpy
@@ -13,6 +15,11 @@ import math
 from mathutils import Quaternion, Vector, Matrix
 
 ASSETS = "assets/source"
+# Mixamo Brute (personaje nuevo): clips con malla que solo viven en local.
+# Esta carpeta está en .gitignore (~190 MB); para regenerar el GLB hace falta
+# tenerla con los FBX descargados de Mixamo. El horneado solo copia huesos, así
+# que la malla de estos FBX no se exporta.
+MOVES_BRUTE = "assets/moves/Brute"
 OUT_BLEND = "assets/characters/brute/source/brute.blend"
 OUT_GLB = "assets/characters/brute/brute.glb"
 
@@ -89,7 +96,13 @@ def importar_fbx(ruta):
 
 # -------------------------------------------------------- Mixamo -> Brute ----
 def hornear_mixamo(ruta, nombre, src_ini=None, src_fin=None,
-                   target_frames=None, quitar_raiz_xz=False):
+                   target_frames=None, quitar_raiz_xz=False,
+                   giro=0.0, reversa=False):
+    # giro: yaw extra (grados) horneado solo en la cadera. Se aplica como
+    # conjugación pre-multiplicada con el eje Y local del hueso, que es la que
+    # se ve correcta sobre el Brute real (p. ej. el strafe derecho de Mixamo,
+    # autorado 180° al revés).
+    # reversa: muestrea el clip de fin a inicio, manteniendo la duración.
     arm, nuevos = importar_fbx(ruta)
     act_src = arm.animation_data.action
     arm.animation_data.action = act_src
@@ -101,11 +114,16 @@ def hornear_mixamo(ruta, nombre, src_ini=None, src_fin=None,
     fin = int(round(src_fin if src_fin is not None else act_src.frame_range[1]))
     n_out = target_frames if target_frames is not None else (fin - ini)
     comunes = [b.name for b in arm.data.bones if b.name in brute_names]
+    qconv = None
+    if abs(giro) > 0.001:
+        Mr = brute.data.bones["mixamorig:Hips"].matrix_local.to_quaternion()
+        q = Quaternion((0, 1, 0), math.radians(giro))
+        qconv = Mr.inverted() @ q @ Mr
 
     act = nueva_accion(nombre)
     paso = (fin - ini) / float(n_out) if n_out > 0 else 0.0
     for i in range(n_out + 1):
-        f = ini + i * paso
+        f = fin - i * paso if reversa else ini + i * paso
         base = int(math.floor(f))
         scene.frame_set(base, subframe=f - base)
         bpy.context.view_layer.update()
@@ -116,6 +134,8 @@ def hornear_mixamo(ruta, nombre, src_ini=None, src_fin=None,
             dp.rotation_quaternion = sp.rotation_quaternion.copy()
             dp.location = sp.location.copy()
             dp.scale = sp.scale.copy()
+            if qconv is not None and n == "mixamorig:Hips":
+                dp.rotation_quaternion = qconv @ dp.rotation_quaternion
             if quitar_raiz_xz and n == "mixamorig:Hips":
                 dp.location.x = 0.0
                 dp.location.z = 0.0
@@ -129,6 +149,120 @@ def hornear_mixamo(ruta, nombre, src_ini=None, src_fin=None,
     eliminar_objetos(nuevos)
     if act_src.name in bpy.data.actions:
         bpy.data.actions.remove(act_src)
+    return act
+
+# ------------------------------------------------- Guardia compuesta -> Brute ----
+# Mitad superior (torso, brazos, manos, ojos, pelo y hacha) del clip de guardia
+# y mitad inferior (cadera y piernas) del clip de paso. Los nombres son los del
+# esqueleto Mixamo del Brute; Weapon/Hair no existen en los FBX de Mixamo y se
+# quedan en su pose de reposo, igual que en `hornear_mixamo`.
+TORSO_COMPUESTO = (
+    "mixamorig:Spine", "mixamorig:Spine1", "mixamorig:Spine2",
+    "mixamorig:Neck", "mixamorig:Head", "mixamorig:HeadTop_End",
+    "mixamorig:LeftEye", "mixamorig:RightEye",
+    "mixamorig:Hair1", "mixamorig:Hair2", "mixamorig:Hair3", "mixamorig:Hair4",
+    "mixamorig:LeftShoulder", "mixamorig:LeftArm", "mixamorig:LeftForeArm",
+    "mixamorig:LeftHand", "mixamorig:RightShoulder", "mixamorig:RightArm",
+    "mixamorig:RightForeArm", "mixamorig:RightHand", "mixamorig:Weapon",
+)
+# Todos los dedos, en ambos lados (Thumb, Index, Middle, Ring, Pinky 1..4).
+for _lado in ("Left", "Right"):
+    for _dedo in ("Thumb", "Index", "Middle", "Ring", "Pinky"):
+        for _n in range(1, 5):
+            TORSO_COMPUESTO += (f"mixamorig:{_lado}Hand{_dedo}{_n}",)
+PIERNAS_COMPUESTO = (
+    "mixamorig:Hips",
+    "mixamorig:LeftUpLeg", "mixamorig:LeftLeg", "mixamorig:LeftFoot",
+    "mixamorig:LeftToeBase", "mixamorig:LeftToe_End",
+    "mixamorig:RightUpLeg", "mixamorig:RightLeg", "mixamorig:RightFoot",
+    "mixamorig:RightToeBase", "mixamorig:RightToe_End",
+)
+
+def hornear_compuesto(ruta_torso, ruta_piernas, nombre, frame_torso=0,
+                      quitar_raiz_xz=False, giro=0.0):
+    """Hornea un clip con el torso de un FBX y las piernas de otro.
+
+    El torso se muestrea siempre en `frame_torso` (la pose de guardia) y las
+    piernas recorren todo el clip de paso. La duración resultante es la del
+    clip de piernas. Ambos FBX deben ser Mixamo con el esqueleto del Brute.
+    """
+    torso, objs_t = importar_fbx(ruta_torso)
+    piernas, objs_p = importar_fbx(ruta_piernas)
+    act_t = torso.animation_data.action
+    act_p = piernas.animation_data.action
+    for arm, act_src in ((torso, act_t), (piernas, act_p)):
+        arm.animation_data.action = act_src
+        try:
+            arm.animation_data.action_slot = act_src.slots[0]
+        except Exception:
+            pass
+
+    ini = int(round(act_p.frame_range[0]))
+    fin = int(round(act_p.frame_range[1]))
+    n_out = max(fin - ini, 1)
+    qconv = None
+    if abs(giro) > 0.001:
+        Mr = brute.data.bones["mixamorig:Hips"].matrix_local.to_quaternion()
+        q = Quaternion((0, 1, 0), math.radians(giro))
+        qconv = Mr.inverted() @ q @ Mr
+
+    act = nueva_accion(nombre)
+    paso = (fin - ini) / float(n_out)
+    for i in range(n_out + 1):
+        # Pasada 1: pose de guardia (estática) del torso y los brazos.
+        scene.frame_set(frame_torso)
+        bpy.context.view_layer.update()
+        pose_torso = {}
+        for n in TORSO_COMPUESTO:
+            sp = torso.pose.bones.get(n)
+            if sp is not None:
+                pose_torso[n] = (sp.rotation_quaternion.copy(),
+                                 sp.location.copy(), sp.scale.copy())
+        # Pasada 2: piernas del paso, en el frame que toca.
+        f = ini + i * paso
+        base = int(math.floor(f))
+        scene.frame_set(base, subframe=f - base)
+        bpy.context.view_layer.update()
+        pose_piernas = {}
+        for n in PIERNAS_COMPUESTO:
+            sp = piernas.pose.bones.get(n)
+            if sp is not None:
+                pose_piernas[n] = (sp.rotation_quaternion.copy(),
+                                   sp.location.copy(), sp.scale.copy())
+
+        for n, (q, loc, sc) in pose_torso.items():
+            dp = brute.pose.bones.get(n)
+            if dp is None:
+                continue
+            dp.rotation_mode = "QUATERNION"
+            dp.rotation_quaternion = q.copy()
+            dp.location = loc.copy()
+            dp.scale = sc.copy()
+        for n, (q, loc, sc) in pose_piernas.items():
+            dp = brute.pose.bones.get(n)
+            if dp is None:
+                continue
+            dp.rotation_mode = "QUATERNION"
+            dp.rotation_quaternion = q.copy()
+            dp.location = loc.copy()
+            dp.scale = sc.copy()
+            if qconv is not None and n == "mixamorig:Hips":
+                dp.rotation_quaternion = qconv @ dp.rotation_quaternion
+            if quitar_raiz_xz and n == "mixamorig:Hips":
+                dp.location.x = 0.0
+                dp.location.z = 0.0
+        for pb in brute.pose.bones:
+            pb.keyframe_insert("rotation_quaternion", frame=i)
+            pb.keyframe_insert("location", frame=i)
+            pb.keyframe_insert("scale", frame=i)
+    cerrar_accion(act, n_out)
+    print("  compuesto", ruta_torso.split("/")[-1], "+",
+          ruta_piernas.split("/")[-1], "->", nombre, n_out + 1, "frames")
+
+    eliminar_objetos(objs_t + objs_p)
+    for act_src in (act_t, act_p):
+        if act_src is not None and act_src.name in bpy.data.actions:
+            bpy.data.actions.remove(act_src)
     return act
 
 # ------------------------------------------------------- Pastor -> Brute ----
@@ -252,7 +386,11 @@ def hornear_puppet(accion, nombre, aplanar_pies=True):
 # El frame 40 se comparte en los dos clips, así que la pose de salida de
 # `attack` y la de entrada de `attack2` son idénticas y el encadenado no salta.
 # `attack3` es el remate nuevo (Run Jump Attack): salto y golpe descendente.
-hornear_mixamo(ASSETS + "/Unarmed Idle.fbx", "idle")
+hornear_mixamo(MOVES_BRUTE + "/Standing Idle.fbx", "idle")
+# Idle ambiental: dos variantes de "mirar alrededor" que el cerebro dispara
+# tras unos segundos quieto (ver Jugador._actualizar_control).
+hornear_mixamo(MOVES_BRUTE + "/Standing Idle Looking Ver. 1.fbx", "idle_look_1")
+hornear_mixamo(MOVES_BRUTE + "/Standing Idle Looking Ver. 2.fbx", "idle_look_2")
 hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx", "attack",
                src_ini=3, src_fin=40, quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx", "attack2",
@@ -262,16 +400,47 @@ hornear_mixamo(ASSETS + "/Standing Melee Run Jump Attack.fbx", "attack3",
 hornear_mixamo(ASSETS + "/Standing Melee Attack Kick Ver. 1.fbx", "estocada",
                quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Block Idle.fbx", "block")
-hornear_mixamo(ASSETS + "/Crouched Walking.fbx", "block_walk", quitar_raiz_xz=True)
-# Pasos laterales agachados para la guardia con objetivo fijado. El
-# desplazamiento lateral lo pone el controlador (raíz XZ a cero).
-hornear_mixamo(ASSETS + "/Crouched Sneaking Left.fbx", "block_walk_left", quitar_raiz_xz=True)
-hornear_mixamo(ASSETS + "/Crouched Sneaking Right.fbx", "block_walk_right", quitar_raiz_xz=True)
+# Reacción al golpe bloqueado: se reproduce una vez y vuelve a la guardia.
+hornear_mixamo(MOVES_BRUTE + "/Standing Block React Large.fbx", "block_react",
+               quitar_raiz_xz=True)
+# Guardia en movimiento compuesta: torso y hacha de la pose de guardia
+# (`Standing Block Idle`, frame 0) con las piernas del paso correspondiente.
+# Así el héroe anda cubierto con el arma en alto sin bajar la guardia. La
+# duración y la zancada son las del clip de piernas.
+hornear_compuesto(ASSETS + "/Standing Block Idle.fbx",
+                  ASSETS + "/Standing Walk Forward.fbx", "defense_walk",
+                  quitar_raiz_xz=True)
+hornear_compuesto(ASSETS + "/Standing Block Idle.fbx",
+                  ASSETS + "/Standing Walk Back.fbx", "defense_walk_back",
+                  quitar_raiz_xz=True)
+hornear_compuesto(ASSETS + "/Standing Block Idle.fbx",
+                  ASSETS + "/Great Sword Strafe Left.fbx", "defense_walk_left",
+                  quitar_raiz_xz=True)
+hornear_compuesto(ASSETS + "/Standing Block Idle.fbx",
+                  ASSETS + "/Great Sword Strafe Right.fbx", "defense_walk_right",
+                  quitar_raiz_xz=True)
+# Cuclillas: reposo y pasos. El desplazamiento lo pone el controlador (raíz XZ
+# a cero). `crouch_walk_back` reutiliza el ciclo de `Crouched Walking` invertido,
+# así que comparte zancada con `crouch_walk` y solo cambia el sentido del paso.
+hornear_mixamo(MOVES_BRUTE + "/Crouch Idle.fbx", "crouch_idle")
+hornear_mixamo(ASSETS + "/Crouched Walking.fbx", "crouch_walk", quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Crouched Walking.fbx", "crouch_walk_back",
+               quitar_raiz_xz=True, reversa=True)
+# Los strafes agachados de Mixamo: el izquierdo ya mira al frente; el derecho
+# está autorado 180° al revés, así que se hornea girado para que ambos miren
+# en la dirección de la mirada del héroe.
+hornear_mixamo(ASSETS + "/Crouched Sneaking Left.fbx", "crouch_walk_left", quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Crouched Sneaking Right.fbx", "crouch_walk_right",
+               quitar_raiz_xz=True, giro=180.0)
 # Salida de la guardia: de cuclillas a de pie (~0,63 s a 30 fps). Se reproduce
 # al soltar el bloqueo y enlaza con idle; no es un paso, así que no lleva
 # desplazamiento de raíz.
 hornear_mixamo(ASSETS + "/Crouch To Standing Idle.fbx", "levantarse", quitar_raiz_xz=True)
-hornear_mixamo(ASSETS + "/Hit To Body.fbx", "hurt", quitar_raiz_xz=True)
+# Reacciones de daño: de frente, lateral izquierdo y lateral derecho. El
+# cerebro elige según de dónde venga el golpe respecto a la mirada.
+hornear_mixamo(MOVES_BRUTE + "/Standing React Large Gut.fbx", "hurt", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing React Large From Left.fbx", "hurt_left", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing React Large From Right.fbx", "hurt_right", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Sprinting Forward Roll.fbx", "roll", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Drinking.fbx", "item", target_frames=60, quitar_raiz_xz=True)
 
@@ -287,8 +456,13 @@ hornear_mixamo(ASSETS + "/Great Sword Strafe Right.fbx", "walk_right", quitar_ra
 # el controlador; el clip solo mueve las piernas.
 hornear_mixamo(ASSETS + "/Left Strafe.fbx", "run_left", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Right Strafe.fbx", "run_right", quitar_raiz_xz=True)
+# Carrera: dos sets. Sin objetivo, los clips Unarmed (el cuerpo mira hacia
+# donde corre). Con objetivo fijado, los Standing miran al frente mientras la
+# raíz encara al enemigo.
 hornear_mixamo(ASSETS + "/Unarmed Run Forward.fbx", "run", quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Unarmed Run Back.fbx", "run_back", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Run Forward.fbx", "run_fijado", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Run Back.fbx", "run_back_fijado", quitar_raiz_xz=True)
 # Cambios de dirección mientras se corre. Se usan como transiciones de una vez;
 # el giro lógico lo sigue llevando Movimiento.
 hornear_mixamo(ASSETS + "/Change Direction.fbx", "change_direction", quitar_raiz_xz=True)
