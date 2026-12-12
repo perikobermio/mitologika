@@ -137,50 +137,34 @@ func _leer_coste() -> void:
 func _draw() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
-	var caja := Rect2(Vector2.ZERO, size)
-	_dibujar_marco(caja)
+	# Sin placa contenedora: cada ranura es solo su cuadro sobre el juego.
 	for i in ranuras.size():
 		_dibujar_ranura(rect_ranura(i), ranuras[i])
 
 
-## Marco fino de hierro con hilo de oro, remate y un lauburu discreto al borde.
-func _dibujar_marco(caja: Rect2) -> void:
-	var pol := _poligono_chaflan(caja, 5.0 * escala)
-	draw_colored_polygon(pol, Color(0.02, 0.02, 0.025, 0.32))
-	var cerrado := pol.duplicate()
-	cerrado.append(pol[0])
-	draw_polyline(cerrado, _con_alfa(color_oro, 0.55), 1.0, true)
-	draw_rect(caja.grow(-2.0 * escala), _con_alfa(color_oro, 0.18),
-		false, 1.0)
-	ArteHUDScript.lauburu(self, Vector2(7.0 * escala, caja.size.y * 0.5),
-		4.2 * escala, color_hierro_oscuro, color_oro, color_oro_brillo)
-	ArteHUDScript.remache(self,
-		Vector2(caja.size.x - 4.0 * escala, 4.0 * escala),
-		1.3 * escala, color_oro, color_oro_brillo)
+## La pieza no pinta placa ni marco exterior detrás de la columna.
+func usa_placa_contenedora() -> bool:
+	return false
+
+
+## El interior de cada ranura queda transparente: solo se dibuja el contorno.
+func rellena_ranuras() -> bool:
+	return false
 
 
 func _dibujar_ranura(rect: Rect2, ranura: Dictionary) -> void:
 	var activa := bool(ranura.get("activa", false))
 	var alfa := 1.0 if activa else opacidad_inactiva
 	var pol := _poligono_chaflan(rect, 4.0 * escala)
-	var alfa_fondo := 0.90 if activa else 0.76
-	var fondo := Color(0.045, 0.04, 0.035, alfa_fondo)
-	draw_colored_polygon(pol, fondo)
 	var cerrado := pol.duplicate()
 	cerrado.append(pol[0])
 	var borde := color_oro if activa else _con_alfa(color_hierro_claro, 0.80)
 	draw_polyline(cerrado, borde, 1.2 if activa else 1.0, true)
 	if activa:
-		# Marca vertical de ranura activa.
+		# Marca lateral de la ranura activa, sin rellenar el interior.
 		draw_rect(Rect2(rect.position.x + 1.0 * escala,
 			rect.position.y + 6.0 * escala, 2.0 * escala,
 			rect.size.y - 12.0 * escala), color_oro)
-		draw_rect(rect.grow(-2.0 * escala), _con_alfa(color_oro, 0.20),
-			false, 1.0)
-	else:
-		draw_line(rect.position + Vector2(3.0, 2.0) * escala,
-			rect.position + Vector2(rect.size.x - 3.0, 2.0) * escala,
-			_con_alfa(color_oro, 0.22), 1.0)
 
 	var tipo := String(ranura.get("tipo", ""))
 	var lado := minf(24.0 * escala,

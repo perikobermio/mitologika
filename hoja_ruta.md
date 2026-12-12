@@ -959,13 +959,15 @@ sigue en `Estado` y su API pública no cambia.
   ranuras compactas de **46 × 46 px** apiladas en vertical: **HACHA**, **RAYO**
   y **POCION**. Vive integrada dentro de `EsquinaJugador`, colgando justo bajo
   el medallón del avatar, con su mismo margen izquierdo y un pequeño enganche
-  de oro desde el lauburu; se expone igualmente como `hud.atajos`, no bloquea
-  la entrada y se oculta al morir junto al resto del HUD de combate.
+  de oro desde el lauburu hasta el primer cuadro; se expone igualmente como
+  `hud.atajos`, no bloquea la entrada y se oculta al morir junto al resto del
+  HUD de combate.
 - Iconos **procedurales** en `ArteHUD` (`icono_hacha`, `icono_rayo`,
-  `icono_pocion`), etiquetas Cinzel en mayúsculas con contorno, marco fino de
-  hierro/oro con un lauburu discreto y ranura activa resaltada en oro. La
-  colocación, el tamaño, la escala y la opacidad de las ranuras inactivas son
-  exports del Inspector.
+  `icono_pocion`), etiquetas Cinzel en mayúsculas con contorno y **solo el
+  contorno chaflanado de cada ranura**: no hay placa contenedora ni relleno,
+  ni siquiera semitransparente. La ranura activa lleva borde de oro y una marca
+  lateral; las inactivas, borde de hierro tenue. La colocación, el tamaño, la
+  escala y la opacidad de las ranuras inactivas son exports del Inspector.
 - El coste del rayo se lee de `Estado.coste_rayo` si existe; sin `Estado` la
   pieza monta igual y simplemente no muestra cifra. No hay ciclo de selección,
   inventario ni contador de usos inventado.
@@ -1011,8 +1013,9 @@ de ruido generadas y cacheadas en `scripts/hud/arte_hud.gd`.
   brazo), relleno de oro con filo de hierro y pin central; no hay gemas, puntas
   cardinales, calavera ni otros adornos. El retrato queda libre dentro de su
   máscara circular. La columna de atajos se monta como hija justo debajo del
-  medallón, con ranuras de 46 × 46 px en vertical, alineada con su margen
-  izquierdo y unida por un enganche de oro, de modo que avatar, barras y atajos
+  medallón, con ranuras de 46 × 46 px en vertical y solo sus contornos, sin
+  placa ni relleno, alineada con su margen izquierdo y unida por un enganche de
+  oro, de modo que avatar, barras y atajos
   se leen como una sola pieza. La cifra de PS va fuera, a la derecha, en Cinzel
   11 con contorno de 2 px.
 - **`BarraRecurso`:** sigue siendo la pieza reutilizable para jugador, enemigos
@@ -1077,7 +1080,8 @@ de ruido generadas y cacheadas en `scripts/hud/arte_hud.gd`.
   `hud.atajos`, colgando bajo el avatar en la mitad superior, alineada con el
   medallón, dentro de pantalla y sin solape con las barras; ranuras de 46 × 46
   px apiladas en vertical (misma x, cada una bajo la anterior, sin solaparse),
-  etiqueta más larga dentro de la ranura, una sola ranura activa, coste del
+  sin placa contenedora ni relleno, etiqueta más larga dentro de la ranura, una
+  sola ranura activa, coste del
   rayo leído de `Estado`, píxeles enteros, ocultación al morir, sin bloquear
   entrada y montaje correcto sin `Estado`.
 - Las pruebas se ejecutan con

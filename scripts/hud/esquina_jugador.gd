@@ -236,10 +236,12 @@ func _tamano_panel() -> Vector2:
 	if barra_stamina != null:
 		alto_barras = barra_stamina.position.y + float(barra_stamina.size.y) + 4.0
 	var alto := maxf(tamano_avatar + 14.0, alto_barras)
-	# La tira de atajos alarga el panel por abajo; el avatar y las barras no
-	# cambian de sitio y el conjunto se mide como una sola pieza.
-	if atajos != null and atajos.size.y > 0.0:
-		alto = maxf(alto, atajos.position.y + float(atajos.size.y) + margen_panel)
+	# La columna de atajos alarga el panel por abajo; el avatar y las barras no
+	# cambian de sitio. Se mide hasta el último cuadro, sin contar el relleno
+	# transparente del Control.
+	if atajos != null and atajos.ranuras.size() > 0:
+		var ultima: Rect2 = atajos.rect_ranura(atajos.ranuras.size() - 1)
+		alto = maxf(alto, float(atajos.position.y) + float(ultima.end.y) + 2.0)
 	return Vector2(desplazamiento_x + ancho_barra + margen_panel * 2.0, alto)
 
 
@@ -262,15 +264,17 @@ func _draw() -> void:
 	_dibujar_enganche_atajos()
 
 
-## Cadena corta del lauburu al borde superior de la tira: el avatar y los
-## atajos se leen como un único colgante.
+## Cadena corta del lauburu al borde superior del primer cuadro: sin la placa
+## contenedora, el avatar y la columna se siguen leyendo como un colgante.
 func _dibujar_enganche_atajos() -> void:
-	if atajos == null or not atajos.visible or atajos.size.y <= 0.0:
+	if atajos == null or not atajos.visible or atajos.ranuras.size() <= 0:
 		return
-	var x: float = float(atajos.position.x) + float(atajos.size.x) * 0.5
+	var primera: Rect2 = atajos.rect_ranura(0)
+	var x: float = float(atajos.position.x) + float(primera.position.x) \
+		+ float(primera.size.x) * 0.5
 	# Borde inferior del lauburu: centro + radio exterior + asiento + radio.
 	var lauburu_y := float(tamano_avatar) + 18.0
-	var y_fin := float(atajos.position.y)
+	var y_fin: float = float(atajos.position.y) + float(primera.position.y)
 	if y_fin <= lauburu_y:
 		return
 	draw_line(Vector2(x, lauburu_y), Vector2(x, y_fin),

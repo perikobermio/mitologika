@@ -25,6 +25,10 @@ func _initialize() -> void:
 		"la tira está integrada en la esquina del jugador")
 	_check(hud.atajos == esquina.atajos,
 		"el HUD expone la tira integrada como hud.atajos")
+	_check(not atajos.has_method("_dibujar_marco"),
+		"la columna no dibuja placa ni marco contenedor")
+	_check(not atajos.usa_placa_contenedora() and not atajos.rellena_ranuras(),
+		"las ranuras son solo cuadros: sin placa ni relleno")
 	_check(atajos.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 		"la columna no bloquea la entrada")
 	_check(atajos.ranuras.size() == 3, "hay tres ranuras")
@@ -81,7 +85,9 @@ func _initialize() -> void:
 	_check(r1.position.y >= r0.end.y and r2.position.y >= r1.end.y,
 		"cada ranura queda debajo de la anterior sin solaparse")
 	_check(r0.position.x >= 0.0 and r2.end.y <= atajos.size.y,
-		"las ranuras caben dentro del marco de la columna")
+		"las ranuras caben dentro del Control de la columna")
+	_check(esquina.size.y >= atajos.position.y + r2.end.y,
+		"el panel de la esquina crece hasta el último cuadro")
 	_check(atajos.ancho_etiqueta("POCIÓN") <= atajos.tamano_ranura.x - 6.0,
 		"la etiqueta más larga cabe en la ranura (%.1f px)"
 		% atajos.ancho_etiqueta("POCIÓN"))
