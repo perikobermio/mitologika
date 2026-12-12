@@ -3,10 +3,10 @@
 #   blender --background assets/characters/pastor_animado/source/pastor_animado.blend \
 #     --python assets/characters/brute/generar_brute.py
 #
-# El .blend de entrada aporta las acciones del pastor (cast_magic, walk_cast,
-# die). Brute y las animaciones Mixamo se importan desde assets/source/ y, los
-# clips nuevos de Brute, desde assets/moves/Brute/ (carpeta local en .gitignore;
-# sin ella no se puede regenerar el GLB). Se guarda
+# El .blend de entrada aporta las acciones del pastor (cast_magic, walk_cast).
+# Brute y el resto de animaciones Mixamo (incluida la muerte) se importan desde
+# assets/source/ y, los clips nuevos de Brute, desde assets/moves/Brute/
+# (carpeta local en .gitignore; sin ella no se puede regenerar el GLB). Se guarda
 # assets/characters/brute/source/brute.blend y se exporta
 # assets/characters/brute/brute.glb.
 
@@ -470,10 +470,13 @@ hornear_mixamo(ASSETS + "/Running Turn 180.fbx", "run_turn_180", quitar_raiz_xz=
 # Variante sin armas, por si se prefiere para andar; no se mapea de momento.
 hornear_mixamo(ASSETS + "/Unarmed Walk Forward.fbx", "walk_unarmed", quitar_raiz_xz=True)
 
-# Pastor: castear, castear andando y morir.
+# Pastor: castear y castear andando.
 hornear_puppet("pastor_cast_magic", "cast", aplanar_pies=True)
 hornear_puppet("pastor_walk_cast", "cast_walk", aplanar_pies=True)
-hornear_puppet("pastor_die", "die", aplanar_pies=False)
+# Muerte propia del Brute: cae con el arma (2,4 s). Las variantes
+# `Flying Back Death` y `Standing React Death Forward` quedan como opcionales
+# para muertes direccionales.
+hornear_mixamo(MOVES_BRUTE + "/Two Handed Sword Death.fbx", "die", quitar_raiz_xz=True)
 
 # ------------------------------------------------------------- limpieza ----
 # Quitar los objetos del pastor; sus acciones ya están horneadas en Brute.
