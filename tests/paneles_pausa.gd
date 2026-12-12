@@ -7,6 +7,8 @@ var fallos := 0
 var estado: Node
 var pausa: Node
 var heroe: Node2D
+var _salidas := [0]
+var _reanudares := [0]
 
 
 func _initialize() -> void:
@@ -33,11 +35,43 @@ func _initialize() -> void:
 		and pausa.texto_opcion(1) == "Salir del juego",
 		"el menú tiene exactamente Reanudar y Salir del juego")
 
+	# En este proyecto la cruz/X es JOY_BUTTON_A; el cuadrado es JOY_BUTTON_X.
+	_check(_tiene_boton("panel_aceptar", JOY_BUTTON_A),
+		"panel_aceptar usa la cruz/X (JOY_BUTTON_A)")
+	_check(not _tiene_boton("panel_aceptar", JOY_BUTTON_X),
+		"panel_aceptar no usa el cuadrado (JOY_BUTTON_X)")
+	_check(_tiene_tecla("panel_aceptar", KEY_ENTER)
+		and _tiene_tecla("panel_aceptar", KEY_SPACE),
+		"panel_aceptar también acepta Enter y Espacio")
+	_check(_tiene_boton("panel_cancelar", JOY_BUTTON_B),
+		"panel_cancelar usa el círculo (JOY_BUTTON_B)")
+	_check(_tiene_tecla("panel_cancelar", KEY_ESCAPE),
+		"panel_cancelar también acepta Esc")
+
+	var modal := _modal()
+	_check(modal != null and not modal.esta_abierto(),
+		"la modal de salida existe y arranca cerrada")
+	if modal:
+		_check(not modal.usar_velo,
+			"la modal no apila un segundo velo a pantalla completa")
+		_check(modal.refuerzo_fondo > 0.0,
+			"la modal refuerza su propio fondo para tapar el panel de debajo")
+		_check(modal.titulo == "SALIR DEL JUEGO",
+			"la modal titula SALIR DEL JUEGO")
+		_check(modal.mensaje.find("¿Seguro?") >= 0,
+			"la modal avisa de que se cerrará la partida")
+		_check(modal.texto_opcion(0) == "Salir"
+			and modal.texto_opcion(1) == "Cancelar",
+			"la modal ofrece Salir y Cancelar")
+
 	# Esta prueba verifica la señal de salida sin cerrar el proceso de test.
 	pausa.salir_cierra_aplicacion = false
+	pausa.salir.connect(func(): _salidas[0] += 1)
+	pausa.reanudar.connect(func(): _reanudares[0] += 1)
 
 	await _probar_apertura_y_navegacion()
-	await _probar_salida_por_raton()
+	await _probar_modal_por_raton()
+	await _probar_x_y_circulo()
 	await _probar_muerte()
 	await _probar_start()
 	await _probar_heroe()
@@ -78,9 +112,8 @@ func _probar_apertura_y_navegacion() -> void:
 	_check(not pausa.esta_abierto(), "Esc de nuevo cierra la pausa")
 
 
-func _probar_salida_por_raton() -> void:
-	var pidio_salir := [false]
-	pausa.salir.connect(func(): pidio_salir[0] = true)
+func _probar_modal_por_raton() -> void:
+	var salidas_antes: int = _salidas[0]
 	await _pulsar_tecla(KEY_ESCAPE)
 	await _esperar_transicion()
 	var clic := InputEventMouseButton.new()
@@ -89,9 +122,107 @@ func _probar_salida_por_raton() -> void:
 	clic.position = pausa.rect_fila(1).get_center()
 	pausa._gui_input(clic)
 	await _esperar_transicion()
-	_check(pidio_salir[0], "Salir del juego emite su señal")
-	_check(not paused, "Salir despausa antes de decidir")
-	_check(not pausa.esta_abierto(), "Salir cierra el panel")
+	_check(_modal().esta_abierto(), "el ratón abre la modal desde Salir del juego")
+	_check(pausa.esta_abierto() and paused,
+		"el ratón no cierra la pausa al abrir la modal")
+	_check(_salidas[0] == salidas_antes,
+		"abrir la modal no emite salir")
+	# Círculo vuelve a la pausa para dejar el estado limpio.
+	await _pulsar_boton(JOY_BUTTON_B)
+	await _esperar_transicion()
+	_check(not _modal().esta_abierto() and pausa.esta_abierto(),
+		"círculo cancela la modal y conserva la pausa")
+	await _pulsar_tecla(KEY_ESCAPE)
+	await _esperar_transicion()
+
+
+func _probar_x_y_circulo() -> void:
+	# X (cruz) activa la fila enfocada: al abrir, Reanudar.
+	await _pulsar_tecla(KEY_ESCAPE)
+	await _esperar_transicion()
+	var reanudares_antes: int = _reanudares[0]
+	await _pulsar_boton(JOY_BUTTON_A)
+	await _esperar_transicion()
+	_check(_reanudares[0] == reanudares_antes + 1,
+		"X activa Reanudar")
+	_check(not paused and not pausa.esta_abierto(),
+		"Reanudar sigue cerrando la pausa")
+
+	# Círculo cierra la pausa sin elegir ninguna opción.
+	await _pulsar_tecla(KEY_ESCAPE)
+	await _esperar_transicion()
+	await _pulsar_boton(JOY_BUTTON_B)
+	await _esperar_transicion()
+	_check(not paused and not pausa.esta_abierto(),
+		"círculo cancela y cierra la pausa")
+
+	# X sobre Salir del juego abre la modal, no cierra la aplicación.
+	await _pulsar_tecla(KEY_ESCAPE)
+	await _esperar_transicion()
+	await _pulsar_tecla(KEY_DOWN)
+	_check(pausa.id_seleccionado() == "salir",
+		"el foco está en Salir del juego antes de abrir la modal")
+	var salidas_antes: int = _salidas[0]
+	await _pulsar_boton(JOY_BUTTON_A)
+	await _esperar_transicion()
+	_check(_modal().esta_abierto(), "X sobre Salir del juego abre la modal")
+	_check(pausa.esta_abierto() and paused,
+		"la pausa sigue abierta y detenida tras abrir la modal")
+	_check(_salidas[0] == salidas_antes,
+		"abrir la modal no emite salir")
+	_check(_modal().id_seleccionado() == "salir",
+		"la modal enfoca Salir (confirmación destructiva)")
+
+	# Start no cierra la pausa mientras la modal está abierta.
+	await _pulsar_boton(JOY_BUTTON_START)
+	await process_frame
+	_check(pausa.esta_abierto() and _modal().esta_abierto() and paused,
+		"Start no responde con la modal abierta")
+
+	# La navegación mueve la modal, no la pausa de detrás.
+	var foco_pausa: String = pausa.id_seleccionado()
+	await _pulsar_tecla(KEY_DOWN)
+	_check(pausa.id_seleccionado() == foco_pausa,
+		"la pausa no navega por detrás de la modal")
+	_check(_modal().id_seleccionado() == "cancelar",
+		"la modal navega a Cancelar")
+	await _pulsar_tecla(KEY_UP)
+	_check(_modal().id_seleccionado() == "salir",
+		"la modal vuelve a Salir")
+
+	# Círculo cancela: vuelve a la pausa con foco en Salir del juego.
+	await _pulsar_boton(JOY_BUTTON_B)
+	await _esperar_transicion()
+	_check(not _modal().esta_abierto(), "círculo cierra la modal")
+	_check(pausa.esta_abierto() and paused,
+		"círculo mantiene la pausa abierta")
+	_check(pausa.id_seleccionado() == "salir",
+		"el foco vuelve a Salir del juego tras cancelar")
+	_check(_salidas[0] == salidas_antes,
+		"cancelar la modal no emite salir")
+
+	# Esc también es panel_cancelar: cancela la modal sin cerrar la pausa.
+	await _pulsar_boton(JOY_BUTTON_A)
+	await _esperar_transicion()
+	_check(_modal().esta_abierto(), "X reabre la modal antes de probar Esc")
+	await _pulsar_tecla(KEY_ESCAPE)
+	await _esperar_transicion()
+	_check(not _modal().esta_abierto() and pausa.esta_abierto() and paused,
+		"Esc también cancela la modal y conserva la pausa")
+	_check(pausa.id_seleccionado() == "salir",
+		"Esc devuelve el foco a Salir del juego")
+
+	# X confirma en la modal: emite salir y cierra ambos paneles.
+	await _pulsar_boton(JOY_BUTTON_A)
+	await _esperar_transicion()
+	_check(_modal().esta_abierto(), "X reabre la modal desde Salir")
+	await _pulsar_boton(JOY_BUTTON_A)
+	await _esperar_transicion()
+	_check(_salidas[0] == salidas_antes + 1,
+		"X en la modal confirma y emite salir una vez")
+	_check(not paused, "confirmar la salida despausa el árbol")
+	_check(not pausa.esta_abierto(), "confirmar cierra el panel de pausa")
+	_check(not _modal().esta_abierto(), "confirmar cierra la modal")
 
 
 func _probar_muerte() -> void:
@@ -189,6 +320,7 @@ func _probar_sin_huerfanos() -> void:
 	_check(_contar_nodos(pausa) == antes,
 		"abrir y cerrar no deja nodos nuevos colgados")
 	_check(not pausa.esta_abierto(), "el panel queda cerrado")
+	_check(not _modal().esta_abierto(), "la modal queda cerrada")
 	_check(not paused, "el árbol queda despausado")
 
 
@@ -244,6 +376,10 @@ func _contar_nodos(nodo: Node) -> int:
 	for hijo in nodo.get_children():
 		total += 1 + _contar_nodos(hijo)
 	return total
+
+
+func _modal() -> Node:
+	return pausa.get_node_or_null("ConfirmacionSalida")
 
 
 func _finalizar() -> void:

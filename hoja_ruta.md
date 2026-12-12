@@ -1134,32 +1134,51 @@ no deciden combate, HUD, IA ni escenas. Viven en su propia `CanvasLayer`
 
 - **Apertura:** Start del mando (`JOY_BUTTON_START`) o Esc. La acción `pausa`
   se registra en runtime desde `PanelPausa` (no hay sección `[input]` en
-  `project.godot`), sin duplicar eventos si ya existiera. `ui_cancel` sigue
-  cerrando/retrocediendo.
+  `project.godot`), sin duplicar eventos si ya existiera. Círculo
+  (`JOY_BUTTON_B`), Esc y `ui_cancel` cierran/retroceden.
 - **Menú:** `scripts/paneles/pausa.gd` monta dos opciones, «Reanudar» y
   «Salir del juego». No hay opciones ni inventario inventados.
 - **Dueño único de la pausa:** `get_tree().paused = true/false` solo desde
   `PanelPausa`; la capa y el panel son `PROCESS_MODE_ALWAYS`. La transición de
   0,15 s bloquea dobles toggles y el evento se marca como manejado.
 - **Foco y navegación:** foco inicial en «Reanudar»; arriba/abajo e
-  izquierda/derecha mueven en ciclo, Enter/A acepta y el ratón posa y pulsa.
-  Foco = hilo dorado de 1 px + diamante de 3 px; «Salir» lleva un diamante de
-  sangre mínimo como única marca destructiva.
+  izquierda/derecha mueven en ciclo; la cruz/X (`JOY_BUTTON_A`), Enter y
+  Espacio activan la fila enfocada; el ratón posa y pulsa. Foco = hilo dorado
+  de 1 px + diamante de 3 px; «Salir» lleva un diamante de sangre mínimo como
+  única marca destructiva. El cuadrado (`JOY_BUTTON_X`) no se usa.
 - **Estilo:** `scripts/paneles/estilo_panel.gd` (`EstiloPanel`, Resource con
   `@export`) reúne velo 0,60, fondo `#0B0A09` al 0,92, hueso, oro viejo, filo
   de 1 px, corchetes, tres remaches, Cinzel y transición ease-out. Un solo
   adorno: una punta dorada sobre el marco.
 - **Base reutilizable:** `scripts/paneles/panel.gd` (`PanelBase`) aporta velo,
-  marco, layout, foco, navegación teclado/mando/ratón, apertura/cierre y la
-  señal `opcion_elegida(id)`; las subclases solo declaran opciones y ganchos.
+  marco, layout, mensaje opcional, foco, navegación teclado/mando/ratón,
+  apertura/cierre y la señal `opcion_elegida(id)`; las subclases solo declaran
+  opciones y ganchos. Registra en runtime `panel_aceptar` (A/Enter/Espacio) y
+  `panel_cancelar` (B/Esc/Retroceso), con `ui_accept`/`ui_cancel` como
+  respaldo.
 - **Muerte:** con `Estado.ps <= 0` la pausa no se abre; la pantalla de muerte
   conserva la prioridad.
 - **Entrada acumulada:** al abrir y cerrar se limpia el buffer del héroe
   (`BufferEntrada.limpiar()`), de modo que no salta un ataque o voltereta
   pendiente al reanudar. El héroe queda congelado por la pausa real del árbol.
-- **Salida:** «Salir del juego» emite `salir`, despausa y llama a
+
+### Fase 2. Confirmación de salida (✅)
+
+- «Salir del juego» ya no cierra directo: abre
+  `scripts/paneles/confirmacion.gd` (`PanelConfirmacion`), una modal
+  reutilizable con señales `confirmado`/`cancelado` y textos exportados. No
+  contiene lógica de salida: la pausa decide al confirmar.
+- La modal titula «SALIR DEL JUEGO», muestra «Se cerrará la partida. ¿Seguro?»
+  y ofrece «Salir» (destructiva, con diamante de sangre) y «Cancelar».
+- Cruz/X confirma: emite `salir`, despausa, cierra modal y pausa y llama a
   `get_tree().quit()`. El flag `salir_cierra_aplicacion` permite a los tests y
   a un futuro menú decidir el destino sin cerrar el proceso.
+- Círculo/Esc cancela: la modal se cierra, la pausa sigue abierta y detenida,
+  y el foco vuelve a «Salir del juego».
+- Con la modal abierta, la pausa no responde a Start, navegación ni activación:
+  `PanelBase.modal` captura la entrada. La modal no dibuja otro velo a pantalla
+  completa; refuerza solo el fondo de su propio panel para que no se lea el
+  texto de detrás.
 
 ### Pendiente de paneles
 
@@ -1167,13 +1186,20 @@ no deciden combate, HUD, IA ni escenas. Viven en su propia `CanvasLayer`
 - Opciones (volumen, pantalla, accesibilidad).
 - Inventario cuando exista su contrato de datos; no se inventan objetos ni
   contadores.
-- Un menú de confirmación para «Salir» si el diseño lo pide; hoy sale directo.
+- Reutilizar `PanelConfirmacion` para otras acciones destructivas cuando
+  existan (borrar partida, salir desde el menú principal...).
 
 ### Pruebas de paneles
 
 - `tests/paneles_pausa.gd`: montaje en `Estado/Paneles/Pausa` con layer ≥ 20 y
   `PROCESS_MODE_ALWAYS`, acción `pausa` con Esc y Start, dos opciones exactas,
-  apertura/cierre real de `paused` con Esc y Start, foco inicial y navegación
-  cíclica, ratón, señal `reanudar`, señal `salir` sin cerrar la aplicación,
-  bloqueo con el héroe muerto, héroe inmóvil durante la pausa y vivo/móvil al
-  reanudar, buffer vacío y ausencia de nodos nuevos tras abrir/cerrar.
+  acciones `panel_aceptar` (cruz/X = `JOY_BUTTON_A`, Enter, Espacio; no el
+  cuadrado) y `panel_cancelar` (círculo = `JOY_BUTTON_B`, Esc), apertura/cierre
+  real de `paused` con Esc, Start, X y círculo, foco inicial y navegación
+  cíclica, ratón, «Reanudar» cierra, «Salir del juego» abre la modal sin emitir
+  `salir`, círculo en la modal vuelve a la pausa con foco en Salir del juego,
+  X en la modal confirma y cierra ambos paneles (con
+  `salir_cierra_aplicacion = false`), la pausa no navega ni responde a Start
+  por detrás, bloqueo con el héroe muerto, héroe inmóvil durante la pausa y
+  vivo/móvil al reanudar, buffer vacío y ausencia de nodos nuevos tras
+  abrir/cerrar.

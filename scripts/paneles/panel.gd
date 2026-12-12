@@ -8,17 +8,27 @@ extends Control
 ## saber si puede abrirse.
 ##
 ## Entrada: acción de apertura configurable (Start/Esc en la pausa), ui_* para
-## navegar y `ui_cancel` para cerrar. El ratón puede posarse y pulsar filas.
-## Durante la transición (0,15 s) la entrada queda bloqueada.
+## navegar, `panel_aceptar` (cruz/X, Enter y Espacio) para activar y
+## `panel_cancelar` (círculo, Esc y Retroceso) para cerrar. El ratón puede
+## posarse y pulsar filas. Durante la transición (0,15 s) la entrada queda
+## bloqueada. Un modal abierto captura la entrada y este panel no responde.
 
 signal opcion_elegida(id: String)
 ## Se emite cuando termina el cierre y el panel queda oculto.
 signal cerrado
 
 const ArteHUDScript := preload("res://scripts/hud/arte_hud.gd")
+const ACCION_ACEPTAR := "panel_aceptar"
+const ACCION_CANCELAR := "panel_cancelar"
 
 @export_group("Estilo")
 @export var estilo: EstiloPanel = EstiloPanel.new()
+## Dibuja el velo a pantalla completa. Una modal sobre otro panel puede
+## desactivarlo para no apilar dos velos negros.
+@export var usar_velo := true
+## Refuerzo opcional del fondo del propio panel (0 = sin refuerzo). Las modales
+## lo usan para que el panel de debajo no se lea a través del suyo.
+@export_range(0.0, 1.0) var refuerzo_fondo := 0.0
 
 @export_group("Comportamiento")
 ## Acción que abre y cierra el panel. Vacía: no se abre por entrada.
@@ -27,10 +37,16 @@ const ArteHUDScript := preload("res://scripts/hud/arte_hud.gd")
 @export var cerrar_con_cancelar := true
 ## Título en mayúsculas que se dibuja sobre la línea fina.
 @export var titulo := "MENÚ"
+## Mensaje opcional bajo el título. Vacío: no reserva espacio.
+@export var mensaje := ""
+
+## Modal que captura la entrada mientras esté abierto. Lo asigna el dueño.
+var modal: PanelBase
 
 var _items: Array = []
 var _seleccion := 0
 var _panel := Rect2()
+var _mensaje_rect := Rect2()
 var _filas: Array[Rect2] = []
 var _desplazamiento := 0.0
 var _objetivo_alfa := 0.0
@@ -46,6 +62,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_registrar_acciones_panel()
 	_items = _opciones()
 	visible = false
 	modulate.a = 0.0
@@ -109,6 +126,36 @@ func en_transicion() -> bool:
 	return _transicion
 
 
+## ¿Hay un modal abierto sobre este panel? Mientras lo esté, este panel no
+## responde a su toggle, navegación ni activación.
+func _modal_abierto() -> bool:
+	return modal != null and modal.esta_abierto()
+
+
+## Cierra sin animación y deja el panel listo para volver a abrirse. Lo usa
+## una modal que confirma una salida y no debe quedar viva bajo el panel.
+func cerrar_immediato() -> void:
+	var estaba := visible
+	if _tw and _tw.is_valid():
+		_tw.kill()
+	_transicion = false
+	_objetivo_alfa = 0.0
+	visible = false
+	modulate.a = 0.0
+	_desplazamiento = estilo.desplazamiento
+	queue_redraw()
+	if estaba:
+		cerrado.emit()
+
+
+## Cancelar por círculo/ui_cancel. La modal lo sobrescribe para emitir su
+## señal antes de cerrarse.
+func _cancelar() -> void:
+	if not visible or _transicion:
+		return
+	cerrar()
+
+
 func _animar(alfa: float, desplazamiento: float) -> void:
 	_objetivo_alfa = alfa
 	_transicion = true
@@ -142,6 +189,16 @@ func mover_foco(paso: int) -> void:
 		return
 	_seleccion = wrapi(_seleccion + paso, 0, _items.size())
 	queue_redraw()
+
+
+## Pone el foco en una opción por id. Devuelve false si no existe.
+func seleccionar(id: String) -> bool:
+	for i in _items.size():
+		if str(_items[i].get("id", "")) == id:
+			_seleccion = i
+			queue_redraw()
+			return true
+	return false
 
 
 func indice_seleccionado() -> int:
@@ -184,6 +241,11 @@ func _activar(indice: int) -> void:
 # --------------------------------------------------------------- Entrada ----
 
 func _input(event: InputEvent) -> void:
+	# La modal captura la entrada: este panel no responde a nada mientras esté
+	# abierta, ni siquiera a su propio toggle.
+	if _modal_abierto():
+		return
+
 	# Start/Esc abre y cierra. Se marca como manejado para que la acción no
 	# vuelva a ejecutarse al reanudar ni llegue al héroe.
 	if accion_apertura != "" and event.is_action_pressed(accion_apertura):
@@ -199,9 +261,11 @@ func _input(event: InputEvent) -> void:
 	if not visible or _transicion:
 		return
 
-	if cerrar_con_cancelar and event.is_action_pressed("ui_cancel"):
+	# Círculo (JOY_BUTTON_B), Esc, Retroceso o ui_cancel: cerrar/retroceder.
+	if event.is_action_pressed(ACCION_CANCELAR) \
+			or (cerrar_con_cancelar and event.is_action_pressed("ui_cancel")):
 		get_viewport().set_input_as_handled()
-		cerrar()
+		_cancelar()
 		return
 	if event.is_action_pressed("ui_down") or event.is_action_pressed("ui_right"):
 		get_viewport().set_input_as_handled()
@@ -211,13 +275,15 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		mover_foco(-1)
 		return
-	if event.is_action_pressed("ui_accept"):
+	# Cruz/X (JOY_BUTTON_A), Enter, Espacio o ui_accept: activar la fila.
+	if event.is_action_pressed(ACCION_ACEPTAR) \
+			or event.is_action_pressed("ui_accept"):
 		get_viewport().set_input_as_handled()
 		activar_seleccion()
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not visible or _transicion:
+	if _modal_abierto() or not visible or _transicion:
 		return
 	if event is InputEventMouseMotion:
 		var indice := _fila_en(event.position)
@@ -241,6 +307,43 @@ func _fila_en(pos: Vector2) -> int:
 	return -1
 
 
+# ---------------------------------------------------------------- Acciones ----
+
+## Registra panel_aceptar/panel_cancelar una sola vez y sin duplicar eventos.
+## En este proyecto la cruz/X del mando es JOY_BUTTON_A; el cuadrado es
+## JOY_BUTTON_X y no se usa aquí.
+func _registrar_acciones_panel() -> void:
+	_preparar_accion(ACCION_ACEPTAR)
+	for tecla in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		var ev_aceptar := InputEventKey.new()
+		ev_aceptar.physical_keycode = tecla
+		_agregar_evento(ACCION_ACEPTAR, ev_aceptar)
+	var cruz := InputEventJoypadButton.new()
+	cruz.button_index = JOY_BUTTON_A
+	_agregar_evento(ACCION_ACEPTAR, cruz)
+
+	_preparar_accion(ACCION_CANCELAR)
+	for tecla in [KEY_ESCAPE, KEY_BACKSPACE]:
+		var ev_cancelar := InputEventKey.new()
+		ev_cancelar.physical_keycode = tecla
+		_agregar_evento(ACCION_CANCELAR, ev_cancelar)
+	var circulo := InputEventJoypadButton.new()
+	circulo.button_index = JOY_BUTTON_B
+	_agregar_evento(ACCION_CANCELAR, circulo)
+
+
+func _preparar_accion(nombre: String, deadzone := 0.2) -> void:
+	if not InputMap.has_action(nombre):
+		InputMap.add_action(nombre, deadzone)
+
+
+func _agregar_evento(nombre: String, ev: InputEvent) -> void:
+	for existente in InputMap.action_get_events(nombre):
+		if existente.is_match(ev, true):
+			return
+	InputMap.action_add_event(nombre, ev)
+
+
 # ------------------------------------------------------------------ Dibujo ----
 
 func _recalcular() -> void:
@@ -250,14 +353,23 @@ func _recalcular() -> void:
 	var n := _items.size()
 	var ancho := clampf(estilo.ancho_panel, 420.0, minf(640.0, vp.x - 64.0))
 	var alto_titulo := _alto_linea(estilo.tamano_titulo)
+	var alto_mensaje := _alto_linea(estilo.tamano_cuerpo) if mensaje != "" else 0.0
+	var hueco_mensaje := estilo.separacion_filas if mensaje != "" else 0.0
 	var hueco_filas := estilo.separacion_filas * maxf(n - 1, 0)
 	var filas := estilo.alto_fila * n
 	var alto := (estilo.padding * 2.0 + alto_titulo + estilo.espacio_separador
-		+ estilo.separacion_titulo + hueco_filas + filas)
+		+ estilo.separacion_titulo + alto_mensaje + hueco_mensaje
+		+ hueco_filas + filas)
 	_panel = Rect2((vp.x - ancho) * 0.5, (vp.y - alto) * 0.5, ancho, alto)
 
 	var y := (_panel.position.y + estilo.padding + alto_titulo
 		+ estilo.espacio_separador + estilo.separacion_titulo)
+	if mensaje != "":
+		_mensaje_rect = Rect2(_panel.position.x + estilo.padding, y,
+			ancho - estilo.padding * 2.0, alto_mensaje)
+		y += alto_mensaje + estilo.separacion_filas
+	else:
+		_mensaje_rect = Rect2()
 	_filas.clear()
 	for i in n:
 		_filas.append(Rect2(_panel.position.x + estilo.padding, y,
@@ -268,11 +380,14 @@ func _recalcular() -> void:
 
 func _draw() -> void:
 	var vp := get_viewport_rect().size
-	draw_rect(Rect2(Vector2.ZERO, vp), estilo.color_velo)
+	if usar_velo:
+		draw_rect(Rect2(Vector2.ZERO, vp), estilo.color_velo)
 	if _panel.size.x <= 0.0 or _panel.size.y <= 0.0:
 		return
 
 	var p := Rect2(_panel.position + Vector2(0.0, _desplazamiento), _panel.size)
+	if refuerzo_fondo > 0.0:
+		draw_rect(p, Color(estilo.color_hierro_oscuro, refuerzo_fondo))
 	draw_rect(p, estilo.color_fondo)
 	draw_rect(p, estilo.color_filo, false, 1.0)
 	_corchetes(p)
@@ -292,6 +407,12 @@ func _draw() -> void:
 	draw_line(Vector2(p.position.x + estilo.padding, sep_y),
 		Vector2(p.end.x - estilo.padding, sep_y),
 		estilo.color_oro.darkened(0.10), 1.0, true)
+
+	if mensaje != "" and _mensaje_rect.size.y > 0.0:
+		var mr := Rect2(_mensaje_rect.position + Vector2(0.0, _desplazamiento),
+			_mensaje_rect.size)
+		_texto(mr, mensaje, estilo.tamano_cuerpo,
+			estilo.color_texto_secundario, HORIZONTAL_ALIGNMENT_CENTER)
 
 	for i in _items.size():
 		_dibujar_fila(i)
