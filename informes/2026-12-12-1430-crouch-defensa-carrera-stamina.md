@@ -60,10 +60,11 @@ Acciones nuevas en el GLB:
   cadera/piernas de `Standing Walk Forward/Back` o
   `Great Sword Strafe Left/Right`.
 - Se retiraron del GLB los nombres antiguos `block_walk*`.
-- **Muerte:** `die` ← `Two Handed Sword Death.fbx` (`assets/moves/Brute`,
-  2,4 s), en lugar del `die` retargeteado del pastor. `Flying Back Death` y
-  `Standing React Death Forward` quedan en `assets/moves/Brute/` como variantes
-  opcionales para muertes direccionales.
+- **Muerte:** `die` ← `Two Handed Sword Death.fbx` (2,4 s) como base;
+  `die_forward` ← `Standing React Death Forward.fbx` (3,67 s) para golpe por la
+  espalda; `die_back` ← `Flying Back Death.fbx` (3,03 s) para golpe frontal.
+  `Personaje._clip_muerte()` elige por `_hurt_direccion`; de lado o sin
+  atacante válido usa `die`.
 
 ## Lógica implementada
 
@@ -169,10 +170,8 @@ parseo/carga.
 8. **`Run Turn Left/Right 90`**: giros cerrados de carrera. Existen
    `Change Direction` y `Running Turn 180`, pero no un giro de 90 específico
    para retomar la carrera sin patinar.
-9. **`Death Crouched` del Brute** (opcional) y variantes direccionales de muerte
-   (`Flying Back Death`, `Standing React Death Forward`): la muerte base ya es
-   `Two Handed Sword Death`, propia del Brute; las variantes quedaron en
-   `assets/moves/Brute/` sin cablear.
+9. **`Death Crouched` del Brute** (opcional): la muerte base y las dos
+   direccionales (`die_forward`, `die_back`) ya están cableadas.
 
 ## Notas
 

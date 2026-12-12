@@ -473,10 +473,12 @@ hornear_mixamo(ASSETS + "/Unarmed Walk Forward.fbx", "walk_unarmed", quitar_raiz
 # Pastor: castear y castear andando.
 hornear_puppet("pastor_cast_magic", "cast", aplanar_pies=True)
 hornear_puppet("pastor_walk_cast", "cast_walk", aplanar_pies=True)
-# Muerte propia del Brute: cae con el arma (2,4 s). Las variantes
-# `Flying Back Death` y `Standing React Death Forward` quedan como opcionales
-# para muertes direccionales.
+# Muerte propia del Brute: cae con el arma (2,4 s). Las variantes direccionales
+# se eligen por la posición del atacante: frontal -> cae hacia atrás; por la
+# espalda -> cae hacia delante; el resto usa la muerte base.
 hornear_mixamo(MOVES_BRUTE + "/Two Handed Sword Death.fbx", "die", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing React Death Forward.fbx", "die_forward", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Flying Back Death.fbx", "die_back", quitar_raiz_xz=True)
 
 # ------------------------------------------------------------- limpieza ----
 # Quitar los objetos del pastor; sus acciones ya están horneadas en Brute.

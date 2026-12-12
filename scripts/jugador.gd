@@ -390,7 +390,7 @@ func _al_recibir_dano(_cantidad: float) -> void:
 			_morir_sparring()
 		else:
 			estados.morir()
-			animacion.poner("die")
+			animacion.poner(_clip_muerte())
 	elif estados.accion == "pocima":
 		# Bebiendo: sigue indefenso y bebiendo aunque reciba daño. Si muere,
 		# no llega a curarse.

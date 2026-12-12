@@ -92,6 +92,8 @@ animaciones_3d = {
 "cast_walk": "cast_walk",
 "change_direction": "change_direction",
 "die": "die",
+"die_back": "die_back",
+"die_forward": "die_forward",
 "hurt": "hurt",
 "hurt_left": "hurt_left",
 "hurt_right": "hurt_right",

@@ -292,6 +292,9 @@ var _cuerpo: Sprite2D:
 ## Dirección del último golpe recibido respecto a la mirada (radianes). La fija
 ## `recibir_golpe` para que `_reaccion_hurt` elija el lateral correcto.
 var _hurt_direccion := 0.0
+## Hubo un atacante con posición válida en el último golpe: permite elegir la
+## muerte direccional. Si muere por otra causa, usa la muerte base.
+var _golpe_con_direccion := false
 
 
 func _ready() -> void:
@@ -732,12 +735,15 @@ func recibir_golpe(cantidad: float, atacante: Node = null) -> void:
 		return
 	if defensa.esquiva_golpe():
 		return
-	# Dirección del atacante respecto a la mirada: elige la reacción lateral.
+	# Dirección del atacante respecto a la mirada: elige la reacción lateral y,
+	# si el golpe es mortal, la muerte direccional.
 	var direccion := 0.0
+	_golpe_con_direccion = false
 	if atacante is Node2D and is_instance_valid(atacante):
 		var v: Vector2 = (atacante as Node2D).global_position - global_position
 		if v.length() > 0.01:
 			direccion = wrapf(ControladorMovimiento.angulo_de(v) - movimiento.mira, -PI, PI)
+			_golpe_con_direccion = true
 	_hurt_direccion = direccion
 	# El primer golpe que impacta corta la acción que el rival tuviera en curso:
 	# ataque, magia, parry o poción (salvo el bloqueo, que absorbe). La poción
@@ -760,12 +766,24 @@ func aturdir(tiempo: float) -> void:
 	animacion.poner("hurt" if animacion.puede("hurt") else "idle")
 
 
+## Clip de muerte según la dirección del último golpe: de frente cae hacia
+## atrás (`die_back`), por la espalda cae hacia delante (`die_forward`) y el
+## resto usa la muerte base (`die`). Sin atacante válido, siempre `die`.
+func _clip_muerte() -> String:
+	if _golpe_con_direccion:
+		if absf(_hurt_direccion) < 0.785 and animacion.puede("die_back"):
+			return "die_back"
+		if absf(_hurt_direccion) > 2.356 and animacion.puede("die_forward"):
+			return "die_forward"
+	return "die"
+
+
 func _morir() -> void:
 	if estados.muerto:
 		return
 	_cancelar_acciones(true, true)
 	estados.morir()
-	animacion.poner("die")
+	animacion.poner(_clip_muerte())
 	_desactivar_pies(true)
 	velocity = Vector2.ZERO
 	murio.emit()
@@ -783,7 +801,7 @@ func _morir_sparring() -> void:
 	estados.morir()
 	estados.reviviendo = true
 	estados.aturdido = 0.0
-	animacion.poner("die")
+	animacion.poner(_clip_muerte())
 	_desactivar_pies(true)
 	velocity = Vector2.ZERO
 	await get_tree().create_timer(tiempo_revivir).timeout
