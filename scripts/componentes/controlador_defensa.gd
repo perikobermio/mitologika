@@ -123,16 +123,19 @@ func _esta_moviendose() -> bool:
 ## impacto cuesta `coste_bloqueo` de stamina. Si no llega, la guardia se rompe:
 ## el daño pasa entero, se pierde la postura y la reacción de daño deja al héroe
 ## expuesto (opción simple, sin estado extra de "guardia rota").
+## La guardia solo cubre el arco frontal (`arco_bloqueo`): un golpe por la
+## espalda no se amortigua, no cuesta stamina y rompe la postura, para que
+## colocarse de cara sea parte del combate.
 ## Si el modelo trae reacción de bloqueo (`block_react`), se reproduce una vez y
 ## la guardia espera a que acabe antes de volver a su clip.
 func amortiguar(cantidad: float, atacante: Node) -> float:
 	var p = personaje
 	if p.estados.accion == "block":
+		if not cubre(atacante):
+			_romper_guardia()
+			return cantidad
 		if not p.estadisticas.pagar_stamina(p.coste_bloqueo):
-			t_reaccion = 0.0
-			p.animacion.liberar()
-			p.animacion.agachar(false)
-			p.estados.accion = ""
+			_romper_guardia()
 			return cantidad
 		cantidad *= 1.0 - p.reduccion_bloqueo
 		aplicar_retroceso(atacante)
@@ -140,6 +143,29 @@ func amortiguar(cantidad: float, atacante: Node) -> float:
 			t_reaccion = p.animacion.duracion("block_react")
 			p.animacion.poner("block_react")
 	return cantidad
+
+
+## ¿El atacante entra dentro del arco frontal de la guardia? Sin atacante
+## (daño ambiental) se considera cubierto: no hay dirección que juzgar.
+func cubre(atacante: Node) -> bool:
+	var p = personaje
+	if not (atacante is Node2D) or not is_instance_valid(atacante):
+		return true
+	var v: Vector2 = (atacante as Node2D).global_position - p.global_position
+	if v.length() <= 0.01:
+		return true
+	var rel := wrapf(ControladorMovimiento.angulo_de(v) - p.movimiento.mira, -PI, PI)
+	return absf(rel) <= deg_to_rad(p.arco_bloqueo * 0.5)
+
+
+## Guardia rota por un golpe no cubierto o por falta de stamina: se suelta la
+## pose y el estado, y la reacción de daño deja al personaje expuesto.
+func _romper_guardia() -> void:
+	var p = personaje
+	t_reaccion = 0.0
+	p.animacion.liberar()
+	p.animacion.agachar(false)
+	p.estados.accion = ""
 
 
 ## Aplica un pequeño retroceso en dirección contraria al atacante.
@@ -205,16 +231,23 @@ func cancelar_parry() -> void:
 		p.animacion.poner("idle")
 
 
-func en_ventana_parry() -> bool:
+## ¿El golpe llega dentro de la ventana de parry? La ventana vive en el ataque
+## enemigo (`ventana_parry`, segundos antes del impacto), así cada enemigo tiene
+## su propio ritmo. Los ataques sin ese dato (el héroe, magia, onda) conservan
+## la ventana fija del defensor `parry_ventana_inicio/fin`.
+func en_ventana_parry(ataque: DefinicionAtaque = null) -> bool:
 	var p = personaje
-	return p.estados.accion == "parry" and t_parry >= p.parry_ventana_inicio \
-		and t_parry <= p.parry_ventana_fin
+	if p.estados.accion != "parry":
+		return false
+	if ataque != null and ataque.ventana_parry > 0.0:
+		return t_parry <= ataque.ventana_parry
+	return t_parry >= p.parry_ventana_inicio and t_parry <= p.parry_ventana_fin
 
 
 ## Si el golpe llega dentro de la ventana de parry, lo anula. Devuelve true si
 ## el golpe quedó parado.
-func intentar_parry(atacante: Node) -> bool:
-	if not en_ventana_parry():
+func intentar_parry(atacante: Node, ataque: DefinicionAtaque = null) -> bool:
+	if not en_ventana_parry(ataque):
 		return false
 	parry_exitoso(atacante)
 	return true

@@ -22,8 +22,15 @@ func _initialize() -> void:
 	if combo:
 		_check(combo.nombre == "Doble Tajo y Salto", "el combo tiene nombre propio")
 		_check(combo.total() == 3, "el combo tiene tres golpes")
+		_check(combo.ataque(3).onda, "el tercer golpe conserva la onda")
+		_check(is_equal_approx(combo.multiplicador_dano(3), 1.2),
+			"el tercer golpe escala 1,2")
 		_check(d.combo_por_defecto() == combo, "es el combo por defecto")
 		_check(combo.entrada == "atacar", "declara su acción de entrada")
+		_check(not heroe.call("_permite_tercer_golpe"),
+			"sin pulsación prolongada no se permite el tercer golpe")
+		_check(enemigo.call("_permite_tercer_golpe"),
+			"la IA/sparring permite el tercer golpe por defecto")
 
 	heroe.estados.forzar("")
 	heroe.combate.reiniciar()

@@ -385,12 +385,13 @@ def hornear_puppet(accion, nombre, aplanar_pies=True):
 #   - attack2 = frames 40..83 (segundo golpe + vuelta a idle)
 # El frame 40 se comparte en los dos clips, así que la pose de salida de
 # `attack` y la de entrada de `attack2` son idénticas y el encadenado no salta.
-# `attack3` es el remate nuevo (Run Jump Attack): salto y golpe descendente.
+# `attack3` es el remate con salto (Run Jump Attack): salto y golpe descendente.
 hornear_mixamo(MOVES_BRUTE + "/Standing Idle.fbx", "idle")
-# Idle ambiental: dos variantes de "mirar alrededor" que el cerebro dispara
-# tras unos segundos quieto (ver Jugador._actualizar_control).
-hornear_mixamo(MOVES_BRUTE + "/Standing Idle Looking Ver. 1.fbx", "idle_look_1")
-hornear_mixamo(MOVES_BRUTE + "/Standing Idle Looking Ver. 2.fbx", "idle_look_2")
+# Idle ambiental: variante Unarmed que el cerebro mantiene en bucle tras unos
+# segundos quieto y corta con cualquier interacción (ver
+# Jugador._actualizar_control). Es un clip distinto del `idle` base para que
+# el reposo largo se note sin recurrir a las variantes de "mirar alrededor".
+hornear_mixamo(MOVES_BRUTE + "/Unarmed Idle.fbx", "idle_unarmed")
 hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx", "attack",
                src_ini=3, src_fin=40, quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx", "attack2",

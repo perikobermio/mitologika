@@ -18,6 +18,7 @@ dano = 12.0
 zona = SubResource("Resource_msiox")
 retardo = 0.3
 velocidad_animacion = 2.0
+ventana_parry = 0.18
 
 [sub_resource type="Resource" id="Resource_skukq"]
 script = ExtResource("3_kag2p")

@@ -24,6 +24,8 @@ zona = SubResource("Resource_p5p4j")
 anticipacion = 0.35
 activo = 0.1
 recuperacion = 0.15
+estela_inicio = 0.622
+estela_fin = 0.784
 
 [sub_resource type="Resource" id="Resource_yve1r"]
 script = ExtResource("2_llrsg")
@@ -61,6 +63,8 @@ anticipacion = 0.45
 activo = 0.12
 recuperacion = 0.75
 onda = true
+estela_inicio = 0.318
+estela_fin = 0.386
 
 [sub_resource type="Resource" id="Resource_combo_tajo"]
 script = ExtResource("8_combo")
@@ -79,6 +83,9 @@ animaciones_3d = {
 "attack3": "attack3",
 "block": "block",
 "block_react": "block_react",
+"cast": "cast",
+"cast_walk": "cast_walk",
+"change_direction": "change_direction",
 "crouch_idle": "crouch_idle",
 "crouch_walk": "crouch_walk",
 "crouch_walk_back": "crouch_walk_back",
@@ -88,9 +95,6 @@ animaciones_3d = {
 "defense_walk_back": "defense_walk_back",
 "defense_walk_left": "defense_walk_left",
 "defense_walk_right": "defense_walk_right",
-"cast": "cast",
-"cast_walk": "cast_walk",
-"change_direction": "change_direction",
 "die": "die",
 "die_back": "die_back",
 "die_forward": "die_forward",
@@ -98,15 +102,14 @@ animaciones_3d = {
 "hurt_left": "hurt_left",
 "hurt_right": "hurt_right",
 "idle": "idle",
-"idle_look_1": "idle_look_1",
-"idle_look_2": "idle_look_2",
+"idle_unarmed": "idle_unarmed",
 "item": "item",
 "levantarse": "levantarse",
 "roll": "roll",
 "run": "run",
 "run_back": "run_back",
-"run_fijado": "run_fijado",
 "run_back_fijado": "run_back_fijado",
+"run_fijado": "run_fijado",
 "run_left": "run_left",
 "run_right": "run_right",
 "run_turn_180": "run_turn_180",

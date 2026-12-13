@@ -39,12 +39,14 @@ const MANDO_MOVIMIENTO := {
 }
 ## Zona muerta de los sticks analógicos.
 const ZONA_MUERTA_STICK := 0.2
-## Segundos quieto, sin objetivo, antes de que el héroe mire alrededor (idle
-## ambiental). El clip se elige al azar entre los `idle_look_*` disponibles.
-const ESPERA_REPOSO := 9.0
-
-## Tiempo acumulado de reposo para el idle ambiental.
+## Segundos que hay que mantener el tercer click para permitir el tercer golpe
+## del combo. Por debajo, el combo termina en el segundo.
+const UMBRAL_TERCER_GOLPE := 0.35
+## Tiempo acumulado desde la última interacción. Al llegar a
+## `espera_idle_inicial` arranca el idle ambiental.
 var _t_reposo := 0.0
+## Segundos desde la última pulsación de ataque (-1 = no pulsado).
+var _t_ataque_pulsado := -1.0
 
 @export_group("Rayo")
 ## Alcance del rayo en estaturas del abade.
@@ -72,6 +74,11 @@ var _t_reposo := 0.0
 @export var rayo_tiempo_incluido := 0.45
 ## Con modelo 3D: segundo de "Lanzar_Magia" en el que salen los rayos.
 @export var retardo_rayo := 0.32
+
+@export_group("Idle ambiental")
+## Segundos quieto, sin acción y sin objetivo fijado antes de entrar en el
+## `idle_unarmed` en bucle. Cualquier interacción lo corta y reinicia la espera.
+@export_range(0.0, 30.0, 0.1) var espera_idle_inicial := 5.0
 
 var _debug_capa: CanvasLayer
 var _debug_label: Label
@@ -110,6 +117,7 @@ var _rayo_principal: Node2D:
 
 
 func _ready() -> void:
+	_reiniciar_reposo()
 	if definicion == null:
 		definicion = preload("res://definiciones/abade.tres")
 	super._ready()
@@ -178,15 +186,17 @@ func _physics_process(delta: float) -> void:
 	if not estados.muerto and estados.accion == "block":
 		_leer_acciones_en_guardia()
 	objetivo.actualizar()
-	# Cualquier acción corta el reposo que alimenta el idle ambiental.
+	# Cualquier acción o la muerte cortan el idle ambiental y reinician el
+	# contador con la espera inicial.
 	if estados.accion != "" or estados.muerto:
-		_t_reposo = 0.0
+		_reiniciar_reposo()
 	super._physics_process(delta)
 
 
 ## Guarda las pulsaciones de este frame. Se hace antes de la lógica común para
 ## que el buffer siga recibiendo entradas aunque el personaje esté en una acción.
 func _grabar_pulsaciones() -> void:
+	_actualizar_pulsacion_ataque()
 	if buffer == null:
 		return
 	if estados.muerto:
@@ -208,6 +218,21 @@ func _grabar_pulsaciones() -> void:
 		buffer.pulsar("roll", dir)
 	if Input.is_action_just_pressed("pocima"):
 		buffer.pulsar("pocima")
+
+
+## Lleva el tiempo desde la última pulsación de ataque. Se reinicia en cada
+## `just_pressed` y avanza mientras se mantiene; el tercer golpe del combo
+## exige superar `UMBRAL_TERCER_GOLPE`.
+func _actualizar_pulsacion_ataque() -> void:
+	if estados.muerto:
+		_t_ataque_pulsado = -1.0
+		return
+	if Input.is_action_just_pressed("atacar"):
+		_t_ataque_pulsado = 0.0
+	elif Input.is_action_pressed("atacar") and _t_ataque_pulsado >= 0.0:
+		_t_ataque_pulsado += get_physics_process_delta_time()
+	elif not Input.is_action_pressed("atacar"):
+		_t_ataque_pulsado = -1.0
 
 
 ## Pulsación leída directamente, sin buffer (ventana 0 o buffer ausente).
@@ -292,35 +317,53 @@ func _actualizar_control(delta: float) -> void:
 	var multiplicador := multiplicador_agachado if agachado else 1.0
 	movimiento.mover(input, corre, multiplicador)
 	estados.poner_locomocion(movimiento.locomocion())
-	# Idle ambiental: tras un rato quieto, sin objetivo y sin acción, mira
-	# alrededor una vez. Cualquier entrada o acción reinicia el contador.
+	# Idle ambiental: de pie, quieto, sin acción y sin objetivo. `_seguir_idle_ambiental`
+	# mantiene `idle_unarmed` y reinicia el contador con cualquier corte.
 	var quieto := input.length() < 0.1 and estados.accion == "" \
 		and movimiento.locomocion() == "idle" and not objetivo.fijado \
-		and not animacion.mirando_alrededor()
-	if quieto:
-		_t_reposo += delta
-		if _t_reposo >= ESPERA_REPOSO:
-			_t_reposo = 0.0
-			_mirar_alrededor()
-	else:
-		_t_reposo = 0.0
+		and not agachado
+	_seguir_idle_ambiental(delta, quieto)
 
 
-## Reproduce al azar una variante de idle ambiental si el modelo la trae.
-func _mirar_alrededor() -> void:
-	var opciones: Array[String] = []
-	for clip in ["idle_look_1", "idle_look_2"]:
-		if animacion.puede(clip):
-			opciones.append(clip)
-	if opciones.is_empty():
+## Lleva el idle ambiental: a los `espera_idle_inicial` segundos quieto entra
+## en `idle_unarmed` y lo mantiene hasta que haya interacción. Cualquier corte
+## (`quieto == false`) lo detiene y reinicia la espera.
+func _seguir_idle_ambiental(delta: float, quieto: bool) -> void:
+	if not quieto:
+		animacion.detener_reposo()
+		_reiniciar_reposo()
 		return
-	animacion.mirar_alrededor(opciones[randi() % opciones.size()])
+	# El idle ambiental es un bucle sin fin: mientras siga activo no se vuelve
+	# a contar, solo se espera al corte.
+	if animacion.reposo_ambiental():
+		_t_reposo = 0.0
+		return
+	_t_reposo += delta
+	if _t_reposo < espera_idle_inicial:
+		return
+	_t_reposo = 0.0
+	# Si el modelo no trae `idle_unarmed`, `empezar_reposo_ambiental()` devuelve
+	# false y se queda en `idle` normal sin errores.
+	animacion.empezar_reposo_ambiental()
+
+
+## Vuelve a la espera inicial del idle ambiental.
+func _reiniciar_reposo() -> void:
+	_t_reposo = 0.0
 
 
 func _quiere_encadenar_ataque() -> bool:
 	if buffer == null or not buffer.activo():
 		return Input.is_action_just_pressed("atacar")
 	return not buffer.consumir("attack").is_empty()
+
+
+## El tercer golpe solo se permite si el tercer click sigue pulsado y lleva
+## mantenido al menos `UMBRAL_TERCER_GOLPE` segundos. La IA/sparring no pasa
+## por aquí (su base devuelve true).
+func _permite_tercer_golpe() -> bool:
+	return Input.is_action_pressed("atacar") \
+		and _t_ataque_pulsado >= UMBRAL_TERCER_GOLPE
 
 
 ## El ataque compromete al personaje: no se desplaza mientras dura (se puede
@@ -382,6 +425,10 @@ func _al_terminar_pocima() -> void:
 
 
 func _al_recibir_dano(_cantidad: float) -> void:
+	# Un golpe corta el idle ambiental y reinicia su espera aunque esté en
+	# guardia o bebiendo (esos casos no cambian de animación).
+	animacion.detener_reposo()
+	_reiniciar_reposo()
 	if hechizos.activa:
 		hechizos.reiniciar()
 	if estadisticas.sin_vida():
@@ -408,6 +455,7 @@ func _al_revivir() -> void:
 	hechizos.reiniciar()
 	combate.ataque_tras_rodar = false
 	combate.ataque_rodar_activo = false
+	_t_ataque_pulsado = -1.0
 	if buffer:
 		buffer.limpiar()
 

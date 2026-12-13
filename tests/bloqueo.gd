@@ -13,6 +13,8 @@ func _initialize() -> void:
 	enemigo.set_physics_process(false)
 	heroe.global_position = Vector2(600, 420)
 	enemigo.global_position = Vector2(660, 420)
+	# La guardia cubre solo el arco frontal: el atacante debe quedar de cara.
+	heroe.movimiento.encarar(heroe.movimiento.angulo_hacia(enemigo.global_position))
 	estado.ps = estado.ps_max
 	Input.action_press("bloquear")
 	await create_timer(0.12).timeout
@@ -30,6 +32,7 @@ func _initialize() -> void:
 	estado.ps = estado.ps_max
 	Input.action_press("bloquear")
 	await create_timer(0.1).timeout
+	heroe.movimiento.encarar(heroe.movimiento.angulo_hacia(enemigo.global_position))
 	Input.action_press("mando_derecha", 1.0)
 	var x1: float = heroe.global_position.x
 	await create_timer(0.5).timeout

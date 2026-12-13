@@ -45,7 +45,7 @@ func golpear(def: DefinicionAtaque, zona: DefinicionZona, dir: Vector2,
 			continue
 		_golpeados[id] = true
 		if objetivo.has_method("recibir_golpe"):
-			objetivo.recibir_golpe(def.dano * multiplicador, personaje)
+			objetivo.recibir_golpe(def.dano * multiplicador, personaje, def)
 
 
 ## ¿La zona del ataque alcanza la hurtbox del objetivo? El alcance del ataque

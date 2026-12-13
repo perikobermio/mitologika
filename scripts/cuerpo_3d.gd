@@ -90,11 +90,9 @@ var mezclas := {
 	"crouch_walk>crouch_idle": 0.15, "crouch_idle>crouch_walk": 0.15,
 	# Guardia sobre cuclillas: al salir de L1 se vuelve a la marcha agachada.
 	"defense_walk>crouch_walk": 0.12, "crouch_walk>defense_walk": 0.12,
-	# Idle ambiental: mirar alrededor entra y sale del reposo con calma.
-	"idle_look_1": 0.25, "idle_look_2": 0.25,
-	"idle>idle_look_1": 0.25, "idle>idle_look_2": 0.25,
-	"idle_look_1>idle": 0.25, "idle_look_2>idle": 0.25,
-	"idle_look_1>idle_look_2": 0.25, "idle_look_2>idle_look_1": 0.25,
+	# Idle ambiental: el reposo Unarmed entra y sale del `idle` con calma.
+	"idle_unarmed": 0.25,
+	"idle>idle_unarmed": 0.25, "idle_unarmed>idle": 0.25,
 	"block>levantarse": 0.1, "levantarse>idle": 0.15,
 	"attack>idle": 0.15, "attack2>idle": 0.15, "attack3>idle": 0.15,
 	"estocada>idle": 0.15,
@@ -293,7 +291,7 @@ func _ready() -> void:
 			_detectar_idle()
 			# Algunos modelos traen caminar/correr sin bucle: el héroe se pararía
 			# en el último fotograma. Los ciclos siempre se repiten.
-			for nombre in ["idle", "walk", "walk_back", "walk_left", "walk_right", "crouch_idle", "crouch_walk", "crouch_walk_back", "crouch_walk_left", "crouch_walk_right", "defense_walk", "defense_walk_back", "defense_walk_left", "defense_walk_right", "run", "run_back", "run_fijado", "run_back_fijado", "cast_walk", "idle_look_1", "idle_look_2"]:
+			for nombre in ["idle", "idle_unarmed", "walk", "walk_back", "walk_left", "walk_right", "crouch_idle", "crouch_walk", "crouch_walk_back", "crouch_walk_left", "crouch_walk_right", "defense_walk", "defense_walk_back", "defense_walk_left", "defense_walk_right", "run", "run_back", "run_fijado", "run_back_fijado", "cast_walk"]:
 				if tiene(nombre):
 					_ap.get_animation(animaciones[nombre]).loop_mode = Animation.LOOP_LINEAR
 		_preparar_estela(m)

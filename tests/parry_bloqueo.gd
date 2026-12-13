@@ -27,8 +27,8 @@ func _initialize() -> void:
 	await physics_frame
 	print("parry: accion=", heroe.get("_accion"), " (esperado parry)")
 
-	# Golpe enemigo dentro de la ventana: parry acertado.
-	await create_timer(0.10).timeout
+	# Golpe enemigo dentro de la ventana (pegada al contacto): parry acertado.
+	await create_timer(0.02).timeout
 	enemigo.call("_empezar_ataque", 1)
 	enemigo.call("_al_golpear")
 	await create_timer(0.10).timeout

@@ -10,6 +10,7 @@ extends ComponentePersonaje
 
 const ONDA := preload("res://scripts/efectos/onda_expansiva.gd")
 const DERRAPE := preload("res://scripts/derrape.gd")
+const AVISO_PARRY := preload("res://scripts/aviso_parry.gd")
 
 ## Golpe del combo en curso (1..n; 0 = ninguno) y su definición.
 var ataque_actual := 0
@@ -37,6 +38,8 @@ var ataque_rodar_activo := false
 ## Combo activo. Null = se usa el combo por defecto de la definición o, si no
 ## hay, la lista legada `combo`.
 var combo_def: DefinicionCombo
+## Aviso visual de la ventana de parry del ataque en curso (si la declara).
+var _aviso_parry: Node2D
 
 
 ## Combo que se está usando. Si no hay uno elegido, toma el de por defecto.
@@ -155,6 +158,7 @@ func empezar_ataque(indice: int, forzar_reposo := false, animacion := "") -> boo
 	p.estados.cambiar("attack")
 	ataque_actual = indice
 	ataque_def = def
+	_quitar_aviso_parry()
 	t_ataque = 0.0
 	golpe_dado = false
 	ventana_activa = false
@@ -215,6 +219,7 @@ func encolar_si_se_pide() -> void:
 func seguir_ataque() -> void:
 	var p = personaje
 	t_ataque += p.get_physics_process_delta_time()
+	_actualizar_aviso_parry()
 	if ventana_activa:
 		t_ventana += p.get_physics_process_delta_time()
 		golpear()
@@ -237,7 +242,38 @@ func seguir_ataque() -> void:
 func abrir_ventana() -> void:
 	ventana_activa = true
 	t_ventana = 0.0
+	_quitar_aviso_parry()
 	personaje.hitbox.reiniciar_golpe()
+
+
+## Muestra el aviso de parry cuando el ataque entra en su ventana: el anillo se
+## cierra durante `ventana_parry` y desaparece al impactar. Solo aparece si el
+## ataque declara ventana; el héroe y la magia no la declaran.
+func _actualizar_aviso_parry() -> void:
+	if ataque_def == null or _aviso_parry != null:
+		return
+	var ventana := ataque_def.ventana_parry
+	if ventana <= 0.0:
+		return
+	var impacto := ataque_def.anticipacion_efectiva()
+	if impacto <= 0.0:
+		impacto = personaje.retardo_golpe
+	if t_ataque < impacto - ventana:
+		return
+	var aviso: Node2D = AVISO_PARRY.new()
+	aviso.set("atacante", personaje)
+	aviso.set("duracion", ventana)
+	var raiz: Node = personaje.get_tree().current_scene
+	if raiz == null:
+		raiz = personaje.get_tree().root
+	raiz.add_child(aviso)
+	_aviso_parry = aviso
+
+
+func _quitar_aviso_parry() -> void:
+	if _aviso_parry != null and is_instance_valid(_aviso_parry):
+		_aviso_parry.queue_free()
+	_aviso_parry = null
 
 
 ## Frame de la recuperación obligatoria: al acabar, vuelve a neutral.
@@ -318,11 +354,14 @@ func crear_onda(radio: float, danio: float, duracion: float) -> void:
 func fin_golpe() -> void:
 	ventana_activa = false
 	t_ventana = 0.0
+	_quitar_aviso_parry()
 
 
 ## Termina la animación de un golpe: recuperación, siguiente golpe o neutral.
 func terminar_golpe() -> void:
 	var p = personaje
+	# La ventana de parry ya no puede abrirse: retira el aviso si seguía vivo.
+	_quitar_aviso_parry()
 	var rec := ataque_def.recuperacion
 	if ataque_def.usa_ventanas():
 		# La recuperación estándar ya la reproduce el cuerpo dentro del total.
@@ -349,6 +388,14 @@ func terminar_golpe() -> void:
 	# Decisión de diseño: el siguiente golpe no empieza hasta el total; no se
 	# cancela la recuperación ni se corta la animación del golpe actual.
 	if cola_ataque and ataque_actual < total_combo():
+		# El tercer golpe del héroe solo arranca con una pulsación prolongada.
+		# Si el tercer click fue corto, el combo termina en el segundo sin pagar
+		# la stamina del tercero ni lanzar su onda.
+		if ataque_actual == 2 and not p._permite_tercer_golpe():
+			cola_ataque = false
+			p.estados.accion = ""
+			ataque_actual = 0
+			return
 		cola_ataque = false
 		if empezar_ataque(ataque_actual + 1):
 			return
@@ -388,6 +435,7 @@ func reiniciar() -> void:
 	ataque_actual = 0
 	ataque_def = null
 	combo_def = null
+	_quitar_aviso_parry()
 	t_ataque = 0.0
 	golpe_dado = false
 	ventana_activa = false

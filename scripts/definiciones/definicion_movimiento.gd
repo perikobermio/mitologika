@@ -27,6 +27,8 @@ extends Resource
 
 @export_group("Defensa")
 @export var reduccion_bloqueo := 0.8
+## Arco frontal que protege la guardia, en grados (180 = media vuelta).
+@export_range(90.0, 360.0, 5.0) var arco_bloqueo := 180.0
 ## Velocidad al andar cubierto, como fracción de la velocidad normal.
 @export_range(0.0, 1.0) var multiplicador_bloqueo := 0.45
 ## Velocidad agachado, como fracción de la velocidad normal. Agachado no corre.

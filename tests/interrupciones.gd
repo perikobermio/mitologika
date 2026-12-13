@@ -95,6 +95,7 @@ func _initialize() -> void:
 	# 7. Bloqueo: absorbe el daño sin interrumpir.
 	_reset()
 	heroe.call("_empezar_accion", "block")
+	heroe.movimiento.encarar(heroe.movimiento.angulo_hacia(enemigo.global_position))
 	var ps0: float = estado.ps
 	heroe.call("recibir_golpe", 10.0, enemigo)
 	print("bloqueo absorbe: accion=", heroe.get("_accion"),

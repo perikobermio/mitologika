@@ -52,6 +52,20 @@ cualquier cambio de HUD (barras, atajos, barra de enemigo o jefe, avisos,
 diálogos, pantalla de muerte), valora usar el agente `hud`. Regla: el HUD solo
 escucha señales y dibuja; nunca decide lógica de combate.
 
+## Paneles (`paneles`)
+
+Pausa, menú principal, opciones e inventario son responsabilidad del agente
+`paneles` (lanza `/paneles [alcance]`). Estilo gótico minimalista: un solo
+acento dorado por pantalla, hueso y hierro sobre negro casi opaco, Cinzel como
+única fuente y arte procedural de `scripts/hud/arte_hud.gd`. Los tokens viven
+en un `EstiloPanel`, como `EstiloBarra` para las barras.
+
+Como el HUD, un panel solo escucha y dibuja: emite intenciones (reanudar, salir
+…) y no decide lógica de juego. La pausa tiene un único dueño
+(`get_tree().paused`) y al reanudar no debe quedar entrada acumulada. No hay
+sección `[input]` en `project.godot`: las acciones se registran en runtime en
+`jugador.gd`, así que la pausa usa `ui_cancel`/Esc.
+
 ## IA enemiga (`ia`)
 
 La IA de enemigos y jefes se define en `roadmap_ia_enemiga.md`. Para cualquier

@@ -28,9 +28,9 @@ var factor_perspectiva := 1.0
 ## para que una misma acción cubra las mismas "alturas" de personaje.
 var factor_profundidad := 1.0
 var _alto_mundo := 576.0
-## Tiempo restante del idle ambiental ("mirar alrededor"). Mientras es > 0 el
-## reposo normal no pisa el clip y `seguir_reposo()` lo deja acabar.
-var _mirando := 0.0
+## Idle ambiental activo: el clip `idle_unarmed` se mantiene en bucle hasta
+## que una entrada, acción, daño u otro cambio lo corte.
+var _ambiental := false
 
 
 func configurar(p) -> void:
@@ -61,13 +61,14 @@ func montar() -> void:
 
 ## Pone una animación (nombre lógico) mirando a la dirección actual.
 func poner(nombre: String, al_instante := false) -> void:
-	# Idle ambiental: mientras corre una variante de "mirar alrededor", el
-	# reposo normal no la pisa. Cualquier otra animación sí la cancela.
-	if _mirando > 0.0:
+	# Idle ambiental: mientras el reposo Unarmed está activo, `poner("idle")`
+	# (lo llama la locomoción cada frame) no lo pisa. Cualquier otra animación
+	# sí lo cancela.
+	if _ambiental:
 		if nombre == "idle":
 			return
-		if nombre != "idle_look_1" and nombre != "idle_look_2":
-			_mirando = 0.0
+		if nombre != "idle_unarmed":
+			_ambiental = false
 	# Agachado: idle y walk/run se representan con los clips de cuclillas. La
 	# dirección (atrás/lados) la resuelve `_variante_locomocion`.
 	if personaje.agachado:
@@ -88,29 +89,30 @@ func poner(nombre: String, al_instante := false) -> void:
 		sprite.play(nombre + "_" + DIRS[mov.dir])
 
 
-## Reproduce una variante de idle ambiental ("mirar alrededor") una sola vez.
-## La llamada el cerebro tras unos segundos quieto; al acabar `seguir_reposo()`
-## devuelve el reposo normal.
-func mirar_alrededor(clip: String) -> void:
-	if not puede(clip):
+## Entra en el idle ambiental: reproduce `idle_unarmed` en bucle y lo mantiene
+## hasta que `detener_reposo()` o una animación distinta lo corten. Devuelve
+## false si el modelo no trae el clip (el cerebro se queda en `idle`).
+func empezar_reposo_ambiental() -> bool:
+	if not puede("idle_unarmed"):
+		return false
+	poner("idle_unarmed")
+	_ambiental = true
+	return true
+
+
+## Corta el idle ambiental en curso y vuelve al reposo que toque (con
+## `idle` agachado se remapea a `crouch_idle`). Lo usan la entrada, el daño y
+## el resto de interrupciones para no dejar el clip ambiental colgado.
+func detener_reposo() -> void:
+	if not _ambiental:
 		return
-	_mirando = 0.0
-	poner(clip)
-	_mirando = maxf(duracion(clip), 0.0)
+	_ambiental = false
+	poner("idle")
 
 
-## Avanza el idle ambiental: al agotarse su tiempo, vuelve a `idle`.
-func seguir_reposo(delta: float) -> void:
-	if _mirando <= 0.0:
-		return
-	_mirando = maxf(_mirando - delta, 0.0)
-	if _mirando <= 0.0:
-		poner("idle")
-
-
-## ¿Está reproduciéndose un idle ambiental? Evita re-dispararlo mientras dura.
-func mirando_alrededor() -> bool:
-	return _mirando > 0.0
+## ¿Está activo el idle ambiental? Evita re-dispararlo mientras dura.
+func reposo_ambiental() -> bool:
+	return _ambiental
 
 
 ## Animaciones de locomoción cuyo ritmo sigue a la velocidad real.

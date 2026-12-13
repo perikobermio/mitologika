@@ -286,10 +286,11 @@ func _elegir_direccion() -> void:
 
 ## Golpe recibido: baja PS, parpadea y, si llega a 0, muere. En sparring la
 ## muerte es temporal: reproduce el move de muerte y luego revive.
-func recibir_golpe(cantidad: float, atacante: Node = null) -> void:
+func recibir_golpe(cantidad: float, atacante: Node = null,
+		ataque: DefinicionAtaque = null) -> void:
 	if _muerto_enemigo or estados.muerto:
 		return
-	super.recibir_golpe(cantidad, atacante)
+	super.recibir_golpe(cantidad, atacante, ataque)
 	_parpadear()
 	# Recibir daño confirma al atacante como objetivo y avisa a los aliados.
 	# El maniquí estático no gasta IA: misma guarda que `recibir_alerta`, para

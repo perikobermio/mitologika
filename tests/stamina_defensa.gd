@@ -102,6 +102,8 @@ func _probar_voltereta() -> void:
 func _preparar_guardia() -> void:
 	est.forzar("block")
 	heroe.defensa.empezar_bloqueo()
+	# La guardia solo cubre el arco frontal: se encara al atacante.
+	heroe.movimiento.encarar(heroe.movimiento.angulo_hacia(enemigo.global_position))
 
 
 func _reiniciar() -> void:

@@ -103,6 +103,10 @@ var agachado := false
 @export_group("Defensa")
 ## Fracción del daño que se para bloqueando (1 = todo).
 @export_range(0.0, 1.0) var reduccion_bloqueo := 0.8
+## Arco frontal que protege la guardia, en grados centrado en la mirada
+## (180 = media vuelta delantera; 360 = omnidireccional). Un golpe que llega
+## por fuera del arco no se amortigua, no cuesta stamina y rompe la guardia.
+@export_range(90.0, 360.0, 5.0) var arco_bloqueo := 180.0
 ## Velocidad al andar cubierto, como fracción de la velocidad normal.
 @export_range(0.0, 1.0) var multiplicador_bloqueo := 0.45
 ## Segundo de la animación de bloqueo en el que se queda con la espada en alto.
@@ -408,6 +412,8 @@ func _aplicar_definicion() -> void:
 		invulnerable_rodando = m.invulnerable_rodando
 		if is_equal_approx(reduccion_bloqueo, 0.8):
 			reduccion_bloqueo = m.reduccion_bloqueo
+		if is_equal_approx(arco_bloqueo, 180.0):
+			arco_bloqueo = m.arco_bloqueo
 		if is_equal_approx(multiplicador_bloqueo, 0.45):
 			multiplicador_bloqueo = m.multiplicador_bloqueo
 		if is_equal_approx(pose_bloqueo, 0.35):
@@ -482,7 +488,6 @@ func _physics_process(delta: float) -> void:
 	movimiento.girar(delta)
 	movimiento.terminar_frame()
 	animacion.actualizar_ritmo()
-	animacion.seguir_reposo(delta)
 
 
 ## La lógica del frame, en orden fijo de prioridad.
@@ -554,6 +559,13 @@ func _actualizar_control(_delta: float) -> void:
 ## ¿Quiere encadenar el siguiente golpe del combo?
 func _quiere_encadenar_ataque() -> bool:
 	return false
+
+
+## ¿Se permite arrancar el tercer golpe del combo? La base sí: la IA y el
+## sparring no cambian. El Jugador lo sobrescribe para exigir una pulsación
+## prolongada del tercer click.
+func _permite_tercer_golpe() -> bool:
+	return true
 
 
 ## ¿Se puede mover durante este golpe? El jugador permite el primero.
@@ -728,10 +740,13 @@ func _golpear() -> void:
 
 
 ## Golpe recibido: parry, esquiva y bloqueo lo modifican; el resto baja la vida.
-func recibir_golpe(cantidad: float, atacante: Node = null) -> void:
+## `ataque` es la definición del golpe que impacta (opcional): de ella sale la
+## ventana de parry propia de cada enemigo.
+func recibir_golpe(cantidad: float, atacante: Node = null,
+		ataque: DefinicionAtaque = null) -> void:
 	if estados.muerto:
 		return
-	if defensa.intentar_parry(atacante):
+	if defensa.intentar_parry(atacante, ataque):
 		return
 	if defensa.esquiva_golpe():
 		return

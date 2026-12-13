@@ -4,6 +4,7 @@ extends SceneTree
 
 var fallos := 0
 var enemigo: Node
+var estado: Node
 
 
 func _initialize() -> void:
@@ -13,6 +14,7 @@ func _initialize() -> void:
 		await process_frame
 	var heroe: Node = escena.get_node("Mundo/Abade")
 	enemigo = escena.get_node("Mundo/Enemigo")
+	estado = root.get_node("Estado")
 	enemigo.set("sparring", false)
 	enemigo.set_physics_process(false)
 	heroe.set("sparring", false)
@@ -31,19 +33,20 @@ func _initialize() -> void:
 	quit(1 if fallos > 0 else 0)
 
 
-## 1 → 2 → 3 con pulsaciones dentro de la ventana y un golpe por ataque.
+## 1 → 2 y el tercer click corto no arranca el tercer golpe.
 func _probar_combo_completo(heroe: Node) -> void:
 	_reiniciar(heroe)
 	heroe.call("_empezar_ataque", 1)
 	await _pulsar_ataque()
 	_check(await _esperar_indice(heroe, 2, 2.0), "ataca el segundo golpe")
-	await _pulsar_ataque()
-	_check(await _esperar_indice(heroe, 3, 1.0), "ataca el tercer golpe")
-	_check(await _esperar_libre(heroe, 3.0), "el combo termina y vuelve a neutral")
+	await _pulsar_ataque()   # tercer click corto: no debe arrancar attack3
+	_check(await _esperar_libre(heroe, 3.0), "el combo termina tras el segundo golpe")
 	_check(heroe.combate.ataque_actual == 0, "el combo se reinicia al acabar")
-	# 18 + 22 + (30 × 1,2) + onda 20 = 96 de daño al maniquí.
-	_check(is_equal_approx(enemigo.get("vida"), 4.0),
-		"los tres golpes y la onda dañan una vez (vida %.0f)" % enemigo.get("vida"))
+	# 18 + 22 = 40 de daño; el tercero corto no paga stamina ni lanza onda.
+	_check(is_equal_approx(enemigo.get("vida"), 60.0),
+		"los dos primeros golpes dañan una vez (vida %.0f)" % enemigo.get("vida"))
+	_check(is_equal_approx(estado.stamina, estado.stamina_max - 22.0),
+		"el tercer click corto no cobra stamina (queda %.0f)" % estado.stamina)
 
 
 ## Sin pulsar no hay segundo golpe.
@@ -83,9 +86,13 @@ func _probar_interrupcion(heroe: Node) -> void:
 
 
 func _reiniciar(heroe: Node) -> void:
+	Input.action_release("atacar")
 	if heroe.get("_accion") != "":
 		heroe.estados.forzar("")
 	heroe.combate.reiniciar()
+	heroe.buffer.limpiar()
+	estado.stamina = estado.stamina_max
+	estado._sin_stamina = 0.0
 	enemigo.set("vida", 100.0)
 	enemigo.estados.forzar("")
 	heroe.global_position = Vector2(600, 420)
