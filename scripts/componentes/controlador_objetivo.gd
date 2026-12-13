@@ -6,8 +6,9 @@ extends ComponentePersonaje
 ## siguiente, orienta al personaje hacia él y dibuja el indicador sobre su
 ## posición en el mundo. Un objetivo es seleccionable si está en pantalla y es
 ## visible o está alertado (aunque una pared tape su silueta). El fijado se
-## mantiene hasta soltarlo; si el objetivo muere o desaparece, se pierde el
-## objetivo pero no el modo fijado.
+## mantiene hasta soltarlo; si el objetivo muere o desaparece, se releva al
+## siguiente candidato y, si no queda ninguno, se pierde el objetivo pero no el
+## modo fijado.
 
 const MARCADOR := preload("res://scripts/marcador_objetivo.gd")
 
@@ -15,6 +16,10 @@ const MARCADOR := preload("res://scripts/marcador_objetivo.gd")
 var fijado := false
 var objetivo: Node2D
 var _marcador: Node2D
+## El fijado se quedó sin objetivo porque no había relevo. Distingue «sin
+## objetivo» de «se acaba de perder»: una instancia liberada compara igual a
+## null, así que no basta con mirar `objetivo`.
+var _perdido := false
 
 
 ## Fija el objetivo visible o alertado más cercano. Si ya hay fijado, lo suelta.
@@ -93,6 +98,7 @@ func fijar(nuevo: Node2D) -> void:
 	if objetivo != null and is_instance_valid(objetivo) and objetivo.has_method("ocultar_hud_fijado"):
 		objetivo.ocultar_hud_fijado()
 	fijado = true
+	_perdido = false
 	objetivo = nuevo
 	personaje.movimiento.encarar(personaje.movimiento.angulo_hacia(nuevo.global_position))
 	if nuevo.has_method("mostrar_hud"):
@@ -104,6 +110,7 @@ func soltar() -> void:
 	if objetivo != null and is_instance_valid(objetivo) and objetivo.has_method("ocultar_hud_fijado"):
 		objetivo.ocultar_hud_fijado()
 	fijado = false
+	_perdido = false
 	objetivo = null
 	_quitar_marcador()
 
@@ -114,14 +121,30 @@ func activo() -> bool:
 	return objetivo != null and is_instance_valid(objetivo) and not objetivo.get("_muerto")
 
 
-## Cada frame: si el objetivo murió, lo olvida y quita el indicador, pero
-## conserva el modo fijado. (Mirar hacia él lo hace Movimiento.)
+## Cada frame: si el objetivo murió o desapareció, releva al siguiente
+## seleccionable (el más cercano) conservando el modo fijado; si no queda
+## ninguno, lo olvida y quita el indicador. Un fijado que ya se quedó sin
+## objetivo no espera a que aparezca otro: el relevo solo ocurre en el frame en
+## que se pierde el actual.
 func actualizar() -> void:
-	if not fijado:
+	if not fijado or _perdido:
 		return
-	if not activo() and objetivo != null:
+	if activo():
+		return
+	# Nunca se releva al objetivo que se acaba de perder: aunque el detector
+	# pudiera devolverlo en el mismo frame, ya no es válido como fijado.
+	var perdido := objetivo
+	var relevo: Node2D = null
+	for c in _candidatos():
+		if c != perdido:
+			relevo = c
+			break
+	if relevo == null:
 		objetivo = null
+		_perdido = true
 		_quitar_marcador()
+		return
+	fijar(relevo)
 
 
 func _candidatos() -> Array[Node2D]:
