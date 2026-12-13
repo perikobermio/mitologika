@@ -3,7 +3,8 @@ extends SceneTree
 ## Comprueba la ficha de IA del sparring, los valores por defecto de la
 ## percepción, que el sparring arranca en PATRULLA (ya no en LEGADO), que
 ## `actualizar()` no mueve ni ataca, que un enemigo genérico sin DefinicionIA
-## sigue en LEGADO y que el maniquí estático de la plaza no cambia.
+## sigue en LEGADO y que el sparring estático ejecuta la IA sin desplazarse:
+## recibe daño, alerta a los aliados y no usa el ritmo de `_control_estatico`.
 
 var fallos := 0
 
@@ -144,9 +145,14 @@ func _initialize() -> void:
 		_check(generico.global_position.is_equal_approx(pos_generico),
 			"actualizar() en LEGADO no mueve")
 
-	# ------------------------------------------ Maniquí estático de la plaza ----
+	# ------------------------------------------ Sparring estático con IA ----
+	# Contrato nuevo: `estatico` solo quita el desplazamiento. La IA sigue
+	# percibiendo, reaccionando al daño y avisando a los aliados.
+	enemigo.set("estatico", true)
 	enemigo.set("atacar", false)
-	enemigo.set("_t_estatico", maxf(enemigo.get("intervalo_estatico"), 1.0))
+	enemigo.estados.forzar("")
+	enemigo.get("combate").reiniciar()
+	cerebro.configurar(enemigo)
 	var ataques: Array = []
 	enemigo.estados.accion_cambiada.connect(func(_anterior: String, nueva: String):
 		if nueva == "attack":
@@ -154,18 +160,22 @@ func _initialize() -> void:
 	var inicio := enemigo.global_position
 	await create_timer(1.2).timeout
 	_check(enemigo.global_position.distance_to(inicio) < 0.5,
-		"el maniquí estático no se mueve (sigue con _control_estatico)")
+		"el sparring estático no se desplaza, pero ejecuta la IA")
+	_check(cerebro.modos.modo == MaquinaModosIA.PATRULLA,
+		"sin ver al héroe sigue en PATRULLA")
 	_check(ataques.is_empty(), "con atacar=false no ataca (ataques=%s)" % [ataques])
 
-	enemigo.set("atacar", true)
+	# El ritmo legado ya no manda: con IA, `_t_estatico = 0` no dispara nada
+	# sin percepción (el `_control_estatico` antiguo atacaría de inmediato).
 	enemigo.set("_t_estatico", 0.0)
-	enemigo.call("_control_estatico")
-	_check(enemigo.estados.accion == "attack",
-		"con atacar=true vuelve a golpear")
+	enemigo.set("atacar", true)
+	await create_timer(0.3).timeout
+	_check(ataques.is_empty(),
+		"con DefinicionIA, intervalo_estatico no dispara ataques sin ver")
+	enemigo.set("atacar", false)
 
-	# -------------------------------------- El estático no ejecuta el cerebro ----
-	# Un testigo con IA cerca del maniquí: si el golpe despertara al estático,
-	# su alerta lo pondría en SOSPECHA. El maniquí sí debe reaccionar con hurt.
+	# ------------------------------------------------- Daño y alertas ----
+	# Un testigo con IA cerca: el golpe al estático debe despertarlo y alertarlo.
 	var testigo: Node2D = load("res://scenes/abade.tscn").instantiate()
 	testigo.set_script(load("res://scripts/enemigo.gd"))
 	testigo.set("definicion", load("res://definiciones/sparring.tres"))
@@ -178,20 +188,22 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 	var cerebro_testigo: CerebroIA = testigo.get("cerebro")
+	cerebro.configurar(enemigo)
 	enemigo.estados.forzar("")
-	enemigo.combate.reiniciar()
-	var modo_antes := cerebro.modos.modo
+	enemigo.get("combate").reiniciar()
 	var consciencia_antes := cerebro_testigo.percepcion.consciencia
 	enemigo.call("recibir_golpe", 5.0, heroe)
-	_check(cerebro.modos.modo == modo_antes,
-		"el maniquí estático no cambia de modo al recibir daño")
-	_check(cerebro.memoria.objetivo == null,
-		"el maniquí estático no fija objetivo al recibir daño")
-	_check(cerebro_testigo.modos.modo == MaquinaModosIA.PATRULLA
-		and is_equal_approx(cerebro_testigo.percepcion.consciencia, consciencia_antes),
-		"el maniquí estático no alerta a los aliados")
+	_check(cerebro.modos.modo == MaquinaModosIA.COMBATE,
+		"el sparring estático entra en COMBATE al recibir daño")
+	_check(cerebro.memoria.objetivo == heroe,
+		"el sparring estático fija al atacante como objetivo")
+	_check(cerebro_testigo.modos.modo == MaquinaModosIA.SOSPECHA,
+		"el sparring estático alerta a los aliados")
+	_check(cerebro_testigo.percepcion.consciencia > consciencia_antes,
+		"la alerta sube la consciencia del aliado (%.2f)" %
+			cerebro_testigo.percepcion.consciencia)
 	_check(enemigo.estados.accion == "hurt",
-		"el maniquí estático sí reproduce hurt")
+		"el sparring estático sí reproduce hurt")
 	testigo.queue_free()
 
 	_finalizar()

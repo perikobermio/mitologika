@@ -73,9 +73,12 @@ func todos_los_ataques() -> Array:
 	var lista: Array = []
 	for c in combos:
 		if c is DefinicionCombo:
-			for a in (c as DefinicionCombo).ataques:
+			var combo := c as DefinicionCombo
+			for a in combo.ataques:
 				if a is DefinicionAtaque:
 					lista.append(a)
+			if combo.ataque_corto is DefinicionAtaque:
+				lista.append(combo.ataque_corto)
 	if lista.is_empty():
 		for a in combo:
 			if a is DefinicionAtaque:

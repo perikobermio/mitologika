@@ -70,6 +70,7 @@ animaciones_3d = {
 pose_reposo = 0.04
 mezclas_animacion = {
 "attack2>attack3": 0.15,
+"attack2>attack3_simple": 0.08,
 "attack>attack2": 0.02,
 "attack>idle": 0.25,
 "idle>attack": 0.1
@@ -89,12 +90,14 @@ fases_golpe = {
 "attack": [0.622, 0.784],
 "attack2": [0.233, 0.419],
 "attack3": [0.318, 0.386],
+"attack3_simple": [0.34, 0.43],
 "estocada": [0.25, 0.35]
 }
 impactos_golpe = {
 "attack": 0.703,
 "attack2": 0.372,
 "attack3": 0.364,
+"attack3_simple": 0.39,
 "estocada": 0.3
 }
 

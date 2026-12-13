@@ -175,6 +175,7 @@ var fases_golpe := {
 	"attack_fbx": [0.30, 0.44],
 	"attack2": [0.29, 0.38],
 	"attack3": [0.33, 0.43],
+	"attack3_simple": [0.34, 0.43],
 	"estocada": [0.25, 0.35],
 }
 ## Fracción del tiempo que no es golpe dedicada a la carga (el resto, al reposo).
@@ -203,6 +204,7 @@ var impactos_golpe := {
 	"attack_fbx": 0.40,
 	"attack2": 0.33,
 	"attack3": 0.37,
+	"attack3_simple": 0.39,
 	"estocada": 0.30,
 }
 ## Centro del abanico vertical (hombro derecho del modelo) y radios. El abanico
@@ -941,6 +943,13 @@ func _detectar_idle() -> void:
 ## Nombre lógico de la animación en curso ("" si ninguna).
 func animacion_actual() -> String:
 	return _anim
+
+
+## Impacto calculado del ataque en curso (segundos desde que empezó), con el
+## retiming del clip ya aplicado. Lo usa el aviso de parry para colocarse en el
+## contacto real del hacha y no en la anticipación nominal. 0 = sin ataque.
+func impacto_actual() -> float:
+	return float(_ataque_datos.get("impacto", 0.0))
 
 
 ## Ritmo de reproducción extra (1 = normal). La locomoción lo ajusta a la

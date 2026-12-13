@@ -33,20 +33,27 @@ func _initialize() -> void:
 	quit(1 if fallos > 0 else 0)
 
 
-## 1 → 2 y el tercer click corto no arranca el tercer golpe.
+## 1 → 2 → 3 corto: el tercer click corto arranca `attack3_simple`.
 func _probar_combo_completo(heroe: Node) -> void:
 	_reiniciar(heroe)
 	heroe.call("_empezar_ataque", 1)
 	await _pulsar_ataque()
 	_check(await _esperar_indice(heroe, 2, 2.0), "ataca el segundo golpe")
-	await _pulsar_ataque()   # tercer click corto: no debe arrancar attack3
-	_check(await _esperar_libre(heroe, 3.0), "el combo termina tras el segundo golpe")
+	await _pulsar_ataque()   # tercer click corto: attack3_simple
+	_check(await _esperar_indice(heroe, 3, 2.0),
+		"el tercer click corto arranca attack3_simple")
+	_check(heroe.combate.ataque_def != null
+		and heroe.combate.ataque_def.id == "attack3_simple",
+		"el tercer golpe corto es attack3_simple")
+	_check(await _esperar_libre(heroe, 3.0), "el combo termina tras el tercer simple")
 	_check(heroe.combate.ataque_actual == 0, "el combo se reinicia al acabar")
-	# 18 + 22 = 40 de daño; el tercero corto no paga stamina ni lanza onda.
-	_check(is_equal_approx(enemigo.get("vida"), 60.0),
-		"los dos primeros golpes dañan una vez (vida %.0f)" % enemigo.get("vida"))
-	_check(is_equal_approx(estado.stamina, estado.stamina_max - 22.0),
-		"el tercer click corto no cobra stamina (queda %.0f)" % estado.stamina)
+	# 18 + 22 + 26 = 66 de daño y 10 + 12 + 12 = 34 de stamina.
+	_check(is_equal_approx(enemigo.get("vida"), 34.0),
+		"los tres golpes simples dañan una vez (vida %.0f)" % enemigo.get("vida"))
+	_check(is_equal_approx(estado.stamina, estado.stamina_max - 34.0),
+		"el combo corto paga 34 de stamina (queda %.0f)" % estado.stamina)
+	_check(not heroe.combate.ataque_def.onda,
+		"attack3_simple no lanza onda")
 
 
 ## Sin pulsar no hay segundo golpe.

@@ -237,6 +237,8 @@ func cancelar_parry() -> void:
 ## la ventana fija del defensor `parry_ventana_inicio/fin`.
 func en_ventana_parry(ataque: DefinicionAtaque = null) -> bool:
 	var p = personaje
+	if ataque != null and not ataque.parryable:
+		return false
 	if p.estados.accion != "parry":
 		return false
 	if ataque != null and ataque.ventana_parry > 0.0:

@@ -25,14 +25,15 @@ func _initialize() -> void:
 	await _probar_tres_taps()
 	await _probar_tercer_mantenido()
 	await _probar_soltar_antes_del_umbral()
+	await _probar_sin_tercer_click()
 	_probar_cast()
 
 	print("tercer_golpe: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
 	quit(1 if fallos > 0 else 0)
 
 
-## Tres clicks cortos: el combo termina en el segundo golpe. No hay tercero,
-## no se paga su stamina y no se crea onda.
+## Tres clicks cortos: el tercero usa `attack3_simple`, sin onda.
+## 18 + 22 + 26 = 66 de daño y 10 + 12 + 12 = 34 de stamina.
 func _probar_tres_taps() -> void:
 	await _reiniciar()
 	await _pulsar_corto()
@@ -40,13 +41,22 @@ func _probar_tres_taps() -> void:
 	await _pulsar_corto()
 	_check(await _esperar_indice(2, 2.0), "el segundo click encadena el segundo")
 	await _pulsar_corto()   # tercer click corto
-	_check(await _esperar_libre(3.0), "el combo termina tras el segundo golpe")
+	_check(await _esperar_indice(3, 2.0),
+		"el tercer click corto arranca attack3_simple")
+	_check(heroe.combate.ataque_def != null
+		and heroe.combate.ataque_def.id == "attack3_simple",
+		"el tercer golpe corto es attack3_simple")
+	_check(heroe.animacion.cuerpo.animacion_actual() == "attack3_simple",
+		"el cuerpo reproduce attack3_simple")
+	_check(not heroe.combate.ataque_def.onda, "attack3_simple no lleva onda")
+	_check(_estela_simple_existe(), "attack3_simple tiene malla de estela")
+	_check(await _esperar_libre(3.0), "el combo termina tras el tercer simple")
 	_check(heroe.combate.ataque_actual == 0, "no queda índice de combo")
-	_check(is_equal_approx(enemigo.get("vida"), 60.0),
-		"el tercer click corto no daña (vida %.0f)" % enemigo.get("vida"))
-	_check(is_equal_approx(estado.stamina, estado.stamina_max - 22.0),
-		"el tercer click corto no cobra stamina (queda %.0f)" % estado.stamina)
-	_check(_contar_ondas() == 0, "el tercer click corto no crea onda")
+	_check(is_equal_approx(enemigo.get("vida"), 34.0),
+		"los tres golpes simples hacen 66 de daño (vida %.0f)" % enemigo.get("vida"))
+	_check(is_equal_approx(estado.stamina, estado.stamina_max - 34.0),
+		"los tres golpes cuestan 34 de stamina (queda %.0f)" % estado.stamina)
+	_check(_contar_ondas() == 0, "attack3_simple no crea onda")
 
 
 ## Dos clicks normales y el tercero mantenido: arranca attack3 con su onda.
@@ -59,6 +69,10 @@ func _probar_tercer_mantenido() -> void:
 	Input.action_press("atacar")
 	_check(await _esperar_indice(3, 2.0),
 		"mantener el tercer click arranca el tercer golpe")
+	_check(heroe.combate.ataque_def != null
+		and heroe.combate.ataque_def.id == "attack3",
+		"el tercer golpe mantenido es attack3")
+	_check(heroe.combate.ataque_def.onda, "attack3 mantenido conserva la onda")
 	# La stamina se comprueba al arrancar attack3, antes de que empiece a
 	# regenerarse durante su recuperación.
 	_check(is_equal_approx(estado.stamina, estado.stamina_max - 47.0),
@@ -72,7 +86,7 @@ func _probar_tercer_mantenido() -> void:
 	await _esperar_sin_ondas(2.0)
 
 
-## Tercer click mantenido menos de 0,35 s: no arranca el tercero.
+## Tercer click mantenido menos de 0,35 s: sale `attack3_simple`, sin onda.
 func _probar_soltar_antes_del_umbral() -> void:
 	await _reiniciar()
 	await _pulsar_corto()
@@ -82,12 +96,32 @@ func _probar_soltar_antes_del_umbral() -> void:
 	Input.action_press("atacar")
 	await create_timer(0.15).timeout
 	Input.action_release("atacar")
-	_check(await _esperar_libre(3.0), "soltar antes del umbral deja el combo en dos")
+	_check(await _esperar_indice(3, 2.0),
+		"soltar antes del umbral arranca attack3_simple")
+	_check(heroe.combate.ataque_def != null
+		and heroe.combate.ataque_def.id == "attack3_simple",
+		"el tercer golpe corto es attack3_simple")
+	_check(await _esperar_libre(3.0), "el combo termina tras el tercer simple")
+	_check(is_equal_approx(enemigo.get("vida"), 34.0),
+		"los tres golpes simples hacen 66 de daño (vida %.0f)" % enemigo.get("vida"))
+	_check(is_equal_approx(estado.stamina, estado.stamina_max - 34.0),
+		"los tres golpes cuestan 34 de stamina (queda %.0f)" % estado.stamina)
+	_check(_contar_ondas() == 0, "attack3_simple no crea onda")
+
+
+## Sin tercer click el combo termina en dos golpes.
+func _probar_sin_tercer_click() -> void:
+	await _reiniciar()
+	await _pulsar_corto()
+	_check(await _esperar_indice(1, 2.0), "el primer click arranca el primer golpe")
+	await _pulsar_corto()
+	_check(await _esperar_indice(2, 2.0), "el segundo click encadena el segundo")
+	_check(await _esperar_libre(3.0), "sin tercer click el combo termina en dos")
 	_check(is_equal_approx(enemigo.get("vida"), 60.0),
-		"el tercer click corto no daña (vida %.0f)" % enemigo.get("vida"))
+		"los dos golpes hacen 40 de daño (vida %.0f)" % enemigo.get("vida"))
 	_check(is_equal_approx(estado.stamina, estado.stamina_max - 22.0),
-		"el tercer click corto no cobra stamina (queda %.0f)" % estado.stamina)
-	_check(_contar_ondas() == 0, "soltar antes del umbral no crea onda")
+		"sin tercer click solo se pagan dos golpes (queda %.0f)" % estado.stamina)
+	_check(_contar_ondas() == 0, "sin tercer click no hay onda")
 
 
 ## El cast vuelve a ser el del pastor y conserva las poses de invocación.
@@ -161,6 +195,14 @@ func _contar_ondas() -> int:
 		if hijo.get_script() == load("res://scripts/efectos/onda_expansiva.gd"):
 			n += 1
 	return n
+
+
+func _estela_simple_existe() -> bool:
+	var cuerpo = heroe.get("_cuerpo")
+	if cuerpo == null:
+		return false
+	var mallas: Dictionary = cuerpo.get("_estela_verts")
+	return mallas.has("attack3_simple")
 
 
 func _check(condicion: bool, mensaje: String) -> void:

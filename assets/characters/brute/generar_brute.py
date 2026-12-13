@@ -398,6 +398,9 @@ hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx", "attack2",
                src_ini=40, src_fin=83, quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Melee Run Jump Attack.fbx", "attack3",
                src_ini=22, src_fin=110, quitar_raiz_xz=True)
+# Tercer golpe corto: golpe descendente simple, sin salto ni onda.
+hornear_mixamo(ASSETS + "/Standing Melee Attack Downward.fbx", "attack3_simple",
+               quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Melee Attack Kick Ver. 1.fbx", "estocada",
                quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Block Idle.fbx", "block")

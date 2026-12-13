@@ -25,11 +25,17 @@ extends Resource
 @export var activo := 0.0
 ## Tiempo de compromiso posterior al impacto, no cancelable.
 @export var recuperacion := 0.0
+@export_group("Parry")
+## Si es false (golpes de poder), este ataque no se puede parar: el parry falla
+## y el daño pasa. El bloqueo normal sigue funcionando.
+@export var parryable := true
 ## Ventana de parry de este ataque, en segundos antes del impacto: una pulsación
-## cuenta si llega como mucho este tiempo antes de que el golpe conecte. Cada
-## enemigo declara su ritmo (un tajo lento da más margen que uno rápido).
-## 0 = usar la ventana fija del defensor (`parry_ventana_inicio/fin`).
+## cuenta si llega como mucho este tiempo antes de que el golpe conecte. La
+## ventana termina en el contacto, así que un valor menor la abre más tarde.
+## Cada golpe del combo declara la suya. 0 = usar la ventana fija del defensor
+## (`parry_ventana_inicio/fin`).
 @export_range(0.0, 0.6, 0.01) var ventana_parry := 0.0
+@export_group("")
 ## ALIAS LEGADO de `anticipacion` (segundos). Se usa si `anticipacion` es 0.
 @export var retardo := 0.0
 ## ALIAS LEGADO de `activo` (segundos). Se usa si `activo` es 0.

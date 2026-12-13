@@ -64,15 +64,16 @@ node('Fondo', 'Sprite2D', '.', ['texture = ExtResource("%s")' % e_fondo, 'center
 node('Mundo', 'Node2D', '.', ['y_sort_enabled = true'])
 N.append('[node name="Abade" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(%d, %d)\nusar_perspectiva = true\n' % ((e_abade,) + tuple(D['llegada'])))
-# Enemigo de la plaza: es el maniquí de prácticas y su contrato vive aquí.
+# Enemigo de la plaza: es el sparring de prácticas y su contrato vive aquí.
 # Debe mantenerse sincronizado con scenes/plaza.tscn; si un valor cambia en la
 # escena, se cambia también en el generador para que regenerarla no rompa el
-# sparring (ficha sparring.tres, sin atacar, quieto y con el cuerpo a 2×).
+# sparring (ficha sparring.tres, `atacar` activo para que la IA golpee cuando
+# percibe, `estatico` para no desplazarse y el cuerpo a 2×).
 N.append('[node name="Enemigo" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(900, 620)\nscript = ExtResource("%s")\n'
          'ps_max = 100.0\ndanio = 12.0\ndistancia_ataque = 110.0\n'
          'distancia_persecucion = 300.0\ncooldown_ataque = 2.6\n'
-         'atacar = false\nestatico = true\nintervalo_estatico = 3.0\n'
+         'atacar = true\nestatico = true\nintervalo_estatico = 3.0\n'
          'pausa_min = 0.8\npausa_max = 2.8\nprobabilidad_parar = 0.25\n'
          'walk_speed = 70.0\nvelocidad_anim_ataque = 2.0\n'
          'multiplicador_velocidad_ataque = 1.0\nsparring = true\n'

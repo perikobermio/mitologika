@@ -15,6 +15,9 @@ const AVISO_PARRY := preload("res://scripts/aviso_parry.gd")
 ## Golpe del combo en curso (1..n; 0 = ninguno) y su definición.
 var ataque_actual := 0
 var ataque_def: DefinicionAtaque
+## Multiplicador de daño forzado (-1 = el del combo). La variante corta del
+## tercer golpe usa 1.0 explícito para no heredar la escala 1.2 del remate.
+var multiplicador_forzado := -1.0
 var t_ataque := 0.0
 ## El golpe en curso ya repartió su daño (evita impactos duplicados).
 var golpe_dado := false
@@ -149,6 +152,19 @@ func empezar_ataque(indice: int, forzar_reposo := false, animacion := "") -> boo
 	if not p.animacion.puede(def.animacion):
 		def = ataque_por_indice(1)
 		indice = 1
+	return empezar_ataque_def(def, indice, forzar_reposo, animacion)
+
+
+## Arranca una DefinicionAtaque concreta con el índice lógico indicado. Lo usa
+## el tercer golpe corto (`attack3_simple`) para compartir el índice 3 sin
+## heredar la escala de daño ni la onda del remate mantenido.
+func empezar_ataque_def(def: DefinicionAtaque, indice: int,
+		forzar_reposo := false, animacion := "") -> bool:
+	var p = personaje
+	if def == null:
+		return false
+	if not p.animacion.puede(def.animacion):
+		return false
 	# El siguiente golpe del combo sigue en "attack" (permitido); desde otra
 	# acción, la máquina de estados decide.
 	if not p.estados.puede("attack"):
@@ -158,6 +174,8 @@ func empezar_ataque(indice: int, forzar_reposo := false, animacion := "") -> boo
 	p.estados.cambiar("attack")
 	ataque_actual = indice
 	ataque_def = def
+	var combo := combo_actual()
+	multiplicador_forzado = 1.0 if combo and combo.es_ataque_corto(def) else -1.0
 	_quitar_aviso_parry()
 	t_ataque = 0.0
 	golpe_dado = false
@@ -252,13 +270,22 @@ func abrir_ventana() -> void:
 func _actualizar_aviso_parry() -> void:
 	if ataque_def == null or _aviso_parry != null:
 		return
+	if not ataque_def.parryable:
+		return
 	var ventana := ataque_def.ventana_parry
 	if ventana <= 0.0:
 		return
-	var impacto := ataque_def.anticipacion_efectiva()
+	var impacto := 0.0
+	var cuerpo: Node = personaje.animacion.cuerpo
+	if cuerpo and cuerpo.has_method("impacto_actual"):
+		impacto = cuerpo.impacto_actual()
+	if impacto <= 0.0:
+		impacto = ataque_def.anticipacion_efectiva()
 	if impacto <= 0.0:
 		impacto = personaje.retardo_golpe
-	if t_ataque < impacto - ventana:
+	# Solo durante la ventana previa al contacto. Al impactar se retira en
+	# `abrir_ventana`; después del impacto no debe recrearse.
+	if t_ataque < impacto - ventana or t_ataque >= impacto:
 		return
 	var aviso: Node2D = AVISO_PARRY.new()
 	aviso.set("atacante", personaje)
@@ -318,21 +345,25 @@ func golpear() -> void:
 	# La zona se mide en pantalla: se orienta hacia donde se ve que mira.
 	var dir := ControladorMovimiento.direccion_pantalla(p.movimiento.mira).normalized()
 	var multiplicador := 1.0
-	var combo := combo_actual()
-	if combo and ataque_actual > 0:
-		multiplicador = combo.multiplicador_dano(ataque_actual)
+	if multiplicador_forzado >= 0.0:
+		multiplicador = multiplicador_forzado
+	else:
+		var combo := combo_actual()
+		if combo and ataque_actual > 0:
+			multiplicador = combo.multiplicador_dano(ataque_actual)
 	p.hitbox.golpear(def, zona, dir, multiplicador)
 
 
 ## Onda expansiva configurada en el ataque.
 func onda_expansiva(def: DefinicionAtaque) -> void:
 	var base: float = def.zona.radio if def.zona else personaje.alcance_golpe
-	crear_onda(base * def.onda_radio_mult, def.onda_dano, def.onda_duracion)
+	crear_onda(base * def.onda_radio_mult, def.onda_dano, def.onda_duracion, def)
 	personaje._al_onda()
 
 
 ## Anillo de aire a ras de suelo, con el epicentro en los pies.
-func crear_onda(radio: float, danio: float, duracion: float) -> void:
+func crear_onda(radio: float, danio: float, duracion: float,
+		ataque: DefinicionAtaque = null) -> void:
 	var padre: Node = personaje.get_parent()
 	if padre == null:
 		return
@@ -340,6 +371,7 @@ func crear_onda(radio: float, danio: float, duracion: float) -> void:
 	onda.set("radio", radio)
 	onda.set("danio", danio)
 	onda.set("duracion", duracion)
+	onda.set("ataque", ataque)
 	# La onda golpea al grupo contrario al lanzador. Así el héroe daña a
 	# `enemigos` y el sparring a `heroe` sin duplicar el efecto.
 	onda.set("grupo_objetivos", personaje.grupo_objetivos)
@@ -381,6 +413,7 @@ func terminar_golpe() -> void:
 		t_recuperacion = 0.0
 		cola_ataque = false
 		ataque_actual = 0
+		multiplicador_forzado = -1.0
 		return
 	# El combo encadena al acabar el ataque completo, con su recuperación ya
 	# reproducida. Si el héroe recibe daño antes, la cola se limpia y no hay
@@ -388,13 +421,17 @@ func terminar_golpe() -> void:
 	# Decisión de diseño: el siguiente golpe no empieza hasta el total; no se
 	# cancela la recuperación ni se corta la animación del golpe actual.
 	if cola_ataque and ataque_actual < total_combo():
-		# El tercer golpe del héroe solo arranca con una pulsación prolongada.
-		# Si el tercer click fue corto, el combo termina en el segundo sin pagar
-		# la stamina del tercero ni lanzar su onda.
+		# El tercer golpe mantenido solo arranca con una pulsación prolongada.
+		# Si el tercer click fue corto, se usa la variante corta del combo
+		# (`attack3_simple`) sin onda; si no existe, el combo termina en dos.
 		if ataque_actual == 2 and not p._permite_tercer_golpe():
 			cola_ataque = false
+			var c := combo_actual()
+			if c and c.ataque_corto and empezar_ataque_def(c.ataque_corto, 3):
+				return
 			p.estados.accion = ""
 			ataque_actual = 0
+			multiplicador_forzado = -1.0
 			return
 		cola_ataque = false
 		if empezar_ataque(ataque_actual + 1):
@@ -404,6 +441,7 @@ func terminar_golpe() -> void:
 	p.estados.accion = ""
 	cola_ataque = false
 	ataque_actual = 0
+	multiplicador_forzado = -1.0
 
 
 ## Al acabar una voltereta con ataque pedido: estocada en la misma dirección de
@@ -434,6 +472,7 @@ func _dejar_derrape() -> void:
 func reiniciar() -> void:
 	ataque_actual = 0
 	ataque_def = null
+	multiplicador_forzado = -1.0
 	combo_def = null
 	_quitar_aviso_parry()
 	t_ataque = 0.0

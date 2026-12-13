@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DefinicionIA" format=3]
+
+[ext_resource type="Script" uid="uid://dogcvn6eonfom" path="res://scripts/ia/definiciones/definicion_ia.gd" id="1_ia"]
+[ext_resource type="Script" uid="uid://1wt7vbywd2rw" path="res://scripts/ia/definiciones/definicion_percepcion.gd" id="2_perc"]
+
+[sub_resource type="Resource" id="Resource_percepcion"]
+script = ExtResource("2_perc")
+vision_rango = 400.0
+vision_angulo = 110.0
+vision_rango_cercano = 100.0
+oido_radio = 280.0
+oido_radio_correr = 400.0
+oido_radio_ataque = 320.0
+
+[resource]
+script = ExtResource("1_ia")
+id = "warrok"
+nombre = "Warrok"
+arquetipo = 1
+percepcion = SubResource("Resource_percepcion")
+semilla = 1
+depuracion_color = Color(1, 0.55, 0.15, 1)

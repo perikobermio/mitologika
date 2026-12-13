@@ -181,6 +181,7 @@ var agachado := false
 	"attack_fbx": [0.30, 0.44],
 	"attack2": [0.31, 0.62],
 	"attack3": [0.33, 0.43],
+	"attack3_simple": [0.34, 0.43],
 	"estocada": [0.25, 0.35],
 }
 ## Momento del impacto dentro del tramo de golpe, por clip lógico (fracción del
@@ -190,6 +191,7 @@ var agachado := false
 	"attack_fbx": 0.40,
 	"attack2": 0.46,
 	"attack3": 0.37,
+	"attack3_simple": 0.39,
 	"estocada": 0.30,
 }
 

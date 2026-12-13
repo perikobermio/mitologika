@@ -28,6 +28,9 @@ const RAYOS := 256
 ## Quién lanzó la onda. Se pasa como atacante para que el daño también fije
 ## objetivo y despierte a la IA (aggro), no solo reste PS.
 var lanzador: Node
+## Ataque que originó la onda (opcional): viaja a `recibir_golpe` para que la
+## onda herede su ventana de parry o su condición de golpe de poder.
+var ataque: DefinicionAtaque
 
 var _mat: ShaderMaterial
 ## Enemigos que ya ha alcanzado el frente (para no repetir el daño).
@@ -159,7 +162,8 @@ func _avanzar(p: float) -> void:
 		if objetivo.has_method("recibir_golpe"):
 			# El lanzador viaja como atacante: sin él el cerebro ignora el
 			# impacto y el enemigo se retuerce sin fijar objetivo ni alertar.
-			objetivo.recibir_golpe(danio, lanzador if is_instance_valid(lanzador) else null)
+			objetivo.recibir_golpe(danio, lanzador if is_instance_valid(lanzador) else null,
+				ataque)
 
 
 ## Fogonazo de luz en el epicentro para dar peso al golpe.

@@ -1,68 +1,89 @@
-# Invocación antigua y tercer golpe gateado
+# Tercer golpe corto del combo (`attack3_simple`)
 
-Fecha: 2026-12-13 (mañana)
+Fecha: 2026-12-13
 Ámbito: héroe Abade (`assets/characters/brute/generar_brute.py`,
 `definiciones/abade.tres`, `definiciones/sparring.tres`,
-`scenes/abade.tscn`, `scripts/personaje.gd`, `scripts/jugador.gd`,
-`scripts/componentes/controlador_combate.gd` y tests).
+`scenes/abade.tscn`, `scripts/definiciones/definicion_combo.gd`,
+`scripts/definiciones/definicion_personaje.gd`,
+`scripts/componentes/controlador_combate.gd`,
+`scripts/efectos/estela_viento.gd` y tests).
 
-## 1. Invocación vuelve al pastor
+## Combo
 
-- `cast` vuelve a `hornear_puppet("pastor_cast_magic", "cast", aplanar_pies=True)`
-  en `generar_brute.py`. Se elimina el `hornear_mixamo` de
-  `Standing 2H Magic Attack 01`.
-- `cast_walk` sigue siendo `pastor_walk_cast`.
-- `pose_lanzar` y `retardo_rayo` vuelven a **0,9** en `definiciones/abade.tres`
-  y `scenes/abade.tscn`. `sparring.tres` ya tenía 0,9.
-- GLB re-horneado: `cast` es el clip del pastor (61 frames, 2,0 s a 30 fps) y
-  `cast_walk` sigue con 33 frames.
+El combo anterior se mantiene:
 
-## 2. Tercer golpe solo con pulsación prolongada
+- `attack`/`attack2`: `Standing Melee Combo Attack Ver. 3`, frames 3–40 y
+  40–83, daños 18/22, stamina 10/12.
+- Tercero mantenido: `Standing Melee Run Jump Attack`, frames 22–110,
+  daño 30 × 1,2 = 36 + onda 20, stamina 25. Solo arranca con el tercer click
+  mantenido ≥0,35 s.
+- Tercero corto: **`attack3_simple`** desde `Standing Melee Attack Downward.fbx`,
+  con `quitar_raiz_xz=True`. Sustituye al intento anterior, descartado.
 
-El combo no cambia: `attack`/`attack2` de `Combo Attack Ver. 3` (frames 3–40 y
-40–83), `attack3` de `Run Jump Attack` (22–110), daños 18/22/30, stamina
-10/12/25, tiempos, `escala_dano [1.0, 1.0, 1.2]` y `onda = true` en el tercero.
+## Tabla del tercer simple
 
-Regla nueva:
+| Golpe | Daño efectivo | Stamina | Anticipación | Activo | Recuperación | Onda |
+|---|---:|---:|---:|---:|---:|---|
+| `attack3_simple` | 26 | 12 | 0,30 | 0,12 | 0,30 | — |
 
-- El primer y el segundo golpe salen con pulsaciones normales.
-- El tercero solo arranca si el tercer click se mantiene **≥0,35 s**.
-- Si el tercer click es corto, el combo termina tras el segundo: no hay tercer
-  golpe, no se paga su stamina y no se lanza la onda.
-- Queda pendiente elegir un ataque simple para el tercer click corto; no se
-  implementa todavía.
+- No hereda la escala 1,2 del remate: `ControladorCombate` usa
+  `multiplicador_forzado = 1.0` al arrancar `ataque_corto`.
+- No lanza onda.
+- Si no hay tercer click, el combo termina en dos golpes.
 
-Implementación:
+## Implementación
 
-- `Personaje._permite_tercer_golpe()` devuelve `true` por defecto (IA y
-  sparring no cambian).
-- `Jugador` lo sobrescribe: exige `Input.is_action_pressed("atacar")` y
-  `_t_ataque_pulsado ≥ 0,35`. El temporizador se reinicia en cada
-  `Input.is_action_just_pressed("atacar")` y avanza mientras se mantiene.
-- `ControladorCombate.terminar_golpe()`, al acabar el segundo golpe con
-  `cola_ataque`, consulta el hook. Si es falso, limpia la cola, deja
-  `estados.accion = ""` y `ataque_actual = 0`, sin llamar a `empezar_ataque(3)`.
+- `DefinicionCombo.ataque_corto` (DefinicionAtaque) y `es_ataque_corto(def)`.
+- `DefinicionPersonaje.todos_los_ataques()` incluye `ataque_corto` para que
+  `ControladorAnimacion` registre velocidad y rango de estela.
+- `ControladorCombate.empezar_ataque_def(def, indice)` arranca una definición
+  concreta con el índice lógico 3. `terminar_golpe()` lo usa cuando
+  `ataque_actual == 2` y `!personaje._permite_tercer_golpe()`.
+- `attack3_simple` se mapea en `abade.tres` y `sparring.tres`.
 
-## 3. GLB
+## Estela
 
-Acciones resultantes del re-horneado: `attack` 38 frames, `attack2` 44,
-`attack3` 89, `cast` 61 (pastor) y `cast_walk` 33 (pastor), entre las demás.
-Se borró el temporal `brute.blend1`.
+- Clip Downward: 1–69 (2,27 s a 30 fps). La punta real del hacha (vértice más
+  alejado de `mixamorig:RightHand` sobre el rig de Brute) mide la bajada
+  principal en los frames ~25–29, con el pico en ~27 (~42 m/s). El backswing
+  (subida a la cabeza, frames 12–17) queda fuera.
+- Tramo elegido: `fases_golpe = [0.34, 0.43]`, impacto `0.39`,
+  `estela_inicio = 0.34`, `estela_fin = 0.43`.
+- `EstelaViento.ARCOS["attack3_simple"] = [-10, 180]` (arco vertical de
+  respaldo, de arriba abajo). La trayectoria real se usa cuando el esqueleto
+  está disponible.
+- `tests/estelas_brute.gd` comprueba que la cinta se ve en el golpe y no en el
+  backswing ni en el reposo.
 
-## 4. Tests
+## GLB
 
-- `tests/combo.gd`: el caso de combo completo pasa a 1→2 con tercer click
-  corto; el combo termina en el segundo, sin stamina del tercero.
-- `tests/combos.gd`: comprueba que el tercer golpe conserva la onda y la
-  escala 1,2, que el héroe no permite el tercero sin pulsación y que la
-  IA/sparring lo permite por defecto.
-- `tests/tercer_golpe.gd` (nuevo): tres taps → dos golpes; tercer mantenido →
-  tres golpes y onda; soltar antes de 0,35 s → dos golpes; el tercero corto no
-  cobra stamina ni crea onda. También verifica `cast`/`cast_walk` del pastor y
-  `pose_lanzar`/`retardo_rayo` en 0,9.
-- Pasaron además `ataques_fijos`, `stamina`, `buffer`, `estelas_brute`,
-  `verifica_ataque`, `fase3_ataque`, `onda_combo`, `sparring_movset`,
-  `sparring_onda`, `parry_ventana_enemigo`, `sparring_golpe` y `rayo_carga`.
+Re-horneado con:
+
+```text
+blender --background assets/characters/pastor_animado/source/pastor_animado.blend \
+  --python assets/characters/brute/generar_brute.py
+```
+
+Acciones: `attack` 38 frames, `attack2` 44, `attack3` 89,
+`attack3_simple` 73 (Downward), `cast` 61 (pastor) y `cast_walk` 33
+(pastor), entre las demás. Se borró el temporal `brute.blend1`.
+
+## Tests
+
+Pasaron:
+
+- `tests/tercer_golpe.gd`: 3 taps → 3 golpes simples (66 daño, 34 stamina, sin
+  onda); tercero mantenido → `attack3` + onda; soltar antes de 0,35 s →
+  `attack3_simple`; sin tercer click → 2 golpes.
+- `tests/combo.gd`, `tests/combos.gd`, `tests/estelas_brute.gd`,
+  `tests/sparring_movset.gd`.
+- `tests/ataques_fijos.gd`, `tests/stamina.gd`, `tests/buffer.gd`,
+  `tests/fase3_ataque.gd`, `tests/onda_combo.gd`, `tests/sparring_onda.gd`,
+  `tests/verifica_ataque.gd`, `tests/sparring_golpe.gd`, `tests/rayo_carga.gd`.
 - `godot --headless --path . --quit` carga sin errores.
+
+`tests/parry_ventana_enemigo.gd` no forma parte de este ajuste y en el árbol
+actual falla por los cambios concurrentes de parry (`parryable`/`ventana_parry`
+y su test), no por el tercer golpe corto ni por el cast.
 
 No se ha hecho commit: los cambios quedan en el árbol de trabajo para revisión.

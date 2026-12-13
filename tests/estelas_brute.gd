@@ -1,8 +1,9 @@
 extends SceneTree
-## Estelas de viento de los tres ataques del héroe Brute. El GLB no trae la
-## malla `Estela` del pastor, así que `cuerpo_3d.gd` crea abanicos procedurales
-## para attack, attack2 y attack3. Comprueba que existe malla + material, que
-## son anchos (no líneas finas) y que se encienden durante la fase de golpe.
+## Estelas de viento de los ataques del héroe Brute. El GLB no trae la malla
+## `Estela` del pastor, así que `cuerpo_3d.gd` crea abanicos procedurales para
+## attack, attack2, attack3 y attack3_simple. Comprueba que existe malla +
+## material, que son anchos (no líneas finas) y que se encienden durante la
+## fase de golpe.
 
 var fallos := 0
 var heroe: Node
@@ -43,12 +44,16 @@ func _initialize() -> void:
 	await _probar_ataque(1, "attack")
 	await _probar_ataque(2, "attack2")
 	await _probar_ataque(3, "attack3")
+	var combo: DefinicionCombo = heroe.definicion.combo_por_defecto()
+	if combo and combo.ataque_corto:
+		await _probar_ataque(3, "attack3_simple", combo.ataque_corto)
 
 	print("estelas_brute: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
 	quit(1 if fallos > 0 else 0)
 
 
-func _probar_ataque(indice: int, nombre: String) -> void:
+func _probar_ataque(indice: int, nombre: String,
+		def_forzada: DefinicionAtaque = null) -> void:
 	var mallas: Dictionary = cuerpo.get("_estela_verts")
 	_check(mallas.has(nombre), "%s tiene malla de viento" % nombre)
 	if not mallas.has(nombre):
@@ -73,7 +78,11 @@ func _probar_ataque(indice: int, nombre: String) -> void:
 	heroe.combate.reiniciar()
 	heroe.animacion.poner("idle")
 	await create_timer(0.12).timeout
-	var ok: bool = heroe.combate.empezar_ataque(indice)
+	var ok: bool
+	if def_forzada:
+		ok = heroe.combate.empezar_ataque_def(def_forzada, indice)
+	else:
+		ok = heroe.combate.empezar_ataque(indice)
 	_check(ok, "%s arranca" % nombre)
 	if not ok:
 		return
@@ -96,8 +105,10 @@ func _probar_ataque(indice: int, nombre: String) -> void:
 		var intensidad: float = float(material.get_shader_parameter("intensidad"))
 		_check(intensidad > 0.0, "%s: la intensidad está encendida (%.2f)" % [nombre, intensidad])
 
-	# Cerrada la ventana de golpe, la estela no debe quedarse en el reposo.
-	await create_timer(def.activo_efectivo() + 0.065).timeout
+	# Cerrada la ventana de golpe, la estela no debe quedarse en el reposo. Se
+	# espera a que el ataque termine del todo: durante la recuperación la cinta
+	# aún puede estar apagándose.
+	await create_timer(maxf(def.duracion_total() - (carga + def.activo_efectivo()), 0.1) + 0.06).timeout
 	if material:
 		var en_reposo: float = float(material.get_shader_parameter("intensidad"))
 		_check(en_reposo < 0.01, "%s: sin estela en el reposo (%.2f)" % [nombre, en_reposo])

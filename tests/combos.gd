@@ -25,6 +25,16 @@ func _initialize() -> void:
 		_check(combo.ataque(3).onda, "el tercer golpe conserva la onda")
 		_check(is_equal_approx(combo.multiplicador_dano(3), 1.2),
 			"el tercer golpe escala 1,2")
+		_check(combo.ataque_corto != null
+			and combo.ataque_corto.id == "attack3_simple",
+			"el combo declara el tercer golpe corto attack3_simple")
+		if combo.ataque_corto:
+			_check(not combo.ataque_corto.onda, "attack3_simple no lleva onda")
+			_check(is_equal_approx(combo.ataque_corto.dano, 26.0)
+				and is_equal_approx(combo.ataque_corto.coste_stamina, 12.0),
+				"attack3_simple hace 26 y cuesta 12")
+			_check(d.todos_los_ataques().has(combo.ataque_corto),
+				"todos_los_ataques incluye el ataque corto")
 		_check(d.combo_por_defecto() == combo, "es el combo por defecto")
 		_check(combo.entrada == "atacar", "declara su acción de entrada")
 		_check(not heroe.call("_permite_tercer_golpe"),

@@ -21,10 +21,10 @@ id = "attack"
 dano = 18.0
 coste_stamina = 10.0
 zona = SubResource("Resource_p5p4j")
-anticipacion = 0.35
+anticipacion = 0.4
 activo = 0.1
 recuperacion = 0.15
-ventana_parry = 0.1
+ventana_parry = 0.06
 estela_inicio = 0.622
 estela_fin = 0.784
 
@@ -41,10 +41,10 @@ animacion = "attack2"
 dano = 22.0
 coste_stamina = 12.0
 zona = SubResource("Resource_yve1r")
-anticipacion = 0.3
+anticipacion = 0.34
 activo = 0.12
 recuperacion = 0.3
-ventana_parry = 0.1
+ventana_parry = 0.06
 
 [sub_resource type="Resource" id="Resource_5nf25"]
 script = ExtResource("2_llrsg")
@@ -59,13 +59,27 @@ animacion = "attack3"
 dano = 30.0
 coste_stamina = 25.0
 zona = SubResource("Resource_5nf25")
-anticipacion = 0.45
+anticipacion = 0.5
 activo = 0.12
 recuperacion = 0.75
-ventana_parry = 0.12
+parryable = false
 onda = true
 estela_inicio = 0.318
 estela_fin = 0.386
+
+[sub_resource type="Resource" id="Resource_attack3_simple"]
+script = ExtResource("1_qcat1")
+id = "attack3_simple"
+animacion = "attack3_simple"
+dano = 26.0
+coste_stamina = 12.0
+zona = SubResource("Resource_5nf25")
+anticipacion = 0.36
+activo = 0.12
+recuperacion = 0.3
+ventana_parry = 0.06
+estela_inicio = 0.34
+estela_fin = 0.43
 
 [sub_resource type="Resource" id="Resource_combo_tajo"]
 script = ExtResource("8_combo")
@@ -74,6 +88,7 @@ nombre = "Doble Tajo y Salto"
 entrada = "atacar"
 ataques = [SubResource("Resource_by84c"), SubResource("Resource_pw6pe"), SubResource("Resource_yfsuk")]
 escala_dano = [1.0, 1.0, 1.2]
+ataque_corto = SubResource("Resource_attack3_simple")
 
 [sub_resource type="Resource" id="Resource_m2qhj"]
 script = ExtResource("4_65kqm")
@@ -82,6 +97,7 @@ animaciones_3d = {
 "attack": "attack",
 "attack2": "attack2",
 "attack3": "attack3",
+"attack3_simple": "attack3_simple",
 "block": "block",
 "block_react": "block_react",
 "cast": "cast",

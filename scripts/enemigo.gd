@@ -17,15 +17,20 @@ const BarraEnemigoScript := preload("res://scripts/hud/barra_enemigo.gd")
 @export var distancia_persecucion := 300.0
 ## Tiempo entre ataques.
 @export var cooldown_ataque := 2.6
-## Maniquí: no inicia ataques (sí recibe daño y se gira). Con `estatico` ya no
-## se mueve, así que se queda como muñeco de prácticas.
+## Maniquí: no inicia ataques (sí percibe, se gira y reacciona al daño). Con
+## `estatico` y `DefinicionIA` la IA decide el giro y el ataque; con el cerebro
+## legado se conserva el muñeco de prácticas.
 @export var atacar := true
 
 @export_group("Sparring")
-## Muñeco de entrenamiento: no se mueve, solo se gira hacia el héroe. Si
-## `atacar` está activo, golpea a ritmo fijo cada `intervalo_estatico` segundos,
-## esté donde esté el héroe; desactivado es un maniquí que solo recibe daño.
+## Muñeco de entrenamiento: no se desplaza. Con `DefinicionIA` conserva la
+## percepción, la memoria y la selección de ataques; solo omite la traslación.
+## Sin ficha de IA mantiene el contrato antiguo: quieto, de cara al héroe y con
+## un ataque fijo cada `intervalo_estatico` si `atacar` está activo.
 @export var estatico := false
+## Ritmo del maniquí **sin IA**. Con `DefinicionIA` no se usa: mandan la
+## percepción, `distancia_ataque` y `cooldown_ataque`. Se conserva como
+## fallback legado para no romper escenas ni tests antiguos.
 @export var intervalo_estatico := 3.0
 
 @export_group("Movimiento aleatorio")
@@ -104,13 +109,14 @@ func _configurar_control() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if estatico and not estados.muerto:
+	# El ritmo fijo solo existe en el maniquí sin IA (fallback legado).
+	if estatico and not estados.muerto and not _ia_activa():
 		_t_estatico -= delta
 	# La percepción y la memoria van cada frame de física, también mientras el
 	# personaje ataca o está herido: si solo se actualizaran al quedar libre, el
-	# enemigo sería ciego durante sus propias acciones. El maniquí estático y
-	# los muertos no gastan IA.
-	if cerebro and not estatico and not estados.muerto:
+	# enemigo sería ciego durante sus propias acciones. El maniquí estático con
+	# IA también percibe; solo omite la traslación. Los muertos no gastan IA.
+	if cerebro and not estados.muerto:
 		cerebro.actualizar(delta)
 	super._physics_process(delta)
 	if depurar_ia:
@@ -122,9 +128,9 @@ func _physics_process(delta: float) -> void:
 
 ## La IA sustituye al control del jugador.
 func _actualizar_control(delta: float) -> void:
-	# El maniquí de la plaza conserva su comportamiento exacto: quieto, de cara
-	# al héroe y con el ritmo estático opcional.
-	if estatico:
+	# Sin IA, el maniquí estático conserva su comportamiento antiguo: quieto,
+	# de cara al héroe y con el ritmo fijo opcional.
+	if estatico and not _ia_activa():
 		_control_estatico()
 		return
 	# Sin ficha de IA (o con el modo forzado a LEGADO) manda el cerebro antiguo.
@@ -185,9 +191,14 @@ func _sospechar() -> void:
 
 
 ## Modo INVESTIGAR: va a la última posición conocida y, al llegar, barre la
-## mirada. El cerebro cierra el modo cuando se agota el presupuesto.
+## mirada. El cerebro cierra el modo cuando se agota el presupuesto. El maniquí
+## estático solo mira esa posición: no se desplaza.
 func _investigar() -> void:
 	var destino := cerebro.memoria.ultima_pos
+	if estatico:
+		_mirar_hacia(destino)
+		_quieto()
+		return
 	if global_position.distance_to(destino) > 8.0:
 		_mover_hacia(destino)
 		return
@@ -200,27 +211,37 @@ func _investigar() -> void:
 ## si no se ve, persigue la última posición conocida, nunca la posición real.
 ## El límite `distancia_persecucion` queda para el modo legado; el leash real
 ## llega en 8.2.
+##
+## IA pura: el giro y el ataque exigen ver al objetivo. El estático no se
+## desplaza y, si lo pierde de vista, conserva la memoria pero no gira hacia una
+## posición vieja.
 func _combatir(delta: float) -> void:
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	var objetivo := cerebro.memoria.objetivo
 	if not is_instance_valid(objetivo) or bool(objetivo.get("_muerto")):
+		_quieto()
 		return
 	var ve: bool = cerebro.percepcion.visto and cerebro.percepcion.objetivo == objetivo
 	var destino := cerebro.memoria.ultima_pos
 	if ve:
 		destino = (objetivo as Node2D).global_position
 	var dist := global_position.distance_to(destino)
-	if ve and atacar and dist <= distancia_ataque and _cooldown <= 0.0:
+	if ve:
 		_mirar_hacia(destino)
-		_cooldown = cooldown_ataque
-		combate.empezar_ataque(1)
+		if atacar and dist <= distancia_ataque and _cooldown <= 0.0:
+			_cooldown = cooldown_ataque
+			combate.empezar_ataque(1)
+			return
+	if estatico:
+		_quieto()
 		return
 	_mover_hacia(destino)
 
 
-## Modo estático: quieto, de cara al héroe y un ataque cada
-## `intervalo_estatico` segundos. Si al tocar está ocupado (aturdido por un
-## parry, golpeado...), ataca en cuanto queda libre y el ritmo sigue desde ahí.
+## Modo estático **sin IA** (fallback legado): quieto, de cara al héroe y un
+## ataque cada `intervalo_estatico` segundos. Si al tocar está ocupado (aturdido
+## por un parry, golpeado...), ataca en cuanto queda libre y el ritmo sigue
+## desde ahí. Con `DefinicionIA` no se usa: el sparring pasa por los modos.
 func _control_estatico() -> void:
 	var heroe := _heroe()
 	if heroe:
@@ -250,14 +271,25 @@ func _heroe() -> Node2D:
 	return get_tree().get_first_node_in_group("heroe") as Node2D
 
 
+## ¿Manda la IA nueva? Cierto con `DefinicionIA` y un modo distinto de LEGADO.
+func _ia_activa() -> bool:
+	return cerebro != null and not cerebro.usando_legado()
+
+
 func _mirar_hacia(pos: Vector2) -> void:
 	if global_position.distance_to(pos) < 1.0:
 		return
 	movimiento.mirar_hacia(pos)
 
 
-## Avanza en línea recta (vista en pantalla) hacia un punto del mundo.
+## Avanza en línea recta (vista en pantalla) hacia un punto del mundo. Un
+## estático nunca se traslada: como mucho encara el destino que le haya dado su
+## modo (red de seguridad; los modos ya lo filtran).
 func _mover_hacia(pos: Vector2) -> void:
+	if estatico:
+		_mirar_hacia(pos)
+		_quieto()
+		return
 	var dir := Vector2.ZERO
 	if global_position.distance_to(pos) >= 1.0:
 		_mirar_hacia(pos)
@@ -267,6 +299,11 @@ func _mover_hacia(pos: Vector2) -> void:
 
 
 func _deambular(delta: float) -> void:
+	# Un estático no deambula ni gira al azar: mantiene su orientación hasta que
+	# un estímulo o la vista se la cambien.
+	if estatico:
+		_quieto()
+		return
 	_tiempo_decision -= delta
 	if _tiempo_decision <= 0.0:
 		_elegir_direccion()
@@ -293,9 +330,9 @@ func recibir_golpe(cantidad: float, atacante: Node = null,
 	super.recibir_golpe(cantidad, atacante, ataque)
 	_parpadear()
 	# Recibir daño confirma al atacante como objetivo y avisa a los aliados.
-	# El maniquí estático no gasta IA: misma guarda que `recibir_alerta`, para
-	# que un muñeco golpeado no grite la posición del atacante a los que patrullan.
-	if cerebro and not estatico:
+	# También en el sparring estático: la IA decide el modo y el personaje sigue
+	# quieto. Sin IA (legado) el cerebro está en LEGADO y no hace nada.
+	if cerebro:
 		cerebro.recibir_dano(cantidad, atacante)
 	if vida <= 0.0:
 		if sparring:
@@ -306,8 +343,10 @@ func recibir_golpe(cantidad: float, atacante: Node = null,
 
 ## Alerta de un aliado: llega una última posición conocida y una fuerza de
 ## contagio. El cerebro decide si sospecha, investiga o conserva su objetivo.
+## El sparring estático también la recibe; sigue quieto, pero puede girarse e
+## investigar la posición alertada.
 func recibir_alerta(pos: Vector2, objetivo: Node2D, fuerza: float, fuente: Node) -> void:
-	if estatico or cerebro == null:
+	if cerebro == null:
 		return
 	cerebro.recibir_alerta(pos, objetivo, fuerza, fuente)
 

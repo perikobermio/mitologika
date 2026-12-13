@@ -61,7 +61,7 @@ func _initialize() -> void:
 			"el modelo es el Brute")
 
 	# Animaciones que necesita el moveset del héroe.
-	for nombre in ["attack", "attack2", "attack3", "hurt", "die"]:
+	for nombre in ["attack", "attack2", "attack3", "attack3_simple", "hurt", "die"]:
 		_check(enemigo.animacion.puede(nombre),
 			"existe la animación %s" % nombre)
 
@@ -103,6 +103,20 @@ func _initialize() -> void:
 				_check(a.onda and b.onda, "el tercer golpe conserva la onda")
 				_check(is_equal_approx(a.zona.radio * a.onda_radio_mult, 280.0),
 					"la onda del remate usa el radio 140 × 2 = 280")
+		var ac: DefinicionAtaque = combo_e.ataque_corto
+		var bc: DefinicionAtaque = combo_h.ataque_corto
+		_check(ac != null and bc != null, "ambos declaran ataque_corto")
+		if ac and bc:
+			_check(ac.id == bc.id and ac.animacion == bc.animacion,
+				"el ataque corto copia id y animación")
+			_check(is_equal_approx(ac.dano, bc.dano)
+				and is_equal_approx(ac.coste_stamina, bc.coste_stamina),
+				"el ataque corto copia daño y coste")
+			_check(not ac.onda and not bc.onda, "el ataque corto no lleva onda")
+			_check(ac.zona != null and bc.zona != null
+				and is_equal_approx(ac.zona.radio, bc.zona.radio * 2.0),
+				"el ataque corto duplica la zona del Abade (radio %.0f)" % [
+					ac.zona.radio if ac.zona else 0.0])
 
 	# El primer golpe arranca sobre el maniquí y usa el clip `attack`.
 	enemigo.estados.forzar("")
