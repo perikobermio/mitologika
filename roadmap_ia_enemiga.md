@@ -118,8 +118,9 @@ se salta a la otra.
    `sparring`, `estatico`, posiciones). La nueva IA no puede romperlos.
 6. **Sin dependencias nuevas obligatorias**. Si se usa LimboAI/Beehave, debe
    ser opcional y no bloquear el arranque headless.
-7. **Sparring de la plaza** debe seguir funcionando: `estatico = true`,
-   `atacar = false`, revivir al morir.
+7. **Sparring de la plaza** debe seguir funcionando: `estatico = true` (sin
+   desplazamiento), IA pura con percepción, giro y ataque, y revivir al morir.
+   `atacar = false` lo deja como maniquí que percibe pero no golpea.
 
 ---
 
@@ -895,24 +896,41 @@ táctico**.
   (placeholder). Los enemigos con `DefinicionIA` arrancan en `PATRULLA`; sin
   ficha siguen en `LEGADO`.
 - `Enemigo._physics_process()` actualiza el cerebro antes de la raíz, así la
-  percepción funciona también mientras ataca o está herido. `estatico` y los
-  muertos no gastan IA.
+  percepción funciona también mientras ataca o está herido. Los muertos no
+  gastan IA. El sparring `estatico` con `DefinicionIA` también percibe,
+  reacciona y ataca; solo omite el desplazamiento. Sin ficha de IA conserva el
+  control legado `_control_estatico`.
 - Combate **placeholder** de 8.1: persecución recta y `empezar_ataque(1)` con
   `distancia_ataque`/`cooldown_ataque`. Si no ve al objetivo persigue
-  `ultima_pos`, no su posición real. El leash y la navegación llegan en 8.2.
+  `ultima_pos`, no su posición real. El estático no persigue: solo encara y
+  ataca si ve, y conserva la memoria sin girarse hacia posiciones viejas.
+  El leash y la navegación llegan en 8.2.
 - Alertas entre aliados en `radio_alerta_aliados` con la última posición
   conocida, fuerza `aggro_por_aliado` y sin retransmisión. El receptor sospecha
   o investiga y, si `heredar_objetivo`, adopta la referencia **con confianza y
   rastro** (`MemoriaEnemigo.heredar`), de modo que caduca por `olvido_segundos`;
-  nunca entra en `COMBATE` sin ver al héroe.
+  nunca entra en `COMBATE` sin ver al héroe. El sparring estático también
+  recibe las alertas.
 - Daño: `Enemigo.recibir_golpe()` notifica a `CerebroIA.recibir_dano()`, que
   llena la consciencia, fija al atacante y entra en `COMBATE`. La onda expansiva
   y el rayo pasan al lanzador como atacante (`grupo_objetivos` del lanzador), así
-  el aggro cubre también esos golpes. El maniquí `estatico` no ejecuta el
-  cerebro al recibir daño (misma guarda que `recibir_alerta`), pero sí reproduce
-  `hurt`.
+  el aggro cubre también esos golpes. El sparring estático ejecuta el cerebro al
+  recibir daño (fija objetivo y alerta a los aliados) pero sigue quieto y solo
+  se gira si ve al atacante; reproduce `hurt`.
 - `Enemigo.depurar_ia` imprime `DepuracionIA.resumen()` como máximo una vez por
   segundo (apagado por defecto).
+
+**Integración del sparring (2026-12-13)**
+
+Con `DefinicionIA`, `estatico` deja de ser un atajo al cerebro legado: `Enemigo`
+despacha los modos también en estático y son `_deambular`, `_investigar`,
+`_combatir` y `_mover_hacia` los que omiten la traslación. La IA es pura: en
+`COMBATE` solo gira y ataca si ve, y sin vista conserva la memoria sin orientarse
+hacia la posición real. Recibir daño y las alertas de aliados también alimentan
+al estático. `atacar = false` mantiene la percepción y el giro, pero apaga los
+golpes. `_control_estatico()` e `intervalo_estatico` quedan solo como fallback
+sin IA. `tests/sparring_estatico.gd` y `tests/ia_compatibilidad.gd` fijan el
+contrato.
 
 **Correcciones de auditoría (2026-12-11)**
 
@@ -926,15 +944,16 @@ táctico**.
   no deja una referencia sin caducidad.
 - Las fases de ataque se deciden por `DefinicionCuerpo.usar_fases_ataque`, no
   por el flag `sparring`. `definiciones/sparring.tres` lo activa.
-- `recibir_golpe()` del maniquí estático no llama al cerebro; la reacción `hurt`
-  se mantiene.
+- `recibir_golpe()` y `recibir_alerta()` del sparring estático sí llaman al
+  cerebro; la reacción `hurt` y la ausencia de desplazamiento se mantienen.
+  `_control_estatico()` queda solo como fallback sin `DefinicionIA`.
 - Tick escalonado: se descuenta el intervalo en vez de reiniciar el acumulador,
   y el desfase con semilla 0 usa `get_instance_id()`.
 - `terminar_busqueda()` limpia `tiene_rastro`, presupuesto y estímulo al volver
   a `PATRULLA`.
 - `tools/plaza/gen_tscn.py` emite el contrato del sparring (`sparring`,
-  `estatico`, `atacar`, stats, distancias, pausas y escala), para que regenerar
-  la plaza no rompa el maniquí.
+  `estatico`, `atacar = true`, stats, distancias, pausas y escala), para que
+  regenerar la plaza no rompa al sparring con IA ni el revivir.
 
 **Tareas**
 
@@ -976,6 +995,8 @@ táctico**.
   hace ruido.
 - Tras perder de vista, va a la última posición y busca, no al jugador.
 - Un aliado alertado contagia a los que estén en radio, con retardo.
+- El sparring `estatico` con `DefinicionIA` percibe, se gira y ataca sin
+  desplazarse; revive y vuelve a percibir. Sin IA conserva `_control_estatico`.
 - Tests deterministas con semilla fija.
 
 **Estimación:** 3–4 sesiones.
@@ -1368,7 +1389,9 @@ IA con 8.1–8.4 (~20 sesiones) y dejar grupos/jefes para después.
 - `ia_poise`: hiperarmadura vs interrupción.
 - `ia_grupo`: N tokens, roles, sin dogpile.
 - `ia_jefe`: fases, arena, barra.
-- `ia_compatibilidad`: plaza/sparring igual que antes.
+- `ia_compatibilidad` y `sparring_estatico`: el sparring estático mantiene su
+  contrato (sin desplazamiento, IA pura, ataque por percepción, revivir) y el
+  enemigo sin `DefinicionIA` sigue en `LEGADO`.
 
 ### 9.3 Comandos
 

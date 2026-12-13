@@ -204,6 +204,14 @@ func _initialize() -> void:
 			cerebro_testigo.percepcion.consciencia)
 	_check(enemigo.estados.accion == "hurt",
 		"el sparring estático sí reproduce hurt")
+
+	# Alerta recibida: también sospecha/investiga, sin desplazarse.
+	cerebro.configurar(enemigo)
+	enemigo.call("recibir_alerta", heroe.global_position, heroe, 0.6, testigo)
+	_check(cerebro.modos.modo == MaquinaModosIA.SOSPECHA,
+		"el sparring estático recibe alertas de aliados")
+	_check(cerebro.memoria.tiene_rastro,
+		"la alerta deja un rastro para investigar")
 	testigo.queue_free()
 
 	_finalizar()
