@@ -366,6 +366,12 @@ func _permite_tercer_golpe() -> bool:
 		and _t_ataque_pulsado >= UMBRAL_TERCER_GOLPE
 
 
+## El tercer simple entra en cuanto el tercer click ya se ha soltado (click
+## corto). Si se mantiene, no se adelanta: se espera al remate mantenido.
+func _tercer_golpe_corto() -> bool:
+	return not Input.is_action_pressed("atacar")
+
+
 ## El ataque compromete al personaje: no se desplaza mientras dura (se puede
 ## volver a permitir por golpe devolviendo true para algún índice).
 func _permite_movimiento_ataque(_indice: int) -> bool:

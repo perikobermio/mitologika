@@ -570,6 +570,13 @@ func _permite_tercer_golpe() -> bool:
 	return true
 
 
+## ¿El tercer click fue corto? La base no: la IA y el sparring mantienen su
+## encadenado. El Jugador lo usa para meter `attack3_simple` durante la
+## recuperación del segundo golpe, sin esperar al final, para dar flujo.
+func _tercer_golpe_corto() -> bool:
+	return false
+
+
 ## ¿Se puede mover durante este golpe? El jugador permite el primero.
 func _permite_movimiento_ataque(_indice: int) -> bool:
 	return false

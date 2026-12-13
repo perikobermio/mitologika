@@ -251,6 +251,17 @@ func seguir_ataque() -> void:
 			retardo = p.retardo_golpe
 	if not impacto_sincronizado and not golpe_dado and t_ataque >= retardo:
 		p._al_golpear()
+	# Tercer simple con flujo: si el segundo ya ha golpeado (su ventana activa
+	# terminó) y el tercer click fue corto, entra durante la recuperación del
+	# segundo. Así los tres golpes van seguidos; el mantenido sigue esperando.
+	if ataque_def and ataque_actual == 2 and cola_ataque and p._tercer_golpe_corto():
+		var fin_golpe := ataque_def.anticipacion_efectiva() + ataque_def.activo_efectivo()
+		if t_ataque >= fin_golpe:
+			var combo := combo_actual()
+			if combo and combo.ataque_corto:
+				cola_ataque = false
+				if empezar_ataque_def(combo.ataque_corto, 3):
+					return
 	# Solo si el golpe permite moverse (hoy ninguno lo hace) se desplaza.
 	if p.estados.permite_mover():
 		p.movimiento.andar_comprometido(p._leer_movimiento(), p.walk_speed)

@@ -25,7 +25,7 @@ func _initialize() -> void:
 	var t1 := await _medir_hasta_siguiente(1)
 	_check(absf(t1 - total1) <= 0.10,
 		"el primer golpe dura su total (%.2f s, esperado %.2f)" % [t1, total1])
-	var t2 := await _medir_hasta_siguiente(2)
+	var t2 := await _medir_hasta_siguiente(2, false)
 	_check(absf(t2 - total2) <= 0.10,
 		"el segundo golpe dura su total (%.2f s, esperado %.2f)" % [t2, total2])
 	var t1b := await _medir_hasta_siguiente(1)
@@ -44,12 +44,15 @@ func _total(indice: int) -> float:
 	return def.duracion_total() if def else 0.0
 
 
-## Arranca el golpe, pide el siguiente y mide cuánto tarda en entrar.
-func _medir_hasta_siguiente(indice: int) -> float:
+## Arranca el golpe, pide el siguiente (opcional) y mide cuánto tarda en entrar
+## o en terminar. El segundo se mide sin pedir el tercero: el tercer click
+## corto se encadena durante su recuperación y acorta esa fase a propósito.
+func _medir_hasta_siguiente(indice: int, pedir := true) -> float:
 	_reiniciar()
 	var t0 := Time.get_ticks_msec()
 	heroe.call("_empezar_ataque", indice)
-	await _pulsar_ataque()
+	if pedir:
+		await _pulsar_ataque()
 	var espera := 3.0
 	while heroe.combate.ataque_actual == indice and espera > 0.0:
 		await create_timer(0.01).timeout
