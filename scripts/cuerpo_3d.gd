@@ -97,6 +97,7 @@ var mezclas := {
 	"attack>idle": 0.15, "attack2>idle": 0.15, "attack3>idle": 0.15,
 	"estocada>idle": 0.15,
 	"attack>attack2": 0.05, "attack2>attack3": 0.05,
+	"attack2>attack3_simple": 0.05, "attack3_simple>idle": 0.1,
 	"roll>idle": 0.1, "roll>walk": 0.1,
 	"hurt>idle": 0.1, "block>idle": 0.15, "levantarse": 0.1,
 }
