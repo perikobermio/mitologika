@@ -28,12 +28,12 @@ const CAJA_ABADE := Rect2(-12, -46, 24, 44)
 ## SubViewport de Cuerpo3D) y no tiene posición, así que vale para las tres
 ## escenas sin duplicar nodos en cada .tscn generado.
 @export var luna_activa := true
-## Fría y por debajo del blanco: tiñe de azul sin competir con el ámbar de las
-## farolas.
-@export var luna_color := Color(0.40, 0.58, 1.0)
-## Presencia de la luna. Sube el relleno azul para separar a los enemigos del
-## fondo; pasarse aplana el contraste y lava el pixel art.
-@export_range(0.0, 0.9, 0.01) var luna_energia := 0.28
+## Fría pero poco saturada: blanco grisáceo azulado. Tiñe sin competir con el
+## ámbar de las farolas.
+@export var luna_color := Color(0.60, 0.66, 0.80)
+## Presencia de la luna. Baja a propósito: la noche queda en penumbra y las
+## farolas mandan en su charco; subirla lava el contraste del pixel art.
+@export_range(0.0, 0.9, 0.01) var luna_energia := 0.26
 ## Dirección de la luz en grados (0 = cenital). -35 la trae desde arriba a la
 ## izquierda, como una luna alta en el noroeste.
 @export_range(-180.0, 180.0, 1.0) var luna_angulo := -35.0
@@ -47,13 +47,14 @@ const CAJA_ABADE := Rect2(-12, -46, 24, 44)
 ## el arte de base queda más oscuro y el relleno frío gana protagonismo. Es
 ## compatible con las tres escenas y no toca los .tscn generados.
 @export var noche_ajustar := true
-## Noche de referencia: azul profundo, más oscura que el antiguo gris azulado.
-@export var noche_color := Color(0.30, 0.36, 0.58)
+## Noche de referencia: gris azulado oscuro, sin la saturación del azul
+## anterior. El conjunto queda en penumbra y las farolas cálidas destacan.
+@export var noche_color := Color(0.24, 0.28, 0.38)
 
 ## Luminancia (Rec. 709) de `noche_color`. La luna solo aporta la diferencia
 ## que falta hasta el relleno; si una escena conserva una noche más clara
 ## (`noche_ajustar = false`), la luz se reduce sola para no lavar el contraste.
-const NOCHE_REF := 0.3631
+const NOCHE_REF := 0.2787
 
 @onready var _abade: Node2D = $Mundo/Abade
 var _imagenes := {}

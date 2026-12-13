@@ -31,6 +31,18 @@ func _ready() -> void:
 	set_inestable(inestable)
 
 
+## Refuerza la farola sin romper el parpadeo: actualiza la base que usa
+## `_process` y, opcionalmente, amplía el radio visible. La escena la llama
+## después de montar las luces; no cambia el ritmo ni el estado `inestable`.
+func reforzar(factor_energia: float, factor_radio := 1.0) -> void:
+	if factor_energia > 0.0:
+		# Antes de `_ready` la base aún no existe: se parte de `energy`.
+		_base = (energy if _base <= 0.0 else _base) * factor_energia
+		energy = _base
+	if factor_radio > 0.0:
+		texture_scale *= factor_radio
+
+
 func set_inestable(valor: bool) -> void:
 	inestable = valor
 	if inestable:
