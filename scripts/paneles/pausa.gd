@@ -20,6 +20,8 @@ const ConfirmacionScript := preload("res://scripts/paneles/confirmacion.gd")
 @export var salir_cierra_aplicacion := true
 
 var _confirmacion: PanelConfirmacion
+var _despausa_pendiente := false
+var _despausa_espera := 0
 
 
 func _ready() -> void:
@@ -44,6 +46,7 @@ func _puede_abrir() -> bool:
 
 
 func _al_abrir() -> void:
+	_cancelar_despausa()
 	get_tree().paused = true
 	_limpiar_buffer_heroe()
 	if _confirmacion:
@@ -54,7 +57,54 @@ func _al_cerrar() -> void:
 	if _confirmacion:
 		_confirmacion.cerrar_immediato()
 	_limpiar_buffer_heroe()
-	get_tree().paused = false
+	_programar_despausa()
+
+
+## X/Espacio aceptan en el panel y también son el ataque del héroe. Despausar
+## dentro de `_input` haría que `is_action_just_pressed("atacar")` siguiera
+## siendo true en ese frame. Se deja pasar un frame completo con el árbol aún
+## detenido (el panel es PROCESS_MODE_ALWAYS) y se limpia el buffer antes y
+## después de reanudar.
+func _programar_despausa() -> void:
+	_despausa_pendiente = true
+	# Dos ticks de `_process`: si el input llega antes del process de este
+	# frame, el primero solo descuenta; el despause cae ya en el siguiente.
+	_despausa_espera = 2
+
+
+func _process(_delta: float) -> void:
+	if not _despausa_pendiente:
+		return
+	# No reanudar mientras la pulsación compartida siga siendo "recién
+	# pulsada": el héroe la leería como ataque en su primer frame.
+	if InputMap.has_action("atacar") and Input.is_action_just_pressed("atacar"):
+		_despausa_espera = 1
+		return
+	_despausa_espera -= 1
+	if _despausa_espera > 0:
+		return
+	_despausa_pendiente = false
+	_despausar_ahora()
+
+
+func _despausar_ahora() -> void:
+	if not is_inside_tree() or _objetivo_alfa > 0.0:
+		return
+	var arbol := get_tree()
+	if arbol == null:
+		return
+	_limpiar_buffer_heroe()
+	arbol.paused = false
+	_limpiar_buffer_heroe()
+
+
+func _cancelar_despausa() -> void:
+	_despausa_pendiente = false
+	_despausa_espera = 0
+
+
+func despausa_pendiente() -> bool:
+	return _despausa_pendiente
 
 
 func _al_elegir(id: String) -> void:
@@ -81,11 +131,14 @@ func _al_cancelar_salida() -> void:
 ## X en la modal: emite la intención de salir y despausa antes de cerrar.
 func _al_confirmar_salida() -> void:
 	salir.emit()
-	get_tree().paused = false
-	_limpiar_buffer_heroe()
 	if _confirmacion:
 		_confirmacion.cerrar_immediato()
 	if salir_cierra_aplicacion:
+		# Salir de la aplicación no tiene frame de gameplay: no hace falta
+		# esperar al frame de margen.
+		_cancelar_despausa()
+		_limpiar_buffer_heroe()
+		get_tree().paused = false
 		get_tree().quit()
 	else:
 		cerrar()

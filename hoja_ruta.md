@@ -1158,9 +1158,15 @@ no deciden combate, HUD, IA ni escenas. Viven en su propia `CanvasLayer`
   respaldo.
 - **Muerte:** con `Estado.ps <= 0` la pausa no se abre; la pantalla de muerte
   conserva la prioridad.
-- **Entrada acumulada:** al abrir y cerrar se limpia el buffer del héroe
-  (`BufferEntrada.limpiar()`), de modo que no salta un ataque o voltereta
-  pendiente al reanudar. El héroe queda congelado por la pausa real del árbol.
+- **Entrada compartida y despause diferido:** `atacar` y `panel_aceptar`
+  comparten la cruz/X (`JOY_BUTTON_A`) y Espacio. `set_input_as_handled()` no
+  limpia `Input.is_action_just_pressed("atacar")`, así que no se despausa
+  dentro de `_input`: `PanelPausa` deja pasar un frame completo con el árbol
+  detenido (contador en `_process`, que corre con `PROCESS_MODE_ALWAYS`), no
+  reanuda mientras `atacar` siga recién pulsado y limpia el buffer antes y
+  después de `paused = false`. Al reanudar con X o Espacio el héroe no ataca.
+  La salida real de la aplicación sí despausa y llama a `quit()` sin esperar,
+  porque no hay frame de gameplay.
 
 ### Fase 2. Confirmación de salida (✅)
 
@@ -1201,5 +1207,7 @@ no deciden combate, HUD, IA ni escenas. Viven en su propia `CanvasLayer`
   X en la modal confirma y cierra ambos paneles (con
   `salir_cierra_aplicacion = false`), la pausa no navega ni responde a Start
   por detrás, bloqueo con el héroe muerto, héroe inmóvil durante la pausa y
-  vivo/móvil al reanudar, buffer vacío y ausencia de nodos nuevos tras
-  abrir/cerrar.
+  vivo/móvil al reanudar, regresión del ataque compartido (X y Espacio sobre
+  Reanudar, tras el despause diferido y al menos un frame de física, no
+  arrancan `attack` ni dejan buffer), buffer vacío y ausencia de nodos nuevos
+  tras abrir/cerrar.

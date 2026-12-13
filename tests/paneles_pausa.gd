@@ -75,6 +75,7 @@ func _initialize() -> void:
 	await _probar_muerte()
 	await _probar_start()
 	await _probar_heroe()
+	await _probar_reanudar_sin_ataque()
 	await _probar_sin_huerfanos()
 
 	paused = false
@@ -311,7 +312,54 @@ func _probar_heroe() -> void:
 	await create_timer(0.1).timeout
 
 
+func _probar_reanudar_sin_ataque() -> void:
+	var est = heroe.get("estados")
+	var buffer = heroe.get("buffer")
+	await _reanudar_sin_ataque(true, est, buffer)
+	await _reanudar_sin_ataque(false, est, buffer)
+
+
+## Regresión del bug: X y Espacio aceptan en el panel y también son `atacar`.
+## Tras el despause diferido, el héroe no debe arrancar un ataque ni dejar la
+## pulsación en el buffer.
+func _reanudar_sin_ataque(con_x: bool, est, buffer) -> void:
+	var nombre := "X" if con_x else "Espacio"
+	await create_timer(0.2).timeout
+	est.forzar("")
+	if buffer:
+		buffer.limpiar()
+	await _pulsar_tecla(KEY_ESCAPE)
+	await _esperar_transicion()
+	_check(paused and pausa.esta_abierto(),
+		"la pausa se abre antes de reanudar con %s" % nombre)
+	_check(pausa.id_seleccionado() == "reanudar",
+		"el foco sigue en Reanudar para %s" % nombre)
+
+	if con_x:
+		await _pulsar_boton(JOY_BUTTON_A)
+	else:
+		await _pulsar_tecla(KEY_SPACE)
+
+	await _esperar_despause()
+	_check(not paused, "el despause diferido llega tras aceptar con %s" % nombre)
+	await physics_frame
+	await physics_frame
+	_check(est.accion != "attack",
+		"%s en Reanudar no arranca el ataque" % nombre)
+	_check(buffer == null or not buffer.hay(),
+		"%s en Reanudar no deja pulsación en el buffer" % nombre)
+	await _esperar_transicion()
+
+
+func _esperar_despause() -> void:
+	for i in 60:
+		if not paused:
+			return
+		await process_frame
+
+
 func _probar_sin_huerfanos() -> void:
+	await _esperar_transicion()
 	var antes := _contar_nodos(pausa)
 	await _pulsar_tecla(KEY_ESCAPE)
 	await _esperar_transicion()
