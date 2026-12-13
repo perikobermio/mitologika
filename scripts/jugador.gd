@@ -7,13 +7,15 @@ class_name Jugador
 ##
 ## Controles: X/espacio ataca, L2/C lanza el rayo, círculo/X rueda, cuadrado/Ctrl
 ## alterna agacharse, cruceta arriba/E bebe poción, L1/Z se cubre, R1/V hace
-## parry, R2/Mayús corre, L3/Tab fija objetivo y R3/R pasa al siguiente. En el
+## parry, R2/Mayús corre, L3/Tab fija objetivo, R3/R pasa al siguiente y un
+## flick del stick derecho cambia de objetivo hacia esa dirección. En el
 ## mando, cuadrado se agacha y L2 lanza la magia.
 
 ## Botones del mando, con nombres de PlayStation y su equivalente Xbox:
 ## X (cruz) ataca, cuadrado alterna agacharse, círculo rueda, triángulo queda
 ## libre, poción en la cruceta arriba, L1 se cubre, R1 hace parry, L3 fija y R3
-## pasa de objetivo. La voltereta usa la dirección del stick izquierdo.
+## pasa de objetivo. El stick derecho, con un enemigo fijado, elige el de la
+## dirección del flick. La voltereta usa la dirección del stick izquierdo.
 const MANDO_BOTONES := {
 	"atacar": JOY_BUTTON_A,
 	"agacharse": JOY_BUTTON_X,
@@ -47,6 +49,17 @@ const UMBRAL_TERCER_GOLPE := 0.35
 var _t_reposo := 0.0
 ## Segundos desde la última pulsación de ataque (-1 = no pulsado).
 var _t_ataque_pulsado := -1.0
+## El stick derecho ya disparó un cambio y espera a volver al centro.
+var _stick_objetivo_armado := true
+## Enfriamiento entre cambios de objetivo con el stick derecho.
+var _t_stick_objetivo := 0.0
+
+@export_group("Objetivo")
+## Umbral del stick derecho para cambiar de enemigo fijado. Un flick por encima
+## elige el enemigo visible en esa dirección; si no hay, cicla.
+@export_range(0.2, 1.0, 0.05) var umbral_stick_objetivo := 0.6
+## Tiempo mínimo entre cambios con el stick mientras se mantiene desviado.
+@export var espera_stick_objetivo := 0.20
 
 @export_group("Rayo")
 ## Alcance del rayo en estaturas del abade.
@@ -177,6 +190,7 @@ func _physics_process(delta: float) -> void:
 		objetivo.alternar()
 	if not estados.muerto and Input.is_action_just_pressed("fijar_siguiente"):
 		objetivo.siguiente()
+	_cambiar_objetivo_con_stick(delta)
 	# Agacharse es un toggle persistente: funciona también durante la guardia
 	# y se recuerda para cuando se suelte L1.
 	if not estados.muerto and Input.is_action_just_pressed("agacharse"):
@@ -191,6 +205,46 @@ func _physics_process(delta: float) -> void:
 	if estados.accion != "" or estados.muerto:
 		_reiniciar_reposo()
 	super._physics_process(delta)
+
+
+## Cambia de objetivo con un flick del stick derecho cuando hay varios enemigos
+## visibles. El flick elige el de esa dirección; si no hay, cicla.
+func _cambiar_objetivo_con_stick(delta: float) -> void:
+	if _t_stick_objetivo > 0.0:
+		_t_stick_objetivo = maxf(_t_stick_objetivo - delta, 0.0)
+	if not objetivo.fijado or estados.muerto:
+		_stick_objetivo_armado = true
+		return
+	var stick := _leer_stick_derecho()
+	if not _stick_objetivo_armado:
+		if stick.length() <= umbral_stick_objetivo * 0.5:
+			_stick_objetivo_armado = true
+		return
+	if _t_stick_objetivo > 0.0 or stick.length() < umbral_stick_objetivo:
+		return
+	if not objetivo.hay_varios():
+		return
+	_stick_objetivo_armado = false
+	_t_stick_objetivo = espera_stick_objetivo
+	if objetivo.hacia(stick):
+		return
+	if stick.x < -0.01:
+		objetivo.anterior()
+	else:
+		objetivo.siguiente()
+
+
+## Stick derecho del mando con más desvío (0 si todos están centrados).
+func _leer_stick_derecho() -> Vector2:
+	var stick := Vector2.ZERO
+	for d in range(8):
+		var eje := Vector2(
+			Input.get_joy_axis(d, JOY_AXIS_RIGHT_X),
+			Input.get_joy_axis(d, JOY_AXIS_RIGHT_Y)
+		)
+		if eje.length() > stick.length():
+			stick = eje
+	return stick
 
 
 ## Guarda las pulsaciones de este frame. Se hace antes de la lógica común para

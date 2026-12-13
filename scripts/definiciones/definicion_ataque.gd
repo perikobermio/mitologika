@@ -25,6 +25,9 @@ extends Resource
 @export var activo := 0.0
 ## Tiempo de compromiso posterior al impacto, no cancelable.
 @export var recuperacion := 0.0
+## Curva visual de la anticipación: >1 ralentiza el comienzo y acelera el final
+## sin mover el instante de contacto. 1 = lineal. Solo afecta a la animación.
+@export_range(0.25, 4.0, 0.05) var curva_carga := 1.0
 @export_group("Parry")
 ## Si es false (golpes de poder), este ataque no se puede parar: el parry falla
 ## y el daño pasa. El bloqueo normal sigue funcionando.

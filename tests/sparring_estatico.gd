@@ -9,6 +9,8 @@ extends SceneTree
 var fallos := 0
 var heroe: Node2D
 var enemigo: Node2D
+## Segundo sparring de la plaza: debe convivir con `Enemigo` sin compartir IA.
+var warrok: Node2D
 var cerebro: CerebroIA
 var estados: MaquinaEstados
 ## Marcas de tiempo de cada ataque iniciado por el enemigo.
@@ -23,6 +25,7 @@ func _initialize() -> void:
 		await process_frame
 	heroe = escena.get_node("Mundo/Abade")
 	enemigo = escena.get_node("Mundo/Enemigo")
+	warrok = escena.get_node_or_null("Mundo/Warrok")
 	cerebro = enemigo.get("cerebro")
 	estados = enemigo.get("estados")
 	heroe.set_physics_process(false)
@@ -35,6 +38,8 @@ func _initialize() -> void:
 	_check(cerebro != null and not cerebro.usando_legado(),
 		"el estático con DefinicionIA ejecuta la IA, no el cerebro legado")
 
+	_comprobar_dos_sparrings()
+
 	await _probar_quieto_sin_vista()
 	await _probar_combate_alcance_y_cooldown()
 	await _probar_interruptor_atacar()
@@ -43,6 +48,67 @@ func _initialize() -> void:
 
 	print("sparring_estatico: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
 	quit(1 if fallos > 0 else 0)
+
+
+## La plaza tiene dos sparrings vivos: el maniquí de siempre y Warrok, en
+## puntos distintos del mapa y con cerebros independientes. Se comprueba antes
+## de mover nada: los tests siguientes solo manipulan `Enemigo`.
+func _comprobar_dos_sparrings() -> void:
+	_check(warrok != null, "la plaza coloca a Warrok junto al sparring")
+	if warrok == null:
+		return
+	_check(warrok != enemigo, "son dos nodos distintos")
+	_check(warrok.scene_file_path == "res://scenes/warrok.tscn",
+		"Warrok es la escena reutilizable (%s)" % warrok.scene_file_path)
+	_check(enemigo.global_position.distance_to(warrok.global_position) > 250.0,
+		"los dos sparrings están lejos (%.0f px)"
+		% enemigo.global_position.distance_to(warrok.global_position))
+	_check(heroe.global_position.distance_to(warrok.global_position) > 200.0,
+		"Warrok no se solapa con el héroe (%.0f px)"
+		% heroe.global_position.distance_to(warrok.global_position))
+
+	var enemigo_def: DefinicionPersonaje = enemigo.get("definicion")
+	var warrok_def: DefinicionPersonaje = warrok.get("definicion")
+	_check(enemigo_def != null and enemigo_def.nombre == "sparring",
+		"el sparring de siempre conserva su ficha")
+	_check(warrok_def != null and warrok_def.nombre == "warrok",
+		"Warrok usa definiciones/warrok.tres")
+	_check(enemigo_def != null and enemigo_def.ia != null,
+		"el sparring de siempre declara DefinicionIA")
+	_check(warrok_def != null and warrok_def.ia != null,
+		"Warrok declara DefinicionIA")
+
+	for n in [enemigo, warrok]:
+		_check(bool(n.get("sparring")), "%s es sparring" % n.name)
+		_check(bool(n.get("estatico")), "%s es estático" % n.name)
+		_check(bool(n.get("atacar")), "%s ataca cuando percibe" % n.name)
+
+	# Tamaño ×3: el cuerpo, los pies y la hurtbox crecen con la escala.
+	_check(is_equal_approx(float(warrok.get("escala_heroe")), 3.0),
+		"Warrok llega a la plaza a escala 3×")
+	var pies := warrok.get_node_or_null("Pies") as CollisionShape2D
+	_check(pies != null and pies.shape is CapsuleShape2D
+		and float(pies.shape.height) >= 60.0,
+		"los pies de Warrok cubren el tamaño ×3")
+	if warrok_def != null and warrok_def.zona_cuerpo != null:
+		var hurtbox: float = warrok_def.zona_cuerpo.radio \
+			* float(warrok.get("factor_perspectiva"))
+		_check(hurtbox >= 35.0,
+			"la hurtbox efectiva crece con la escala (%.0f px)" % hurtbox)
+
+	var warrok_cerebro: CerebroIA = warrok.get("cerebro")
+	_check(warrok_cerebro != null and not warrok_cerebro.usando_legado(),
+		"Warrok ejecuta la IA con DefinicionIA")
+	_check(warrok_cerebro != null and warrok_cerebro != cerebro,
+		"cada sparring tiene su propio CerebroIA")
+	if warrok_cerebro == null:
+		return
+	_check(warrok_cerebro.percepcion != cerebro.percepcion
+		and warrok_cerebro.memoria != cerebro.memoria
+		and warrok_cerebro.modos != cerebro.modos,
+		"percepción, memoria y modos no se comparten")
+	_check(warrok_cerebro.definicion != cerebro.definicion,
+		"cada cerebro lee su propia ficha de IA")
 
 
 ## Sin ver ni oír al héroe: PATRULLA, quieto y sin girarse automáticamente.

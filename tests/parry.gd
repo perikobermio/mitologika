@@ -16,7 +16,7 @@ func _initialize() -> void:
 
 	heroe.call("_empezar_parry")
 	# La ventana del sparring está pegada al contacto: se golpea enseguida.
-	await create_timer(0.02).timeout
+	await create_timer(0.01).timeout
 	enemigo.call("_empezar_ataque", 1)
 	enemigo.call("_al_golpear")
 	await create_timer(0.10).timeout

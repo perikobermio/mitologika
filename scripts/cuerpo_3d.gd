@@ -181,6 +181,9 @@ var fases_golpe := {
 }
 ## Fracción del tiempo que no es golpe dedicada a la carga (el resto, al reposo).
 var fraccion_carga := 0.5
+## Curva visual de la carga: >1 ralentiza el comienzo y acelera antes del
+## contacto sin mover el instante del impacto.
+var curva_carga := 1.0
 ## Multiplicador de la carga por ataque. El primer golpe puede arrancar antes.
 var carga_ataque := {
 	"attack": 0.5,
@@ -589,7 +592,9 @@ func _posicion_ataque(t: float) -> float:
 		var u := t / carga
 		if explicito:
 			# Del inicio del clip al contacto visual, repartido en la anticipación.
-			return lerpf(0.0, contacto, u)
+			# La curva >1 deja el arranque más lento (carga visible) y recupera
+			# antes del contacto, que sigue en el mismo instante.
+			return lerpf(0.0, contacto, pow(clampf(u, 0.0, 1.0), maxf(curva_carga, 0.01)))
 		return ini * u * u
 	if t <= carga + golpe:
 		var u := (t - carga) / maxf(golpe, 0.001)

@@ -198,6 +198,7 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 		var activo_def := def.activo_efectivo()
 		cuerpo.activo = activo_def if activo_def > 0.0 else p.ventana_golpe
 		cuerpo.recuperacion = def.recuperacion
+		cuerpo.curva_carga = def.curva_carga
 	p.hitbox.reiniciar_golpe()
 	if def.usa_ventanas():
 		duracion_ventana = def.activo_efectivo()
@@ -254,14 +255,22 @@ func seguir_ataque() -> void:
 	# Tercer simple con flujo: si el segundo ya ha golpeado (su ventana activa
 	# terminó) y el tercer click fue corto, entra durante la recuperación del
 	# segundo. Así los tres golpes van seguidos; el mantenido sigue esperando.
-	if ataque_def and ataque_actual == 2 and cola_ataque and p._tercer_golpe_corto():
+	if ataque_def and ataque_actual == 2 and cola_ataque:
 		var fin_golpe := ataque_def.anticipacion_efectiva() + ataque_def.activo_efectivo()
 		if t_ataque >= fin_golpe:
 			var combo := combo_actual()
-			if combo and combo.ataque_corto:
-				cola_ataque = false
-				if empezar_ataque_def(combo.ataque_corto, 3):
-					return
+			if combo:
+				if p._permite_tercer_golpe():
+					# Tercero de poder: entra en cuanto el segundo ha golpeado y
+					# el tercer click ya lleva el umbral mantenido.
+					cola_ataque = false
+					if empezar_ataque(3):
+						return
+				elif p._tercer_golpe_corto() and combo.ataque_corto:
+					# Tercero simple: entra durante la recuperación del segundo.
+					cola_ataque = false
+					if empezar_ataque_def(combo.ataque_corto, 3):
+						return
 	# Solo si el golpe permite moverse (hoy ninguno lo hace) se desplaza.
 	if p.estados.permite_mover():
 		p.movimiento.andar_comprometido(p._leer_movimiento(), p.walk_speed)

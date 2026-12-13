@@ -103,7 +103,7 @@ func _probar_parry_en_contacto() -> void:
 	await _preparar()
 	var ps0: float = estado.ps
 	heroe.defensa.empezar_parry()
-	await create_timer(0.02).timeout
+	await create_timer(0.01).timeout
 	enemigo.combate.empezar_ataque(1)
 	enemigo.call("_al_golpear")
 	await create_timer(0.10).timeout

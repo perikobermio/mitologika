@@ -62,6 +62,7 @@ zona = SubResource("Resource_5nf25")
 anticipacion = 0.45
 activo = 0.12
 recuperacion = 0.75
+curva_carga = 1.8
 onda = true
 estela_inicio = 0.318
 estela_fin = 0.386

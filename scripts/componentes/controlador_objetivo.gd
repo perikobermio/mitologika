@@ -39,6 +39,52 @@ func siguiente() -> void:
 	fijar(lista[indice])
 
 
+## Pasa al objetivo visible anterior. Si no había fijado, fija el último.
+func anterior() -> void:
+	var lista := _candidatos()
+	if lista.is_empty():
+		return
+	var indice := lista.size() - 1
+	if activo():
+		var actual := lista.find(objetivo)
+		if actual >= 0:
+			indice = (actual - 1 + lista.size()) % lista.size()
+	fijar(lista[indice])
+
+
+## ¿Hay más de un objetivo seleccionable? Lo usa el cambio con stick derecho.
+func hay_varios() -> bool:
+	return _candidatos().size() > 1
+
+
+## Fija el objetivo visible que mejor cae en la dirección de pantalla `dir`,
+## sin elegir el actual. Devuelve false si ninguno está en esa dirección; el
+## llamante puede caer en `siguiente`/`anterior`.
+func hacia(dir: Vector2) -> bool:
+	if dir.length() < 0.001:
+		return false
+	var d := dir.normalized()
+	var lista := _candidatos()
+	if lista.size() < 2:
+		return false
+	var mejor: Node2D = null
+	var mejor_punto := 0.35
+	for c in lista:
+		if c == objetivo:
+			continue
+		var v: Vector2 = c.global_position - personaje.global_position
+		if v.length() < 0.001:
+			continue
+		var punto := d.dot(v.normalized())
+		if punto > mejor_punto:
+			mejor_punto = punto
+			mejor = c
+	if mejor == null:
+		return false
+	fijar(mejor)
+	return true
+
+
 func fijar(nuevo: Node2D) -> void:
 	if objetivo != null and is_instance_valid(objetivo) and objetivo.has_method("ocultar_hud_fijado"):
 		objetivo.ocultar_hud_fijado()

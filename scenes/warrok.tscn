@@ -21,7 +21,7 @@ velocidad_anim_ataque = 1.0
 velocidad_anim_esquivar = 1.0
 multiplicador_velocidad_ataque = 1.0
 sparring = true
-escala_heroe = 1.0
+escala_heroe = 3.0
 usar_perspectiva = true
 fases_golpe = {
 "attack": [0.2, 0.62],

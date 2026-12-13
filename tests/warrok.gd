@@ -39,6 +39,7 @@ func _initialize() -> void:
 
 	enemigo.queue_free()
 	await process_frame
+	await _comprobar_plaza(def)
 	_finalizar()
 
 
@@ -116,7 +117,8 @@ func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 	_check(enemigo.get("estatico"), "es estático")
 	_check(enemigo.get("atacar"), "ataca cuando percibe")
 	_check(enemigo.get("usar_perspectiva"), "usa perspectiva isométrica")
-	_check(float(enemigo.get("escala_heroe")) > 0.5, "escala_heroe ajustada")
+	_check(is_equal_approx(float(enemigo.get("escala_heroe")), 3.0),
+		"escala_heroe = 3.0")
 	_check(float(enemigo.get("distancia_ataque")) >= 100.0, "alcance de combate declarado")
 	_check(float(enemigo.get("cooldown_ataque")) > 0.0, "cooldown de ataque declarado")
 	_check(enemigo.is_in_group("enemigos"), "termina en el grupo enemigos")
@@ -195,6 +197,94 @@ func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 			"la anticipación llega al cuerpo (0,50 s)")
 		_check(is_equal_approx(float(cuerpo.call("impacto_actual")), 0.5),
 			"el aviso de parry se coloca en el impacto")
+
+
+## Warrok convive en la plaza con el sparring de siempre: cada uno en su sitio,
+## estático y atacando, con su propia ficha de IA y su propio cerebro.
+func _comprobar_plaza(def: DefinicionPersonaje) -> void:
+	var plaza: Node = load("res://scenes/plaza.tscn").instantiate()
+	root.add_child(plaza)
+	for i in 6:
+		await process_frame
+	var warrok: Node2D = plaza.get_node_or_null("Mundo/Warrok")
+	var otro: Node2D = plaza.get_node_or_null("Mundo/Enemigo")
+	var heroe: Node2D = plaza.get_node_or_null("Mundo/Abade")
+	_check(warrok != null, "la plaza instancia a Warrok")
+	if warrok == null or otro == null or heroe == null:
+		plaza.queue_free()
+		return
+	_check(warrok != otro, "Warrok y el sparring anterior son nodos distintos")
+	_check(warrok.scene_file_path == "res://scenes/warrok.tscn",
+		"el nodo de la plaza es la escena warrok.tscn")
+	_check(warrok.get("definicion") == def, "la plaza usa la ficha warrok")
+	_check(bool(warrok.get("sparring")) and bool(warrok.get("estatico"))
+		and bool(warrok.get("atacar")),
+		"Warrok llega a la plaza estático y atacando")
+	_check(bool(otro.get("sparring")) and bool(otro.get("estatico"))
+		and bool(otro.get("atacar")),
+		"el sparring anterior sigue estático y atacando")
+	_check(otro.global_position.distance_to(warrok.global_position) > 250.0,
+		"los dos sparrings no comparten sitio (%.0f px)"
+		% otro.global_position.distance_to(warrok.global_position))
+	_check(heroe.global_position.distance_to(warrok.global_position) > 200.0,
+		"Warrok no se solapa con el héroe (%.0f px)"
+		% heroe.global_position.distance_to(warrok.global_position))
+
+	# Y-sort: ninguna tira con base mayor que sus pies puede pasarle por delante.
+	var tapado := _tira_delante(warrok, plaza.get_node("Mundo"))
+	_check(tapado == "", "ninguna tira con base mayor lo tapa%s"
+		% ("" if tapado == "" else " (" + tapado + ")"))
+	_check(warrok.global_position.y > 580.0,
+		"está en la banda delantera (y=%.0f)" % warrok.global_position.y)
+
+	# Escala ×3 y lo que la acompaña: pies (radio 11 × 3) y hurtbox efectiva.
+	_check(is_equal_approx(float(warrok.get("escala_heroe")), 3.0),
+		"la plaza hereda la escala 3× de warrok.tscn")
+	var pies := warrok.get_node_or_null("Pies") as CollisionShape2D
+	var alto_pies := 0.0
+	if pies != null and pies.shape is CapsuleShape2D:
+		alto_pies = float(pies.shape.height)
+	_check(alto_pies >= 60.0, "los pies cubren el radio 33 (alto %.0f)" % alto_pies)
+	if def.zona_cuerpo != null:
+		var hurtbox: float = def.zona_cuerpo.radio \
+			* float(warrok.get("factor_perspectiva"))
+		_check(hurtbox >= 35.0,
+			"la hurtbox efectiva ronda los 40 px (%.0f)" % hurtbox)
+
+	var cerebro_warrok: CerebroIA = warrok.get("cerebro")
+	var cerebro_otro: CerebroIA = otro.get("cerebro")
+	_check(cerebro_warrok != null and cerebro_otro != null
+		and cerebro_warrok != cerebro_otro,
+		"cada sparring tiene su propio CerebroIA")
+	if cerebro_warrok != null and cerebro_otro != null:
+		_check(cerebro_warrok.definicion == def.ia,
+			"el cerebro de Warrok lee definiciones/ia/warrok.tres")
+		_check(cerebro_otro.definicion != cerebro_warrok.definicion,
+			"el otro cerebro no comparte la IA de Warrok")
+		_check(cerebro_warrok.percepcion != cerebro_otro.percepcion
+			and cerebro_warrok.memoria != cerebro_otro.memoria
+			and cerebro_warrok.modos != cerebro_otro.modos,
+			"percepción, memoria y modos son independientes")
+	plaza.queue_free()
+	await process_frame
+
+
+## Primera tira (Sprite2D con región) que se dibuja delante de Warrok por su
+## base (`position.y`) y cuya imagen pisa su caja visual. "" si está despejado.
+func _tira_delante(nodo: Node2D, mundo: Node) -> String:
+	var pies := nodo.global_position
+	var caja := Rect2(pies + Vector2(-70, -170), Vector2(140, 180))
+	for hijo in mundo.find_children("*", "Sprite2D", true, false):
+		var spr := hijo as Sprite2D
+		if spr == null or not spr.region_enabled:
+			continue
+		if spr.global_position.y <= pies.y:
+			continue
+		var local := spr.get_rect()
+		var rect := Rect2(spr.global_position + local.position, local.size)
+		if rect.intersects(caja):
+			return "%s base=%.0f" % [spr.name, spr.global_position.y]
+	return ""
 
 
 func _finalizar() -> void:
