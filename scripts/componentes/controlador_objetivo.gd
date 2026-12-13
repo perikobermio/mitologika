@@ -4,8 +4,10 @@ extends ComponentePersonaje
 ##
 ## Fija el objetivo seleccionable más cercano (DetectorObjetivos), pasa al
 ## siguiente, orienta al personaje hacia él y dibuja el indicador sobre su
-## posición en el mundo. El fijado se mantiene hasta soltarlo; si el objetivo
-## muere o desaparece, se pierde el objetivo pero no el modo fijado.
+## posición en el mundo. Un objetivo es seleccionable si está en pantalla y es
+## visible o está alertado (aunque una pared tape su silueta). El fijado se
+## mantiene hasta soltarlo; si el objetivo muere o desaparece, se pierde el
+## objetivo pero no el modo fijado.
 
 const MARCADOR := preload("res://scripts/marcador_objetivo.gd")
 
@@ -15,7 +17,7 @@ var objetivo: Node2D
 var _marcador: Node2D
 
 
-## Fija el objetivo visible más cercano. Si ya hay fijado, lo suelta.
+## Fija el objetivo visible o alertado más cercano. Si ya hay fijado, lo suelta.
 func alternar() -> void:
 	if fijado:
 		soltar()
@@ -26,7 +28,8 @@ func alternar() -> void:
 	fijar(lista[0])
 
 
-## Pasa al siguiente objetivo visible. Si no había fijado, fija el primero.
+## Pasa al siguiente objetivo visible o alertado. Si no había fijado, fija el
+## primero.
 func siguiente() -> void:
 	var lista := _candidatos()
 	if lista.is_empty():
@@ -39,7 +42,8 @@ func siguiente() -> void:
 	fijar(lista[indice])
 
 
-## Pasa al objetivo visible anterior. Si no había fijado, fija el último.
+## Pasa al objetivo visible o alertado anterior. Si no había fijado, fija el
+## último.
 func anterior() -> void:
 	var lista := _candidatos()
 	if lista.is_empty():
@@ -57,9 +61,9 @@ func hay_varios() -> bool:
 	return _candidatos().size() > 1
 
 
-## Fija el objetivo visible que mejor cae en la dirección de pantalla `dir`,
-## sin elegir el actual. Devuelve false si ninguno está en esa dirección; el
-## llamante puede caer en `siguiente`/`anterior`.
+## Fija el objetivo visible o alertado que mejor cae en la dirección de pantalla
+## `dir`, sin elegir el actual. Devuelve false si ninguno está en esa dirección;
+## el llamante puede caer en `siguiente`/`anterior`.
 func hacia(dir: Vector2) -> bool:
 	if dir.length() < 0.001:
 		return false

@@ -82,8 +82,8 @@ se salta a la otra.
 | Combate | `scripts/componentes/controlador_combate.gd` | Ataques por `DefinicionCombo`/`DefinicionAtaque`, hitbox por datos, stamina, onda. |
 | Movimiento | `scripts/componentes/controlador_movimiento.gd` | Isométrico 2D, orientación continua, aceleración/frenado, voltereta. |
 | Defensa | `scripts/componentes/controlador_defensa.gd` | Bloqueo, parry con ventana, esquiva con i-frames. |
-| Objetivo | `scripts/componentes/controlador_objetivo.gd` | Target lock del héroe, selección y marcador. |
-| Detector | `scripts/componentes/detector_objetivos.gd` | Candidatos visibles y línea de visión. |
+| Objetivo | `scripts/componentes/controlador_objetivo.gd` | Target lock del héroe, selección y marcador; admite visibles o alertados. |
+| Detector | `scripts/componentes/detector_objetivos.gd` | Candidatos en pantalla: visibles o alertados (`Enemigo.esta_alerta`). |
 | Datos | `scripts/definiciones/definicion_personaje.gd` | Movimiento, cuerpo, stats, combos, magias. |
 | Ataques | `scripts/definiciones/definicion_ataque.gd` | `anticipacion`, `activo`, `recuperacion`, zona, daño, onda. |
 | Zonas | `scripts/definiciones/definicion_zona.gd` | Círculo, cono, rectángulo, en píxeles de pantalla. |
@@ -1000,6 +1000,23 @@ contrato.
 - Tests deterministas con semilla fija.
 
 **Estimación:** 3–4 sesiones.
+
+**Contrato de fijado «visible o alertado» (2026-12-13)**
+
+`DetectorObjetivos.candidatos()` sigue exigiendo que el enemigo esté vivo y en
+pantalla, pero ya no exige línea de visión cuando el enemigo está alertado. La
+consulta vive en la IA: `Enemigo.esta_alerta()` devuelve true solo si está vivo,
+con IA nueva activa y en `SOSPECHA`, `INVESTIGAR` o `COMBATE`, o con la
+consciencia en `sospecha_umbral` o más. Sin `DefinicionIA` (LEGADO) devuelve
+false y conserva el contrato antiguo. No ejecuta nada ni cambia de modo.
+
+- Un alertado tapado por una pared **y fuera de pantalla** no se adquiere: el
+  filtro de cámara se mantiene.
+- Una vez fijado, el objetivo se conserva al perder la alerta, salir de pantalla
+  o quedar tras una pared; solo se pierde al morir/desaparecer o al soltarlo.
+- `Hitbox.golpear()` no cambia: el fijado no permite dañar a través del muro.
+- Test: `tests/fijado_alerta.gd` (PATRULLA sin visión → no; alertado por daño
+  sin visión → sí; LEGADO → no; golpe a través del muro → sin daño).
 
 ---
 

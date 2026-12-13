@@ -2,9 +2,11 @@ class_name DetectorObjetivos
 extends Node2D
 ## TargetDetector del roadmap: qué objetivos se pueden fijar.
 ##
-## Un objetivo es seleccionable si está vivo, se ve en pantalla y hay línea de
-## visión libre (sin paredes ni objetos estáticos en medio). Se devuelven
-## ordenados del más cercano al más lejano.
+## Un objetivo es seleccionable si está vivo, se ve en pantalla y o hay línea de
+## visión libre (sin paredes ni objetos estáticos en medio) o el enemigo está
+## alertado. Así se puede fijar a un enemigo que ya sabe del héroe aunque una
+## pared tape su silueta. El filtro de pantalla se conserva: un alertado fuera de
+## cámara no se adquiere. Se devuelven ordenados del más cercano al más lejano.
 
 var personaje
 
@@ -24,9 +26,15 @@ func candidatos(grupo: String) -> Array[Node2D]:
 		if e.get("_muerto"):
 			continue
 		var candidato := e as Node2D
+		# La pantalla sigue siendo obligatoria, también para los alertados: un
+		# enemigo tapado por una pared pero fuera de cámara no se adquiere.
 		if not vp.has_point(xf * candidato.global_position):
 			continue
-		if not linea_vision(candidato):
+		# `esta_alerta()` es una consulta del cerebro enemigo; los nodos sin esa
+		# consulta (pruebas, objetivos simples) mantienen el requisito de visión.
+		var alertado := candidato.has_method("esta_alerta") \
+			and bool(candidato.call("esta_alerta"))
+		if not linea_vision(candidato) and not alertado:
 			continue
 		lista.append(candidato)
 	var origen: Vector2 = personaje.global_position

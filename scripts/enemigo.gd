@@ -276,6 +276,34 @@ func _ia_activa() -> bool:
 	return cerebro != null and not cerebro.usando_legado()
 
 
+## ¿Está alertado? Consulta de estado para el fijado de objetivo: permite
+## adquirirlo aunque una pared tape su silueta, sin darle información que la IA
+## no tenga ya. No ejecuta nada ni cambia de modo.
+##
+## - Vivo y sin morir.
+## - Con IA nueva activa y en SOSPECHA, INVESTIGAR o COMBATE, o con la
+##   consciencia en `sospecha_umbral` o más.
+## - Sin `DefinicionIA` (LEGADO) siempre false: los enemigos antiguos conservan
+##   el contrato de fijado por línea de visión.
+func esta_alerta() -> bool:
+	if _muerto_enemigo or vida <= 0.0:
+		return false
+	if estados == null or estados.muerto:
+		return false
+	if not _ia_activa():
+		return false
+	if cerebro.modos.modo in [
+			MaquinaModosIA.SOSPECHA, MaquinaModosIA.INVESTIGAR,
+			MaquinaModosIA.COMBATE]:
+		return true
+	if cerebro.percepcion == null:
+		return false
+	var umbral := 1.0
+	if cerebro.percepcion.definicion:
+		umbral = cerebro.percepcion.definicion.sospecha_umbral
+	return cerebro.percepcion.consciencia >= umbral
+
+
 func _mirar_hacia(pos: Vector2) -> void:
 	if global_position.distance_to(pos) < 1.0:
 		return
