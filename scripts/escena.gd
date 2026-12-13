@@ -30,11 +30,10 @@ const CAJA_ABADE := Rect2(-12, -46, 24, 44)
 @export var luna_activa := true
 ## Fría y por debajo del blanco: tiñe de azul sin competir con el ámbar de las
 ## farolas.
-@export var luna_color := Color(0.56, 0.67, 0.92)
-## Muy baja: solo despega los negros lo justo para leer la silueta. Subirla
-## aplana el contraste y lava el pixel art. Es la energía de referencia de una
-## noche de calle; en interiores con más luz ambiente se reduce sola.
-@export_range(0.0, 0.6, 0.01) var luna_energia := 0.16
+@export var luna_color := Color(0.40, 0.58, 1.0)
+## Presencia de la luna. Sube el relleno azul para separar a los enemigos del
+## fondo; pasarse aplana el contraste y lava el pixel art.
+@export_range(0.0, 0.9, 0.01) var luna_energia := 0.28
 ## Dirección de la luz en grados (0 = cenital). -35 la trae desde arriba a la
 ## izquierda, como una luna alta en el noroeste.
 @export_range(-180.0, 180.0, 1.0) var luna_angulo := -35.0
@@ -42,11 +41,19 @@ const CAJA_ABADE := Rect2(-12, -46, 24, 44)
 ## aportan nada y encarecen el dibujado. Apagadas por defecto.
 @export var luna_sombras := false
 
-## Luminancia (Rec. 709) de la noche de referencia (plaza/Nardiz): color
-## CanvasModulate (0.38, 0.42, 0.56). La luna solo aporta la diferencia que
-## falta hasta la luz de relleno; una escena con `Penumbra` más clara
-## (Santa Eufemia) necesita menos para no lavar el contraste.
-const NOCHE_REF := 0.4215
+# --------------------------------------------------------------- Noche ----
+## Recolorea en runtime el CanvasModulate de la escena (Noche/Penumbra) a una
+## noche azul más profunda. Así la luna puede subir sin que el fondo se lave:
+## el arte de base queda más oscuro y el relleno frío gana protagonismo. Es
+## compatible con las tres escenas y no toca los .tscn generados.
+@export var noche_ajustar := true
+## Noche de referencia: azul profundo, más oscura que el antiguo gris azulado.
+@export var noche_color := Color(0.30, 0.36, 0.58)
+
+## Luminancia (Rec. 709) de `noche_color`. La luna solo aporta la diferencia
+## que falta hasta el relleno; si una escena conserva una noche más clara
+## (`noche_ajustar = false`), la luz se reduce sola para no lavar el contraste.
+const NOCHE_REF := 0.3631
 
 @onready var _abade: Node2D = $Mundo/Abade
 var _imagenes := {}
@@ -55,6 +62,7 @@ var luna: DirectionalLight2D
 
 
 func _ready() -> void:
+	_ajustar_noche()
 	_crear_luna()
 	if Viaje.llegada != Vector2.INF:
 		_abade.global_position = Viaje.llegada
@@ -69,6 +77,17 @@ func _ready() -> void:
 		for hijo in nodo.get_children():
 			if hijo is CanvasItem and hijo.material == null:
 				hijo.use_parent_material = true
+
+
+## Recolorea el CanvasModulate de la escena (Noche en plaza/Nardiz, Penumbra en
+## Santa Eufemia) para que la noche sea más azul y profunda. Es solo
+## presentación: no cambia colisiones, Y-sort ni el orden de dibujado.
+func _ajustar_noche() -> void:
+	if not noche_ajustar:
+		return
+	for hijo in get_children():
+		if hijo is CanvasModulate:
+			hijo.color = noche_color
 
 
 ## Monta la luz de luna. Se llama una sola vez al entrar en escena y no crea
