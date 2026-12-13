@@ -73,9 +73,9 @@ animacion = "attack3_simple"
 dano = 26.0
 coste_stamina = 12.0
 zona = SubResource("Resource_5nf25")
-anticipacion = 0.18
-activo = 0.1
-recuperacion = 0.14
+anticipacion = 0.3
+activo = 0.12
+recuperacion = 0.3
 estela_inicio = 0.34
 estela_fin = 0.43
 
