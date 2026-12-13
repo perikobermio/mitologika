@@ -310,9 +310,9 @@ Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia
 
 Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 
-**Último punto implementado: fases 5 (defensa y parry) y 6 (esquiva) con coste de stamina.**
+**Último punto implementado: fases 5 (defensa y parry), 6 (esquiva) y 7 (target lock), más las fases IA 8.1 (percepción y memoria) y IA 8.2 (navegación y movimiento táctico).**
 **Combo del héroe: `doble_tajo_y_salto` («Doble Tajo y Salto»), ya como entidad `DefinicionCombo`. El combo Ver. 1 se probó y se descartó; el tercer golpe exige una pulsación prolongada. La invocación vuelve al cast del pastor.**
-**Siguiente: fase 7, Target Lock.** La fase 4.3 queda cerrada: no hay ventana de cancelación; se mantiene la duración fija y el buffer valida la entrada.
+**Siguiente: fase IA 8.3, ataques enemigos y ventanas de parry.** La fase 4.3 queda cerrada: sin cancelación libre; el segundo golpe corta su recuperación solo para encadenar el tercero y el buffer valida la entrada.
 
 | Fase | Punto | Estado |
 |---|---|---|
@@ -335,13 +335,13 @@ Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 | | 3.6 Recuperación obligatoria | ✅ |
 | 4. Combos | 4.1 Ataque doble y triple | ✅ |
 | | 4.2 Buffer de pulsaciones | ✅ |
-| | 4.3 Ventanas de encadenamiento | ✅ cerrada sin cancelar animación (duración fija) |
+| | 4.3 Ventanas de encadenamiento | ✅ el tercero entra al cerrar la ventana activa del segundo |
 | | 4.4 Coste de stamina | ✅ ataques y combos |
 | | 4.5 Diferentes daños y recuperaciones | ✅ escala de daño y remate más fuerte/lento |
 | 5. Defensa y parry | 5.1–5.5 | ✅ direccional, persistente, parry y stamina |
 | 6. Esquiva | 6.1–6.5 | ✅ dirección, i-frames y stamina |
-| 7. Target Lock | 7.1–7.6 | pendiente |
-| 8. IA enemiga | 8.1–8.6 | en curso (IA 8.1 ✅) |
+| 7. Target Lock | 7.1–7.6 | ✅ fijado, cambio, stick derecho y cámara |
+| 8. IA enemiga | 8.1–8.6 | en curso (IA 8.1 ✅; IA 8.2 ✅; siguiente IA 8.3) |
 
 En las fases 3 a 8 parte del comportamiento ya existía antes del roadmap (combo de tres golpes, parry, voltereta, fijado, IA básica). Cada punto se revisará y se marcará al llegar a él. La fase 3 se revisó punto por punto y se corrigieron los defectos de la sección «Fase 3».
 
@@ -375,7 +375,7 @@ Personaje (CharacterBody2D)      personaje.gd + cerebro: jugador.gd (entrada) / 
 - `scripts/componentes/`: un script por componente. Todos heredan de `ComponentePersonaje`. No usan su propio `_physics_process`: la raíz los llama en un orden fijo (muerte > aturdimiento > retroceso > magia > acción > control), así el comportamiento es determinista.
 - `scripts/definiciones/`: recursos de movimiento (`DefinicionMovimiento`), cuerpo (`DefinicionCuerpo`), hit zones (`DefinicionZona`), ataques (`DefinicionAtaque`), combos (`DefinicionCombo`), magias (`DefinicionMagia`) y ficha completa (`DefinicionPersonaje`).
 - `scripts/efectos/`: efectos visuales genéricos y reutilizables. `estela_viento.gd` reúne el muestreo de la trayectoria del hacha, la detección del barrido, la proyección al plano de la cámara y la malla de la cinta; `onda_expansiva.gd` es el anillo del remate con su recorte contra muros y su daño en el frente. Cada personaje, arma o bestia configura el efecto desde sus datos: `DefinicionCuerpo.estela` elige `AUTO` (malla del modelo si existe; si no, viento en personajes con fases), `MODELO`, `VIENTO` o `NINGUNA`; `DefinicionAtaque` aporta `estela_inicio`/`estela_fin` (tramo del clip), `efecto` (escena propia) y los parámetros de `onda`; `DefinicionCuerpo` aporta el modelo y el mapeo de animaciones. El cuerpo del personaje solo monta el nodo y lo revela.
-- `definiciones/abade.tres` y `definiciones/enemigo.tres`: ejemplos reales.
+- `definiciones/abade.tres` y `definiciones/warrok.tres`: ejemplos reales.
 - `scripts/personaje.gd`: raíz común. Guarda la configuración (exports + definición), crea los componentes que falten en la escena, reparte el frame y ofrece los hooks del cerebro (`_actualizar_control`, `_leer_movimiento`, `_mantiene_bloqueo`, `_mantiene_magia`, `_al_onda`, `_al_parry`...). Conserva los nombres antiguos (`_accion`, `_mira`, `vida`, `_empezar_ataque`...) como fachada hacia los componentes.
 - `scripts/jugador.gd`: cerebro del héroe (entrada de teclado/mando, cámara, depuración F3 y conexión con el HUD `Estado`).
 - `scripts/enemigo.gd`: cerebro de IA y HUD propio.
@@ -488,7 +488,7 @@ El test es `tests/camara.gd`.
 2. Exportar de nuevo `pastor_animado.glb` con todas las acciones.
 3. Listo. `cuerpo_3d.gd` (`_detectar_idle`) la detecta sola, la pone en bucle y la mezcla con caminar y correr (0,15 s).
 
-  Si la acción tiene otro nombre, basta con indicarlo en `animaciones_3d["idle"]` de la definición (`abade.tres` / `enemigo.tres`).
+  Si la acción tiene otro nombre, basta con indicarlo en `animaciones_3d["idle"]` de la definición (`abade.tres` / `warrok.tres`).
 
 El test es `tests/locomocion.gd`.
 
@@ -510,11 +510,11 @@ blender --background assets/characters/pastor_animado/source/pastor_animado.blen
   "assets/characters/pastor_animado/pastor_animado.glb"
 ```
 
-El `.blend` fuente del pastor ya contiene `idle` y `attack_fbx`. El enemigo de la plaza sigue usando ese modelo y su clip `attack`; el héroe usa Brute desde la sección siguiente.
+El `.blend` fuente del pastor ya contiene `idle` y `attack_fbx`. El héroe usa Brute desde la sección siguiente; el enemigo/sparring de la plaza usa la ficha única de Warrok (ver la sección de Warrok).
 
 ### Héroe Brute (modelo Mixamo con esqueleto)
 
-El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo con esqueleto de **72 huesos**, mallas con skin, texturas y un hacha (`BattleAxe_GEO`, colgada del hueso `mixamorig:Weapon`). El enemigo de la plaza sigue usando el pastor.
+El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo con esqueleto de **72 huesos**, mallas con skin, texturas y un hacha (`BattleAxe_GEO`, colgada del hueso `mixamorig:Weapon`). El enemigo/sparring de la plaza ya no usa el pastor: usa Warrok (`definiciones/warrok.tres`).
 
 | Animación lógica | Clip del GLB | Origen |
 |---|---|---|
@@ -571,14 +571,16 @@ El héroe usa `assets/characters/brute/brute.glb`: un personaje Mixamo completo 
 - **Crouch (toggle cuadrado/Ctrl):** `Personaje.agachado` es persistente y `Jugador._alternar_agachado()` lo cambia con `agacharse`. `ControladorAnimacion.poner()` remapea `idle` → `crouch_idle` y `walk`/`run` → `crouch_walk`; `_variante_lado()` elige `crouch_walk_back`/`crouch_walk_left`/`crouch_walk_right` según la mirada. La velocidad es `walk_speed × multiplicador_agachado` (0,45) y agachado no corre. Funciona con y sin objetivo fijado. Agachado **no** reduce daño: solo el estado `block` amortigua.
 - **Correr cancela la guardia:** `ControladorDefensa.seguir_bloqueo()` comprueba `_quiere_correr()` (el Jugador lee la tecla de correr y no corre si está agachado; la IA no corre). Si hay entrada y correr, sale del bloqueo y el héroe queda expuesto. La defensa persistente no reentra en `block` mientras se siga corriendo con dirección, aunque L1 esté pulsado. Con objetivo fijado la carrera usa `run_fijado`/`run_back_fijado` de frente/atrás y los strafes frontales `walk_left`/`walk_right` acelerados por el ritmo para los lados; el fijado se mantiene.
 - **Voltereta:** `distancia_voltereta = 90` px de suelo por defecto, escalada por `factor_profundidad` y uniforme en todas las direcciones (`ControladorMovimiento.voltereta_uniforme_suelo`). La velocidad se deriva de la duración real del clip (`velocidad_anim_esquivar`) y de la inercia de salida, así que ajustar la distancia no rompe la animación y el total cuadra. En pantalla, el eje vertical se ve a la mitad por ISO. Solo se edita `distancia_voltereta` (en `Personaje`, `DefinicionMovimiento` y el inspector); `velocidad_voltereta` es un valor interno que calcula Defensa al empezar la voltereta.
-- **El modelo manda:** el cuerpo de `abade.tres` sobrescribe el modelo/animaciones de la escena; el enemigo conserva `enemigo.tres`.
+- **El modelo manda:** el cuerpo de `abade.tres` sobrescribe el modelo/animaciones de la escena; el enemigo conserva `warrok.tres`.
 
 ```text
 blender --background assets/characters/pastor_animado/source/pastor_animado.blend \
   --python assets/characters/brute/generar_brute.py
 ```
 
-Pruebas: `tests/stamina.gd`, `tests/stamina_defensa.gd`, `tests/dano_combo.gd`, `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/carrera_dos_sets.gd`, `tests/ritmo_vertical.gd`, `tests/giro_carrera.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/tercer_golpe.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/estelas_brute.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/bloqueo_direccional.gd`, `tests/bloqueo_direccional_dano.gd`, `tests/parry_ventana_enemigo.gd`, `tests/agacharse.gd`, `tests/defensa_persistente.gd`, `tests/reacciones.gd`, `tests/guarda_movimiento.gd`, `tests/muerte_direccional.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/fijado_stick.gd`, `tests/fijado_relevo.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd`, `tests/sparring.gd`, `tests/sparring_movset.gd` y `tests/sparring_golpe.gd`. La IA la cubren `tests/ia_compatibilidad.gd`, `tests/ia_vision_cono.gd`, `tests/ia_percepcion.gd`, `tests/ia_memoria.gd`, `tests/ia_oido.gd` y `tests/ia_alerta_aliados.gd`.
+Pruebas: `tests/stamina.gd`, `tests/stamina_defensa.gd`, `tests/stamina_guardia.gd`, `tests/dano_combo.gd`, `tests/combos.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/locomocion.gd`, `tests/locomocion_direccional.gd`, `tests/carrera_dos_sets.gd`, `tests/ritmo_vertical.gd`, `tests/giro_carrera.gd`, `tests/arbol_animacion.gd`, `tests/transiciones_animacion.gd`, `tests/movimiento_ataque.gd`, `tests/fase3_ataque.gd`, `tests/combo.gd`, `tests/tercer_golpe.gd`, `tests/onda_combo.gd`, `tests/ataque_tras_rodar.gd`, `tests/estelas_brute.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/bloqueo.gd`, `tests/bloqueo_direccional.gd`, `tests/bloqueo_direccional_dano.gd`, `tests/parry_ventana_enemigo.gd`, `tests/agacharse.gd`, `tests/defensa_persistente.gd`, `tests/reacciones.gd`, `tests/guarda_movimiento.gd`, `tests/muerte_direccional.gd`, `tests/pocima.gd`, `tests/rodar_direccion.gd`, `tests/fijado.gd`, `tests/fijado_stick.gd`, `tests/fijado_relevo.gd`, `tests/distancias_perspectiva.gd`, `tests/interrupciones.gd`, `tests/sparring.gd` y `tests/warrok.gd`. La IA la cubren `tests/ia_compatibilidad.gd`, `tests/ia_vision_cono.gd`, `tests/ia_percepcion.gd`, `tests/ia_memoria.gd`, `tests/ia_oido.gd`, `tests/ia_alerta_aliados.gd`,
+           `tests/ia_variedad_ataques.gd`, `tests/ia_bloqueo.gd`, `tests/ia_esquiva.gd`,
+           `tests/ia_poise.gd` y `tests/ia_grupo_tokens.gd`.
 
 ### Máquina de estados (fase 2.2 del roadmap)
 
@@ -751,20 +753,21 @@ El combo de tres golpes sigue activo: `ControladorCombate.total_combo()` lee la 
 
 - `Personaje._permite_tercer_golpe()` devuelve `true` por defecto; la IA y el sparring no cambian.
 - `Jugador` lo sobrescribe: exige `Input.is_action_pressed("atacar")` y `_t_ataque_pulsado ≥ 0,35`, un temporizador que se reinicia en cada `just_pressed` de ataque y avanza mientras se mantiene.
-- `ControladorCombate.terminar_golpe()`, al acabar el segundo golpe con `cola_ataque`, consulta el hook. Si el tercer click fue corto, arranca `ataque_corto` (`attack3_simple`) con el índice 3, sin onda y con multiplicador 1,0 explícito para no heredar la escala 1,2 del remate. Si no hay tercer click, el combo termina en dos.
+- `ControladorCombate.seguir_ataque()`, en cuanto termina la ventana activa del segundo y hay cola, arranca el tercer golpe: `attack3` si la pulsación llegó al umbral mantenido, o `ataque_corto` (`attack3_simple`) si fue corta, sin onda y con multiplicador 1,0 explícito para no heredar la escala 1,2 del remate. Si no hay tercer click, el combo termina en dos.
 - `DefinicionCombo.ataque_corto` guarda la variante y `DefinicionPersonaje.todos_los_ataques()` la incluye para que el cuerpo 3D registre su velocidad y su estela.
 
 **Combo Ver. 1 descartado.** Se probó un combo alternativo de tres tajos con tercer golpe cargado y se revirtió por completo: animación (`Combo Attack Ver. 1`), tiempos, daño, stamina, onda y tests vuelven al combo anterior. La invocación también vuelve al pastor: `cast` es `pastor_cast_magic` y `cast_walk` sigue siendo `pastor_walk_cast`; `pose_lanzar` y `retardo_rayo` vuelven a 0,9.
 
-**Encadenado secuencial.** El siguiente golpe no empieza hasta que el actual termina del todo, incluida su recuperación:
+**Encadenado.** El primer golpe encadena al segundo al terminar su total. El tercero es la excepción: `seguir_ataque()` lo arranca en cuanto termina la **ventana activa** del segundo, durante su recuperación, para que los tres golpes vayan seguidos.
 
 - `encolar_si_se_pide()` apunta el siguiente golpe en cualquier momento del ataque; una pulsación durante la recuperación se guarda.
-- `fin_golpe()` solo cierra la ventana de daño; ya no encadena.
-- `terminar_golpe()` (final del total del ataque) arranca el siguiente golpe si hay cola. La recuperación del actual se reproduce entera y es vulnerable. Para el tercer golpe consulta `_permite_tercer_golpe()`: si el tercer click fue corto, arranca `attack3_simple`; si no hay tercer click, el combo termina en el segundo.
+- `fin_golpe()` solo cierra la ventana de daño.
+- Al cerrar la ventana del segundo con cola, arranca el tercero: `attack3` (mantenido) o `attack3_simple` (corto). La recuperación del segundo se corta a propósito.
+- Sin tercer click, el segundo reproduce su total y el combo termina en dos; el primer→segundo sigue esperando al total del primero.
 - Si el héroe recibe daño durante la anticipación o la recuperación, `recibir_golpe()` interrumpe la acción y limpia la cola: el combo no continúa.
 - El buffer es general desde la fase 4.2 (`BufferEntrada`): una pulsación durante la recuperación se guarda y la consume el encadenado o la siguiente acción; ver la sección «Buffer de pulsaciones».
 
-**Duración fija.** Decisión de diseño: cada ataque conserva siempre su `DefinicionAtaque.duracion_total()` (anticipación + activo + recuperación). El combo no cancela la recuperación ni corta la animación: `terminar_golpe()` arranca el siguiente golpe al llegar al total. `tests/ataques_fijos.gd` mide que no se adelanta el encadenado y que la animación del golpe actual llega cerca del final antes de cambiar. La fase 4.3 se cierra sin ventana de cancelación: la entrada se valida con el buffer y la animación siempre termina.
+**Duración.** El primer y el segundo golpe conservan su `DefinicionAtaque.duracion_total()` (anticipación + activo + recuperación). La excepción deliberada es el segundo con tercer golpe en cola: su recuperación se corta al cerrar la ventana activa. `tests/ataques_fijos.gd` mide que el primer encadenado no se adelanta y que el segundo solo se corta con la cola; `tests/combo.gd` y `tests/tercer_golpe.gd` cubren las variantes corta y mantenida.
 
 **El test** es `tests/combo.gd`: 1→2→3 con tercer click corto (`attack3_simple`), sin pulsar no encadena, pulsación en la recuperación que arranca el segundo al acabar el primero, interrupción que corta el combo y reinicio al terminar. `tests/tercer_golpe.gd` cubre los casos deterministas (tres taps → tres golpes simples; tercer click mantenido → `attack3` + onda; soltar antes de 0,35 s → `attack3_simple`; sin tercer click → dos golpes) y comprueba daño/stamina y que el corto no crea onda. `tests/onda_combo.gd` comprueba los alcances y el daño de la onda del tercer golpe mantenido.
 
@@ -824,7 +827,7 @@ La stamina es el recurso que limita las acciones ofensivas. En esta fase solo se
 | `attack2` | 12 | |
 | `attack3` | 25 | 47 |
 
-Los ataques heredados de `enemigo.tres` mantienen `coste_stamina = 0`: la IA genérica sigue atacando gratis. El maniquí de la plaza usa la ficha del héroe (`sparring.tres`), así que sus golpes cuestan lo mismo que al Abade. Los valores del héroe están en `definiciones/abade.tres`.
+Warrok es la única ficha de enemigo/sparring: sus tres golpes (`attack`, `attack2`, `attack3`) no declaran coste de stamina, así que la IA ataca gratis. El héroe conserva sus costes en `definiciones/abade.tres` (10/12/25).
 
 **Reglas:**
 
@@ -850,11 +853,21 @@ Los tres costes son `@export` en `Personaje` y `DefinicionMovimiento`. El bloque
 
 **Guardia frontal.** `ControladorDefensa.amortiguar()` consulta `cubre(atacante)`: el golpe debe caer dentro de `arco_bloqueo` (180° por defecto, `@export` en `Personaje` y `DefinicionMovimiento`) alrededor de la mirada. Fuera del arco no se amortigua, no se paga stamina y la guardia se rompe, así que colocarse de cara forma parte del combate. Sin atacante (daño ambiental) se considera cubierto.
 
-**Parry por enemigo.** Cada `DefinicionAtaque` expone en el Inspector un grupo **Parry** con `parryable` y `ventana_parry` (segundos antes del impacto), así que cada golpe del combo se afina por separado. En el sparring, cada tajo tiene su propio momento de contacto: `attack` golpea a 0,40 s con 0,05 s de ventana, `attack2` a 0,34 s y `attack3_simple` a 0,36 s con 0,04 s; `attack3` golpea a 0,50 s, es el remate de poder y lleva `parryable = false`, de modo que no se puede parar (el bloqueo normal sí). El aviso se coloca con `Cuerpo3D.impacto_actual()` (el impacto real del clip ya retimado), no con la anticipación nominal, y no aparece en los golpes de poder. `ControladorDefensa.en_ventana_parry(ataque)` usa esa ventana y, si el ataque no la trae (héroe, magia, onda), cae en la fija `parry_ventana_inicio/fin` del defensor. La `Hitbox` pasa la definición del golpe a `recibir_golpe` para que el defensor sepa qué ataque llega; la onda hereda la definición y, con ella, la condición de golpe de poder.
+**Parry por enemigo y en tiempo del ataque.** Cada `DefinicionAtaque` expone en el Inspector un grupo **Parry** con tres formas de declarar la ventana, por orden de prioridad:
 
-**Aviso de parry.** Si el ataque declara `ventana_parry`, `ControladorCombate` crea `scripts/aviso_parry.gd` al abrirse la ventana: un anillo de oro que se cierra sobre el pecho del atacante, con un diamante arriba, y desaparece al impactar o al cancelarse. Sigue al atacante y su `factor_perspectiva`; el héroe no lo muestra porque sus ataques no declaran ventana.
+1. `parry_inicio` + `parry_duracion`, en segundos desde el inicio del ataque: la ventana es `[parry_inicio, parry_inicio + parry_duracion]` y se recorta al impacto.
+2. `parry_inicio` con `parry_duracion = 0`: la ventana va de `parry_inicio` hasta el impacto.
+3. `ventana_parry` legado (segundos antes del impacto), que se conserva para los ataques antiguos.
 
-**Tests:** `tests/stamina_defensa.gd` (bloqueo con/sin stamina, guardia rota, parry y voltereta), `tests/defensa_persistente.gd` (acciones desde L1 y retorno a `block`), `tests/guarda_movimiento.gd` (salida andando/parada, cancelación por carrera y retorno a crouch), `tests/agacharse.gd` (toggle, clips y daño), `tests/bloqueo_direccional.gd` (clips de guardia), `tests/bloqueo_direccional_dano.gd` (arco frontal y golpe por la espalda), `tests/parry_ventana_enemigo.gd` (ventana por ataque, integración con el sparring y aviso) y `tests/parry_bloqueo.gd`.
+El impacto se mide en el mismo eje temporal: `anticipacion` con ventanas estándar o `impactos_golpe × duración del clip` en el modo de fracciones, siempre con el valor real que anuncia `Cuerpo3D.impacto_actual()`. Si el ataque no declara ninguna de las tres, mandan los ajustes del enemigo (`AjustesEnemigo.parry_inicio/parry_duracion`) y, si tampoco, la ventana fija del defensor `parry_ventana_inicio/fin`. `parryable = false` anula el parry siempre, y `AjustesEnemigo.parryable = false` veta además todos los golpes del arquetipo.
+
+La comprobación ocurre al impactar: `t_parry` es el tiempo desde la pulsación, así que la pulsación se sitúa en el ataque en `tiempo_impacto − t_parry`. `ControladorCombate` expone `tiempo_impacto(def)` y `ventana_parry(def)` (ventana ya resuelta en segundos de ataque) para que `ControladorDefensa.en_ventana_parry(ataque, atacante)` no duplique la lógica. En el sparring, cada tajo tiene su propio momento de contacto: `attack` golpea a 0,40 s con 0,05 s de ventana, `attack2` a 0,34 s y `attack3_simple` a 0,36 s con 0,04 s; `attack3` golpea a 0,50 s, es el remate de poder y lleva `parryable = false`, de modo que no se puede parar (el bloqueo normal sí). Warrok declara además `parry_inicio/parry_duracion` equivalentes a su ventana (0,42/0,08; 0,54/0,06; 0,38/0,07) y conserva `ventana_parry` como respaldo. La `Hitbox` pasa la definición del golpe a `recibir_golpe` para que el defensor sepa qué ataque llega; la onda hereda la definición y, con ella, la condición de golpe de poder.
+
+**Señal de parry.** Mientras el atacante está dentro de su ventana resuelta, `ControladorCombate` tiñe su cuerpo de azul (multiplicando el color base rojizo del enemigo) y lo restaura exacto al impactar, cancelar, morir/aturdir o terminar el ataque. El fundido de entrada es rápido (0,04 s) y el de salida suave (0,1 s) para que las ventanas cortas se lean. No hay anillo aparte: la señal es solo el tinte del atacante. Es opcional y está activada por defecto; se apaga con `Enemigo.senal_parry = false` (instancia) o `AjustesEnemigo.senal_parry = false` (arquetipo), mandando la conjunción: si cualquiera está a `false`, no hay tinte. El héroe no se tiñe porque sus ataques no declaran ventana. Así se pueden ajustar tiempos sin perder la señal de un vistazo.
+
+**Guardia y stamina.** Mientras `estados.accion == "block"`, `Jugador` marca `Estado.bloqueando` y el `Estado` no recarga stamina; al soltar la guardia vuelve la recarga con su espera normal. Test: `tests/stamina_guardia.gd`.
+
+**Tests:** `tests/stamina_defensa.gd` (bloqueo con/sin stamina, guardia rota, parry y voltereta), `tests/defensa_persistente.gd` (acciones desde L1 y retorno a `block`), `tests/guarda_movimiento.gd` (salida andando/parada, cancelación por carrera y retorno a crouch), `tests/agacharse.gd` (toggle, clips y daño), `tests/bloqueo_direccional.gd` (clips de guardia), `tests/bloqueo_direccional_dano.gd` (arco frontal y golpe por la espalda), `tests/parry_ventana_enemigo.gd` (ventana por ataque, integración con el sparring y tinte azul opcional), `tests/parry_ventana_tiempo.gd` (ventana `[parry_inicio, inicio + duración]`, duración 0, legado, prioridad y tinte/parry de Warrok) y `tests/parry_bloqueo.gd`.
 
 ### Diferentes daños y recuperaciones (fase 4.5)
 
@@ -870,34 +883,57 @@ El remate es más fuerte y más lento: sube a 36 de daño directo y su recuperac
 
 **El test** es `tests/dano_combo.gd`: valores base, escala 1,0/1,0/1,2, daño final por golpe, una sola aplicación por ventana y daño del remate con la escala.
 
-### Sparring estático (plaza)
+### Sparring y enemigo con la ficha única de Warrok
 
-La plaza tiene dos sparrings de entrenamiento: `Mundo/Enemigo` (900, 620) y `Mundo/Warrok` (480, 630), ambos `estatico = true` y `atacar = true`, cada uno con su `DefinicionIA` y su propio `CerebroIA`. `Enemigo` usa `definiciones/ia/sparring.tres` y Warrok `definiciones/ia/warrok.tres`.
+Warrok es la **única** ficha de enemigo/sparring: `definiciones/warrok.tres` y
+su IA `definiciones/ia/warrok.tres`. Las escenas deciden el papel sin duplicar
+datos: `scenes/warrok.tscn` es el maniquí estático (`sparring = true`,
+`estatico = true`, `atacar = true`) y `scenes/warrok_enemigo.tscn` la variante
+de enemigo (`sparring = false`, `estatico = false`, `atacar = true`). Ambas
+comparten modelo, combo, escala 3×, IA y clips de defensa.
 
-- `estatico` solo desactiva el desplazamiento: la percepción, la memoria, los modos y la selección de ataque siguen funcionando.
-- IA pura: en `PATRULLA`/`DORMIDO` está quieto y no se gira hacia el héroe; en `SOSPECHA`/`INVESTIGAR` mira al estímulo o a la última posición conocida sin moverse; en `COMBATE` encara y ataca **solo si ve** al héroe, está dentro de `distancia_ataque` y el `cooldown_ataque` lo permite. Sin vista no persigue ni se orienta hacia la posición real.
-- `atacar = false` lo deja como maniquí que sí percibe y gira, pero nunca golpea.
-- `intervalo_estatico` y el ritmo fijo de `_control_estatico()` quedan **solo** como fallback legado para enemigos sin `DefinicionIA`; en el sparring de la plaza ya no mandan.
-- Recibir daño y las alertas de aliados también alimentan su cerebro.
-- Sigue en modo sparring: revive al morir, reinicia modo/cooldowns y vuelve a percibir.
+- `estatico` solo desactiva el desplazamiento: percepción, memoria, modos,
+  selección de ataque, guardia y esquiva siguen funcionando.
+- La IA elige entre los tres golpes del combo con `ataques_pesos` y varía el
+  cooldown/retardo con `cooldown_min/max` y `ataque_retardo_min/max`.
+- La guardia es opt-in (`puede_bloquear = true` en Warrok) y usa los clips
+  `block`/`block_react`; reduce daño, cuesta stamina y respeta el arco frontal.
+- La esquiva reactiva usa `dodge_back/forward/left/right`, i-frames y el estado
+  `roll` reutilizado; se dispara al ver el ataque del héroe o tras recibir un
+  golpe, con probabilidad, reacción y cooldown.
+- `invulnerabilidad_post_golpe` abre una ventana breve tras cada impacto para
+  romper el stunlock sin volver invulnerable al enemigo.
+- La coordinación de grupo (`grupo_activo`, `max_atacantes`, `radio_anillo`,
+  `slots_grupo`, `tiempo_token`) reparte slots angulares y limita cuántos
+  atacan a la vez; con un solo enemigo no tiene efecto.
+- `atacar = false` deja un maniquí que percibe y gira, pero no golpea.
+- `intervalo_estatico` y `_control_estatico()` quedan solo como fallback legado
+  para enemigos sin `DefinicionIA`.
+- La plaza se genera con `tools/plaza/gen_tscn.py`; no se edita a mano. El
+  generador instancia **dos Warrok**: `Mundo/Warrok` con `scenes/warrok.tscn`
+  (sparring estático) y `Mundo/Warrok2` con `scenes/warrok_enemigo.tscn`
+  (enemigo móvil). Ambos comparten ficha e IA pero tienen cerebros
+  independientes. Ya no existe el Brute `Enemigo` ni las fichas
+  `sparring.tres`/`enemigo.tres`/`ia/sparring.tres`.
 
-**Ficha del maniquí.** La plaza se genera con `tools/plaza/gen_tscn.py` y no se edita a mano. Desde la corrección de auditoría, el generador emite el contrato completo del sparring (`sparring`, `estatico`, `atacar = true`, `ps_max`, `danio`, distancias, `intervalo_estatico`, pausas, `probabilidad_parar`, `walk_speed`, velocidades y escala), así que regenerarla no borra el sparring; cualquier cambio en `scenes/plaza.tscn` debe copiarse al generador. El fallback de `scripts/enemigo.gd` carga `definiciones/sparring.tres` cuando `sparring = true` y `definiciones/enemigo.tres` en caso contrario. `sparring.tres` copia del Abade el cuerpo Brute con todas sus `animaciones_3d`, el combo `doble_tajo_y_salto` (ids, animaciones, daño, coste de stamina, `anticipacion`/`activo`/`recuperacion`, `onda` y `escala_dano`) y las velocidades de animación. Además lo escala a 2×: `zona_cuerpo.radio = 18`, `radio_pies = 9` (con `escala_heroe = 2` la cápsula queda en alto 36 y semieje 9) y las zonas de los tres ataques a radio 140 (2× los 70 del Abade, misma forma y ángulo). El daño no se duplica; solo crece la hitbox/hurtbox. La oleada del remate usa 140 × 2 = 280. Los enemigos genéricos conservan `enemigo.tres` (pastor y ataque legado de un solo golpe).
+`plaza.tscn` ya no repite valores de combate en `Mundo/Warrok2`: las dos
+instancias solo fijan la posición, y escala, vida, daño, cooldown, movimiento y
+guardia salen de `definiciones/warrok.tres` y `definiciones/ia/warrok.tres`. El
+test es `tests/sparring_estatico.gd` para el maniquí y `tests/warrok.gd` para
+ficha, clips, escenas, IA y variante de enemigo. La variedad de ataques, la
+guardia, la esquiva, el antistunlock y el grupo tienen sus propios tests
+(`tests/ia_variedad_ataques.gd`, `tests/ia_bloqueo.gd`, `tests/ia_esquiva.gd`,
+`tests/ia_poise.gd` y `tests/ia_grupo_tokens.gd`).
 
-**Impacto y reacción.** El maniquí es una instancia 2× del héroe, así que su `Cuerpo3D` usa fases de ataque (`DefinicionCuerpo.usar_fases_ataque = true` en `sparring.tres`, no el flag `sparring`) y `ControladorCombate.impacto_sincronizado`: el daño se abre con la señal `golpe_ataque` en el contacto real del hacha, no con el retardo del enemigo genérico. Al recibir un golpe corta el ataque en curso (limpia `ataque_actual`, `ataque_def`, `cola_ataque`, `ventana_activa`, `golpe_dado` y la hitbox) y reproduce `hurt`, también si el golpe le pilla en reposo; no queda un impacto pendiente del hacha. El enemigo genérico (`enemigo.tres`, sin `usar_fases_ataque`) conserva el ataque por retardo y no reacciona en reposo. La onda del remate pasa al lanzador como atacante y golpea al `grupo_objetivos` del maniquí (`heroe`); el test es `tests/sparring_onda.gd`.
+### Warrok: clips, guardia y esquiva
 
-Los overrides de `plaza.tscn` (`walk_speed = 70`, `velocidad_anim_ataque = 2`, `multiplicador_velocidad_ataque = 1`) solo afectan a la locomoción y al ataque legado; con las ventanas estándar del combo los tiempos del maniquí son los mismos que los del Abade.
+Warrok es el ogro cornudo de Mixamo (`assets/moves/Warrok`) y la referencia única de enemigo/sparring. Se genera con `assets/characters/warrok/generar_warrok.py` (mismo horneado que Brute: copia pose de hueso a hueso del rig `mixamorig:*`, 81 huesos, sin retargeting) y exporta `assets/characters/warrok/warrok.glb` (15 clips: añade `block`, `block_react` y los cuatro `dodge`) y `source/warrok.blend`. La ficha es `definiciones/warrok.tres` (vida 180; el modelo mide 2,38 m y ya igualaba al Brute a escala 1,0, y la escena lo lleva a `escala_heroe = 3.0`), la IA `definiciones/ia/warrok.tres` (arquetipo BRUTO, semilla 1) y las escenas `scenes/warrok.tscn` (sparring) y `scenes/warrok_enemigo.tscn` (enemigo). **Colocación y tamaño:** `tools/plaza/gen_tscn.py` instancia `scenes/warrok.tscn` como `Mundo/Warrok` (sparring estático) en (480, 630) y `scenes/warrok_enemigo.tscn` como `Mundo/Warrok2` (enemigo móvil) en (900, 620). Ambos quedan en la banda delantera de la explanada, dentro del encuadre completo (1344×756), separados por 420 px y con el héroe (359, 401) a 259 px del sparring y a ~590 px del enemigo. Se comprobó contra los `strips` de `D['manzanas']`/`D['sprites']`: en el sparring, las tiras de Manzana7 con base 754 empiezan en y 675 (45 px bajo sus pies); en el enemigo, las de Manzana6 con base 754 empiezan en y 638, 18 px bajo sus pies. El quiosco (base ≈ 552), las farolas y las casas cercanas quedan detrás en el Y-sort, así que ninguno de los dos queda tapado por una tira de edificio. La escena se regenera con el pipeline, no se edita a mano. La escala es `escala_heroe = 3.0`: el modelo ronda 140 px de alto, la colisión de pies sale de `radio_pies = 9` × 3 ≈ 27 px y la hurtbox efectiva de `zona_cuerpo.radio = 14` × `factor_perspectiva` (×3 con la perspectiva) ≈ 40 px, sin duplicar la escala en la ficha (`Hitbox.alcanza()` ya multiplica la hurtbox por `factor_perspectiva`). La barra de vida usa `distancia_cabeza` × `factor_perspectiva` y se queda sobre la cabeza, legible. Cada instancia crea su propio `CerebroIA` (percepción, memoria, modos, coordinación de grupo y decisiones propias) y lee `definicion.ia`. La colocación concreta en la plaza la decide el pipeline de `tools/plaza/` y el agente `escenas`; los tests de IA no dependen de esas coordenadas.
 
-Con `estatico = false` vuelve la IA normal: perseguir, atacar al alcance y deambular (si `atacar` sigue activo).
+**Clips.** `idle` (Zombie Idle), `walk` (Zombie Running remuestreado), `run` (Zombie Running), `attack` (Zombie Attack(1), 15..55), `attack2` (Zombie Punching, 20..55), `attack3` (Zombie Kicking, 8..50), `hurt` (Zombie Reaction Hit, 1..45), `die` (Zombie Death, 1..80), `levantarse` (Zombie Stand Up(1), 1..80), `block` (Standing Block Idle), `block_react` (Standing Block React Large) y `dodge_back/forward/left/right` (Standing Dodge*). Los clips de guardia y esquiva vienen del set Brute (mismo rig Mixamo) porque el set de Warrok no los trae; la raíz horizontal se anula y el desplazamiento lo ejecuta el controlador 2D. Los cuatro FBX de esquiva viven en `assets/moves/Warrok/` (carpeta local).
 
-El test es `tests/sparring_estatico.gd`. El contrato del moveset (ficha, modelo, clips, combo, zonas ×2, fases por datos y sincronización) lo fija `tests/sparring_movset.gd`, la cancelación/reacción al daño `tests/sparring_golpe.gd` y la onda que daña al héroe `tests/sparring_onda.gd`.
+**Guardia, esquiva y grupo.** La guardia es opt-in (`puede_bloquear = true` en Warrok); `bloqueo_probabilidad`, `bloqueo_duracion`, `bloqueo_cooldown` y `bloqueo_distancia` deciden cuándo cubrirse. La esquiva reactiva usa `probabilidad_esquiva`, `cooldown_esquiva`, `reaccion_esquiva` y `esquivar_tras_golpe`; el estado es `roll`, pero el clip es `dodge_*` y el desplazamiento/i-frames son los de la voltereta. `invulnerabilidad_post_golpe` (0,25 s por defecto) abre una ventana breve tras cada impacto para evitar el stunlock. La coordinación de grupo (`grupo_activo`, `max_atacantes`, `radio_anillo`, `slots_grupo`, `tiempo_token`) reparte slots angulares y limita los atacantes simultáneos; con un solo enemigo no tiene efecto. Los maniquíes `estatico = true` no usan guardia, esquiva ni protección post-golpe: siguen siendo el blanco de las mediciones de daño y combos.
 
-### Warrok (segundo sparring estático)
-
-Warrok es el ogro cornudo de Mixamo (`assets/moves/Warrok`) y el segundo maniquí de entrenamiento. Se genera con `assets/characters/warrok/generar_warrok.py` (mismo horneado que Brute: copia pose de hueso a hueso del rig `mixamorig:*`, 81 huesos, sin retargeting) y exporta `assets/characters/warrok/warrok.glb` (13,3 MB, 9 clips) y `source/warrok.blend`. La ficha es `definiciones/warrok.tres` (vida 180; el modelo mide 2,38 m y ya igualaba al Brute a escala 1,0, y la escena lo lleva a `escala_heroe = 3.0`), la IA `definiciones/ia/warrok.tres` (arquetipo BRUTO, semilla 1) y la escena reutilizable `scenes/warrok.tscn`. **Colocación y tamaño:** `tools/plaza/gen_tscn.py` instancia `scenes/warrok.tscn` como `Mundo/Warrok` en (480, 630), la banda delantera de la explanada: entra en el encuadre completo de la plaza (1344×756, la vista entera), queda a 259 px del abade y a 420 px del sparring anterior, con 115 px libres hasta el muro más cercano y sin ninguna tira de manzana/objeto con base > 630 que cruce su caja visual (140×180 a escala ×3). Se comprobó contra los `strips` de `D['manzanas']`/`D['sprites']`: el quiosco (base ≈ 552), las farolas y las casas cercanas quedan detrás en el Y-sort, así que Warrok se dibuja delante y no lo tapan. La escena se regenera con el pipeline, no se edita a mano. La escala es `escala_heroe = 3.0`: el modelo ronda 140 px de alto, la colisión de pies sale de `radio_pies = 11` × 3 ≈ 33 px y la hurtbox efectiva de `zona_cuerpo.radio = 14` × `factor_perspectiva` (×3 con la perspectiva) ≈ 40 px, sin duplicar la escala en la ficha (`Hitbox.alcanza()` ya multiplica la hurtbox por `factor_perspectiva`). La barra de vida usa `distancia_cabeza` × `factor_perspectiva` y se queda sobre la cabeza, legible. Los dos sparrings son independientes: `Enemigo` crea su `CerebroIA` y Warrok el suyo (percepción, memoria y modos propios) y cada uno lee su `definicion.ia`; `tests/sparring_estatico.gd` y `tests/warrok.gd` lo comprueban sobre la plaza, y `warrok.gd` recorre además las tiras del `Mundo`: falla si alguna `Sprite2D` con base mayor que sus pies cruza su caja visual (queda tapado por el Y-sort).
-
-**Clips.** `idle` (Zombie Idle), `walk` (Zombie Running remuestreado a 41 frames), `run` (Zombie Running, 25 frames), `attack` (Zombie Attack(1), 15..55), `attack2` (Zombie Punching, 20..55), `attack3` (Zombie Kicking, 8..50), `hurt` (Zombie Reaction Hit, 1..45), `die` (Zombie Death, 1..80) y `levantarse` (Zombie Stand Up(1), 1..80). No se hornean `turn`/`change_direction` (el enemigo usa orientación continua y la IA no dispara un clip de giro) ni bloqueo/magia (el enemigo actual no los usa).
-
-**Medición de parry.** Para cada ataque se importó el FBX en Blender y se midió la muñeca o el tobillo respecto a la cadera (`head` del hueso, 30 fps), contrastando la posición con el pico de velocidad del miembro. El contacto es la máxima extensión hacia delante (−Y) del miembro que golpea; `impactos_golpe = (frame_contacto − src_ini) / (src_fin − src_ini)` y `fases_golpe` va del inicio del barrido al final del seguimiento. La animación se retima con `anticipacion`/`activo`/`recuperacion`, así que el contacto visual cae en `anticipacion` y el aviso de parry se abre `ventana_parry` segundos antes.
+**Medición de parry.** Para cada ataque se importó el FBX en Blender y se midió la muñeca o el tobillo respecto a la cadera (`head` del hueso, 30 fps), contrastando la posición con el pico de velocidad del miembro. El contacto es la máxima extensión hacia delante (−Y) del miembro que golpea; `impactos_golpe = (frame_contacto − src_ini) / (src_fin − src_ini)` y `fases_golpe` va del inicio del barrido al final del seguimiento. La animación se retima con `anticipacion`/`activo`/`recuperacion`, así que el contacto visual cae en `anticipacion` y la ventana de parry se abre `ventana_parry` segundos antes.
 
 | Golpe | Clip / recorte | Contacto | `anticipacion` / `activo` / `recuperacion` | `ventana_parry` | `fases_golpe` | `impactos_golpe` |
 |---|---|---|---:|---:|---|---:|
@@ -905,7 +941,11 @@ Warrok es el ogro cornudo de Mixamo (`assets/moves/Warrok`) y el segundo maniqu�
 | `attack2` | Punching, 20..55 | f39 | 0,60 / 0,15 / 0,45 s | 0,06 s | [0,37, 0,69] | 0,543 |
 | `attack3` | Kicking, 8..50 | f27 | 0,45 / 0,12 / 0,40 s | 0,07 s | [0,17, 0,71] | 0,452 |
 
-Los tres golpes son normales: `parryable = true`, sin `onda`, sin carga y sin variante corta; el combo `golpes_de_warrok` («Golpes de Warrok») tiene tres entradas. Las zonas son conos de radio 140/145/135 px y el cuerpo usa `radio_pies = 11` y hurtbox 14. El test es `tests/warrok.gd`: ficha, clips reales del GLB, ventanas, fases, IA y montaje de la escena.
+Los tres golpes son normales: `parryable = true`, sin `onda`, sin carga y sin variante corta; el combo `golpes_de_warrok` («Golpes de Warrok») tiene tres entradas. Las zonas son conos de radio 140/145/135 px y el cuerpo usa `radio_pies = 9` y hurtbox 14. El test es `tests/warrok.gd`: ficha, clips reales del GLB, ventanas, fases, IA y montaje de la escena.
+
+### Arissa (modelo preparado, sin uso todavía)
+
+Arissa es un personaje Mixamo de 1,80 m (73 huesos, mallas Body/Cloak/Skirt/Weapons y tres texturas de 1024²) que se usará más adelante. El FBX fuente vive en `assets/source/Arissa.fbx` y el pipeline `assets/characters/arissa/generar_arissa.py` limpia la acción de bind y exporta `assets/characters/arissa/arissa.glb` (4,5 MB, 4 mallas, 3 texturas incrustadas, sin animaciones) y `source/arissa.blend`. Todavía no hay ficha, escena ni clips: se prepararán cuando se vaya a usar. El test `tests/arissa_asset.gd` comprueba que el GLB importa, las cuatro mallas, el esqueleto de 73 huesos, las texturas y la altura. Regeneración: `blender --background --python assets/characters/arissa/generar_arissa.py`.
 
 ### Fase IA 8.0 — Esqueleto y compatibilidad (✅)
 
@@ -913,7 +953,7 @@ La IA nueva empezó a existir sin cambiar el comportamiento visible. `Definicion
 
 - `scripts/ia/definiciones/definicion_ia.gd` y `definicion_percepcion.gd`: datos del arquetipo y de la percepción (visión, oído, consciencia y agresión) con los valores del roadmap. `combate`, `movimiento`, `grupo` y `jefe` quedan como TODO para sus fases.
 - `scripts/ia/cerebro_ia.gd`, `percepcion_enemigo.gd`, `memoria_enemigo.gd`, `maquina_modos_ia.gd` y `depuracion_ia.gd`: en 8.0 eran un esqueleto sin lógica (`PercepcionEnemigo.visible()` devolvía false); la fase 8.1 los activa.
-- `definiciones/ia/sparring.tres`: ficha de IA del maniquí, asignada desde `definiciones/sparring.tres`. `definiciones/enemigo.tres` sigue sin IA y usa el fallback legado.
+- `definiciones/ia/warrok.tres`: única ficha de IA (asignada desde `definiciones/warrok.tres`). El clon sin `ia` se usa en tests para conservar el cerebro LEGADO.
 
 El test es `tests/ia_compatibilidad.gd`: ficha, valores por defecto, modo inicial, `actualizar()` sin mover/atacar y sparring estático con IA (no se desplaza, recibe daño, alerta aliados y no usa `_control_estatico`). La fase 8.1 (percepción y memoria) lo sustituye por la IA activa.
 
@@ -934,7 +974,67 @@ Los enemigos que tienen `DefinicionIA` dejan de estar en `LEGADO` y arrancan en 
 
 Parámetros nuevos de `DefinicionPercepcion`: `oido_intervalo` (0,5 s) y `ver_a_traves_de_paredes` (false). El resto ya existía en 8.0.
 
-Tests: `tests/ia_vision_cono.gd` (delante/lateral/detrás, borde, burbuja, muro, ángulo isométrico, héroe muerto), `tests/ia_percepcion.gd` (sube/baja la consciencia, `SOSPECHA`/`COMBATE`, muro, daño), `tests/ia_memoria.gd` (objetivo, última posición, presupuesto, limpieza del rastro, olvido por muerte), `tests/ia_oido.gd` (ataque/correr/magia/andar lejos, sin llegar a `COMBATE`), `tests/ia_alerta_aliados.gd` (radio, última posición, `heredar_objetivo`, caducidad, sin bucles), `tests/ia_combate_reloj.gd` (salida por memoria y ruido nuevo), `tests/ia_compatibilidad.gd` (el sparring con IA arranca en `PATRULLA`; el genérico sin IA sigue en `LEGADO`; el estático recibe daño y alertas, y alerta a los aliados) y `tests/sparring_estatico.gd` (sin desplazamiento, IA pura, alcance/cooldown, `atacar=false`, oído y revivir). La fase 8.2 (navegación y spacing) es la siguiente.
+Tests: `tests/ia_vision_cono.gd` (delante/lateral/detrás, borde, burbuja, muro, ángulo isométrico, héroe muerto), `tests/ia_percepcion.gd` (sube/baja la consciencia, `SOSPECHA`/`COMBATE`, muro, daño), `tests/ia_memoria.gd` (objetivo, última posición, presupuesto, limpieza del rastro, olvido por muerte), `tests/ia_oido.gd` (ataque/correr/magia/andar lejos, sin llegar a `COMBATE`), `tests/ia_alerta_aliados.gd` (radio, última posición, `heredar_objetivo`, caducidad, sin bucles), `tests/ia_combate_reloj.gd` (salida por memoria y ruido nuevo), `tests/ia_compatibilidad.gd` (el sparring con IA arranca en `PATRULLA`; el genérico sin IA sigue en `LEGADO`; el estático recibe daño y alertas, y alerta a los aliados) y `tests/sparring_estatico.gd` (sin desplazamiento, IA pura, alcance/cooldown, `atacar=false`, oído y revivir).
+
+### Fase IA 8.2 — Navegación y movimiento táctico (🔄 en curso)
+
+**Objetivo:** dejar de perseguir en línea recta y ocupar espacio. En curso: la
+navegación, el spacing, la patrulla y el leash ya están implementados; la
+selección de ataques con utilidad y la telegrafía son de 8.3.
+
+- **`NavegacionEnemigo`** (`scripts/ia/navegacion_enemigo.gd`): si hay una
+  `NavigationRegion2D`, usa `NavigationAgent2D` con `get_next_path_position()`,
+  repath cada `repath_intervalo` y `path_max_distance`. Sin navmesh cae a
+  steering directo con un rayo de esquiva contra `Capas.MUNDO`. El atasco se
+  mide con la velocidad real **y con el progreso**: se compara el
+  desplazamiento neto con el recorrido acumulado en `umbral_atasco`, así se
+  detecta el empuje/oscilación contra una cara aunque el cuerpo no llegue a
+  velocidad 0. Al detectarlo se activa una **maniobra de escape** de
+  `duracion_escape` (0,45 s) hacia la normal del contacto o lateral/atrás, se
+  fuerza repath y, si persiste tras `reintentos_atasco`, se busca una posición
+  libre cercana con la cápsula real y se deja pendiente un desplazamiento corto
+  (sin atravesar muros). Solo si no hay hueco se entra en `VOLVER`.
+- **`NavegacionEnemigo.evitar()`**: prueba la dirección original a 8/16/24/radio
+  real con un abanico fino de ángulos (±15°, ±30°…180°) y usa `test_move` con
+  la cápsula real. Si todo está bloqueado devuelve una dirección de
+  retroceso/lateral, no la original; el resultado se cachea 0,12 s para no
+  repetir el abanico cada frame. El lado de rodeo es persistente para que un
+  cuerpo grande no alterne arriba/abajo en la misma cara. El steering directo
+  usa ese mismo lado.
+- **Capa de navegación opcional** (`scripts/ia/capa_navegacion.gd`): las escenas
+  generadas no se editan a mano. La primera vez que un enemigo móvil necesita
+  navegar se crea en runtime un `NavigationPolygon` con el rectángulo del
+  `Fondo` y se hornea usando los `StaticBody2D` de `Capas.MUNDO` (los `Muros`)
+  como obstáculos. Si no hay fondo/malla, se usa el fallback. El navmesh usa el
+  radio real de los pies (`radio_pies × escala_heroe`, con margen de 6 px) o
+  `radio_navegacion` si se declara; si ya existía una región creada por esta
+  capa con un radio menor, se reconstruye al pedir uno mayor. Limitación: el
+  navmesh es una capa de runtime, no un recurso horneado en el `.tscn`.
+  Warrok usa `radio_pies = 9` a escala 3 → **27 px físicos** (cápsula de 54 px
+  de alto); la hurtbox del torso no cambia.
+- **`MovimientoTacticoIA`** (`scripts/ia/movimiento_tactico_ia.gd`): spacing con
+  `distancia_preferida` y `banda_muerta` (histéresis, sin vibrar), retroceso si
+  el objetivo entra en `distancia_retroceso`, strafe/orbita con
+  `strafe_radio`/`strafe_cambio` y separación de aliados con caché de 4 Hz.
+  Todas las distancias son píxeles de pantalla; las direcciones se calculan en
+  suelo (`pantalla_a_suelo`).
+- **Patrulla y leash** (`Enemigo` + `CerebroIA`): rutas con
+  `patrulla_puntos` relativos al hogar, pausas e ida/vuelta; si no hay puntos,
+  circuito determinista con la semilla. `leash_radio`/`leash_tiempo` llevan a
+  `VOLVER`; al llegar se cura, se reinician cooldowns y se vuelve a `PATRULLA`.
+- **Animaciones**: `Personaje._aplicar_definicion()` parte del mapping del
+  enemigo (duplicado) y rellena claves vacías con `abade.tres`
+  (`DefinicionCuerpo.animaciones_3d`). El fallback solo aporta el **nombre
+  lógico**: el cuerpo 3D comprueba `tiene(clip)`; si el GLB del enemigo no trae
+  ese clip, `animacion.puede()` es false y la IA cae a walk/idle. Para
+  esqueletos distintos hay que retargetear o usar el modelo Brute (sparring).
+- **Tests:** `tests/ia_navegacion.gd` (horneado, path following, rodear pared),
+  `tests/ia_atasco.gd` (velocidad 0 → repath → VOLVER), `tests/ia_desatasco.gd`
+  (Warrok 3× contra una caja con y sin navmesh, radio y reconstrucción),
+  `tests/ia_leash.gd` (radio y tiempo, curación y cooldown),
+  `tests/ia_patrulla.gd` (ruta, pausas, ida/vuelta y circuito determinista) e
+  `tests/ia_spacing.gd` (banda muerta, separación, no apilarse y retroceso). Los
+  `ia_*` de 8.1 siguen pasando.
 
 El mundo sigue siendo 2D (`CharacterBody2D`, colisiones 2D, Y-sort) con el cuerpo 3D renderizado en un SubViewport; el roadmap habla de `CharacterBody3D`/`Area3D`, pero se mantiene el mundo 2D para no romper escenarios ni colisiones. Las hitbox/hurtbox se resuelven por datos en lugar de con Area.
 
@@ -946,23 +1046,68 @@ Para crear un personaje nuevo:
 
 Hit zones: se resuelven por datos (círculo, cono o rectángulo), sin Area2D. Cada ataque define su zona y cada personaje su hurtbox (`zona_cuerpo`).
 
-Ajustes por escena: la definición solo sobrescribe los campos que siguen en su valor por defecto; si una escena fija `walk_speed`, `usar_perspectiva`, etc., se respeta (por ejemplo, el abade de Santa Eufemia conserva 150 px/s).
+Ajustes por escena: la definición solo sobrescribe los campos que siguen en su valor por defecto; si una escena fija `walk_speed`, `usar_perspectiva`, etc., se respeta (por ejemplo, el abade de Santa Eufemia conserva 150 px/s). En los enemigos hay una capa más: la instancia manda sobre `DefinicionIA.ajustes` y esta sobre los defaults (ver «Ajustes de enemigo por capas»).
 
-Fijado de objetivo: L3 (mando) o Tab (teclado) fija al enemigo **visible o alertado** más cercano y lo mantiene fijado hasta volver a pulsar; R3 o R pasa al siguiente visible o alertado; con más de un enemigo y uno fijado, un flick del stick derecho elige el visible o alertado en esa dirección (si no hay ninguno en ella, cicla). Con un solo enemigo el stick no cambia nada. Un enemigo con `DefinicionIA` alertado (SOSPECHA, INVESTIGAR o COMBATE, o consciencia ≥ `sospecha_umbral`) se puede adquirir aunque una pared corte la línea de visión, pero debe seguir en pantalla: un alertado fuera de cámara no se adquiere. Los enemigos sin ficha de IA (LEGADO) mantienen el requisito de visión. Una vez fijado, el objetivo se conserva aunque pierda la alerta, salga de pantalla o quede tras una pared; solo se abandona al soltarlo. Si el objetivo muere o desaparece y queda al menos otro candidato, el relevo es automático al más cercano pasando por `fijar()` (mirada, barra y marcador), sin soltar el modo fijado ni dejar huérfano el marcador anterior; si no queda ninguno, el fijado sigue activo sin objetivo ni marcador y no se reengancha cuando aparezca otro más tarde. En el sparring la muerte es temporal: se releva igual al morir y al revivir ya no recupera el fijado salvo que se vuelva a fijar. El fijado no permite golpear a través del muro: `Hitbox` sigue comprobando la línea de visión. Tests: `tests/fijado_alerta.gd` y `tests/fijado_relevo.gd` (relevo por muerte y desaparición, sin candidatos, respeto a la lista y sparring). El héroe mira al enemigo fijado, puede moverse en cualquier dirección y dirige hacia él sus golpes y magias. El héroe usa el modelo Brute con esqueleto y hacha; el maniquí de la plaza usa la misma ficha Brute (`sparring.tres`) y los enemigos genéricos mantienen el pastor (`enemigo.tres`). Ambos van por el mismo cuerpo 3D isométrico y orientación continua de 360°.
+Fijado de objetivo: L3 (mando) o Tab (teclado) fija al enemigo **visible o alertado** más cercano y lo mantiene fijado hasta volver a pulsar; R3 o R pasa al siguiente visible o alertado; con un enemigo fijado y al menos otro visible o alertado, el stick derecho elige el de la dirección del flick (si no hay ninguno en ella, cicla), también cuando el fijado se salió de pantalla, y repite cada `espera_stick_objetivo` mientras siga desviado. Con un solo enemigo seleccionable no cambia nada. Un enemigo con `DefinicionIA` alertado (SOSPECHA, INVESTIGAR o COMBATE, o consciencia ≥ `sospecha_umbral`) se puede adquirir aunque una pared corte la línea de visión, pero debe seguir en pantalla: un alertado fuera de cámara no se adquiere. Los enemigos sin ficha de IA (LEGADO) mantienen el requisito de visión. Una vez fijado, el objetivo se conserva aunque pierda la alerta, salga de pantalla o quede tras una pared; solo se abandona al soltarlo. Si el objetivo muere o desaparece y queda al menos otro candidato, el relevo es automático al más cercano pasando por `fijar()` (mirada, barra y marcador), sin soltar el modo fijado ni dejar huérfano el marcador anterior; si no queda ninguno, el fijado sigue activo sin objetivo ni marcador y no se reengancha cuando aparezca otro más tarde. En el sparring la muerte es temporal: se releva igual al morir y al revivir ya no recupera el fijado salvo que se vuelva a fijar. El fijado no permite golpear a través del muro: `Hitbox` sigue comprobando la línea de visión. Tests: `tests/fijado_alerta.gd` y `tests/fijado_relevo.gd` (relevo por muerte y desaparición, sin candidatos, respeto a la lista y sparring). El héroe mira al enemigo fijado, puede moverse en cualquier dirección y dirige hacia él sus golpes y magias. El héroe usa el modelo Brute con esqueleto y hacha; el maniquí de la plaza y el enemigo comparten la ficha única de Warrok (`warrok.tres`). Ambos van por el mismo cuerpo 3D isométrico y orientación continua de 360°.
 
-Rayo: se carga manteniendo **L2** o C; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; cuesta 8 de stamina y, si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Si el parry acierta y se sigue manteniendo cubrirse, vuelve al bloqueo en lugar de quedar en idle; si falla, la defensa persistente también retoma `block` mientras L1 siga pulsado. Cubrirse: L1 o Z; reduce el daño, se puede andar al 45 % con los clips compuestos `defense_walk*` y el golpe lanza al héroe hacia atrás; cada impacto cuesta 10 de stamina y sin ella la guardia se rompe. Al soltar la guardia estando de pie y parado se reproduce `levantarse`; agachado se vuelve a cuclillas. Agacharse: cuadrado o Ctrl (toggle persistente, no corre, no reduce daño). Poción: **cruceta arriba** o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. La cruceta ya no mueve: el desplazamiento es el stick izquierdo o WASD/flechas. Correr con R2; atacar con X/cruz; rodar con círculo (dirección del stick izquierdo; cuesta 25 de stamina y sin ella no arranca). Desde la guardia arrancan ataque, voltereta, poción, magia y parry, y al terminar se vuelve a `block` si L1 sigue pulsado. El enemigo de la plaza es un sparring con IA: `estatico = true` (no se desplaza) y `atacar = true` (golpea cuando percibe al héroe, dentro de `distancia_ataque` y con `cooldown_ataque`). Con `atacar = false` sigue percibiendo y girando, pero no golpea.
+Rayo: se carga manteniendo **L2** o C; un toque corto cancela la carga sin gastar magia ni disparar. Parry: R1 o V; cuesta 8 de stamina y, si coincide con la ventana del golpe enemigo, lo anula y aturde al enemigo 2,2 s. Si el parry acierta y se sigue manteniendo cubrirse, vuelve al bloqueo en lugar de quedar en idle; si falla, la defensa persistente también retoma `block` mientras L1 siga pulsado. Cubrirse: L1 o Z; reduce el daño, se puede andar al 45 % con los clips compuestos `defense_walk*` y el golpe lanza al héroe hacia atrás; cada impacto cuesta 10 de stamina y sin ella la guardia se rompe. Al soltar la guardia estando de pie y parado se reproduce `levantarse`; agachado se vuelve a cuclillas. Agacharse: cuadrado o Ctrl (toggle persistente, no corre, no reduce daño). Poción: **cruceta arriba** o E; 2 s bebiendo e indefenso, y al terminar recupera todos los PS. La cruceta ya no mueve: el desplazamiento es el stick izquierdo o WASD/flechas. Correr con R2; atacar con X/cruz; rodar con círculo (dirección del stick izquierdo; cuesta 25 de stamina y sin ella no arranca). Desde la guardia arrancan ataque, voltereta, poción, magia y parry, y al terminar se vuelve a `block` si L1 sigue pulsado. La plaza tiene dos Warrok: `Mundo/Warrok` es el sparring estático (`estatico = true`, no se desplaza) y `Mundo/Warrok2` el enemigo móvil (`estatico = false`, persigue). Ambos llevan `atacar = true` (golpean cuando perciben al héroe, dentro de `distancia_ataque` y con `cooldown_ataque`). Con `atacar = false` siguen percibiendo y girando, pero no golpean.
 
 El stick izquierdo se lee por ejes crudos, no por acciones digitales, para conservar el ángulo analógico. El primer golpe de Brute arranca con el 60 % de la carga (`carga_primer_ataque = 0.6`) y, desde la fase 3, el ataque compromete al personaje: no se camina mientras dura. Los combos están siempre activos: pulsar dentro de la ventana encadena el revés y el giro bajo, y el tercero remata con la onda expansiva.
 
-Ajustes de combate del héroe Brute: `walk_speed = 85`, `multiplicador_velocidad_ataque = 1.15`, `duracion_ataque = 0.85` s (base; el modelo estándar de los ataques usa anticipación/activo/recuperación, así que `velocidad_animacion` ya no interviene en ellos) y `recuperacion_tras_combo = 0.8` s. El primer y el segundo golpe salen del ataque doble `Combo Attack Ver. 3`; el tercero mantenido es el `Run Jump Attack` y el corto es `attack3_simple` (Downward). El maniquí de la plaza usa la ficha del héroe (`sparring.tres`) con su multiplicador a `1.0`; los enemigos genéricos conservan el ataque de pastor.
+Ajustes de combate del héroe Brute: `walk_speed = 85`, `multiplicador_velocidad_ataque = 1.15`, `duracion_ataque = 0.85` s (base; el modelo estándar de los ataques usa anticipación/activo/recuperación, así que `velocidad_animacion` ya no interviene en ellos) y `recuperacion_tras_combo = 0.8` s. El primer y el segundo golpe salen del ataque doble `Combo Attack Ver. 3`; el tercero mantenido es el `Run Jump Attack` y el corto es `attack3_simple` (Downward). El enemigo/sparring usa la ficha de Warrok, independiente de la del héroe y con su propio multiplicador.
 
 Oclusión: la ventana de transparencia vuelve a aplicarse al edificio entero (no tira a tira). No se abre hasta que el abade está al menos `margen_oclusion = 12` px (a escala 1) por detrás de la base del edificio, para no transparentar casas que quedan detrás del héroe.
 
-Sparring: activo en la plaza con `sparring = true` en el héroe y en el enemigo. Al llegar a 0 PS ambos reproducen el move de muerte y, tras `tiempo_revivir = 1.4` s, vuelven a la vida con la barra llena; no desaparecen. El enemigo sigue luchando en este modo.
+Sparring: activo en la plaza con `sparring = true` en el héroe y en `Mundo/Warrok` (el sparring estático). Al llegar a 0 PS ambos reproducen el move de muerte y, tras `tiempo_revivir = 1.4` s, vuelven a la vida con la barra llena; no desaparecen. `Mundo/Warrok2` es el Warrok móvil (`sparring = false`, `estatico = false`): muere de forma definitiva y ataca/persigue con su propio cerebro. El antiguo Brute `Enemigo` ya no existe.
 
 Ataque tras voltereta: si se pulsa ataque mientras se rueda, al terminar el rodar el héroe ejecuta una patada (`Standing Melee Attack Kick`) en la misma dirección de la rodada y deja una marca de derrape en el suelo. Ese golpe tiene una fase de reposo forzada y no deja mover al héroe. Brute no trae la estela recta del pastor, así que se ejecuta sin ella.
 
 Interrupción por impacto: el primer golpe que impacta cancela el ataque que el rival tuviera en curso. Si el héroe golpea al enemigo mientras este carga un ataque, ese ataque ya no sale; y lo mismo al revés.
+
+### Ajustes de enemigo por capas (parametrización)
+
+Cada arquetipo de enemigo comparte el bloque `AjustesEnemigo`
+(`scripts/ia/definiciones/ajustes_enemigo.gd`), asignado en
+`DefinicionIA.ajustes`. Es el mismo esquema para todos; los campos no usados se
+quedan en 0 y se ignoran.
+
+| Campo | Tipo | Uso |
+|---|---|---|
+| `escala` | `float` | Tamaño visual (equivale a `escala_heroe`). 0 = no sobrescribe. |
+| `radio_pies` | `float` | Huella de la colisión de los pies (px antes de la escala). 0 = no sobrescribe. |
+| `distancia_ataque` | `float` | Distancia (px de pantalla) a la que ataca. 0 = no sobrescribe. |
+| `distancia_persecucion` | `float` | Distancia de persecución del cerebro legado. 0 = no sobrescribe. |
+| `cooldown_ataque` | `float` | Segundos entre ataques. 0 = no sobrescribe. |
+| `parry_inicio` | `float` | Ventana de parry por defecto de sus ataques (segundos desde el inicio). 0 = no declara. |
+| `parry_duracion` | `float` | Duración de esa ventana por defecto. 0 = hasta el impacto. |
+| `parryable` | `bool` | `false` veta el parry de todos los golpes del arquetipo. |
+
+**Precedencia: instancia > ficha > default.**
+
+1. El valor escrito en la instancia de escena manda siempre que se haya cambiado
+   respecto de su default (`Enemigo.DISTANCIA_ATAQUE`, `Personaje.radio_pies`,
+   etc.). Dos instancias del mismo enemigo pueden afinarse por separado en el
+   Inspector.
+2. Si la instancia sigue en su default, se aplica `DefinicionIA.ajustes`.
+3. Sin ajustes, se mantienen los defaults de `Personaje`/`Enemigo`.
+
+`Enemigo.parry_inicio/parry_duracion` son los overrides de instancia de la
+ventana por defecto (0 = usar la ficha o el modo legado del ataque).
+`Enemigo._aplicar_ajustes()` corre **antes** de `Personaje._ready()`: escala y
+radio de pies alimentan el montaje del cuerpo y la colisión, y
+`_aplicar_definicion()` los respeta como si fueran overrides de escena.
+`Enemigo.ventana_parry_defecto()` devuelve la ventana ya resuelta para
+`ControladorCombate`.
+
+Ficha actual única: `definiciones/ia/warrok.tres` (escala 3.0, 120/320 px, 2.8 s).
+`scenes/warrok.tscn` y `scenes/warrok_enemigo.tscn` no repiten esos valores: los
+heredan de su ficha. Los nodos `Mundo/Warrok` y `Mundo/Warrok2` de
+`scenes/plaza.tscn` pertenecen al pipeline `tools/plaza/` y solo fijan la
+posición: ya no conservan overrides de combate ni de movimiento.
+
+El test es `tests/ia_ajustes.gd`: fichas, capas instancia/ficha/default, dos
+instancias con valores distintos, tamaño de los pies, ventana de parry por
+defecto en `ControladorDefensa` y veto `parryable`.
 
 ## Progreso del roadmap de HUD
 

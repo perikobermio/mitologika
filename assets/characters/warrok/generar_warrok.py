@@ -174,6 +174,30 @@ hornear_mixamo(os.path.join(MOVES, "Zombie Punching.fbx"), "attack2",
 hornear_mixamo(os.path.join(MOVES, "Zombie Kicking.fbx"), "attack3",
                src_ini=8, src_fin=50, quitar_raiz_xz=True)
 
+# Guardia (IA enemiga): el set de Warrok no trae clips de bloqueo, así que se
+# hornean los del set Brute, que comparte el rig Mixamo de 81 huesos. `block`
+# es el bucle de guardia y `block_react` la reacción al golpe bloqueado. La
+# raíz horizontal se anula para que cubrirse no desplace al enemigo; el
+# movimiento táctico 2D sigue siendo el único que traslada el cuerpo.
+hornear_mixamo(os.path.join(RAIZ, "assets", "moves", "Brute",
+                            "Standing Block Idle.fbx"), "block",
+               quitar_raiz_xz=True)
+hornear_mixamo(os.path.join(RAIZ, "assets", "moves", "Brute",
+                            "Standing Block React Large.fbx"), "block_react",
+               quitar_raiz_xz=True)
+
+# Esquivas direccionales (IA enemiga). Se hornean cuatro clips del set Brute
+# (mismo rig Mixamo) para que la IA pueda escapar del ataque del héroe con una
+# voltereta corta. La raíz horizontal se anula: el desplazamiento lo ejecuta el
+# controlador 2D (`ControladorDefensa.empezar_esquiva`) con i-frames.
+for archivo, nombre in [
+    ("Standing Dodge Backward.fbx", "dodge_back"),
+    ("Standing Dodge Forward.fbx", "dodge_forward"),
+    ("Standing Dodge Left.fbx", "dodge_left"),
+    ("Standing Dodge Right.fbx", "dodge_right"),
+]:
+    hornear_mixamo(os.path.join(MOVES, archivo), nombre, quitar_raiz_xz=True)
+
 # Reacción al daño, muerte y levantarse. La reacción base no desplaza la raíz;
 # la variante (1) sí avanza 0,75 m, así que se descarta para no arrastrar al
 # enemigo al recibir un golpe.

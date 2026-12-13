@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" uid="uid://vf6mkohyspac" path="res://scenes/abade.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://b4f56dpqmttdm" path="res://scripts/enemigo.gd" id="2_enemigo"]
+[ext_resource type="Resource" path="res://definiciones/warrok.tres" id="3_ficha"]
+
+[node name="WarrokEnemigo" instance=ExtResource("1_base")]
+script = ExtResource("2_enemigo")
+definicion = ExtResource("3_ficha")
+atacar = true
+estatico = false
+sparring = false
+usar_perspectiva = true
+pose_bloqueo = 0.35
+fases_golpe = {
+"attack": [0.2, 0.62],
+"attack2": [0.37, 0.69],
+"attack3": [0.17, 0.71]
+}
+impactos_golpe = {
+"attack": 0.45,
+"attack2": 0.543,
+"attack3": 0.452
+}

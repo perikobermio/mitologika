@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DefinicionPersonaje" format=3]
+[gd_resource type="Resource" script_class="DefinicionPersonaje" format=3 uid="uid://baq2na7eneycr"]
 
 [ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_ataque"]
 [ext_resource type="Script" uid="uid://cbywfi54lj73m" path="res://scripts/definiciones/definicion_zona.gd" id="2_zona"]
@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://bdxpmpcx0kj4k" path="res://scripts/definiciones/definicion_movimiento.gd" id="5_movimiento"]
 [ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="6_personaje"]
 [ext_resource type="Script" uid="uid://cqvudpnjch8sj" path="res://scripts/definiciones/definicion_combo.gd" id="7_combo"]
-[ext_resource type="Resource" path="res://definiciones/ia/warrok.tres" id="8_ia"]
+[ext_resource type="Resource" uid="uid://cynsw7bqw3e03" path="res://definiciones/ia/warrok.tres" id="8_ia"]
 
 [sub_resource type="Resource" id="zona_attack"]
 script = ExtResource("2_zona")
@@ -18,12 +18,18 @@ angulo = 1.7213645995715827
 [sub_resource type="Resource" id="ataque_1"]
 script = ExtResource("1_ataque")
 id = "attack"
+tipo = "ligero"
+peso = 1.0
+prioridad = 0
+cooldown = 0.0
 dano = 16.0
 zona = SubResource("zona_attack")
 anticipacion = 0.5
 activo = 0.12
 recuperacion = 0.35
 ventana_parry = 0.08
+parry_inicio = 0.42
+parry_duracion = 0.08
 
 [sub_resource type="Resource" id="zona_attack2"]
 script = ExtResource("2_zona")
@@ -34,6 +40,10 @@ angulo = 1.7213645995715827
 [sub_resource type="Resource" id="ataque_2"]
 script = ExtResource("1_ataque")
 id = "attack2"
+tipo = "ligero"
+peso = 1.0
+prioridad = 0
+cooldown = 0.0
 animacion = "attack2"
 dano = 18.0
 zona = SubResource("zona_attack2")
@@ -41,6 +51,8 @@ anticipacion = 0.6
 activo = 0.15
 recuperacion = 0.45
 ventana_parry = 0.06
+parry_inicio = 0.54
+parry_duracion = 0.06
 
 [sub_resource type="Resource" id="zona_attack3"]
 script = ExtResource("2_zona")
@@ -51,6 +63,10 @@ angulo = 1.7213645995715827
 [sub_resource type="Resource" id="ataque_3"]
 script = ExtResource("1_ataque")
 id = "attack3"
+tipo = "ligero"
+peso = 1.0
+prioridad = 0
+cooldown = 0.0
 animacion = "attack3"
 dano = 20.0
 zona = SubResource("zona_attack3")
@@ -58,6 +74,8 @@ anticipacion = 0.45
 activo = 0.12
 recuperacion = 0.4
 ventana_parry = 0.07
+parry_inicio = 0.38
+parry_duracion = 0.07
 
 [sub_resource type="Resource" id="combo_warrok"]
 script = ExtResource("7_combo")
@@ -74,7 +92,13 @@ animaciones_3d = {
 "attack": "attack",
 "attack2": "attack2",
 "attack3": "attack3",
+"block": "block",
+"block_react": "block_react",
 "die": "die",
+"dodge_back": "dodge_back",
+"dodge_forward": "dodge_forward",
+"dodge_left": "dodge_left",
+"dodge_right": "dodge_right",
 "hurt": "hurt",
 "idle": "idle",
 "levantarse": "levantarse",
@@ -90,13 +114,9 @@ ruta_sprites = ""
 script = ExtResource("5_movimiento")
 walk_speed = 70.0
 multiplicador_correr = 1.0
-velocidad_anim_caminar = 1.0
-velocidad_anim_correr = 1.0
-velocidad_anim_ataque = 1.0
-velocidad_anim_esquivar = 1.0
-radio_pies = 11.0
-reduccion_bloqueo = 0.0
-escala_heroe = 1.0
+radio_pies = 9.0
+reduccion_bloqueo = 0.6
+coste_bloqueo = 8.0
 usar_perspectiva = true
 
 [sub_resource type="Resource" id="zona_cuerpo"]

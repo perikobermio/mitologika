@@ -57,9 +57,9 @@ var _t_stick_objetivo := 0.0
 @export_group("Objetivo")
 ## Umbral del stick derecho para cambiar de enemigo fijado. Un flick por encima
 ## elige el enemigo visible en esa dirección; si no hay, cicla.
-@export_range(0.2, 1.0, 0.05) var umbral_stick_objetivo := 0.6
+@export_range(0.2, 1.0, 0.05) var umbral_stick_objetivo := 0.5
 ## Tiempo mínimo entre cambios con el stick mientras se mantiene desviado.
-@export var espera_stick_objetivo := 0.20
+@export var espera_stick_objetivo := 0.18
 
 @export_group("Rayo")
 ## Alcance del rayo en estaturas del abade.
@@ -205,10 +205,15 @@ func _physics_process(delta: float) -> void:
 	if estados.accion != "" or estados.muerto:
 		_reiniciar_reposo()
 	super._physics_process(delta)
+	# La guardia detiene la recarga de stamina del Estado global.
+	var e := _estado()
+	if e:
+		e.bloqueando = estados.accion == "block" and not estados.muerto
 
 
-## Cambia de objetivo con un flick del stick derecho cuando hay varios enemigos
-## visibles. El flick elige el de esa dirección; si no hay, cicla.
+## Cambia de objetivo con el stick derecho cuando hay otro enemigo visible. Un
+## flick elige el de esa dirección; si no hay, cicla. Mantener el stick desviado
+## repite el cambio cada `espera_stick_objetivo`; volver al centro lo rearma.
 func _cambiar_objetivo_con_stick(delta: float) -> void:
 	if _t_stick_objetivo > 0.0:
 		_t_stick_objetivo = maxf(_t_stick_objetivo - delta, 0.0)
@@ -216,16 +221,26 @@ func _cambiar_objetivo_con_stick(delta: float) -> void:
 		_stick_objetivo_armado = true
 		return
 	var stick := _leer_stick_derecho()
+	var desviado := stick.length() >= umbral_stick_objetivo
 	if not _stick_objetivo_armado:
-		if stick.length() <= umbral_stick_objetivo * 0.5:
+		if not desviado:
 			_stick_objetivo_armado = true
+			return
+		if _t_stick_objetivo <= 0.0 and objetivo.hay_otro():
+			_t_stick_objetivo = espera_stick_objetivo
+			_aplicar_cambio_stick(stick)
 		return
-	if _t_stick_objetivo > 0.0 or stick.length() < umbral_stick_objetivo:
+	if _t_stick_objetivo > 0.0 or not desviado:
 		return
-	if not objetivo.hay_varios():
+	if not objetivo.hay_otro():
 		return
 	_stick_objetivo_armado = false
 	_t_stick_objetivo = espera_stick_objetivo
+	_aplicar_cambio_stick(stick)
+
+
+## Elige el enemigo de la dirección del flick o, si no hay, cicla.
+func _aplicar_cambio_stick(stick: Vector2) -> void:
 	if objetivo.hacia(stick):
 		return
 	if stick.x < -0.01:

@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="DefinicionPersonaje" format=3]
+
+[ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_ataque"]
+[ext_resource type="Script" uid="uid://cbywfi54lj73m" path="res://scripts/definiciones/definicion_zona.gd" id="2_zona"]
+[ext_resource type="PackedScene" uid="uid://dxus82dxxgu2s" path="res://assets/UAL1_Standard.glb" id="3_glb"]
+[ext_resource type="Script" uid="uid://b3uc7pkcymm2k" path="res://scripts/definiciones/definicion_cuerpo.gd" id="4_cuerpo"]
+[ext_resource type="Script" uid="uid://bdxpmpcx0kj4k" path="res://scripts/definiciones/definicion_movimiento.gd" id="5_mov"]
+[ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="6_personaje"]
+[ext_resource type="Resource" path="res://definiciones/ia/ual1.tres" id="7_ia"]
+
+[sub_resource type="Resource" id="Resource_zona_ataque"]
+script = ExtResource("2_zona")
+radio = 125.0
+
+[sub_resource type="Resource" id="Resource_ataque"]
+script = ExtResource("1_ataque")
+id = "attack"
+tipo = "ligero"
+peso = 1.0
+prioridad = 0
+cooldown = 0.0
+dano = 12.0
+zona = SubResource("Resource_zona_ataque")
+retardo = 0.3
+velocidad_animacion = 2.0
+ventana_parry = 0.18
+
+[sub_resource type="Resource" id="Resource_cuerpo"]
+script = ExtResource("4_cuerpo")
+modelo_3d = ExtResource("3_glb")
+animaciones_3d = {
+"attack": "Sword_Attack",
+"attack2": "Punch_Cross",
+"attack3": "Sword_Attack",
+"attack3_simple": "Sword_Attack",
+"block": "Sword_Idle",
+"block_react": "Hit_Chest",
+"cast": "Spell_Simple_Shoot",
+"cast_walk": "Walk",
+"crouch_idle": "Crouch_Idle",
+"crouch_walk": "Crouch_Fwd",
+"die": "Death01",
+"die_back": "Death01",
+"die_forward": "Death01",
+"hurt": "Hit_Chest",
+"idle": "Idle",
+"item": "Interact",
+"roll": "Roll",
+"run": "Jog_Fwd",
+"run_fijado": "Jog_Fwd",
+"walk": "Walk"
+}
+pose_reposo = 0.04
+ruta_sprites = ""
+
+[sub_resource type="Resource" id="Resource_movimiento"]
+script = ExtResource("5_mov")
+walk_speed = 70.0
+multiplicador_correr = 1.6
+radio_pies = 9.0
+escala_heroe = 2.0
+usar_perspectiva = true
+
+[sub_resource type="Resource" id="Resource_zona_cuerpo"]
+script = ExtResource("2_zona")
+
+[resource]
+script = ExtResource("6_personaje")
+nombre = "ual1"
+ia = ExtResource("7_ia")
+grupo_propio = "enemigos"
+grupo_objetivos = "heroe"
+magia_base = 0.0
+recarga_magia = 0.0
+movimiento = SubResource("Resource_movimiento")
+cuerpo = SubResource("Resource_cuerpo")
+zona_cuerpo = SubResource("Resource_zona_cuerpo")
+combo = [SubResource("Resource_ataque")]

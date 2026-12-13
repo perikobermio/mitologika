@@ -88,7 +88,7 @@ se salta a la otra.
 | Ataques | `scripts/definiciones/definicion_ataque.gd` | `anticipacion`, `activo`, `recuperacion`, zona, daño, onda. |
 | Zonas | `scripts/definiciones/definicion_zona.gd` | Círculo, cono, rectángulo, en píxeles de pantalla. |
 | Escena | `scenes/personaje.tscn` | Componentes base reutilizables. |
-| Enemigo de datos | `definiciones/enemigo.tres` | Un ataque legado, modelo del pastor. |
+| Enemigo de datos | `definiciones/warrok.tres` | Única ficha: tres golpes, IA, guardia y esquiva. |
 
 ### 2.2 Lo que la IA actual no hace
 
@@ -441,7 +441,7 @@ Se añade una referencia opcional a `DefinicionPersonaje`:
 
 Ventajas:
 
-- Un enemigo sigue siendo **un solo `.tres`** (`definiciones/enemigo.tres`) con
+- Un enemigo sigue siendo **un solo `.tres`** (`definiciones/warrok.tres`) con
   stats + cuerpo + ataques + IA.
 - La IA se puede compartir entre enemigos con stats distintos (mismo
   `definiciones/ia/soldado.tres` para dos variantes de color).
@@ -829,17 +829,15 @@ pase sus tests y la suite existente.
 **Implementado:** `scripts/ia/` (DefinicionIA, DefinicionPercepcion, CerebroIA,
 PercepcionEnemigo, MemoriaEnemigo, MaquinaModosIA y DepuracionIA),
 `DefinicionPersonaje.ia`, `Enemigo.cerebro` actualizado antes de la lógica
-legada, `definiciones/ia/sparring.tres` asignado a `sparring.tres` y
+legada, `definiciones/ia/warrok.tres` asignado a `warrok.tres` y
 `tests/ia_compatibilidad.gd`. En 8.0 el modo inicial y único era `LEGADO`:
 `CerebroIA.actualizar()` no decidía, no movía y no atacaba. La fase 8.1 lo
 activa para los enemigos con `DefinicionIA`.
 
-El sparring de la plaza sigue siendo una instancia 2× del Abade: conserva su
-mismo combo y clips, pero ahora usa el impacto sincronizado del `Cuerpo3D`
-(contacto real del hacha), hitboxes y hurtbox a escala 2× y reacción `hurt` al
-recibir daño, también en reposo. El enemigo genérico conserva el ataque por
-retardo y no cambia. Lo cubren `tests/sparring_movset.gd` y
-`tests/sparring_golpe.gd`.
+Warrok es la única ficha de enemigo/sparring. Las escenas `scenes/warrok.tscn`
+(sparring estático) y `scenes/warrok_enemigo.tscn` (enemigo móvil) comparten
+cuerpo, combo, IA y clips de defensa; lo cubren `tests/warrok.gd`,
+`tests/sparring_estatico.gd` y `tests/sparring.gd`.
 
 **Tareas**
 
@@ -856,7 +854,7 @@ retardo y no cambia. Lo cubren `tests/sparring_movset.gd` y
 
 **Archivos:** `scripts/ia/*`, `scripts/personaje.gd`,
 `scripts/enemigo.gd`, `scripts/definiciones/definicion_personaje.gd`,
-`definiciones/enemigo.tres`, `tests/ia_compatibilidad.gd`.
+`definiciones/warrok.tres`, `tests/ia_compatibilidad.gd`.
 
 **Aceptación**
 
@@ -943,7 +941,7 @@ contrato.
 - `MemoriaEnemigo.heredar()` fija objetivo, posición y confianza; la alerta ya
   no deja una referencia sin caducidad.
 - Las fases de ataque se deciden por `DefinicionCuerpo.usar_fases_ataque`, no
-  por el flag `sparring`. `definiciones/sparring.tres` lo activa.
+  por el flag `sparring`. `definiciones/warrok.tres` lo activa.
 - `recibir_golpe()` y `recibir_alerta()` del sparring estático sí llaman al
   cerebro; la reacción `hurt` y la ausencia de desplazamiento se mantienen.
   `_control_estatico()` queda solo como fallback sin `DefinicionIA`.
@@ -1024,16 +1022,50 @@ false y conserva el contrato antiguo. No ejecuta nada ni cambia de modo.
 
 **Objetivo:** dejar de perseguir en línea recta y empezar a ocupar espacio.
 
+**Estado:** ✅ hecha (2026-12-13). Implementados `NavegacionEnemigo`, la capa
+de navegación opcional de runtime, `MovimientoTacticoIA`, patrulla, leash y los
+tests `ia_navegacion`, `ia_atasco`, `ia_desatasco`, `ia_leash`, `ia_patrulla`,
+`ia_spacing` e `ia_persecucion`. La navegación usa una máscara de distancias
+generada por el pipeline (`assets/scenes/<escena>/navegacion.png`) para respetar
+el tamaño real de los pies; el horneado desde colliders queda como fallback.
+Siguiente: 8.3.
+
+> **Desatasco implementado:** el atasco se detecta con velocidad real **y**
+> progreso (desplazamiento neto frente a recorrido acumulado), lo que cubre el
+> empuje/oscilación contra una cara aunque el cuerpo no llegue a velocidad 0.
+> Al detectarlo se activa una maniobra de escape de `duracion_escape`
+> (lateral/atrás o normal del contacto), se fuerza repath y, tras los
+> reintentos, se busca un punto libre cercano con la cápsula real y se aplica un
+> desplazamiento corto verificado. `evitar()` prueba 8/16/24/radio con un abanico
+> fino, cachea el desvío y nunca devuelve la dirección bloqueada. La capa de
+> navegación se reconstruye si se pide más radio y Warrok usa
+> `radio_pies = 9` (27 px físicos a escala 3; hurtbox intacta). Test:
+> `tests/ia_desatasco.gd` (caja con y sin navmesh, radio y reconstrucción).
+
 **Tareas**
 
 1. `NavegacionEnemigo`:
    - `NavigationAgent2D` si hay `NavigationRegion2D`; si no, steering directo.
    - `NavigationRegion2D` en `plaza`, `nardiz` y `santa_eufemia` (o una capa
      de navegación generada en el pipeline de escenas).
+   - La capa usa la máscara `navegacion.png` del pipeline: cada píxel vale la
+     distancia al bloqueo y el navmesh exige la holgura del **cuerpo real**
+     (`radio_pies × escala_heroe`) más un margen (6 px o 0,75 celdas). Así
+     Warrok (pies de 54 px, radio 27) no mete la cápsula por pasos que el navmesh creía
+     válidos y el centro del cuerpo no llega a rozar fachadas aunque el path
+     following recorte esquinas. El horneado de fallback también usa ese radio
+     real, no el `radio_agente` genérico.
    - Path following con `get_next_path_position()`, repath throttle,
-     `path_max_distance`, avoidance RVO opcional.
-   - Detección de atasco: si la velocidad real < umbral durante
-     `umbral_atasco`, repath; si persiste, volver a casa.
+     `path_max_distance`, avoidance RVO opcional. Los umbrales de avance
+     (`target/path_desired_distance`) escalan con el radio del cuerpo: con un
+     cuerpo grande y puntos de 16 px, un umbral fijo de 8 px hace que frene y
+     oscile en cada esquina (p. ej. al rodear una farola).
+   - Detección de atasco con la velocidad **real** de `move_and_slide()` (no la
+     deseada) y con el progreso neto frente al recorrido. Si no avanza durante
+     `umbral_atasco`, se activa una maniobra de escape (`duracion_escape`),
+     repath y, si persiste, un desplazamiento corto a una posición libre
+     verificada; solo si no hay hueco se vuelve a casa. `evitar()` desvía con
+     `test_move` a 8/16/24/radio y un abanico fino, con caché breve.
 2. Movimiento táctico:
    - Acercarse hasta `distancia_preferida` con banda muerta.
    - Strafe/orbitar a `strafe_radio`, cambiando de sentido cada
@@ -1044,8 +1076,11 @@ false y conserva el contrato antiguo. No ejecuta nada ni cambia de modo.
    - Rutas con puntos, pausas y `ida_y_vuelta`.
    - `leash_radio`/`leash_tiempo`: si se aleja demasiado, vuelve a casa.
    - Al volver, se cura y resetea cooldowns.
-4. Tests: `ia_navegacion.gd`, `ia_atasco.gd`, `ia_leash.gd`,
-   `ia_patrulla.gd`, `ia_spacing.gd`.
+4. Tests: `ia_navegacion.gd`, `ia_atasco.gd`, `ia_desatasco.gd`,
+   `ia_leash.gd`, `ia_patrulla.gd`, `ia_spacing.gd` e `ia_persecucion.gd`
+   (persecución real en la plaza con el cuerpo grande de Warrok, farola
+   intermedia y comprobación de que el centro del cuerpo no entra en la máscara
+   bloqueada).
 
 **Reglas**
 
@@ -1073,6 +1108,22 @@ false y conserva el contrato antiguo. No ejecuta nada ni cambia de modo.
 
 **Objetivo:** que cada arquetipo tenga un repertorio con distancia, ángulo,
 telegrafía, cooldown y compromiso.
+
+> **Implementado ya (repertorio y defensa):** `DefinicionCombateIA` declara
+> `ataques_pesos`, `cooldown_min/max`, `ataque_retardo_min/max`, guardia opt-in
+> (`puede_bloquear`, `bloqueo_probabilidad`, `bloqueo_duracion`,
+> `bloqueo_cooldown`, `bloqueo_distancia`) y esquiva reactiva
+> (`probabilidad_esquiva`, `cooldown_esquiva`, `reaccion_esquiva`,
+> `esquivar_tras_golpe`, `invulnerabilidad_post_golpe`). `Enemigo` elige el
+> golpe por pesos, varía tiempos, se cubre con `block`/`block_react` si el
+> modelo tiene los clips y esquiva al ver al héroe en `attack` con
+> `dodge_back/forward/left/right` reutilizando el estado `roll` (i-frames y
+> desplazamiento). La guardia solo se activa si el arquetipo lo pide; la
+> protección post-golpe rompe el stunlock sin volver invulnerable al enemigo.
+> Los maniquíes `estatico = true` quedan fuera de estas reacciones defensivas
+> para no alterar las mediciones de daño.
+> Tests: `tests/ia_variedad_ataques.gd`, `tests/ia_bloqueo.gd`,
+> `tests/ia_esquiva.gd`, `tests/ia_poise.gd` y `tests/warrok.gd`.
 
 **Tareas**
 
@@ -1132,6 +1183,14 @@ telegrafía, cooldown y compromiso.
 
 **Objetivo:** que el enemigo reaccione al combate y tenga un final legible.
 
+> **Implementado ya (antistunlock y esquiva):** `invulnerabilidad_post_golpe`
+> abre una ventana corta (0,25–0,4 s) tras cada impacto real; el segundo golpe
+> inmediato no vuelve a quitar vida ni a repetir `hurt`. No es invulnerabilidad
+> permanente. La IA puede además esquivar al ver al héroe en `attack` o tras
+> recibir un golpe (`esquivar_tras_golpe`), con reacción y cooldown, usando los
+> clips `dodge_*` desde el estado `roll` (i-frames y desplazamiento corto).
+> Tests: `tests/ia_poise.gd` y `tests/ia_esquiva.gd`.
+
 **Tareas**
 
 1. Reacción al daño:
@@ -1171,6 +1230,17 @@ telegrafía, cooldown y compromiso.
 ### Fase IA 8.5 — Coordinación de grupos
 
 **Objetivo:** que varios enemigos se turnen, flanqueen y no hagan dogpiling.
+
+> **Implementado ya (coordinación ligera, sin autoload):**
+> `scripts/ia/coordinacion_grupo_ia.gd` calcula una foto del grupo a 4 Hz
+> (aliados con el mismo objetivo y dentro de un radio local), ordena por
+> `instance_id` y reparte slots angulares (`slots_grupo`) alrededor del
+> objetivo (`radio_anillo`). El token de ataque limita los que pueden iniciar
+> golpe a `max_atacantes` (1–2) y rota cada `tiempo_token`; los que no tienen
+> token se colocan en su slot y mantienen la mirada en el objetivo. Con un solo
+> enemigo no hay slot ni restricción. Se reutiliza `separacion_aliados` del
+> plan táctico y el radio del grupo se deriva de `radio_anillo`. Tests:
+> `tests/ia_grupo_tokens.gd`.
 
 **Tareas**
 
@@ -1250,6 +1320,17 @@ telegrafía, cooldown y compromiso.
 ### Fase IA 8.7 — Parametrización, arquetipos y balance
 
 **Objetivo:** crear un enemigo nuevo sin escribir código.
+
+> **Implementado ya (base de la parametrización):** `AjustesEnemigo`
+> (`scripts/ia/definiciones/ajustes_enemigo.gd`), asignado en
+> `DefinicionIA.ajustes`, reúne el bloque común del arquetipo (escala, radio de
+> pies, distancias, cooldown y ventana de parry por defecto). La precedencia es
+> **instancia > ficha > default**: `Enemigo._aplicar_ajustes()` solo escribe los
+> campos que la escena dejó en su valor por defecto, así dos instancias del
+> mismo enemigo se afinan por separado. Los campos a 0 no sobrescriben. Las
+> fichas `definiciones/ia/warrok.tres` ya lo declara y
+> `scenes/warrok.tscn` dejó de duplicar sus valores. Tests: `tests/ia_ajustes.gd`
+> y `tests/parry_ventana_tiempo.gd` (ventana `parry_inicio`/`parry_duracion`).
 
 **Tareas**
 

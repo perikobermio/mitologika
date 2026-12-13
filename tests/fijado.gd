@@ -8,7 +8,9 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	var heroe: Node = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	var enemigo: Node = escena.get_node_or_null("Mundo/Warrok2")
+	if enemigo == null:
+		enemigo = escena.get_node_or_null("Mundo/Enemigo")
 	var estado: Node = root.get_node("Estado")
 	enemigo.set("sparring", false)
 	enemigo.set_physics_process(false)
@@ -39,6 +41,9 @@ func _initialize() -> void:
 
 	enemigo.global_position = Vector2(660, 420)
 	enemigo.set("vida", 100.0)
+	# El rayo anterior pudo dejar la ventana de invulnerabilidad post-golpe
+	# abierta; con la física apagada no se agota sola.
+	enemigo.set("_t_invulnerable", 0.0)
 	await create_timer(0.3).timeout
 	# Tras el rayo remata la invocación ("cast"): desde ahí no se puede atacar
 	# (máquina de estados), así que se espera a que quede libre.

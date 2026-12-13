@@ -46,6 +46,10 @@ no asumas que el código está mal.
   `distancia_persecucion`, `cooldown_ataque`, `atacar`, `estatico`,
   `intervalo_estatico`, `pausa_min`, `pausa_max`, `probabilidad_parar`.
   También crea la barra de vida de mundo y la reacción a daño/aturdimiento.
+- `scripts/ia/coordinacion_grupo_ia.gd` — slots angulares y token de ataque
+  para enemigos que comparten objetivo. `scripts/ia/definiciones/definicion_combate_ia.gd`
+  — pesos de ataque, rango de cooldown/retardo, guardia opt-in, esquiva
+  reactiva, antistunlock y parámetros de grupo.
 - `scripts/personaje.gd` — raíz común. Orden fijo del frame:
   muerte > aturdimiento > retroceso > magia > acción > control. Los hooks del
   cerebro son `_actualizar_control()`, `_leer_movimiento()`,
@@ -71,7 +75,9 @@ no asumas que el código está mal.
   **píxeles de pantalla**.
 - `scripts/componentes/detector_objetivos.gd` — `candidatos(grupo)` y
   `linea_vision(objetivo)`; reutilizable para percepción.
-- `definiciones/enemigo.tres` — enemigo actual (pastor): un ataque legado.
+- `definiciones/warrok.tres` — única ficha de enemigo/sparring (tres golpes,
+  guardia, esquiva y coordinación de grupo). `scenes/warrok.tscn` es el maniquí
+  estático y `scenes/warrok_enemigo.tscn` la variante móvil.
 - `scenes/personaje.tscn` — componentes base reutilizables.
 - `tests/` — pruebas headless. Las de enemigo/combate que no puedes romper:
   `sparring_estatico`, `sparring`, `combate`, `combos`, `dano_combo`,
@@ -166,7 +172,7 @@ fase toca, qué archivos tocarás, cómo se prueba y qué queda fuera.
 
 1. Lee la fase correspondiente del roadmap y la sección de `hoja_ruta.md`.
 2. Inspecciona el código real antes de editar: `enemigo.gd`, `personaje.gd`,
-   componentes, `definiciones/enemigo.tres`, escena y tests. Comprueba si ya
+   componentes, `definiciones/warrok.tres`, escena y tests. Comprueba si ya
    existe un parámetro o helper.
 3. Propón el cambio mínimo y coherente con el estilo: español, `snake_case`,
    comentarios que expliquen el porqué, `@export` con rangos cuando aplique.

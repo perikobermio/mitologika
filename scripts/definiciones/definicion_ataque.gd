@@ -35,9 +35,20 @@ extends Resource
 ## Ventana de parry de este ataque, en segundos antes del impacto: una pulsación
 ## cuenta si llega como mucho este tiempo antes de que el golpe conecte. La
 ## ventana termina en el contacto, así que un valor menor la abre más tarde.
-## Cada golpe del combo declara la suya. 0 = usar la ventana fija del defensor
+## Cada golpe del combo declara la suya. 0 = usar la ventana por defecto del
+## enemigo (`AjustesEnemigo`) y, si tampoco, la fija del defensor
 ## (`parry_ventana_inicio/fin`).
 @export_range(0.0, 0.6, 0.01) var ventana_parry := 0.0
+## Ventana de parry en **tiempo del ataque**: segundos desde su inicio en los
+## que se abre. Con `parry_duracion > 0` la ventana es
+## `[parry_inicio, parry_inicio + parry_duracion]` y el impacto cae en
+## `anticipacion` (ventanas estándar) o en `impactos_golpe × duración del clip`
+## (modo fracciones). Con `parry_duracion == 0` y `parry_inicio > 0` la ventana
+## va de `parry_inicio` hasta el impacto. Ambos a 0 = modo legado
+## (`ventana_parry` y, si tampoco, la ventana fija del defensor).
+@export_range(0.0, 3.0, 0.01) var parry_inicio := 0.0
+## Segundos que la ventana permanece abierta. Se recorta al impacto.
+@export_range(0.0, 2.0, 0.01) var parry_duracion := 0.0
 @export_group("")
 ## ALIAS LEGADO de `anticipacion` (segundos). Se usa si `anticipacion` es 0.
 @export var retardo := 0.0
@@ -61,6 +72,17 @@ extends Resource
 @export var onda_radio_mult := 2.0
 @export var onda_duracion := 0.9
 
+@export_group("Selección IA")
+## Tipo de ataque. La IA lo usa para ponderar y el panel para agrupar.
+@export_enum("ligero", "fuerte", "estocada", "area", "proyectil", "magia") \
+	var tipo := "ligero"
+## Peso relativo cuando hay varios ataques válidos (0 = no elegir).
+@export var peso := 1.0
+## Prioridad: solo se eligen los ataques de prioridad más alta que quepan.
+@export var prioridad := 0
+## Cooldown propio en segundos. 0 = usar el `cooldown_ataque` del enemigo.
+@export var cooldown := 0.0
+
 
 ## Duración total fija del ataque: startup + active + recovery.
 ## El combo no corta esta duración al encadenar; el siguiente golpe espera.
@@ -82,3 +104,30 @@ func anticipacion_efectiva() -> float:
 ## Ventana activa efectiva: la estándar o el alias legado `ventana_golpe`.
 func activo_efectivo() -> float:
 	return activo if activo > 0.0 else ventana_golpe
+
+
+## Ventana de parry resuelta en segundos desde el inicio del ataque:
+## `[inicio, fin]`. `Vector2.ZERO` = el ataque no declara ventana propia y manda
+## la fija del defensor (`parry_ventana_inicio/fin`).
+##
+## `inicio`/`duracion` son la ventana en tiempo de ataque; `legado` es
+## `ventana_parry` (segundos antes del impacto) y `impacto` el instante de
+## contacto en segundos desde el inicio del ataque. Se recorta al impacto: el
+## parry se comprueba al golpear, así que no existe una pulsación posterior.
+static func ventana_parry_en(inicio: float, duracion: float,
+		legado: float, impacto: float) -> Vector2:
+	var fin := maxf(impacto, 0.0)
+	if duracion > 0.0:
+		var desde := maxf(inicio, 0.0)
+		return Vector2(desde, minf(desde + duracion, fin))
+	if inicio > 0.0:
+		return Vector2(minf(inicio, fin), fin)
+	if legado > 0.0:
+		return Vector2(maxf(fin - legado, 0.0), fin)
+	return Vector2.ZERO
+
+
+## Ventana de parry de este ataque con su impacto conocido. Ver
+## `ventana_parry_en()`.
+func ventana_parry_resuelta(impacto: float) -> Vector2:
+	return ventana_parry_en(parry_inicio, parry_duracion, ventana_parry, impacto)

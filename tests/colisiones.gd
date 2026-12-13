@@ -12,7 +12,9 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	var heroe: Node2D = escena.get_node("Mundo/Abade")
-	var enemigo: Node2D = escena.get_node("Mundo/Enemigo")
+	var enemigo: Node2D = escena.get_node_or_null("Mundo/Warrok2")
+	if enemigo == null:
+		enemigo = escena.get_node_or_null("Mundo/Enemigo")
 	enemigo.set("sparring", false)
 	enemigo.set_physics_process(false)
 	heroe.set("usar_perspectiva", false)
@@ -22,7 +24,7 @@ func _initialize() -> void:
 	var pies_h: CapsuleShape2D = heroe.get_node("Pies").shape
 	var pies_e: CapsuleShape2D = enemigo.get_node("Pies").shape
 	print("pies: heroe ancho=", pies_h.height, " enemigo ancho=", pies_e.height,
-		" (esperado 18 (Brute) y 36 (sparring 2×))")
+		" (esperado 18 (héroe) y 54 (Warrok 3×))")
 
 	# Andando hacia el enemigo: se queda pegado, sin atravesarlo.
 	enemigo.global_position = Vector2(700, 420)
@@ -31,7 +33,7 @@ func _initialize() -> void:
 	await create_timer(1.2).timeout
 	_mover_stick_izquierdo(Vector2.ZERO)
 	print("andando: heroe_x=", snappedf(heroe.global_position.x, 0.1),
-		" (esperado ~673, < 700)")
+		" (esperado ~664 con los pies de Warrok ×3, < 700)")
 
 	# Rodando hacia el enemigo: tampoco lo atraviesa.
 	heroe.global_position = Vector2(640, 420)

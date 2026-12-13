@@ -96,6 +96,25 @@ func ataque(indice: int) -> DefinicionAtaque:
 	return combo[indice - 1] as DefinicionAtaque
 
 
+## Ataques que la IA puede elegir, con su índice dentro del combo por defecto o
+## de la lista legada. Cada elemento es `{ "ataque": DefinicionAtaque,
+## "indice": int }`.
+func ataques_ia() -> Array:
+	var lista: Array = []
+	var c := combo_por_defecto()
+	if c != null and c.total() > 0:
+		for i in range(1, c.total() + 1):
+			var a := c.ataque(i)
+			if a != null:
+				lista.append({"ataque": a, "indice": i})
+		return lista
+	for i in combo.size():
+		var a := combo[i] as DefinicionAtaque
+		if a != null:
+			lista.append({"ataque": a, "indice": i + 1})
+	return lista
+
+
 ## Magia 0..n-1 (null si no existe).
 func magia(indice: int) -> DefinicionMagia:
 	if indice < 0 or indice >= magias.size():

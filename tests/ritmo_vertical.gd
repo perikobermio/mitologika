@@ -17,7 +17,7 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	heroe = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	var enemigo: Node = escena.get_node("Mundo/Warrok2")
 	enemigo.set("sparring", false)
 	enemigo.set_physics_process(false)
 	enemigo.global_position = Vector2(3000, 3000)

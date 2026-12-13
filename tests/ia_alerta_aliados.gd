@@ -14,17 +14,19 @@ var cb: CerebroIA
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
-	root.add_child(escena)
-	for i in 5:
-		await process_frame
-	mundo = escena.get_node("Mundo")
-	heroe = escena.get_node("Mundo/Abade")
-	a = escena.get_node("Mundo/Enemigo")
+	mundo = Node2D.new()
+	mundo.name = "MundoAlertas"
+	root.add_child(mundo)
+	heroe = load("res://scenes/abade.tscn").instantiate()
+	heroe.global_position = Vector2(3000, 2850)
+	mundo.add_child(heroe)
 	heroe.set_physics_process(false)
+	a = _crear_enemigo(Vector2(3000, 3000))
+	b = _crear_enemigo(Vector2(3200, 3000))
+	await process_frame
+	await process_frame
 	a.set_physics_process(false)
 	ca = a.get("cerebro")
-	b = _crear_enemigo()
 	cb = b.get("cerebro")
 
 	# -------------------------------------------- Alerta dentro del radio ----
@@ -105,15 +107,15 @@ func _initialize() -> void:
 	_finalizar()
 
 
-## Crea un segundo enemigo con la ficha del sparring (tiene DefinicionIA).
-func _crear_enemigo() -> Node2D:
+## Crea un enemigo con la ficha de Warrok (tiene DefinicionIA).
+func _crear_enemigo(pos: Vector2) -> Node2D:
 	var e: Node2D = load("res://scenes/abade.tscn").instantiate()
 	e.set_script(load("res://scripts/enemigo.gd"))
-	e.set("definicion", load("res://definiciones/sparring.tres"))
+	e.set("definicion", load("res://definiciones/warrok.tres"))
 	e.set("sparring", false)
 	e.set("estatico", false)
 	e.set("atacar", false)
-	e.global_position = Vector2(3200, 3000)
+	e.global_position = pos
 	mundo.add_child(e)
 	e.set_physics_process(false)
 	return e

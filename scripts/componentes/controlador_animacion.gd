@@ -127,7 +127,7 @@ const LOCOMOCION := ["walk", "walk_back", "walk_left", "walk_right", "crouch_wal
 func _variante_locomocion(nombre: String) -> String:
 	if nombre not in ["walk", "run", "crouch_walk"]:
 		return nombre
-	var input: Vector2 = personaje._leer_movimiento()
+	var input: Vector2 = personaje._movimiento_para_animacion()
 	if input.length() < 0.1:
 		# Con el objetivo fijado, la carrera siempre usa el set Standing aunque
 		# el stick esté centrado (inercia al soltar): el cuerpo mira al enemigo.
@@ -308,6 +308,9 @@ func _alto_del_mundo() -> float:
 ## Cuerpo con el modelo 3D: sustituye al AnimatedSprite2D (que queda oculto).
 func _crear_cuerpo_3d() -> void:
 	var p = personaje
+	if is_instance_valid(cuerpo):
+		cuerpo.queue_free()
+		cuerpo = null
 	cuerpo = CUERPO_3D.new()
 	cuerpo.name = "Cuerpo3D"
 	cuerpo.modelo = p.modelo_3d

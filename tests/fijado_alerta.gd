@@ -15,26 +15,20 @@ var muro: StaticBody2D
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
-	root.add_child(escena)
-	for i in 5:
-		await process_frame
-
-	mundo = escena.get_node("Mundo")
-	heroe = escena.get_node("Mundo/Abade")
-	ia = escena.get_node("Mundo/Enemigo")
-
-	# Aislar la prueba: la plaza trae Warrok y el maniquí. Warrok podría estar
-	# ya alertado y ensuciar la lista de candidatos.
-	for n in get_nodes_in_group(GRUPO):
-		if n != ia:
-			n.queue_free()
+	mundo = Node2D.new()
+	mundo.name = "MundoFijadoAlerta"
+	root.add_child(mundo)
+	heroe = load("res://scenes/abade.tscn").instantiate()
+	mundo.add_child(heroe)
+	heroe.set_physics_process(false)
+	ia = load("res://scenes/warrok.tscn").instantiate()
+	ia.global_position = Vector2(800, 420)
+	mundo.add_child(ia)
+	ia.set_physics_process(false)
+	await process_frame
 	await process_frame
 
-	heroe.set_physics_process(false)
-	ia.set_physics_process(false)
 	heroe.global_position = Vector2(600, 420)
-	ia.global_position = Vector2(800, 420)
 	await physics_frame
 
 	_check(heroe.detector_objetivos.linea_vision(ia),
@@ -156,10 +150,15 @@ func _crear_muro(centro: Vector2, tam: Vector2) -> StaticBody2D:
 	return cuerpo
 
 
-## Enemigo con `enemigo.tres`: sin `DefinicionIA`, el cerebro se queda en LEGADO.
+## Enemigo sin `DefinicionIA`: clon de Warrok con la IA a null. El cerebro se
+## queda en LEGADO.
 func _crear_legado(pos: Vector2) -> Node:
 	var e: Node = load("res://scenes/abade.tscn").instantiate()
 	e.set_script(load("res://scripts/enemigo.gd"))
+	var ficha: DefinicionPersonaje = load(
+		"res://definiciones/warrok.tres").duplicate(true) as DefinicionPersonaje
+	ficha.ia = null
+	e.set("definicion", ficha)
 	e.set("sparring", false)
 	e.set("estatico", true)
 	e.set("atacar", false)

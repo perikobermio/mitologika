@@ -15,11 +15,32 @@ var definicion: DefinicionIA
 var percepcion: PercepcionEnemigo
 var memoria: MemoriaEnemigo
 var modos: MaquinaModosIA
+var navegacion: NavegacionEnemigo
+var tactica: MovimientoTacticoIA
+## Coordinación de grupo: slots angulares y token de ataque. Con un enemigo
+## solo no tiene efecto; con varios evita que se amontonen o ataquen todos a
+## la vez. Vive aquí para que cada cerebro comparta la misma foto del grupo.
+var coordinacion: CoordinacionGrupoIA
+var def_movimiento: DefinicionMovimientoIA
+var def_combate: DefinicionCombateIA
+## Punto de origen al que vuelve el leash. Se fija en cada `configurar()` con la
+## posición actual del personaje: los tests y las escenas lo reconfiguran al
+## colocarlo, y al revivir se adopta el punto de reaparición como hogar.
+var hogar := Vector2.ZERO
+## Tiempo acumulado en modos de persecución/investigación para `leash_tiempo`.
+var _t_combate := 0.0
+## Última posición vista por el cerebro para detectar teletransportes/colocaciones
+## de escena o tests: un salto mayor que el doble del leash no es persecución,
+## es un spawn/reset, y reajusta el hogar en vez de disparar VOLVER.
+var _ultima_pos := Vector2.INF
+## Aviso de un solo uso para que `Enemigo` reinicie sus cooldowns al llegar.
+var _volvio_a_casa := false
 
 
 ## Lee la ficha de IA del personaje y crea los componentes. Si no hay ficha,
 ## usa una percepción por defecto para que el esqueleto sea seguro y deja el
-## modo en `LEGADO`.
+## modo en `LEGADO`. Los subrecursos de movimiento y combate usan sus valores
+## por defecto si el arquetipo no los declara.
 func configurar(p: Personaje) -> void:
 	personaje = p
 	definicion = p.definicion.ia if p and p.definicion else null
@@ -31,8 +52,27 @@ func configurar(p: Personaje) -> void:
 	memoria = MemoriaEnemigo.new()
 	memoria.configurar(p, def_percepcion)
 	modos = MaquinaModosIA.new()
+	def_movimiento = definicion.movimiento if definicion and definicion.movimiento \
+		else DefinicionMovimientoIA.new()
+	def_combate = definicion.combate if definicion and definicion.combate \
+		else DefinicionCombateIA.new()
+	var semilla := definicion.semilla if definicion else 0
+	if semilla == 0 and p:
+		semilla = absi(p.get_instance_id())
+	navegacion = NavegacionEnemigo.new()
+	navegacion.configurar(p, def_movimiento)
+	if p:
+		hogar = p.global_position
+		_ultima_pos = p.global_position
+	navegacion.fijar_hogar(hogar)
+	tactica = MovimientoTacticoIA.new()
+	tactica.configurar(p, def_combate, semilla)
+	coordinacion = CoordinacionGrupoIA.new()
+	coordinacion.configurar(p, def_combate)
+	_t_combate = 0.0
+	_volvio_a_casa = false
 	# Con ficha de IA el enemigo empieza patrullando. Sin ficha se queda en el
-	# cerebro antiguo para no cambiar el comportamiento de `enemigo.tres`.
+	# cerebro antiguo para no cambiar el comportamiento de una ficha sin IA.
 	modos.modo = MaquinaModosIA.PATRULLA if definicion else MaquinaModosIA.LEGADO
 
 
@@ -53,8 +93,38 @@ func actualizar(delta: float) -> void:
 	if percepcion.visto and is_instance_valid(percepcion.objetivo):
 		memoria.objetivo = percepcion.objetivo
 		memoria.recordar(percepcion.objetivo.global_position)
+	_detectar_teleporte()
+	_acumular_combate(delta)
 	_transicionar()
 	modos.actualizar(delta)
+
+
+## Reajusta el hogar si el personaje saltó de golpe (colocación de escena, test
+## o reaparición). Sin esto, mover al enemigo a otra zona antes de reconfigurar
+## dispararía el leash y borraría la percepción en el frame siguiente.
+func _detectar_teleporte() -> void:
+	if personaje == null:
+		return
+	var pos := personaje.global_position
+	if _ultima_pos != Vector2.INF:
+		var salto := pos.distance_to(_ultima_pos)
+		var umbral := maxf(def_movimiento.leash_radio * 2.0, 250.0) \
+			if def_movimiento.leash_radio > 0.0 else INF
+		if salto > umbral:
+			hogar = pos
+			if navegacion:
+				navegacion.fijar_hogar(pos)
+	_ultima_pos = pos
+
+
+## Suma tiempo en modos de persecución. `leash_tiempo` limita cuánto puede
+## durar una persecución aunque el héroe no se aleje del hogar.
+func _acumular_combate(delta: float) -> void:
+	if modos.modo in [
+			MaquinaModosIA.COMBATE, MaquinaModosIA.INVESTIGAR, MaquinaModosIA.SOSPECHA]:
+		_t_combate += maxf(delta, 0.0)
+	else:
+		_t_combate = 0.0
 
 
 ## Copia el oído a la memoria. La vista se recuerda después de envejecer la
@@ -89,9 +159,19 @@ func _transicionar() -> void:
 	var c := percepcion.consciencia
 	var modo := modos.modo
 
+	# VOLVER es el único modo que no puede encadenar otra transición de leash:
+	# o sigue caminando a casa o, al llegar, recupera y vuelve a patrullar.
+	if modo == MaquinaModosIA.VOLVER:
+		if personaje.global_position.distance_to(hogar) <= def_movimiento.radio_llegada:
+			_llegar_a_casa()
+		return
+	if modo != MaquinaModosIA.DORMIDO and _debe_volver():
+		_entrar_volver()
+		return
+
 	# Un objetivo muerto o liberado deja de ser válido.
 	if memoria.objetivo != null:
-		if not is_instance_valid(memoria.objetivo) or bool(memoria.objetivo.get("_muerto")):
+		if _esta_muerto(memoria.objetivo):
 			memoria.olvidar()
 
 	if vio and is_instance_valid(percepcion.objetivo):
@@ -125,6 +205,55 @@ func _transicionar() -> void:
 		return
 	if c >= def.sospecha_umbral:
 		modos.cambiar(MaquinaModosIA.SOSPECHA)
+
+
+## ¿Toca abandonar la persecución? Tres disparadores independientes: radio de
+## leash, presupuesto de tiempo en combate y atasco persistente.
+func _debe_volver() -> bool:
+	if personaje == null or def_movimiento == null:
+		return false
+	if def_movimiento.leash_radio > 0.0 \
+			and personaje.global_position.distance_to(hogar) > def_movimiento.leash_radio:
+		return true
+	if def_movimiento.leash_tiempo > 0.0 \
+			and _t_combate > def_movimiento.leash_tiempo:
+		return true
+	return navegacion != null and def_movimiento.atasco_volver and navegacion.atascado()
+
+
+## Entra en VOLVER soltando el objetivo y el rastro. El enemigo dejará de
+## perseguir la última posición y caminará a `hogar`.
+func _entrar_volver() -> void:
+	memoria.olvidar()
+	memoria.terminar_busqueda()
+	percepcion.consciencia = 0.0
+	if navegacion:
+		navegacion.reiniciar_atasco()
+	_t_combate = 0.0
+	modos.cambiar(MaquinaModosIA.VOLVER)
+
+
+## Al llegar a casa: se cura (si la ficha lo permite), se limpia la memoria y
+## se vuelve a patrullar. El aviso `_volvio_a_casa` lo consume `Enemigo` para
+## reiniciar `cooldown_ataque` y el ritmo estático. No mueve al personaje.
+func _llegar_a_casa() -> void:
+	if def_movimiento.curar_al_volver and personaje:
+		personaje.estadisticas.curar_todo(false)
+	percepcion.consciencia = 0.0
+	memoria.olvidar()
+	memoria.terminar_busqueda()
+	if navegacion:
+		navegacion.reiniciar_atasco()
+	_t_combate = 0.0
+	_volvio_a_casa = true
+	modos.cambiar(MaquinaModosIA.PATRULLA)
+
+
+## ¿Se acaba de llegar a casa? Devuelve true una sola vez.
+func consumir_volvio_a_casa() -> bool:
+	var volvio := _volvio_a_casa
+	_volvio_a_casa = false
+	return volvio
 
 
 func _entrar_combate() -> void:
@@ -170,6 +299,9 @@ func recibir_dano(_cantidad: float, atacante: Node) -> void:
 	percepcion.consciencia = maxf(percepcion.consciencia, _def().aggro_por_dano)
 	memoria.objetivo = atacante
 	memoria.recordar((atacante as Node2D).global_position)
+	_t_combate = 0.0
+	if navegacion:
+		navegacion.reiniciar_atasco()
 	modos.cambiar(MaquinaModosIA.COMBATE)
 	_alertar_aliados()
 
@@ -190,7 +322,7 @@ func recibir_alerta(pos: Vector2, objetivo: Node2D, fuerza: float, fuente: Node)
 	var tope := maxf(0.0, minf(fuerza, def.alerta_umbral - 0.001))
 	percepcion.consciencia = maxf(percepcion.consciencia, tope)
 	if memoria.objetivo == null and def.heredar_objetivo \
-			and is_instance_valid(objetivo) and not bool(objetivo.get("_muerto")):
+			and is_instance_valid(objetivo) and not _esta_muerto(objetivo):
 		# El objetivo heredado lleva confianza y posición: así caduca solo con
 		# `olvido_segundos` en vez de quedar para siempre como referencia sin
 		# rastro ni confianza.
@@ -228,6 +360,16 @@ func _def() -> DefinicionPercepcion:
 	if percepcion and percepcion.definicion:
 		return percepcion.definicion
 	return DefinicionPercepcion.new()
+
+
+## ¿El objetivo está muerto? Acepta cualquier `Node2D`: los personajes exponen
+## `_muerto`, pero un objetivo de prueba (o un nodo sin esa propiedad) no debe
+## provocar un error de `bool(null)`.
+func _esta_muerto(obj: Node) -> bool:
+	if obj == null or not is_instance_valid(obj):
+		return true
+	var muerto = obj.get("_muerto")
+	return muerto != null and bool(muerto)
 
 
 ## ¿Manda todavía el cerebro antiguo? Cierto si no hay `DefinicionIA` o si la

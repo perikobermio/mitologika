@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mitologika · Panel de ajustes</title>
+<style>
+  :root {
+    --fondo:#0d0d10; --panel:#15151b; --panel2:#1b1b23; --borde:#2b2b36;
+    --texto:#e8e2d4; --apagado:#9b9486; --oro:#c9a227; --rojo:#c65b4e;
+    --verde:#6fbf8f;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto);
+    font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { display:flex; align-items:center; gap:14px; padding:14px 18px;
+    border-bottom:1px solid var(--borde); background:linear-gradient(180deg,#181820,#101014); }
+  header h1 { font:600 18px/1.2 Georgia, serif; letter-spacing:.06em;
+    margin:0; color:var(--oro); text-transform:uppercase; }
+  header .sub { color:var(--apagado); font-size:12px; }
+  .badge { padding:3px 8px; border:1px solid var(--borde); border-radius:999px;
+    font-size:11px; letter-spacing:.04em; color:var(--apagado); }
+  .badge.vivo { border-color:#2e5c43; color:var(--verde); background:#102218; }
+  .badge.archivo { border-color:#4a3b20; color:#d7b45a; background:#231c0f; }
+  main { display:grid; grid-template-columns:260px minmax(0,1fr); min-height:calc(100vh - 58px); }
+  aside { border-right:1px solid var(--borde); background:#111116; padding:14px; overflow:auto; }
+  aside h2 { font:600 11px/1.2 Georgia, serif; letter-spacing:.12em;
+    color:var(--apagado); text-transform:uppercase; margin:16px 0 8px; }
+  aside h2:first-child { margin-top:0; }
+  .archivo { display:block; width:100%; text-align:left; border:1px solid transparent;
+    background:transparent; color:var(--texto); padding:7px 9px; border-radius:6px;
+    cursor:pointer; font:13px/1.2 inherit; }
+  .archivo:hover { background:#1b1b22; }
+  .archivo.activo { background:#221d10; border-color:#4a3b20; color:#f1dfae; }
+  .archivo small { display:block; color:var(--apagado); font-size:11px; }
+  #contenido { padding:18px 22px 60px; overflow:auto; }
+  #cabecera { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }
+  #cabecera h2 { margin:0; font:600 17px/1.2 Georgia, serif; color:var(--texto); }
+  #cabecera .ruta { color:var(--apagado); font-size:12px; }
+  .acciones { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  button, .boton { border:1px solid var(--borde); background:#1d1d25; color:var(--texto);
+    border-radius:7px; padding:7px 12px; cursor:pointer; font:13px/1 inherit; }
+  button:hover { border-color:#4a4a58; background:#25252f; }
+  button.primary { background:#2a2413; border-color:#6b5621; color:#f3dfaa; }
+  button:disabled { opacity:.5; cursor:default; }
+  #aviso { min-height:20px; font-size:12px; color:var(--apagado); margin-bottom:10px; }
+  #aviso.ok { color:var(--verde); } #aviso.error { color:var(--rojo); }
+  .seccion { border:1px solid var(--borde); background:var(--panel); border-radius:9px;
+    margin:0 0 14px; overflow:hidden; }
+  .seccion > header { display:flex; gap:10px; align-items:baseline; padding:10px 14px;
+    background:var(--panel2); border-bottom:1px solid var(--borde); }
+  .seccion > header strong { font:600 13px/1.2 Georgia, serif; letter-spacing:.05em;
+    color:var(--oro); text-transform:uppercase; }
+  .seccion > header .meta { color:var(--apagado); font-size:12px; }
+  .campos { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
+    gap:10px 14px; padding:12px 14px; }
+  .campo { display:flex; flex-direction:column; gap:4px; }
+  .campo.destacado label { color:#f0dfad; }
+  .campo label { font-size:11px; color:var(--apagado); letter-spacing:.02em; }
+  .campo input, .campo select { background:#101015; border:1px solid #30303c;
+    border-radius:6px; color:var(--texto); padding:6px 8px; font:13px/1.2 inherit; }
+  .campo input:focus, .campo select:focus { outline:none; border-color:var(--oro); }
+  .campo input[type=checkbox] { width:18px; height:18px; accent-color:var(--oro); }
+  .complejo { grid-column:1/-1; }
+  .complejo summary { cursor:pointer; color:var(--apagado); font-size:12px; }
+  .complejo pre { margin:6px 0 0; padding:8px; background:#0e0e12; border:1px solid #262630;
+    border-radius:6px; max-height:160px; overflow:auto; font:12px/1.4 Consolas, monospace;
+    color:#bdb7a8; white-space:pre-wrap; }
+  .vacio { color:var(--apagado); padding:30px; text-align:center; }
+  .oculto { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mitologika · Panel de ajustes</h1>
+  <span class="sub">Ataques, movimientos, parry e IA</span>
+  <span id="modo" class="badge">conectando…</span>
+  <div class="acciones">
+    <button id="recargar" title="Volver a leer el archivo del disco">Recargar</button>
+    <button id="guardar" class="primary" disabled>Guardar</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <h2>Personajes</h2>
+    <div id="lista-personajes"></div>
+    <h2>Fichas de IA</h2>
+    <div id="lista-ia"></div>
+  </aside>
+  <section id="contenido">
+    <div id="cabecera"></div>
+    <div id="aviso"></div>
+    <div id="secciones"><div class="vacio">Elige un archivo de la izquierda.</div></div>
+  </section>
+</main>
+<script>
+"use strict";
+
+const ETIQUETAS = {
+  id:"Id", nombre:"Nombre", animacion:"Animación", dano:"Daño", coste_stamina:"Coste de stamina",
+  tipo:"Tipo de ataque", peso:"Peso de selección", prioridad:"Prioridad", cooldown:"Cooldown propio (s)",
+  anticipacion:"Anticipación (s)", activo:"Ventana activa (s)", recuperacion:"Recuperación (s)",
+  curva_carga:"Curva de carga", ventana_parry:"Ventana parry (s antes del impacto)",
+  parry_inicio:"Parry inicio (s)", parry_duracion:"Parry duración (s)",
+  radio:"Alcance / radio (px)", angulo:"Ángulo (rad)", forma:"Forma",
+  walk_speed:"Velocidad al andar (px/s)", multiplicador_correr:"Multiplicador al correr",
+  multiplicador_agachado:"Multiplicador agachado", radio_pies:"Radio de pies (px)",
+  escala_heroe:"Escala", usar_perspectiva:"Usar perspectiva", escala_lejos:"Escala lejos",
+  escala_cerca:"Escala cerca", distancia_ataque:"Distancia de ataque (px)",
+  distancia_persecucion:"Distancia de persecución (px)", cooldown_ataque:"Cooldown de ataque (s)",
+  vision_rango:"Visión: rango (px)", vision_angulo:"Visión: cono (°)",
+  vision_rango_cercano:"Visión: burbuja cercana (px)", oido_radio:"Oído: andar (px)",
+  oido_radio_correr:"Oído: correr (px)", oido_radio_ataque:"Oído: ataque (px)",
+  oido_radio_magia:"Oído: magia (px)", sospecha_umbral:"Umbral de sospecha",
+  alerta_umbral:"Umbral de alerta", reaccion_retardo:"Retardo de reacción (s)",
+  perdida_gracia:"Gracia al perder vista (s)", memoria_segundos:"Memoria (s)",
+  olvido_segundos:"Olvido (s)", velocidad_subida:"Subida de consciencia",
+  velocidad_bajada:"Bajada de consciencia", aggro_por_dano:"Aggro por daño",
+  aggro_por_aliado:"Aggro por aliado", radio_alerta_aliados:"Radio de alerta (px)",
+  distancia_preferida:"Distancia preferida (px)", banda_muerta:"Banda muerta (px)",
+  distancia_retroceso:"Distancia de retroceso (px)", strafe:"Hacer strafe",
+  strafe_radio:"Radio de strafe (px)", strafe_cambio:"Cambio de strafe (s)",
+  strafe_velocidad:"Velocidad de strafe", separacion_aliados:"Separación de aliados (px)",
+  separacion_peso:"Peso de separación", correr_persecucion:"Correr al perseguir",
+  patrulla_radio:"Radio de patrulla (px)", patrulla_pausa_min:"Pausa patrulla mín (s)",
+  patrulla_pausa_max:"Pausa patrulla máx (s)", leash_radio:"Leash (px)",
+  leash_tiempo:"Leash (s)", radio_llegada:"Radio de llegada (px)",
+  curar_al_volver:"Curar al volver", usar_navegacion:"Usar navegación",
+  repath_intervalo:"Intervalo de repath (s)", path_max_distance:"Distancia máx. de ruta (px)",
+  radio_agente:"Radio de agente (px)", celda_navegacion:"Celda de navmesh (px)",
+  avoidance:"Avoidance", radio_avoidance:"Radio de avoidance (px)",
+  rayo_esquiva:"Rayo de esquiva (px)", velocidad_min_atasco:"Velocidad mín. de atasco (px/s)",
+  umbral_atasco:"Umbral de atasco (s)", reintentos_atasco:"Reintentos de atasco",
+  atasco_volver:"Volver si se atasca", parryable:"Se puede parar",
+  senal_parry:"Señal visual de parry", escala:"Escala", radio_pies:"Radio de pies (px)",
+  pose_reposo:"Pose de reposo", px_por_metro:"Píxeles por metro", resolucion:"Resolución",
+  encuadre:"Encuadre", elevacion:"Elevación", giro:"Giro", usar_fases_ataque:"Usar fases de ataque",
+  recuperacion_final:"Recuperación final (s)", entrada:"Entrada",
+  vida_base:"Vida base", magia_base:"Magia base", stamina_base:"Stamina base",
+  recarga_magia:"Recarga de magia (s)", recarga_stamina:"Recarga de stamina (s)",
+  espera_recarga:"Espera de recarga", espera_stamina:"Espera de stamina",
+  velocidad_animacion:"Velocidad de animación", estela_inicio:"Estela inicio",
+  estela_fin:"Estela fin", onda:"Onda expansiva", onda_dano:"Daño de onda",
+  onda_radio_mult:"Radio de onda (× alcance)", onda_duracion:"Duración de onda (s)",
+  retardo:"Retardo legado (s)", ventana_golpe:"Ventana de golpe legada (s)",
+  duracion:"Duración legada (s)", arquetipo:"Arquetipo", semilla:"Semilla",
+  radio_llegada:"Radio de llegada (px)"
+};
+
+const TIPOS = {
+  definicion_ataque:"Ataque", definicion_combo:"Combo", definicion_cuerpo:"Cuerpo",
+  definicion_movimiento:"Movimiento", definicion_zona:"Zona", definicion_personaje:"Personaje",
+  definicion_ia:"Ficha de IA", definicion_percepcion:"Percepción",
+  definicion_movimiento_ia:"Movimiento IA", definicion_combate_ia:"Combate IA",
+  ajustes_enemigo:"Ajustes del enemigo", definicion_magia:"Magia"
+};
+
+const DESTACADOS = new Set(["dano","radio","tipo","peso","prioridad","cooldown","anticipacion",
+  "activo","recuperacion","ventana_parry","parry_inicio","parry_duracion","coste_stamina",
+  "walk_speed","multiplicador_correr","radio_pies","escala_heroe","distancia_ataque",
+  "distancia_persecucion","cooldown_ataque","vision_rango","vision_angulo","vision_rango_cercano",
+  "distancia_preferida","banda_muerta","leash_radio","leash_tiempo","patrulla_radio"]);
+
+const estado = { archivos:[], actual:null, lineas:[], eol:"\n", secciones:[] };
+
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function pedir(url, opciones) {
+  const r = await fetch(url, opciones);
+  const texto = await r.text();
+  let datos;
+  try { datos = JSON.parse(texto); } catch { datos = { ok:false, error:texto }; }
+  if (!r.ok || !datos.ok) throw new Error(datos.error || ("HTTP " + r.status));
+  return datos;
+}
+
+async function cargarEstado() {
+  try {
+    const d = await pedir("/api/estado");
+    const el = $("#modo");
+    el.textContent = d.vivo ? "● En vivo" : "○ Solo archivos";
+    el.className = "badge " + (d.vivo ? "vivo" : "archivo");
+  } catch {
+    $("#modo").textContent = "sin conexión";
+    $("#modo").className = "badge";
+  }
+}
+
+async function cargarLista() {
+  const d = await pedir("/api/archivos");
+  estado.archivos = d.archivos;
+  const personajes = $("#lista-personajes");
+  const ia = $("#lista-ia");
+  personajes.innerHTML = ""; ia.innerHTML = "";
+  for (const ruta of estado.archivos) {
+    const esIa = ruta.includes("/ia/");
+    const boton = document.createElement("button");
+    boton.className = "archivo";
+    boton.dataset.ruta = ruta;
+    const corto = ruta.replace("res://definiciones/", "").replace(".tres", "");
+    boton.innerHTML = `<span>${esc(corto)}</span><small>${esc(ruta)}</small>`;
+    boton.onclick = () => abrir(ruta);
+    (esIa ? ia : personajes).appendChild(boton);
+  }
+  if (!personajes.children.length) personajes.innerHTML = '<div class="vacio">—</div>';
+  if (!ia.children.length) ia.innerHTML = '<div class="vacio">—</div>';
+}
+
+function marcarActivo(ruta) {
+  document.querySelectorAll(".archivo").forEach(b => b.classList.toggle("activo", b.dataset.ruta === ruta));
+}
+
+async function abrir(ruta) {
+  const d = await pedir("/api/archivo?path=" + encodeURIComponent(ruta));
+  estado.actual = ruta;
+  estado.lineas = d.texto.split(/\r?\n/);
+  estado.eol = d.texto.includes("\r\n") ? "\r\n" : "\n";
+  estado.secciones = parsear(estado.lineas);
+  marcarActivo(ruta);
+  $("#guardar").disabled = false;
+  $("#recargar").disabled = false;
+  pintar();
+  aviso("");
+}
+
+function aviso(texto, clase = "") {
+  const el = $("#aviso");
+  el.textContent = texto || "";
+  el.className = clase;
+}
+
+function parsear(lineas) {
+  const ext = {};
+  let seccion = null;
+  const secciones = [];
+  for (let i = 0; i < lineas.length; i++) {
+    const l = lineas[i].trim();
+    if (l.startsWith("[ext_resource")) {
+      const p = l.match(/path="([^"]+)"/);
+      const id = l.match(/id="([^"]+)"/);
+      if (p && id) ext[id[1]] = p[1];
+      continue;
+    }
+    if (l.startsWith("[sub_resource")) {
+      const id = l.match(/id="([^"]+)"/);
+      seccion = { tipo:"sub", id: id ? id[1] : "", lineas: [], inicio:i };
+      secciones.push(seccion);
+      continue;
+    }
+    if (l === "[resource]") {
+      seccion = { tipo:"main", id:"", lineas:[], inicio:i };
+      secciones.push(seccion);
+      continue;
+    }
+    if (l.startsWith("[")) { seccion = null; continue; }
+    if (seccion) seccion.lineas.push({ idx:i, texto:lineas[i] });
+  }
+  for (const s of secciones) {
+    s.script = "";
+    for (const ln of s.lineas) {
+      const m = ln.texto.match(/^\s*script\s*=\s*ExtResource\("([^"]+)"\)/);
+      if (m && ext[m[1]]) s.script = ext[m[1]].split("/").pop().replace(".gd", "");
+    }
+    s.etiqueta = TIPOS[s.script] || (s.tipo === "main" ? "Recurso" : (s.id || "Recurso"));
+    s.nombre = s.id || s.etiqueta;
+    for (const ln of s.lineas) {
+      const m = ln.texto.match(/^\s*(id|nombre)\s*=\s*"(.*)"/);
+      if (m) { s.nombre = m[2]; if (m[1] === "nombre") break; }
+    }
+  }
+  return secciones;
+}
+
+function pintar() {
+  const cab = $("#cabecera");
+  const nombre = estado.actual ? estado.actual.replace("res://definiciones/", "") : "";
+  cab.innerHTML = `<div><h2>${esc(nombre)}</h2><div class="ruta">${esc(estado.actual || "")}</div></div>`;
+  const cont = $("#secciones");
+  cont.innerHTML = "";
+  if (!estado.secciones.length) {
+    cont.innerHTML = '<div class="vacio">No se han encontrado secciones editables.</div>';
+    return;
+  }
+  const orden = ["Personaje","Ficha de IA","Ataque","Combo","Zona","Cuerpo","Movimiento",
+    "Percepción","Movimiento IA","Combate IA","Ajustes del enemigo","Recurso"];
+  const secciones = [...estado.secciones].sort((a,b) => {
+    const ia = orden.indexOf(a.etiqueta), ib = orden.indexOf(b.etiqueta);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+  for (const s of secciones) cont.appendChild(tarjeta(s));
+}
+
+function tarjeta(s) {
+  const div = document.createElement("section");
+  div.className = "seccion";
+  const head = document.createElement("header");
+  head.innerHTML = `<strong>${esc(s.etiqueta)}</strong><span class="meta">${esc(s.nombre)}</span>`;
+  div.appendChild(head);
+  const campos = document.createElement("div");
+  campos.className = "campos";
+  let alguno = false;
+  for (const ln of s.lineas) {
+    const m = ln.texto.match(/^(\s*)([A-Za-z0-9_]+)\s*=\s*(.*)$/);
+    if (!m) continue;
+    const clave = m[2];
+    if (clave === "script" || clave === "uid") continue;
+    const valor = m[3];
+    const complejo = valor.startsWith("{") || valor.startsWith("[") ||
+      valor.startsWith("ExtResource") || valor.startsWith("SubResource") ||
+      valor.startsWith("Packed") || valor.startsWith("Color") || valor.startsWith("Vector") ||
+      valor === "null";
+    const campo = document.createElement("div");
+    campo.className = "campo" + (DESTACADOS.has(clave) ? " destacado" : "") + (complejo ? " complejo" : "");
+    if (complejo) {
+      campo.innerHTML = `<label>${esc(etiqueta(clave))}</label>
+        <details><summary>valor complejo (solo lectura)</summary><pre>${esc(valor)}</pre></details>`;
+    } else {
+      const id = `f_${s.inicio}_${ln.idx}`;
+      campo.innerHTML = `<label for="${id}">${esc(etiqueta(clave))}</label>`;
+      const input = crearInput(clave, valor, ln);
+      input.id = id;
+      campo.appendChild(input);
+    }
+    campos.appendChild(campo);
+    alguno = true;
+  }
+  if (!alguno) campos.innerHTML = '<div class="vacio">Sin campos escalares.</div>';
+  div.appendChild(campos);
+  return div;
+}
+
+function etiqueta(clave) {
+  return ETIQUETAS[clave] || clave.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function crearInput(clave, valorOriginal, ln) {
+  let input;
+  if (clave === "tipo") {
+    input = document.createElement("select");
+    for (const t of ["ligero","fuerte","estocada","area","proyectil","magia"]) {
+      const o = document.createElement("option"); o.value = t; o.textContent = t; input.appendChild(o);
+    }
+    input.value = valorOriginal.replace(/^"|"$/g, "");
+  } else if (valorOriginal === "true" || valorOriginal === "false") {
+    input = document.createElement("input");
+    input.type = "checkbox"; input.checked = valorOriginal === "true";
+  } else if (/^-?\d+(\.\d+)?$/.test(valorOriginal)) {
+    input = document.createElement("input");
+    input.type = "number"; input.step = valorOriginal.includes(".") ? "0.01" : "1";
+    input.value = valorOriginal;
+  } else if (valorOriginal.startsWith('"') && valorOriginal.endsWith('"')) {
+    input = document.createElement("input");
+    input.type = "text"; input.value = valorOriginal.slice(1, -1);
+  } else {
+    input = document.createElement("input");
+    input.type = "text"; input.value = valorOriginal;
+    input.disabled = true;
+  }
+  input.addEventListener("change", () => {
+    const original = estado.lineas[ln.idx];
+    const pref = original.slice(0, original.indexOf("=") + 1);
+    let nuevo;
+    if (input.type === "checkbox") nuevo = input.checked ? "true" : "false";
+    else if (input.type === "number") nuevo = String(input.value === "" ? 0 : Number(input.value));
+    else if (clave === "tipo") nuevo = JSON.stringify(input.value);
+    else if (valorOriginal.startsWith('"')) nuevo = JSON.stringify(input.value);
+    else nuevo = input.value;
+    estado.lineas[ln.idx] = `${pref} ${nuevo}`;
+    ln.texto = estado.lineas[ln.idx];
+    aviso("Cambio pendiente de guardar.");
+  });
+  return input;
+}
+
+async function guardar() {
+  if (!estado.actual) return;
+  $("#guardar").disabled = true;
+  aviso("Guardando…");
+  try {
+    const texto = estado.lineas.join(estado.eol);
+    const d = await pedir("/api/archivo", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ path: estado.actual, texto })
+    });
+    aviso(d.vivo ? "Guardado y aplicado al juego en vivo." : "Guardado. Sin juego abierto no se aplica en vivo.", "ok");
+    $("#modo").textContent = d.vivo ? "● En vivo" : "○ Solo archivos";
+    $("#modo").className = "badge " + (d.vivo ? "vivo" : "archivo");
+    await abrir(estado.actual);
+    aviso(d.vivo ? "Guardado y aplicado al juego en vivo." : "Guardado. Sin juego abierto no se aplica en vivo.", "ok");
+  } catch (e) {
+    aviso("Error: " + e.message, "error");
+  } finally {
+    $("#guardar").disabled = false;
+  }
+}
+
+$("#guardar").onclick = guardar;
+$("#recargar").onclick = () => { if (estado.actual) abrir(estado.actual); };
+window.addEventListener("DOMContentLoaded", async () => {
+  await cargarEstado();
+  try {
+    await cargarLista();
+    const inicial = new URLSearchParams(location.search).get("archivo");
+    if (inicial && estado.archivos.includes(inicial)) await abrir(inicial);
+  } catch (e) { aviso("No se pudo cargar la lista: " + e.message, "error"); }
+});
+</script>
+</body>
+</html>

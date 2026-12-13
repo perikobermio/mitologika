@@ -9,6 +9,29 @@
 [ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="7_si28i"]
 [ext_resource type="Script" uid="uid://cqvudpnjch8sj" path="res://scripts/definiciones/definicion_combo.gd" id="8_combo"]
 
+[sub_resource type="Resource" id="Resource_5nf25"]
+script = ExtResource("2_llrsg")
+forma = 1
+radio = 70.0
+angulo = 1.7213645995715827
+
+[sub_resource type="Resource" id="Resource_attack3_simple"]
+script = ExtResource("1_qcat1")
+id = "attack3_simple"
+tipo = "ligero"
+peso = 1.0
+prioridad = 0
+cooldown = 0.0
+animacion = "attack3_simple"
+dano = 26.0
+coste_stamina = 12.0
+zona = SubResource("Resource_5nf25")
+anticipacion = 0.3
+activo = 0.12
+recuperacion = 0.3
+estela_inicio = 0.34
+estela_fin = 0.43
+
 [sub_resource type="Resource" id="Resource_p5p4j"]
 script = ExtResource("2_llrsg")
 forma = 1
@@ -18,6 +41,10 @@ angulo = 1.7213645995715827
 [sub_resource type="Resource" id="Resource_by84c"]
 script = ExtResource("1_qcat1")
 id = "attack"
+tipo = "ligero"
+peso = 1.0
+prioridad = 0
+cooldown = 0.0
 dano = 18.0
 coste_stamina = 10.0
 zona = SubResource("Resource_p5p4j")
@@ -36,6 +63,10 @@ angulo = 1.7213645995715827
 [sub_resource type="Resource" id="Resource_pw6pe"]
 script = ExtResource("1_qcat1")
 id = "attack2"
+tipo = "ligero"
+peso = 1.0
+prioridad = 0
+cooldown = 0.0
 animacion = "attack2"
 dano = 22.0
 coste_stamina = 12.0
@@ -46,15 +77,13 @@ recuperacion = 0.3
 estela_inicio = 0.1
 estela_fin = 0.51
 
-[sub_resource type="Resource" id="Resource_5nf25"]
-script = ExtResource("2_llrsg")
-forma = 1
-radio = 70.0
-angulo = 1.7213645995715827
-
 [sub_resource type="Resource" id="Resource_yfsuk"]
 script = ExtResource("1_qcat1")
 id = "attack3"
+tipo = "ligero"
+peso = 1.0
+prioridad = 0
+cooldown = 0.0
 animacion = "attack3"
 dano = 30.0
 coste_stamina = 25.0
@@ -63,22 +92,9 @@ anticipacion = 0.45
 activo = 0.12
 recuperacion = 0.75
 curva_carga = 1.8
-onda = true
 estela_inicio = 0.318
 estela_fin = 0.386
-
-[sub_resource type="Resource" id="Resource_attack3_simple"]
-script = ExtResource("1_qcat1")
-id = "attack3_simple"
-animacion = "attack3_simple"
-dano = 26.0
-coste_stamina = 12.0
-zona = SubResource("Resource_5nf25")
-anticipacion = 0.3
-activo = 0.12
-recuperacion = 0.3
-estela_inicio = 0.34
-estela_fin = 0.43
+onda = true
 
 [sub_resource type="Resource" id="Resource_combo_tajo"]
 script = ExtResource("8_combo")

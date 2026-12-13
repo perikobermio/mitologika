@@ -13,8 +13,14 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	var heroe: Node = escena.get_node("Mundo/Abade")
-	enemigo = escena.get_node("Mundo/Enemigo")
+	# El sparring estático es el maniquí de daño: no se mueve y, al no ser
+	# `estatico = false`, no gana la invulnerabilidad post-golpe que impediría
+	# encadenar los tres golpes del combo.
+	enemigo = escena.get_node("Mundo/Warrok")
 	estado = root.get_node("Estado")
+	var movil: Node = escena.get_node("Mundo/Warrok2")
+	movil.set_physics_process(false)
+	movil.global_position = Vector2(3000, 3000)
 	enemigo.set("sparring", false)
 	enemigo.set_physics_process(false)
 	heroe.set("sparring", false)

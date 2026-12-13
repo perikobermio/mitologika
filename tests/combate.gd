@@ -8,7 +8,7 @@ func _initialize() -> void:
 		await process_frame
 
 	var heroe: Node = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	var enemigo: Node = escena.get_node("Mundo/Warrok2")
 	var estado: Node = root.get_node("Estado")
 	# Esta prueba comprueba la muerte definitiva, no el modo sparring.
 	heroe.set("sparring", false)

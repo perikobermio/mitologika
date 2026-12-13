@@ -66,6 +66,16 @@ func hay_varios() -> bool:
 	return _candidatos().size() > 1
 
 
+## ¿Hay algún objetivo seleccionable distinto del fijado? Sirve aunque el
+## objetivo actual se haya salido de pantalla: basta con que quede otro visible
+## o alertado.
+func hay_otro() -> bool:
+	for c in _candidatos():
+		if c != objetivo:
+			return true
+	return false
+
+
 ## Fija el objetivo visible o alertado que mejor cae en la dirección de pantalla
 ## `dir`, sin elegir el actual. Devuelve false si ninguno está en esa dirección;
 ## el llamante puede caer en `siguiente`/`anterior`.

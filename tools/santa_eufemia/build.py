@@ -352,6 +352,11 @@ sizes = nd.sum(walk, lab, range(n + 1))
 walk = lab == int(np.argmax(sizes[1:]) + 1)
 walk = nd.binary_opening(walk, iterations=2)
 Image.fromarray((walk * 255).astype(np.uint8)).save(SCR + '/walk.png')
+# Mapa de distancia al borde bloqueado para `CapaNavegacion` (fase IA 8.2).
+# Cada píxel vale la distancia en px (0..63; 63 = holgura amplia) y el juego
+# lo usa como umbral para el radio real del cuerpo del enemigo.
+_nav = np.clip(nd.distance_transform_cdt(walk, metric='chessboard'), 0, 63)
+Image.fromarray(_nav.astype(np.uint8)).save(OUT + '/navegacion.png')
 
 # colisiones: columnas de 4 px con lo bloqueado cerca de lo transitable
 near_walk = nd.binary_dilation(walk, iterations=10)

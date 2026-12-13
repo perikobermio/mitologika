@@ -6,12 +6,13 @@ var fallos := 0
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
-	root.add_child(escena)
+	var heroe: Node = load("res://scenes/abade.tscn").instantiate()
+	root.add_child(heroe)
+	var enemigo: Node = load("res://scenes/warrok.tscn").instantiate()
+	enemigo.global_position = Vector2(900, 620)
+	root.add_child(enemigo)
 	for i in 5:
 		await process_frame
-	var heroe: Node = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node("Mundo/Enemigo")
 	enemigo.set_physics_process(false)
 	heroe.set_physics_process(false)
 
@@ -68,17 +69,11 @@ func _initialize() -> void:
 		_check(is_equal_approx(heroe.combate.ataque_por_indice(1).dano, 99.0),
 			"ataque_por_indice usa el combo activo")
 
-	# El maniquí de la plaza usa la ficha del héroe para probar la IA con su
-	# mismo moveset; el enemigo genérico sigue con su ataque legado.
+	# Warrok es la única ficha de enemigo/sparring y declara su combo propio.
 	var ds: DefinicionPersonaje = enemigo.definicion
-	_check(ds.combo_por_id("doble_tajo_y_salto") != null,
-		"el sparring usa el combo doble_tajo_y_salto")
+	_check(ds.combo_por_id("golpes_de_warrok") != null,
+		"el sparring usa el combo golpes_de_warrok")
 	_check(enemigo.combate.total_combo() == 3, "el sparring tiene tres golpes")
-
-	var dg: DefinicionPersonaje = load("res://definiciones/enemigo.tres")
-	_check(dg.combos.is_empty(), "enemigo.tres no declara combos")
-	_check(dg.combo_por_defecto() == null, "enemigo.tres no tiene combo por defecto")
-	_check(dg.total_combo() == 1, "enemigo.tres conserva su ataque legado")
 
 	print("combos: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
 	quit(1 if fallos > 0 else 0)

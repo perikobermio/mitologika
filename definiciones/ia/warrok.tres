@@ -1,7 +1,42 @@
-[gd_resource type="Resource" script_class="DefinicionIA" format=3]
+[gd_resource type="Resource" script_class="DefinicionIA" format=3 uid="uid://cynsw7bqw3e03"]
 
 [ext_resource type="Script" uid="uid://dogcvn6eonfom" path="res://scripts/ia/definiciones/definicion_ia.gd" id="1_ia"]
 [ext_resource type="Script" uid="uid://1wt7vbywd2rw" path="res://scripts/ia/definiciones/definicion_percepcion.gd" id="2_perc"]
+[ext_resource type="Script" uid="uid://bohekv70tdd3w" path="res://scripts/ia/definiciones/definicion_movimiento_ia.gd" id="3_mov"]
+[ext_resource type="Script" uid="uid://dgo8hp37a214q" path="res://scripts/ia/definiciones/definicion_combate_ia.gd" id="4_comb"]
+[ext_resource type="Script" uid="uid://77olvmo6ef3p" path="res://scripts/ia/definiciones/ajustes_enemigo.gd" id="5_ajus"]
+
+[sub_resource type="Resource" id="Resource_ajustes"]
+script = ExtResource("5_ajus")
+escala = 3.0
+distancia_ataque = 120.0
+distancia_persecucion = 320.0
+cooldown_ataque = 2.8
+
+[sub_resource type="Resource" id="Resource_combate"]
+script = ExtResource("4_comb")
+distancia_preferida = 125.0
+banda_muerta = 22.0
+distancia_retroceso = 60.0
+correr_persecucion = false
+cooldown_min = 2.2
+cooldown_max = 3.4
+ataque_retardo_max = 0.35
+puede_bloquear = true
+bloqueo_probabilidad = 0.4
+bloqueo_duracion = 1.2
+bloqueo_cooldown = 4.5
+bloqueo_distancia = 170.0
+probabilidad_esquiva = 0.5
+reaccion_esquiva = 0.18
+esquivar_tras_golpe = 0.6
+invulnerabilidad_post_golpe = 0.3
+
+[sub_resource type="Resource" id="Resource_movimiento"]
+script = ExtResource("3_mov")
+patrulla_radio = 120.0
+leash_radio = 500.0
+leash_tiempo = 20.0
 
 [sub_resource type="Resource" id="Resource_percepcion"]
 script = ExtResource("2_perc")
@@ -20,3 +55,6 @@ arquetipo = 1
 percepcion = SubResource("Resource_percepcion")
 semilla = 1
 depuracion_color = Color(1, 0.55, 0.15, 1)
+movimiento = SubResource("Resource_movimiento")
+combate = SubResource("Resource_combate")
+ajustes = SubResource("Resource_ajustes")

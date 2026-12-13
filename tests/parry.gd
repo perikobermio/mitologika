@@ -7,12 +7,15 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	var heroe: Node = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	var enemigo: Node = escena.get_node("Mundo/Warrok2")
 	var estado: Node = root.get_node("Estado")
 	enemigo.set("sparring", true)
 	enemigo.set_physics_process(false)
 	heroe.global_position = Vector2(600, 420)
 	enemigo.global_position = Vector2(660, 420)
+	# El enemigo móvil pudo girarse durante los primeros frames de la plaza;
+	# el ataque debe salir hacia el héroe para probar el parry de frente.
+	enemigo.movimiento.encarar(enemigo.movimiento.angulo_hacia(heroe.global_position))
 
 	heroe.call("_empezar_parry")
 	# La ventana del sparring está pegada al contacto: se golpea enseguida.

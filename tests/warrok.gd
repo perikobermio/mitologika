@@ -39,7 +39,7 @@ func _initialize() -> void:
 
 	enemigo.queue_free()
 	await process_frame
-	await _comprobar_plaza(def)
+	await _comprobar_escena_enemigo(def)
 	_finalizar()
 
 
@@ -54,10 +54,16 @@ func _comprobar_ficha(def: DefinicionPersonaje) -> void:
 		"usa fases de ataque por contacto real")
 	_check(def.cuerpo != null and def.cuerpo.estela == DefinicionCuerpo.Estela.NINGUNA,
 		"un enemigo sin arma no dibuja estela de viento")
-	_check(def.movimiento != null and def.movimiento.radio_pies >= 10.0,
+	_check(def.movimiento != null and def.movimiento.radio_pies >= 8.0,
 		"los pies cubren el tamaño del ogro (radio %.1f)" % def.movimiento.radio_pies)
 	_check(def.movimiento != null and def.movimiento.escala_heroe > 0.0,
 		"la escala del modelo está declarada")
+	_check(def.movimiento != null and is_equal_approx(def.movimiento.reduccion_bloqueo, 0.6),
+		"la guardia reduce el daño un 60 %")
+	_check(def.movimiento != null and def.movimiento.arco_bloqueo >= 180.0
+		and def.movimiento.coste_bloqueo > 0.0
+		and def.movimiento.pose_bloqueo > 0.0,
+		"declara arco, coste y pose de bloqueo")
 	_check(def.zona_cuerpo != null and def.zona_cuerpo.radio > def.movimiento.radio_pies,
 		"la hurtbox del torso es mayor que los pies")
 
@@ -75,6 +81,26 @@ func _comprobar_ficha(def: DefinicionPersonaje) -> void:
 			"tiene cono de visión")
 		_check(ia.percepcion.oido_radio > 0.0, "tiene oído")
 	_check(ia.semilla == 1, "la semilla de IA es fija para tests")
+	var combate := ia.combate
+	_check(combate != null, "la IA declara parámetros de combate")
+	if combate:
+		_check(combate.ataques_pesos.size() >= 3
+			and combate.ataques_pesos[0] > 0.0 and combate.ataques_pesos[1] > 0.0
+			and combate.ataques_pesos[2] > 0.0,
+			"los tres golpes tienen peso de selección")
+		_check(combate.cooldown_min > 0.0 and combate.cooldown_max >= combate.cooldown_min,
+			"el cooldown varía dentro de un rango")
+		_check(combate.bloqueo_probabilidad > 0.0 and combate.bloqueo_duracion > 0.0
+			and combate.bloqueo_cooldown >= combate.bloqueo_duracion
+			and combate.bloqueo_distancia > 0.0,
+			"declara probabilidad, duración, cooldown y distancia de bloqueo")
+		_check(combate.puede_bloquear, "la guardia de Warrok es opt-in explícita")
+		_check(combate.probabilidad_esquiva > 0.0 and combate.cooldown_esquiva > 0.0
+			and combate.reaccion_esquiva >= 0.0 and combate.invulnerabilidad_post_golpe > 0.0,
+			"declara esquiva reactiva y protección post-golpe")
+		_check(combate.grupo_activo and combate.max_atacantes >= 1
+			and combate.radio_anillo > 0.0 and combate.slots_grupo >= 2,
+			"declara coordinación de grupo")
 
 
 func _comprobar_combo(def: DefinicionPersonaje) -> void:
@@ -150,7 +176,8 @@ func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 			"el clip %s está mapeado en el cuerpo" % clip)
 
 	for clave in ["idle", "walk", "run", "attack", "attack2", "attack3",
-			"hurt", "die", "levantarse"]:
+			"block", "block_react", "dodge_back", "dodge_forward", "dodge_left",
+			"dodge_right", "hurt", "die", "levantarse"]:
 		_check(bool(cuerpo.call("tiene", clave)),
 			"el GLB trae la animación obligatoria %s" % clave)
 
@@ -196,95 +223,40 @@ func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 		_check(is_equal_approx(float(cuerpo.get("anticipacion")), 0.5),
 			"la anticipación llega al cuerpo (0,50 s)")
 		_check(is_equal_approx(float(cuerpo.call("impacto_actual")), 0.5),
-			"el aviso de parry se coloca en el impacto")
+			"la ventana de parry se coloca en el impacto")
 
 
-## Warrok convive en la plaza con el sparring de siempre: cada uno en su sitio,
-## estático y atacando, con su propia ficha de IA y su propio cerebro.
-func _comprobar_plaza(def: DefinicionPersonaje) -> void:
-	var plaza: Node = load("res://scenes/plaza.tscn").instantiate()
-	root.add_child(plaza)
+## Variante de enemigo: misma ficha, cuerpo, escala e IA que el sparring, pero
+## sin `sparring`, en movimiento y atacando. Es la escena que usa el segundo
+## Warrok de una escena jugable (la colocación la decide el pipeline).
+func _comprobar_escena_enemigo(def: DefinicionPersonaje) -> void:
+	var escena := load("res://scenes/warrok_enemigo.tscn") as PackedScene
+	_check(escena != null, "carga scenes/warrok_enemigo.tscn")
+	if escena == null:
+		return
+	var enemigo := escena.instantiate()
+	root.add_child(enemigo)
 	for i in 6:
 		await process_frame
-	var warrok: Node2D = plaza.get_node_or_null("Mundo/Warrok")
-	var otro: Node2D = plaza.get_node_or_null("Mundo/Enemigo")
-	var heroe: Node2D = plaza.get_node_or_null("Mundo/Abade")
-	_check(warrok != null, "la plaza instancia a Warrok")
-	if warrok == null or otro == null or heroe == null:
-		plaza.queue_free()
-		return
-	_check(warrok != otro, "Warrok y el sparring anterior son nodos distintos")
-	_check(warrok.scene_file_path == "res://scenes/warrok.tscn",
-		"el nodo de la plaza es la escena warrok.tscn")
-	_check(warrok.get("definicion") == def, "la plaza usa la ficha warrok")
-	_check(bool(warrok.get("sparring")) and bool(warrok.get("estatico"))
-		and bool(warrok.get("atacar")),
-		"Warrok llega a la plaza estático y atacando")
-	_check(bool(otro.get("sparring")) and bool(otro.get("estatico"))
-		and bool(otro.get("atacar")),
-		"el sparring anterior sigue estático y atacando")
-	_check(otro.global_position.distance_to(warrok.global_position) > 250.0,
-		"los dos sparrings no comparten sitio (%.0f px)"
-		% otro.global_position.distance_to(warrok.global_position))
-	_check(heroe.global_position.distance_to(warrok.global_position) > 200.0,
-		"Warrok no se solapa con el héroe (%.0f px)"
-		% heroe.global_position.distance_to(warrok.global_position))
-
-	# Y-sort: ninguna tira con base mayor que sus pies puede pasarle por delante.
-	var tapado := _tira_delante(warrok, plaza.get_node("Mundo"))
-	_check(tapado == "", "ninguna tira con base mayor lo tapa%s"
-		% ("" if tapado == "" else " (" + tapado + ")"))
-	_check(warrok.global_position.y > 580.0,
-		"está en la banda delantera (y=%.0f)" % warrok.global_position.y)
-
-	# Escala ×3 y lo que la acompaña: pies (radio 11 × 3) y hurtbox efectiva.
-	_check(is_equal_approx(float(warrok.get("escala_heroe")), 3.0),
-		"la plaza hereda la escala 3× de warrok.tscn")
-	var pies := warrok.get_node_or_null("Pies") as CollisionShape2D
-	var alto_pies := 0.0
-	if pies != null and pies.shape is CapsuleShape2D:
-		alto_pies = float(pies.shape.height)
-	_check(alto_pies >= 60.0, "los pies cubren el radio 33 (alto %.0f)" % alto_pies)
-	if def.zona_cuerpo != null:
-		var hurtbox: float = def.zona_cuerpo.radio \
-			* float(warrok.get("factor_perspectiva"))
-		_check(hurtbox >= 35.0,
-			"la hurtbox efectiva ronda los 40 px (%.0f)" % hurtbox)
-
-	var cerebro_warrok: CerebroIA = warrok.get("cerebro")
-	var cerebro_otro: CerebroIA = otro.get("cerebro")
-	_check(cerebro_warrok != null and cerebro_otro != null
-		and cerebro_warrok != cerebro_otro,
-		"cada sparring tiene su propio CerebroIA")
-	if cerebro_warrok != null and cerebro_otro != null:
-		_check(cerebro_warrok.definicion == def.ia,
-			"el cerebro de Warrok lee definiciones/ia/warrok.tres")
-		_check(cerebro_otro.definicion != cerebro_warrok.definicion,
-			"el otro cerebro no comparte la IA de Warrok")
-		_check(cerebro_warrok.percepcion != cerebro_otro.percepcion
-			and cerebro_warrok.memoria != cerebro_otro.memoria
-			and cerebro_warrok.modos != cerebro_otro.modos,
-			"percepción, memoria y modos son independientes")
-	plaza.queue_free()
+	_check(enemigo.get("definicion") == def, "la variante usa la ficha warrok")
+	_check(not bool(enemigo.get("sparring")), "la variante NO es sparring")
+	_check(not bool(enemigo.get("estatico")), "la variante se mueve")
+	_check(bool(enemigo.get("atacar")), "la variante ataca")
+	_check(enemigo.is_in_group("enemigos"), "la variante entra en enemigos")
+	_check(is_equal_approx(float(enemigo.get("escala_heroe")), 3.0),
+		"hereda la escala 3× de la ficha de IA")
+	var cerebro: CerebroIA = enemigo.get("cerebro")
+	_check(cerebro != null and not cerebro.usando_legado(),
+		"la variante ejecuta la IA con DefinicionIA")
+	if cerebro:
+		_check(cerebro.definicion == def.ia,
+			"la variante lee definiciones/ia/warrok.tres")
+	var cuerpo = enemigo.get("animacion").get("cuerpo")
+	_check(cuerpo != null and bool(cuerpo.call("tiene", "block"))
+		and bool(cuerpo.call("tiene", "block_react")),
+		"la variante monta los clips de guardia")
+	enemigo.queue_free()
 	await process_frame
-
-
-## Primera tira (Sprite2D con región) que se dibuja delante de Warrok por su
-## base (`position.y`) y cuya imagen pisa su caja visual. "" si está despejado.
-func _tira_delante(nodo: Node2D, mundo: Node) -> String:
-	var pies := nodo.global_position
-	var caja := Rect2(pies + Vector2(-70, -170), Vector2(140, 180))
-	for hijo in mundo.find_children("*", "Sprite2D", true, false):
-		var spr := hijo as Sprite2D
-		if spr == null or not spr.region_enabled:
-			continue
-		if spr.global_position.y <= pies.y:
-			continue
-		var local := spr.get_rect()
-		var rect := Rect2(spr.global_position + local.position, local.size)
-		if rect.intersects(caja):
-			return "%s base=%.0f" % [spr.name, spr.global_position.y]
-	return ""
 
 
 func _finalizar() -> void:

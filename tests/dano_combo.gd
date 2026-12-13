@@ -13,7 +13,15 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	heroe = escena.get_node("Mundo/Abade")
-	enemigo = escena.get_node("Mundo/Enemigo")
+	# Maniquí de daño del combo: el sparring estático (sin i-frames post-golpe,
+	# que en el Warrok móvil bloquearían el segundo y el tercer golpe).
+	enemigo = escena.get_node("Mundo/Warrok")
+	var movil: Node = escena.get_node_or_null("Mundo/Warrok2")
+	if movil == null:
+		movil = escena.get_node_or_null("Mundo/Enemigo")
+	if movil:
+		movil.set_physics_process(false)
+		movil.global_position = Vector2(3000, 3000)
 	enemigo.set("sparring", false)
 	enemigo.set_physics_process(false)
 	heroe.set("sparring", false)

@@ -100,8 +100,11 @@ func salir_bloqueo() -> void:
 	t_reaccion = 0.0
 	p.animacion.agachar(false)
 	var en_movimiento := _esta_moviendose()
-	if not p.agachado and not en_movimiento and p.animacion.puede("levantarse") \
-			and p.estados.cambiar("levantarse"):
+	# La IA sale de la guardia de forma directa: su `block` es un clip de estar
+	# en pie y `levantarse` es una incorporación desde el suelo. El héroe
+	# conserva la transición para no cortar la salida de cuclillas.
+	if not p._salida_bloqueo_directa() and not p.agachado and not en_movimiento \
+			and p.animacion.puede("levantarse") and p.estados.cambiar("levantarse"):
 		p.animacion.poner("levantarse")
 		return
 	p.estados.accion = ""
@@ -231,25 +234,73 @@ func cancelar_parry() -> void:
 		p.animacion.poner("idle")
 
 
-## ¿El golpe llega dentro de la ventana de parry? La ventana vive en el ataque
-## enemigo (`ventana_parry`, segundos antes del impacto), así cada enemigo tiene
-## su propio ritmo. Los ataques sin ese dato (el héroe, magia, onda) conservan
-## la ventana fija del defensor `parry_ventana_inicio/fin`.
-func en_ventana_parry(ataque: DefinicionAtaque = null) -> bool:
+## ¿El golpe llega dentro de la ventana de parry?
+##
+## La ventana se declara en el **tiempo del ataque** (`parry_inicio` +
+## `parry_duracion`, o el legado `ventana_parry`) y, si el ataque no la trae, en
+## los ajustes del arquetipo (`AjustesEnemigo.parry_inicio/parry_duracion`).
+## `t_parry` es el tiempo desde la pulsación; como la comprobación ocurre al
+## impactar, la pulsación cae en el ataque en `tiempo_impacto - t_parry`.
+##
+## Los ataques sin ventana propia (el héroe, magia, onda) conservan la ventana
+## fija del defensor `parry_ventana_inicio/fin`.
+func en_ventana_parry(ataque: DefinicionAtaque = null, atacante: Node = null) -> bool:
 	var p = personaje
-	if ataque != null and not ataque.parryable:
-		return false
 	if p.estados.accion != "parry":
 		return false
-	if ataque != null and ataque.ventana_parry > 0.0:
+	if ataque == null:
+		return _en_ventana_fija()
+
+	var combate: ControladorCombate = _combate_de(atacante)
+	if combate != null:
+		if not combate.parryable(ataque):
+			return false
+		var impacto := combate.tiempo_impacto(ataque)
+		var ventana := combate.ventana_parry(ataque)
+		if ventana == Vector2.ZERO:
+			return _en_ventana_fija()
+		return _cae_en(impacto - t_parry, ventana)
+
+	# Sin el controlador del atacante (regla pura, tests o daño ambiental): se
+	# resuelve con lo que declare el propio ataque.
+	if not ataque.parryable:
+		return false
+	if ataque.parry_inicio <= 0.0 and ataque.parry_duracion <= 0.0 \
+			and ataque.ventana_parry > 0.0:
 		return t_parry <= ataque.ventana_parry
+	var impacto_sin_atacante := ataque.anticipacion_efectiva()
+	var ventana_sin_atacante := ataque.ventana_parry_resuelta(impacto_sin_atacante)
+	if ventana_sin_atacante == Vector2.ZERO:
+		return _en_ventana_fija()
+	return _cae_en(impacto_sin_atacante - t_parry, ventana_sin_atacante)
+
+
+## Ventana fija del defensor, medida desde que pulsa el parry.
+func _en_ventana_fija() -> bool:
+	var p = personaje
 	return t_parry >= p.parry_ventana_inicio and t_parry <= p.parry_ventana_fin
+
+
+## ¿La pulsación, situada en el tiempo del ataque, cae dentro de la ventana?
+## Un margen mínimo absorbe el redondeo de los acumuladores por frame.
+func _cae_en(pulsacion: float, ventana: Vector2) -> bool:
+	return pulsacion >= ventana.x - 0.001 and pulsacion <= ventana.y + 0.001
+
+
+## Controlador de combate del atacante, si es un personaje. La onda expansiva
+## pasa a su lanzador, así que la comprobación también encuentra su combate.
+func _combate_de(atacante: Node) -> ControladorCombate:
+	if atacante == null or not is_instance_valid(atacante):
+		return null
+	if not (atacante is Personaje):
+		return null
+	return (atacante as Personaje).combate
 
 
 ## Si el golpe llega dentro de la ventana de parry, lo anula. Devuelve true si
 ## el golpe quedó parado.
 func intentar_parry(atacante: Node, ataque: DefinicionAtaque = null) -> bool:
-	if not en_ventana_parry(ataque):
+	if not en_ventana_parry(ataque, atacante):
 		return false
 	parry_exitoso(atacante)
 	return true
@@ -288,10 +339,15 @@ func volver_a_bloqueo() -> bool:
 
 ## Arranca la voltereta. La dirección la elige `direccion` o, si es cero, la
 ## entrada de movimiento; si también es cero, se mantiene la mirada actual.
-## Cuesta `coste_voltereta`; sin stamina no arranca.
-func empezar_esquiva(direccion := Vector2.ZERO) -> void:
+## `clip` permite usar una esquiva direccional (el enemigo) manteniendo el
+## estado `roll`, las i-frames y la lógica de desplazamiento. Cuesta
+## `coste_voltereta`; sin stamina no arranca.
+func empezar_esquiva(direccion := Vector2.ZERO, clip := "") -> void:
 	var p = personaje
 	if not p.estadisticas.tiene_stamina(p.coste_voltereta):
+		return
+	var anim := clip if clip != "" else "roll"
+	if not p.animacion.puede(anim):
 		return
 	p.combate.ataque_tras_rodar = false
 	p.combate.ataque_rodar_activo = false
@@ -304,7 +360,7 @@ func empezar_esquiva(direccion := Vector2.ZERO) -> void:
 	# La velocidad se deriva de la duración real del clip y se descuenta la
 	# inercia de salida (frenado desde la velocidad de la voltereta) para que
 	# acción + salida sumen la distancia pedida.
-	var dur: float = p.animacion.duracion("roll")
+	var dur: float = p.animacion.duracion(anim)
 	if dur > 0.0:
 		var d: float = p.distancia_voltereta * p.animacion.factor_profundidad
 		if p.tiempo_frenado <= 0.0:
@@ -320,7 +376,7 @@ func empezar_esquiva(direccion := Vector2.ZERO) -> void:
 			var a: float = p.walk_speed * p.animacion.factor_profundidad / p.tiempo_frenado / maxf(s, 0.001)
 			# Resolver v·dur + v²/(2a) = d.
 			p.velocidad_voltereta = -a * dur + sqrt(a * a * dur * dur + 2.0 * a * d)
-	p._empezar_accion("roll")
+	p._empezar_accion("roll", anim)
 	if p.estados.accion == "roll":
 		p.estadisticas.pagar_stamina(p.coste_voltereta)
 

@@ -10,7 +10,6 @@ extends ComponentePersonaje
 
 const ONDA := preload("res://scripts/efectos/onda_expansiva.gd")
 const DERRAPE := preload("res://scripts/derrape.gd")
-const AVISO_PARRY := preload("res://scripts/aviso_parry.gd")
 
 ## Golpe del combo en curso (1..n; 0 = ninguno) y su definición.
 var ataque_actual := 0
@@ -41,8 +40,8 @@ var ataque_rodar_activo := false
 ## Combo activo. Null = se usa el combo por defecto de la definición o, si no
 ## hay, la lista legada `combo`.
 var combo_def: DefinicionCombo
-## Aviso visual de la ventana de parry del ataque en curso (si la declara).
-var _aviso_parry: Node2D
+## Señal visual de la ventana de parry del ataque en curso (tinte del atacante).
+var _senal_parry_activa := false
 
 
 ## Combo que se está usando. Si no hay uno elegido, toma el de por defecto.
@@ -176,7 +175,7 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 	ataque_def = def
 	var combo := combo_actual()
 	multiplicador_forzado = 1.0 if combo and combo.es_ataque_corto(def) else -1.0
-	_quitar_aviso_parry()
+	_quitar_senal_parry()
 	t_ataque = 0.0
 	golpe_dado = false
 	ventana_activa = false
@@ -238,7 +237,7 @@ func encolar_si_se_pide() -> void:
 func seguir_ataque() -> void:
 	var p = personaje
 	t_ataque += p.get_physics_process_delta_time()
-	_actualizar_aviso_parry()
+	_actualizar_senal_parry()
 	if ventana_activa:
 		t_ventana += p.get_physics_process_delta_time()
 		golpear()
@@ -280,47 +279,102 @@ func seguir_ataque() -> void:
 func abrir_ventana() -> void:
 	ventana_activa = true
 	t_ventana = 0.0
-	_quitar_aviso_parry()
+	_quitar_senal_parry()
 	personaje.hitbox.reiniciar_golpe()
 
 
-## Muestra el aviso de parry cuando el ataque entra en su ventana: el anillo se
-## cierra durante `ventana_parry` y desaparece al impactar. Solo aparece si el
-## ataque declara ventana; el héroe y la magia no la declaran.
-func _actualizar_aviso_parry() -> void:
-	if ataque_def == null or _aviso_parry != null:
-		return
-	if not ataque_def.parryable:
-		return
-	var ventana := ataque_def.ventana_parry
-	if ventana <= 0.0:
-		return
-	var impacto := 0.0
-	var cuerpo: Node = personaje.animacion.cuerpo
-	if cuerpo and cuerpo.has_method("impacto_actual"):
-		impacto = cuerpo.impacto_actual()
-	if impacto <= 0.0:
-		impacto = ataque_def.anticipacion_efectiva()
-	if impacto <= 0.0:
-		impacto = personaje.retardo_golpe
-	# Solo durante la ventana previa al contacto. Al impactar se retira en
-	# `abrir_ventana`; después del impacto no debe recrearse.
-	if t_ataque < impacto - ventana or t_ataque >= impacto:
-		return
-	var aviso: Node2D = AVISO_PARRY.new()
-	aviso.set("atacante", personaje)
-	aviso.set("duracion", ventana)
-	var raiz: Node = personaje.get_tree().current_scene
-	if raiz == null:
-		raiz = personaje.get_tree().root
-	raiz.add_child(aviso)
-	_aviso_parry = aviso
+## Enciende la señal de parry mientras el ataque está dentro de su ventana
+## resuelta: el atacante (si es un `Enemigo`) tiñe su cuerpo de azul. La ventana
+## sale del ataque o, si no la declara, de los ajustes del arquetipo
+## (`AjustesEnemigo`); el héroe y la magia no la declaran. Al impactar, cancelar
+## o terminar el ataque se apaga y el color original se restaura.
+func _actualizar_senal_parry() -> void:
+	var activa := false
+	# Después del impacto no se reactiva aunque el reloj quede un frame por
+	# debajo del cierre de la ventana: `abrir_ventana` ya la apagó.
+	if not golpe_dado and not ventana_activa \
+			and ataque_def != null and parryable(ataque_def):
+		var ventana := ventana_parry(ataque_def)
+		if ventana != Vector2.ZERO and ventana.y > ventana.x:
+			activa = t_ataque >= ventana.x and t_ataque < ventana.y
+	_marcar_senal_parry(activa)
 
 
-func _quitar_aviso_parry() -> void:
-	if _aviso_parry != null and is_instance_valid(_aviso_parry):
-		_aviso_parry.queue_free()
-	_aviso_parry = null
+## Cambia la señal solo en las transiciones para no llamar cada frame. Los
+## atacantes sin `senal_parry_visual` (el héroe) se ignoran: no se tiñen.
+func _marcar_senal_parry(activa: bool) -> void:
+	if activa == _senal_parry_activa:
+		return
+	_senal_parry_activa = activa
+	if personaje.has_method("senal_parry_visual"):
+		personaje.call("senal_parry_visual", activa)
+
+
+## Apaga la señal de parry y restaura el color del atacante si seguía teñido
+## (impacto, cancelación, fin del ataque, aturdimiento, muerte o revivir).
+func _quitar_senal_parry() -> void:
+	_senal_parry_activa = false
+	if personaje.has_method("senal_parry_visual"):
+		personaje.call("senal_parry_visual", false)
+
+
+## Tiempo del ataque (segundos desde su inicio) en el que contacta `def`. Si es
+## el golpe en curso y el cuerpo 3D anuncia el impacto, manda ese dato real
+## (modelo de fracciones del clip); si no, la anticipación de la definición o el
+## retardo del personaje. Es el eje temporal con el que se compara el parry.
+func tiempo_impacto(def: DefinicionAtaque = null) -> float:
+	var d := def if def != null else ataque_def
+	if d != null and d == ataque_def:
+		var cuerpo: Node = personaje.animacion.cuerpo
+		if cuerpo and cuerpo.has_method("impacto_actual"):
+			var real := float(cuerpo.impacto_actual())
+			if real > 0.0:
+				return real
+	if d != null and d.anticipacion_efectiva() > 0.0:
+		return d.anticipacion_efectiva()
+	return personaje.retardo_golpe
+
+
+## Ventana de parry resuelta de un ataque, en segundos desde el inicio del
+## ataque: `[inicio, fin]`. `Vector2.ZERO` = sin ventana propia: manda la fija
+## del defensor. Si el ataque no la declara, se usan los valores por defecto del
+## enemigo (instancia > `DefinicionIA.ajustes`), resueltos en
+## `Enemigo.ventana_parry_defecto()`.
+func ventana_parry(def: DefinicionAtaque) -> Vector2:
+	if def == null:
+		return Vector2.ZERO
+	var impacto := tiempo_impacto(def)
+	var ventana := def.ventana_parry_resuelta(impacto)
+	if ventana != Vector2.ZERO:
+		return ventana
+	var defecto := _ventana_defecto()
+	if defecto != Vector2.ZERO:
+		return DefinicionAtaque.ventana_parry_en(
+			defecto.x, defecto.y, 0.0, impacto)
+	return Vector2.ZERO
+
+
+## ¿El golpe se puede parar? Lo puede vetar el ataque (`parryable = false`) o el
+## arquetipo completo del atacante (`AjustesEnemigo.parryable = false`).
+func parryable(def: DefinicionAtaque) -> bool:
+	if def == null or not def.parryable:
+		return false
+	var ajustes := _ajustes_enemigo()
+	return ajustes == null or ajustes.parryable
+
+
+## Ventana de parry por defecto del enemigo (`[inicio, duracion]` en tiempo de
+## ataque). El héroe y los personajes sin ese concepto devuelven `Vector2.ZERO`.
+func _ventana_defecto() -> Vector2:
+	if personaje.has_method("ventana_parry_defecto"):
+		return personaje.ventana_parry_defecto()
+	return Vector2.ZERO
+
+
+## Ajustes del arquetipo si el atacante los declara. Null en el héroe.
+func _ajustes_enemigo() -> AjustesEnemigo:
+	var d: DefinicionPersonaje = personaje.definicion
+	return d.ia.ajustes if d and d.ia else null
 
 
 ## Frame de la recuperación obligatoria: al acabar, vuelve a neutral.
@@ -406,14 +460,14 @@ func crear_onda(radio: float, danio: float, duracion: float,
 func fin_golpe() -> void:
 	ventana_activa = false
 	t_ventana = 0.0
-	_quitar_aviso_parry()
+	_quitar_senal_parry()
 
 
 ## Termina la animación de un golpe: recuperación, siguiente golpe o neutral.
 func terminar_golpe() -> void:
 	var p = personaje
-	# La ventana de parry ya no puede abrirse: retira el aviso si seguía vivo.
-	_quitar_aviso_parry()
+	# La ventana de parry ya no puede abrirse: restaura el tinte si seguía.
+	_quitar_senal_parry()
 	var rec := ataque_def.recuperacion
 	if ataque_def.usa_ventanas():
 		# La recuperación estándar ya la reproduce el cuerpo dentro del total.
@@ -494,7 +548,7 @@ func reiniciar() -> void:
 	ataque_def = null
 	multiplicador_forzado = -1.0
 	combo_def = null
-	_quitar_aviso_parry()
+	_quitar_senal_parry()
 	t_ataque = 0.0
 	golpe_dado = false
 	ventana_activa = false

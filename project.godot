@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7")
 [autoload]
 
 Estado="*res://scenes/estado.tscn"
+PanelVivo="*res://scripts/panel/panel_vivo.gd"
 
 [display]
 
@@ -30,6 +31,10 @@ window/stretch/mode="canvas_items"
 2d_physics/layer_2="Heroe"
 2d_physics/layer_3="Enemigos"
 2d_physics/layer_4="Zonas"
+
+[mitologika]
+
+panel_vivo=true
 
 [rendering]
 

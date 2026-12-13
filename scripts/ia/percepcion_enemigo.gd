@@ -131,7 +131,8 @@ func visible(obj: Node2D) -> bool:
 		return false
 	if obj == null or not is_instance_valid(obj):
 		return false
-	if definicion.ignorar_muerto and bool(obj.get("_muerto")):
+	var muerto = obj.get("_muerto")
+	if definicion.ignorar_muerto and muerto != null and bool(muerto):
 		return false
 
 	var ojo := personaje.global_position + Vector2(0, -20)

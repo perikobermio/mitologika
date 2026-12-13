@@ -1,7 +1,10 @@
 extends SceneTree
 ## La ventana de parry vive en cada ataque (`parryable`, `ventana_parry`) y cada
-## golpe del combo declara su propio momento de contacto (`anticipacion`). El
-## sparring parrya en el contacto; el remate de poder no se puede parar.
+## golpe del combo declara su propio momento de contacto (`anticipacion`). Los
+## tres golpes de Warrok se pueden parar en el contacto; un ataque sintético con
+## `parryable = false` cubre el caso de golpe de poder. La señal visual es el
+## tinte azul del cuerpo del atacante, activo por defecto y opcional por
+## instancia/arquetipo (`senal_parry`).
 
 var fallos := 0
 var heroe: Node
@@ -16,12 +19,18 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	heroe = escena.get_node("Mundo/Abade")
-	enemigo = escena.get_node("Mundo/Enemigo")
+	enemigo = escena.get_node_or_null("Mundo/Warrok")
+	if enemigo == null:
+		enemigo = escena.get_node_or_null("Mundo/Warrok2")
+	if enemigo == null:
+		enemigo = escena.get_node_or_null("Mundo/Enemigo")
 	estado = root.get_node("Estado")
 	defensa = heroe.defensa
 
 	_probar_regla()
 	await _probar_datos_y_aviso()
+	await _probar_cancelacion()
+	await _probar_senal_apagada()
 	await _probar_parry_en_contacto()
 	await _probar_demasiado_pronto()
 
@@ -59,7 +68,9 @@ func _probar_regla() -> void:
 	heroe.estados.forzar("")
 
 
-## Datos por golpe y aviso: cada tajo tiene su contacto; el remate no se para.
+## Datos por golpe y señal: cada tajo tiene su contacto y los tres de Warrok se
+## pueden parar. La señal es el tinte azul del cuerpo del atacante, no un anillo
+## aparte.
 func _probar_datos_y_aviso() -> void:
 	await _preparar()
 	var combo = enemigo.combate.combo_actual()
@@ -77,25 +88,100 @@ func _probar_datos_y_aviso() -> void:
 			and not is_equal_approx(a1.anticipacion_efectiva(),
 				a2.anticipacion_efectiva()),
 		"cada tajo tiene su propio timing de contacto")
-	_check(a3 != null and not a3.parryable,
-		"el remate de poder no se puede parar")
+	_check(a3 != null and a3.parryable and a3.ventana_parry > 0.0,
+		"el tercer tajo de Warrok también se puede parar")
+	_check(enemigo.senal_parry,
+		"el sparring trae senal_parry activa por defecto en la instancia")
+	_check(enemigo.definicion.ia.ajustes.senal_parry,
+		"el sparring trae senal_parry activa por defecto en la ficha")
 
+	var cuerpo: Sprite2D = enemigo.animacion.cuerpo
+	var base: Color = cuerpo.modulate
 	enemigo.combate.empezar_ataque(1)
-	var visto := false
-	var aviso: Node = null
+	var ventana: Vector2 = enemigo.combate.ventana_parry(a1)
+	var antes := true
+	var en_ventana := false
+	var tono := base
 	var t := 0.0
-	while t < a1.anticipacion_efectiva() + 0.1:
+	while t < ventana.y + 0.12:
 		await create_timer(0.005).timeout
 		t += 0.005
-		aviso = enemigo.combate.get("_aviso_parry")
-		if aviso != null:
-			visto = true
-			break
-	_check(visto, "el aviso de parry se enciende antes del contacto")
-	await create_timer(0.40).timeout
+		var ta: float = enemigo.combate.t_ataque
+		if ta < ventana.x - 0.02 and not cuerpo.modulate.is_equal_approx(base):
+			antes = false
+		elif ta >= ventana.x + 0.015 and ta < ventana.y:
+			tono = cuerpo.modulate
+			if not tono.is_equal_approx(base):
+				en_ventana = true
+	_check(antes, "el cuerpo no se tiñe antes de la ventana")
+	_check(en_ventana, "el cuerpo se tiñe dentro de la ventana")
+	_check(tono.b > tono.r, "el tinte de parry es azul (b > r)")
+	await create_timer(0.30).timeout
 	await process_frame
-	_check(not is_instance_valid(aviso),
-		"el aviso de ese golpe se retira al impactar")
+	_check(cuerpo.modulate.is_equal_approx(base),
+		"el tinte se restaura al impactar")
+
+
+## Cancelar el ataque a mitad de la ventana restaura el color original.
+func _probar_cancelacion() -> void:
+	await _preparar()
+	var combo = enemigo.combate.combo_actual()
+	if combo == null:
+		_check(false, "no se pudo probar la cancelación sin combo")
+		return
+	var a1: DefinicionAtaque = combo.ataque(1)
+	var cuerpo: Sprite2D = enemigo.animacion.cuerpo
+	var base: Color = cuerpo.modulate
+	var arrancado: bool = enemigo.combate.empezar_ataque(1)
+	_check(arrancado, "arranca el ataque para probar la cancelación")
+	var ventana: Vector2 = enemigo.combate.ventana_parry(a1)
+	# Se espera al reloj del ataque (no al tiempo de pared): con el modelo
+	# grande de Warrok los frames de física pueden ir por detrás del timer.
+	var t := 0.0
+	while t < 3.0:
+		await create_timer(0.005).timeout
+		t += 0.005
+		var ta: float = enemigo.combate.t_ataque
+		if ta >= ventana.x + 0.04 and ta < ventana.y:
+			break
+	await process_frame
+	await process_frame
+	_check(not cuerpo.modulate.is_equal_approx(base),
+		"el tinte está encendido antes de cancelar")
+	enemigo.combate.reiniciar()
+	enemigo.estados.forzar("")
+	await create_timer(0.15).timeout
+	_check(cuerpo.modulate.is_equal_approx(base),
+		"el tinte se restaura al cancelar el ataque")
+
+
+## `senal_parry = false` en la instancia o en la ficha apaga la señal.
+func _probar_senal_apagada() -> void:
+	await _preparar()
+	var combo = enemigo.combate.combo_actual()
+	if combo == null:
+		_check(false, "no se pudo probar la señal apagada sin combo")
+		return
+	var a1: DefinicionAtaque = combo.ataque(1)
+	var cuerpo: Sprite2D = enemigo.animacion.cuerpo
+	var base: Color = cuerpo.modulate
+	enemigo.senal_parry = false
+	enemigo.combate.empezar_ataque(1)
+	var ventana: Vector2 = enemigo.combate.ventana_parry(a1)
+	await create_timer(maxf(ventana.y, 0.05)).timeout
+	_check(cuerpo.modulate.is_equal_approx(base),
+		"con senal_parry=false la instancia no se tiñe")
+	enemigo.combate.reiniciar()
+	enemigo.senal_parry = true
+	await create_timer(0.15).timeout
+	var ajustes: AjustesEnemigo = enemigo.definicion.ia.ajustes
+	var original: bool = ajustes.senal_parry
+	ajustes.senal_parry = false
+	_check(not enemigo.senal_parry_efectiva(),
+		"la ficha apagada veta la señal aunque la instancia siga activa")
+	ajustes.senal_parry = original
+	_check(enemigo.senal_parry and enemigo.senal_parry_efectiva(),
+		"con instancia y ficha activas la señal está encendida")
 
 
 ## Parry determinista en el contacto: pulsar justo antes del golpe lo anula.

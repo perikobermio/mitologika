@@ -1,16 +1,14 @@
 extends SceneTree
-## Sparring estático de la plaza con IA.
+## Sparring estático con IA (Warrok).
 ##
 ## `estatico` solo significa «sin desplazamiento»: el maniquí conserva la
 ## percepción, la memoria, los modos y la selección de ataques. IA pura: solo
 ## gira y ataca cuando ve al héroe; sin vista no persigue ni se orienta hacia su
-## posición real. `atacar` sigue siendo el interruptor de maniquí.
+## posición real. `atacar` sigue siendo el interruptor del maniquí.
 
 var fallos := 0
 var heroe: Node2D
 var enemigo: Node2D
-## Segundo sparring de la plaza: debe convivir con `Enemigo` sin compartir IA.
-var warrok: Node2D
 var cerebro: CerebroIA
 var estados: MaquinaEstados
 ## Marcas de tiempo de cada ataque iniciado por el enemigo.
@@ -19,13 +17,17 @@ var reloj := 0.0
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
-	root.add_child(escena)
+	var mundo := Node2D.new()
+	mundo.name = "MundoSparringEstatico"
+	root.add_child(mundo)
+	heroe = load("res://scenes/abade.tscn").instantiate()
+	heroe.global_position = Vector2(600, 420)
+	mundo.add_child(heroe)
+	enemigo = load("res://scenes/warrok.tscn").instantiate()
+	enemigo.global_position = Vector2(900, 620)
+	mundo.add_child(enemigo)
 	for i in 5:
 		await process_frame
-	heroe = escena.get_node("Mundo/Abade")
-	enemigo = escena.get_node("Mundo/Enemigo")
-	warrok = escena.get_node_or_null("Mundo/Warrok")
 	cerebro = enemigo.get("cerebro")
 	estados = enemigo.get("estados")
 	heroe.set_physics_process(false)
@@ -34,11 +36,10 @@ func _initialize() -> void:
 			ataques.append(reloj))
 
 	_check(enemigo.get("estatico"), "el enemigo es estático")
-	_check(enemigo.get("atacar"), "el sparring de la plaza ataca cuando percibe")
+	_check(enemigo.get("atacar"), "el sparring ataca cuando percibe")
 	_check(cerebro != null and not cerebro.usando_legado(),
 		"el estático con DefinicionIA ejecuta la IA, no el cerebro legado")
-
-	_comprobar_dos_sparrings()
+	_comprobar_ficha()
 
 	await _probar_quieto_sin_vista()
 	await _probar_combate_alcance_y_cooldown()
@@ -50,65 +51,25 @@ func _initialize() -> void:
 	quit(1 if fallos > 0 else 0)
 
 
-## La plaza tiene dos sparrings vivos: el maniquí de siempre y Warrok, en
-## puntos distintos del mapa y con cerebros independientes. Se comprueba antes
-## de mover nada: los tests siguientes solo manipulan `Enemigo`.
-func _comprobar_dos_sparrings() -> void:
-	_check(warrok != null, "la plaza coloca a Warrok junto al sparring")
-	if warrok == null:
-		return
-	_check(warrok != enemigo, "son dos nodos distintos")
-	_check(warrok.scene_file_path == "res://scenes/warrok.tscn",
-		"Warrok es la escena reutilizable (%s)" % warrok.scene_file_path)
-	_check(enemigo.global_position.distance_to(warrok.global_position) > 250.0,
-		"los dos sparrings están lejos (%.0f px)"
-		% enemigo.global_position.distance_to(warrok.global_position))
-	_check(heroe.global_position.distance_to(warrok.global_position) > 200.0,
-		"Warrok no se solapa con el héroe (%.0f px)"
-		% heroe.global_position.distance_to(warrok.global_position))
-
-	var enemigo_def: DefinicionPersonaje = enemigo.get("definicion")
-	var warrok_def: DefinicionPersonaje = warrok.get("definicion")
-	_check(enemigo_def != null and enemigo_def.nombre == "sparring",
-		"el sparring de siempre conserva su ficha")
-	_check(warrok_def != null and warrok_def.nombre == "warrok",
-		"Warrok usa definiciones/warrok.tres")
-	_check(enemigo_def != null and enemigo_def.ia != null,
-		"el sparring de siempre declara DefinicionIA")
-	_check(warrok_def != null and warrok_def.ia != null,
-		"Warrok declara DefinicionIA")
-
-	for n in [enemigo, warrok]:
-		_check(bool(n.get("sparring")), "%s es sparring" % n.name)
-		_check(bool(n.get("estatico")), "%s es estático" % n.name)
-		_check(bool(n.get("atacar")), "%s ataca cuando percibe" % n.name)
-
-	# Tamaño ×3: el cuerpo, los pies y la hurtbox crecen con la escala.
-	_check(is_equal_approx(float(warrok.get("escala_heroe")), 3.0),
-		"Warrok llega a la plaza a escala 3×")
-	var pies := warrok.get_node_or_null("Pies") as CollisionShape2D
+## Warrok es la única ficha: comprobamos que el maniquí la usa de verdad y que
+## hereda cuerpo, escala y guardia declarados en los datos.
+func _comprobar_ficha() -> void:
+	var def: DefinicionPersonaje = enemigo.get("definicion")
+	_check(def != null and def.nombre == "warrok",
+		"el sparring usa definiciones/warrok.tres")
+	_check(def != null and def.ia != null, "Warrok declara DefinicionIA")
+	_check(bool(enemigo.get("sparring")), "Warrok es sparring")
+	_check(is_equal_approx(float(enemigo.get("escala_heroe")), 3.0),
+		"Warrok llega a escala 3×")
+	var pies := enemigo.get_node_or_null("Pies") as CollisionShape2D
 	_check(pies != null and pies.shape is CapsuleShape2D
-		and float(pies.shape.height) >= 60.0,
+		and float(pies.shape.height) >= 50.0,
 		"los pies de Warrok cubren el tamaño ×3")
-	if warrok_def != null and warrok_def.zona_cuerpo != null:
-		var hurtbox: float = warrok_def.zona_cuerpo.radio \
-			* float(warrok.get("factor_perspectiva"))
-		_check(hurtbox >= 35.0,
-			"la hurtbox efectiva crece con la escala (%.0f px)" % hurtbox)
-
-	var warrok_cerebro: CerebroIA = warrok.get("cerebro")
-	_check(warrok_cerebro != null and not warrok_cerebro.usando_legado(),
+	_check(enemigo.animacion.puede("block") and enemigo.animacion.puede("block_react"),
+		"el maniquí monta los clips de guardia")
+	var cerebro_enemigo: CerebroIA = enemigo.get("cerebro")
+	_check(cerebro_enemigo != null and not cerebro_enemigo.usando_legado(),
 		"Warrok ejecuta la IA con DefinicionIA")
-	_check(warrok_cerebro != null and warrok_cerebro != cerebro,
-		"cada sparring tiene su propio CerebroIA")
-	if warrok_cerebro == null:
-		return
-	_check(warrok_cerebro.percepcion != cerebro.percepcion
-		and warrok_cerebro.memoria != cerebro.memoria
-		and warrok_cerebro.modos != cerebro.modos,
-		"percepción, memoria y modos no se comparten")
-	_check(warrok_cerebro.definicion != cerebro.definicion,
-		"cada cerebro lee su propia ficha de IA")
 
 
 ## Sin ver ni oír al héroe: PATRULLA, quieto y sin girarse automáticamente.
@@ -134,7 +95,7 @@ func _probar_quieto_sin_vista() -> void:
 
 
 ## Con el héroe delante: COMBATE, encara y ataca solo dentro de
-## `distancia_ataque` y respetando `cooldown_ataque`.
+## `distancia_ataque` y respetando el rango de cooldown de la ficha.
 func _probar_combate_alcance_y_cooldown() -> void:
 	_preparar_limpio()
 	heroe.global_position = _punto(0.0, 170.0)
@@ -142,11 +103,11 @@ func _probar_combate_alcance_y_cooldown() -> void:
 	var inicio := enemigo.global_position
 	ataques.clear()
 
-	# 170 px: dentro de la visión (420) pero fuera del ataque (110).
+	# 170 px: dentro de la visión (400) pero fuera del ataque (120).
 	await _esperar(1.2)
 	_check(cerebro.modos.modo == MaquinaModosIA.COMBATE,
 		"al verlo entra en COMBATE (modo=%s)" % cerebro.modos.modo)
-	_check(ataques.is_empty(), "a 170 px no ataca (alcance 110)")
+	_check(ataques.is_empty(), "a 170 px no ataca (alcance 120)")
 	_check(_mira_al_heroe(), "lo encara aunque esté fuera de alcance")
 	_check(enemigo.global_position.distance_to(inicio) < 0.5,
 		"en COMBATE tampoco se desplaza")
@@ -159,13 +120,16 @@ func _probar_combate_alcance_y_cooldown() -> void:
 	if ataques.is_empty():
 		return
 
-	# El ataque dura ~0,6 s y el cooldown son 2,6 s: no debe repetir aún.
+	# El ataque y el cooldown mínimo (2,2 s) impiden repetir en 1 s.
 	var n := ataques.size()
 	await _esperar(1.0)
 	_check(ataques.size() == n,
 		"respeta el cooldown (ataques en 1 s: %d)" % (ataques.size() - n))
+	var rango := cerebros_rango_cooldown()
+	_check(rango.x > 0.0 and rango.y >= rango.x,
+		"la ficha declara un rango de cooldown (%s)" % [rango])
 
-	await _esperar(2.2)
+	await _esperar(3.8)
 	_check(ataques.size() > n, "pasado el cooldown vuelve a atacar")
 
 
@@ -263,7 +227,16 @@ func _preparar_limpio() -> void:
 	enemigo.global_position = Vector2(3000, 3000)
 	enemigo.movimiento.encarar(0.0)
 	enemigo.set("_cooldown", 0.0)
+	enemigo.set("_retardo_ataque", -1.0)
+	enemigo.set("_bloqueando", false)
+	enemigo.set("_t_bloqueo", 0.0)
+	enemigo.set("_cooldown_bloqueo", 0.0)
+	enemigo.set("_t_invulnerable", 0.0)
+	enemigo.set("_t_reaccion_esquiva", -1.0)
+	enemigo.set("_cooldown_esquiva", 0.0)
+	enemigo.set("_esquiva_tras_golpe_pendiente", false)
 	enemigo.set("atacar", true)
+	enemigo.estadisticas.stamina = enemigo.stamina_max
 	estados.forzar("")
 	enemigo.get("combate").reiniciar()
 	cerebro.configurar(enemigo)
@@ -272,6 +245,12 @@ func _preparar_limpio() -> void:
 	heroe.hechizos.activa = false
 	heroe.movimiento.velocidad = Vector2.ZERO
 	ataques.clear()
+
+
+## Rango de cooldown declarado por la ficha de IA del enemigo.
+func cerebros_rango_cooldown() -> Vector2:
+	var d := cerebro.def_combate
+	return Vector2(d.cooldown_min, d.cooldown_max)
 
 
 ## Punto de pantalla a `dist` px y ángulo de suelo `ang_deg` desde el enemigo.

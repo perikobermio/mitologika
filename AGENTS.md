@@ -52,6 +52,18 @@ cualquier cambio de HUD (barras, atajos, barra de enemigo o jefe, avisos,
 diálogos, pantalla de muerte), valora usar el agente `hud`. Regla: el HUD solo
 escucha señales y dibuja; nunca decide lógica de combate.
 
+## Efectos visuales (`efectos`)
+
+Los efectos dinámicos —ondas, rayos, estelas, auras, impactos, partículas,
+iluminación y temblor— son responsabilidad del agente `efectos` (lanza
+`/efectos [alcance]`). Regla: un VFX decora y comunica, pero **no decide daño,
+estados, objetivos ni balance**. La excepción heredada es la onda expansiva,
+que ya reparte daño y está fijada por tests. Mantén la separación entre la
+animación del personaje, la hitbox y el efecto; no ocultes la telegrafía
+enemiga ni el aviso de parry. `scripts/efectos/`, los shaders de efectos y los
+scripts de VFX son suyos; las escenas generadas y la colocación de luces son
+del agente `escenas`.
+
 ## Paneles (`paneles`)
 
 Pausa, menú principal, opciones e inventario son responsabilidad del agente
@@ -75,6 +87,20 @@ responsable. La IA solo decide; `Personaje` y `MaquinaEstados` ejecutan y
 comprometen. Si toca código compartido (`scripts/personaje.gd`,
 `scripts/componentes/`), debe comprobar que el héroe y el sparring siguen
 funcionando.
+
+## Rendimiento (`optimizacion`)
+
+El rendimiento —arranque, carga y precarga, memoria, assets, render 2D/3D,
+CPU, física y resolución— es responsabilidad del agente `optimizacion` (lanza
+`/optimizar [alcance]`). Regla: **mide antes y después y no aplica cambios sin
+permiso explícito**; primero propone con evidencia, ganancia esperada, coste y
+riesgo. Solo escribe informes en `informes/` por su cuenta.
+
+Nada de optimizar a costa del juego: los tiempos de combate, el Y-sort, la
+oclusión, la perspectiva y el look pixel-art son intocables. Las escenas
+generadas se cambian por el pipeline (`escenas`), los VFX son de `efectos` y
+las opciones de calidad se exponen desde `paneles`, sin duplicar lógica. Los
+presupuestos y hallazgos viven en `roadmap_optimizacion.md` e `informes/`.
 
 ## Verificación
 

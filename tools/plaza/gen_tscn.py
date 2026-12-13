@@ -16,7 +16,7 @@ e_script = E('Script', 'res://scripts/plaza.gd')
 e_fondo = E('Texture2D', R + 'fondo.png')
 e_abade = E('PackedScene', 'res://scenes/abade.tscn')
 e_warrok = E('PackedScene', 'res://scenes/warrok.tscn')
-e_enemigo = E('Script', 'res://scripts/enemigo.gd')
+e_warrok_enemigo = E('PackedScene', 'res://scenes/warrok_enemigo.tscn')
 e_farola = E('Script', 'res://scripts/luz_farola.gd')
 e_salida = E('Script', 'res://scripts/salida.gd')
 todos = D['manzanas'] + D['sprites']
@@ -68,28 +68,25 @@ node('Mundo', 'Node2D', '.', ['y_sort_enabled = true'])
 N.append('[node name="Abade" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(%d, %d)\ndistancia_voltereta = 110.0\nsparring = true\n'
          'usar_perspectiva = true\n' % ((e_abade,) + tuple(D['llegada'])))
-# Enemigo de la plaza: es el sparring de prácticas y su contrato vive aquí.
-# Debe mantenerse sincronizado con scenes/plaza.tscn; si un valor cambia en la
-# escena, se cambia también en el generador para que regenerarla no rompa el
-# sparring (ficha sparring.tres, `atacar` activo para que la IA golpee cuando
-# percibe, `estatico` para no desplazarse y el cuerpo a 2×).
-N.append('[node name="Enemigo" parent="Mundo" instance=ExtResource("%s")]\n'
-         'position = Vector2(900, 620)\nscript = ExtResource("%s")\n'
-         'ps_max = 100.0\ndanio = 12.0\ndistancia_ataque = 110.0\n'
-         'distancia_persecucion = 300.0\ncooldown_ataque = 2.6\n'
-         'atacar = true\nestatico = true\nintervalo_estatico = 3.0\n'
-         'pausa_min = 0.8\npausa_max = 2.8\nprobabilidad_parar = 0.25\n'
-         'walk_speed = 70.0\nvelocidad_anim_ataque = 2.0\n'
-         'multiplicador_velocidad_ataque = 1.0\nsparring = true\n'
-         'escala_heroe = 2.0\nusar_perspectiva = true\n' % (e_abade, e_enemigo))
-# Segundo sparring: Warrok es una escena propia (ficha, IA, escala y ataques en
-# scenes/warrok.tscn); la plaza solo decide dónde está. Va en la banda delantera
-# de la explanada (480, 630): sus pies tienen y mayor que la base del quiosco y
-# de las farolas cercanas, y ninguna tira de manzana/objeto con base > 630
-# cruza su caja visual (140×180 a escala ×3), así que se dibuja delante y a la
-# vista desde la llegada del abade (359, 401), a 259 px. Conserva 115 px libres
-# al muro más cercano (pies de 33 px) y 420 px con el sparring anterior
-# (900, 620): las hitboxes no se pisan.
+# Enemigo móvil de la plaza: Warrok es la única ficha de enemigo (ficha e IA en
+# definiciones/warrok.tres y definiciones/ia/warrok.tres). Su escena
+# `scenes/warrok_enemigo.tscn` ya trae `sparring = false`, `estatico = false` y
+# `atacar = true`, así que la plaza solo decide dónde aparece. Se llama
+# `Warrok2` porque la plaza tiene dos Warrok: `Mundo/Warrok` (sparring) y este
+# (enemigo móvil). Va en (900, 620),
+# en la banda delantera de la explanada: suelo transitable (`walk.png`), lejos
+# del héroe y del sparring, y ninguna tira de Manzana6/objetos con base > 620
+# cruza su caja visual (140×180 a escala ×3); la primera tira de Manzana6 a esa
+# altura empieza en y 638, 18 px por debajo de sus pies.
+N.append('[node name="Warrok2" parent="Mundo" instance=ExtResource("%s")]\n'
+         'position = Vector2(900, 620)\n' % e_warrok_enemigo)
+# Sparring estático de la plaza: la escena `scenes/warrok.tscn` ya trae la ficha,
+# la IA, la escala ×3, `sparring = true`, `estatico = true` y `atacar = true`.
+# La plaza solo decide dónde está: banda delantera de la explanada (480, 630),
+# con los pies por delante de la base del quiosco y las farolas cercanas y sin
+# tiras de manzana que crucen su caja visual (las de Manzana7 empiezan en
+# y 675). Queda a 420 px del enemigo `Warrok2` (900, 620): las hitboxes no se
+# pisan.
 N.append('[node name="Warrok" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(480, 630)\n' % e_warrok)
 # casas (por manzanas) y quiosco se difuminan cuando el abade pasa por detrás

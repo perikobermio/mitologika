@@ -12,7 +12,8 @@ const PATRULLA := "patrulla"
 const SOSPECHA := "sospecha"
 const INVESTIGAR := "investigar"
 const COMBATE := "combate"
-## Placeholder de 8.1: la vuelta al origen con leash real llega en 8.2.
+## Vuelta a casa por leash, atasco o presupuesto de tiempo. Desde 8.2 tiene
+## movimiento y recuperación reales; 8.1 lo dejó como placeholder.
 const VOLVER := "volver"
 ## Compatibilidad con el cerebro antiguo.
 const LEGADO := "legado"

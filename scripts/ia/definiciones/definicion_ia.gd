@@ -3,9 +3,9 @@ extends Resource
 ## Ficha de IA de un arquetipo de enemigo. Es el punto de entrada de los datos:
 ## un enemigo nuevo se define con un `.tres` de este tipo y sus subrecursos.
 ##
-## En la fase 8.0 solo existen la percepción y los metadatos. Los subrecursos de
-## combate, movimiento, grupo y jefe se añadirán en sus fases correspondientes
-## para no crear recursos vacíos que luego cambien de forma.
+## Desde 8.2 incluye percepción, movimiento táctico (navegación, patrulla,
+## leash y strafe) y ajustes comunes. Combate avanzado, grupo y jefe se añaden
+## en sus fases correspondientes.
 
 enum Arquetipo { SOLDADO, BRUTO, ARQUERO, ESCUDERO, ELITE, JEFE }
 
@@ -23,10 +23,24 @@ enum Arquetipo { SOLDADO, BRUTO, ARQUERO, ESCUDERO, ELITE, JEFE }
 ## Color del overlay de depuración del arquetipo.
 @export var depuracion_color := Color.CYAN
 
-# TODO(IA 8.3): @export var combate: DefinicionCombateIA
-#   Spacing, reacciones, poise, huida y perfiles de ataque.
-# TODO(IA 8.2): @export var movimiento: DefinicionMovimientoIA
-#   Navegación, patrullas, leash y strafe.
+@export_group("Movimiento")
+## Navegación, patrulla y leash. Si falta, se usan los valores por defecto de
+## `DefinicionMovimientoIA` (steering con navmesh opcional).
+@export var movimiento: DefinicionMovimientoIA
+
+@export_group("Combate")
+## Spacing, strafe, separación de aliados, selección de ataque con pesos,
+## guardia, esquiva reactiva y coordinación de grupo. Si falta, se usan los
+## valores por defecto de `DefinicionCombateIA`.
+@export var combate: DefinicionCombateIA
+
+@export_group("Ajustes del enemigo")
+## Bloque de balance común a todos los enemigos (escala, huella, distancias,
+## cooldown y ventana de parry por defecto). La instancia de escena manda sobre
+## estos valores; los campos a 0 no sobrescriben nada.
+@export var ajustes: AjustesEnemigo
+
+# TODO(IA 8.3): perfiles de ataque, reacciones, poise y huida.
 # TODO(IA 8.5): @export var grupo: DefinicionGrupoIA
 #   Roles, tokens y anillos cerca/lejos.
 # TODO(IA 8.6): @export var jefe: DefinicionJefeIA

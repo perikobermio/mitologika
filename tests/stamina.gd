@@ -7,7 +7,6 @@ extends SceneTree
 
 var fallos := 0
 var heroe: Node
-var enemigo: Node
 var estado: Node
 
 
@@ -17,10 +16,7 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	heroe = escena.get_node("Mundo/Abade")
-	enemigo = escena.get_node("Mundo/Enemigo")
 	estado = root.get_node("Estado")
-	enemigo.set("sparring", false)
-	enemigo.set_physics_process(false)
 	heroe.set("sparring", false)
 	heroe.global_position = Vector2(600, 420)
 	heroe.movimiento.encarar(0.0)
@@ -33,7 +29,7 @@ func _initialize() -> void:
 	_probar_coste_por_golpe()
 	await _probar_combo_cortado()
 	await _probar_duracion_fija()
-	_probar_enemigo_sin_cambios()
+	await _probar_enemigo_sin_cambios()
 
 	_reiniciar()
 	print("stamina: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
@@ -165,11 +161,14 @@ func _probar_duracion_fija() -> void:
 	_reiniciar()
 
 
-## El enemigo genérico mantiene coste 0 y ataca igual aunque su stamina sea 0.
-## El maniquí de la plaza ya no vale para esta comprobación: usa la ficha del
-## héroe (`sparring.tres`) y sus golpes cuestan stamina como los del Abade.
+## Warrok es la única ficha de enemigo y sus golpes no declaran coste de
+## stamina: ataca igual aunque su stamina sea 0.
 func _probar_enemigo_sin_cambios() -> void:
-	enemigo.set("definicion", load("res://definiciones/enemigo.tres"))
+	var enemigo: Node = load("res://scenes/warrok_enemigo.tscn").instantiate()
+	enemigo.set_physics_process(false)
+	enemigo.global_position = Vector2(3000, 3000)
+	root.add_child(enemigo)
+	await process_frame
 	var def: DefinicionAtaque = enemigo.combate.ataque_por_indice(1)
 	_check(is_equal_approx(def.coste_stamina, 0.0), "el ataque del enemigo no cuesta stamina")
 	enemigo.estados.forzar("")
@@ -181,6 +180,8 @@ func _probar_enemigo_sin_cambios() -> void:
 	enemigo.combate.reiniciar()
 	enemigo.estados.forzar("")
 	enemigo.estadisticas.stamina = enemigo.stamina_max
+	enemigo.queue_free()
+	await process_frame
 
 
 func _reiniciar() -> void:

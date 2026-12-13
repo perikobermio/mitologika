@@ -17,10 +17,17 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	heroe = escena.get_node("Mundo/Abade")
-	enemigo = escena.get_node("Mundo/Enemigo")
+	enemigo = escena.get_node_or_null("Mundo/Warrok2")
+	if enemigo == null:
+		enemigo = escena.get_node_or_null("Mundo/Enemigo")
 	enemigo.set("sparring", false)
 	enemigo.set_physics_process(false)
 	enemigo.global_position = Vector2(3000, 3000)
+	# El otro Warrok (sparring estático) también se aparta.
+	var otro: Node = escena.get_node_or_null("Mundo/Warrok")
+	if otro and otro != enemigo:
+		otro.set_physics_process(false)
+		otro.global_position = Vector2(3500, 3000)
 	# Medición limpia: sin muros de por medio.
 	heroe.set("collision_layer", 0)
 	heroe.set("collision_mask", 0)

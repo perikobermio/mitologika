@@ -1,0 +1,98 @@
+{
+  "carga": {
+    "ms": 1543.536
+  },
+  "draw_calls": {
+    "max": 530.0,
+    "media": 530.0,
+    "mediana": 530.0,
+    "n": 720,
+    "p95": 530.0
+  },
+  "fisica_ms": {
+    "max": 0.864,
+    "media": 0.730127777777775,
+    "mediana": 0.703,
+    "n": 720,
+    "p95": 0.864
+  },
+  "fps": {
+    "max": 61.0,
+    "media": 60.0138888888889,
+    "mediana": 60.0,
+    "n": 720,
+    "p95": 61.0
+  },
+  "memoria": {
+    "estatica_bytes": 91501210.0,
+    "nodos": 1854.0,
+    "objetos": 4439.0,
+    "vram_bytes": 195369312.0
+  },
+  "meta": {
+    "calentamiento": 2.0,
+    "cpu": "Intel(R) Core(TM) i7-6700 CPU @ 3.40GHz",
+    "display_server": "Windows",
+    "escena": "res://scenes/plaza.tscn",
+    "fecha": "2026-12-13T16:41:46",
+    "godot": "4.7.2-stable (official)",
+    "gpu": "NVIDIA GeForce RTX 2060",
+    "headless": false,
+    "resolucion": [
+      1344,
+      756
+    ],
+    "segundos": 12.0,
+    "version_arnes": 1
+  },
+  "primitivas": {
+    "max": 56536.0,
+    "media": 56535.3583333333,
+    "mediana": 56536.0,
+    "n": 720,
+    "p95": 56536.0
+  },
+  "proceso_ms": {
+    "max": 22.746,
+    "media": 18.4733777777776,
+    "mediana": 16.923,
+    "n": 720,
+    "p95": 22.746
+  },
+  "recuentos": {
+    "clases": {
+      "AnimatedSprite2D": 3,
+      "AnimationPlayer": 3,
+      "AnimationTree": 3,
+      "Area2D": 2,
+      "Camera3D": 3,
+      "CanvasLayer": 1,
+      "CanvasModulate": 1,
+      "CharacterBody2D": 3,
+      "CollisionPolygon2D": 2,
+      "CollisionShape2D": 1046,
+      "ColorRect": 1,
+      "Control": 2,
+      "DirectionalLight3D": 6,
+      "Label": 1,
+      "MeshInstance3D": 21,
+      "Node": 27,
+      "Node2D": 66,
+      "Node3D": 11,
+      "PointLight2D": 12,
+      "Skeleton3D": 3,
+      "Sprite2D": 608,
+      "StaticBody2D": 1,
+      "SubViewport": 3,
+      "WorldEnvironment": 3
+    },
+    "nodos": 1832
+  },
+  "tiempo_frame_ms": {
+    "max": 23.133,
+    "media": 16.6681541666667,
+    "mediana": 16.669,
+    "n": 720,
+    "p95": 17.196
+  }
+}

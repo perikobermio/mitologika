@@ -297,7 +297,7 @@ func _ready() -> void:
 			_detectar_idle()
 			# Algunos modelos traen caminar/correr sin bucle: el héroe se pararía
 			# en el último fotograma. Los ciclos siempre se repiten.
-			for nombre in ["idle", "idle_unarmed", "walk", "walk_back", "walk_left", "walk_right", "crouch_idle", "crouch_walk", "crouch_walk_back", "crouch_walk_left", "crouch_walk_right", "defense_walk", "defense_walk_back", "defense_walk_left", "defense_walk_right", "run", "run_back", "run_fijado", "run_back_fijado", "cast_walk"]:
+			for nombre in ["idle", "idle_unarmed", "walk", "walk_back", "walk_left", "walk_right", "crouch_idle", "crouch_walk", "crouch_walk_back", "crouch_walk_left", "crouch_walk_right", "defense_walk", "defense_walk_back", "defense_walk_left", "defense_walk_right", "block", "run", "run_back", "run_fijado", "run_back_fijado", "cast_walk"]:
 				if tiene(nombre):
 					_ap.get_animation(animaciones[nombre]).loop_mode = Animation.LOOP_LINEAR
 		_preparar_estela(m)
@@ -761,7 +761,9 @@ func _crear_estocada() -> void:
 	var lib := _ap.get_animation_library("")
 	if lib == null:
 		return
-	if not _ap.has_animation("estocada"):
+	# Solo el modelo con jerarquía del pastor (nodo `staff`) usa estas pistas.
+	# Warrok no tiene `staff` y se quedaría con 7 pistas sin resolver.
+	if not _ap.has_animation("estocada") and _staff != null:
 		lib.add_animation("estocada", _anim_estocada())
 
 
@@ -952,8 +954,8 @@ func animacion_actual() -> String:
 
 
 ## Impacto calculado del ataque en curso (segundos desde que empezó), con el
-## retiming del clip ya aplicado. Lo usa el aviso de parry para colocarse en el
-## contacto real del hacha y no en la anticipación nominal. 0 = sin ataque.
+## retiming del clip ya aplicado. Lo usa la ventana de parry para alinearse con
+## el contacto real del hacha y no con la anticipación nominal. 0 = sin ataque.
 func impacto_actual() -> float:
 	return float(_ataque_datos.get("impacto", 0.0))
 
@@ -1111,7 +1113,14 @@ func poner(nombre: String, dir: int, al_instante := false) -> void:
 	_yaw_obj = atan2(sin(a), -cos(a))
 	if al_instante:
 		_yaw = _yaw_obj
-	if _ap == null or nombre == _anim:
+	if _ap == null:
+		return
+	if nombre == _anim:
+		# Repetir el mismo ataque sin pasar por idle (combo reiniciado,
+		# reenganche) debe reiniciar su reloj; si no, hereda el del golpe
+		# anterior y el impacto sale antes de tiempo.
+		if nombre in fases_golpe and tiene(nombre) and usar_fases_ataque:
+			_empezar_reloj_ataque(nombre, nombre)
 		return
 	var anterior := _anim
 	_anim = nombre

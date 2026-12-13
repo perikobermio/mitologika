@@ -12,7 +12,7 @@ func _initialize() -> void:
 	for i in 3:
 		await process_frame
 	var abade: Node = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	var enemigo: Node = escena.get_node("Mundo/Warrok2")
 	var cerebro: CerebroIA = enemigo.get("cerebro")
 	# El maniquí estático no gasta IA al recibir daño; para medir el aggro del
 	# rayo se trata como un sparring vivo, con la física apagada.

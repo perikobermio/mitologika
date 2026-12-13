@@ -95,6 +95,9 @@ var recarga := 8.0
 var ps := 100.0
 var magia := 100.0
 var stamina := 100.0
+## El héroe está cubierto: la stamina no se recarga mientras dure. Lo sincroniza
+## `Jugador` cada frame (el Estado es solo del héroe).
+var bloqueando := false
 
 var _sin_magia := 0.0      # segundos desde el último gasto
 var _sin_stamina := 0.0    # segundos desde el último gasto
@@ -146,7 +149,7 @@ func _process(delta: float) -> void:
 		magia = minf(magia + recarga * delta, magia_max)
 		cambio.emit()
 	_sin_stamina += delta
-	if _sin_stamina >= espera_stamina and stamina < stamina_max:
+	if not bloqueando and _sin_stamina >= espera_stamina and stamina < stamina_max:
 		stamina = minf(stamina + recarga_stamina * delta, stamina_max)
 		cambio.emit()
 

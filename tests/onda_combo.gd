@@ -11,28 +11,30 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	var heroe: Node = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	# Maniquí de la onda: el sparring estático conserva el cerebro (el daño
+	# despierta COMBATE) pero no gana la invulnerabilidad post-golpe del Warrok
+	# móvil, que impediría sumar el bastón y la onda del mismo ataque.
+	var enemigo: Node = escena.get_node("Mundo/Warrok")
 	var cerebro: CerebroIA = enemigo.get("cerebro")
+	var movil: Node = escena.get_node("Mundo/Warrok2")
+	movil.set_physics_process(false)
+	movil.global_position = Vector2(3000, 3000)
 	enemigo.set("sparring", false)
-	# El maniquí de la plaza no gasta IA al recibir daño (es estático). Para
-	# medir el aggro de la onda se usa como un sparring vivo, con la física
-	# apagada para que no se mueva.
-	enemigo.set("estatico", false)
 	enemigo.set_physics_process(false)
 	heroe.set("sparring", false)
 	heroe.global_position = Vector2(600, 420)
 	heroe.call("mirar", 2)   # al este
 	await process_frame
 
-	# 100 px: fuera del bastón (70) pero dentro de la onda (140).
-	enemigo.global_position = Vector2(700, 420)
+	# 130 px: fuera del bastón (70 + hurtbox) pero dentro de la onda (140).
+	enemigo.global_position = Vector2(730, 420)
 	enemigo.set("_ps", 100.0)
 	heroe.call("_empezar_ataque", 3)
 	await create_timer(0.6).timeout
 	_check(_contar_ondas(escena) >= 1, "la onda del remate se crea")
 	await create_timer(0.7).timeout
 	_check(is_equal_approx(enemigo.get("_ps"), 80.0),
-		"100 px: solo la onda daña (ps %.0f)" % enemigo.get("_ps"))
+		"130 px: solo la onda daña (ps %.0f)" % enemigo.get("_ps"))
 	# La onda pasa al lanzador como atacante: el cerebro lo fija y entra en
 	# COMBATE aunque la física del enemigo esté apagada.
 	_check(cerebro.memoria.objetivo == heroe,

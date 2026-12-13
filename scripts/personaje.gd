@@ -38,6 +38,8 @@ signal murio
 const VELOCIDAD_BASE := 110.0
 ## Estatura del personaje en píxeles a escala 1 (caja de oclusión y efectos).
 const ESTATURA := 46.0
+## Caché del mapping de animaciones del héroe para el fallback de enemigos.
+static var _animaciones_heroe_cache := {}
 
 @export_group("Definición")
 ## Ficha del personaje: movimiento, cuerpo, stats, combo y magias.
@@ -305,6 +307,7 @@ var _golpe_con_direccion := false
 
 func _ready() -> void:
 	_asegurar_componentes()
+	add_to_group("personajes")
 	_aplicar_definicion()
 	if definicion and definicion.grupo_propio != "":
 		add_to_group(definicion.grupo_propio)
@@ -447,7 +450,7 @@ func _aplicar_definicion() -> void:
 		# que una escena derivada no herede el modelo del abade por accidente.
 		var c := definicion.cuerpo
 		modelo_3d = c.modelo_3d
-		animaciones_3d = c.animaciones_3d
+		animaciones_3d = _animaciones_con_fallback(c.animaciones_3d)
 		pose_reposo = c.pose_reposo
 		px_por_metro = c.px_por_metro
 		resolucion = c.resolucion
@@ -474,6 +477,30 @@ func _aplicar_definicion() -> void:
 		espera_stamina = definicion.espera_stamina
 	if grupo_objetivos == "enemigos":
 		grupo_objetivos = definicion.grupo_objetivos
+
+
+## Mapping de animaciones del personaje con fallback al héroe. Parte del
+## mapping del enemigo (duplicado: nunca se muta el recurso original) y rellena
+## las claves que falten o estén vacías con las de `definiciones/abade.tres`.
+##
+## IMPORTANTE: esto solo aporta el **nombre lógico** de la animación. El cuerpo
+## 3D comprueba `tiene(clip)` contra el AnimationPlayer del GLB; si el modelo
+## del enemigo no trae ese clip, `animacion.puede()` será false y la IA caerá a
+## walk/idle. Para esqueletos distintos hay que retargetear los clips o usar el
+## modelo Brute (lo que ya hace el sparring). No añade clips a los GLB.
+func _animaciones_con_fallback(propio: Dictionary) -> Dictionary:
+	var salida: Dictionary = propio.duplicate(true)
+	if _animaciones_heroe_cache.is_empty():
+		var ficha := load("res://definiciones/abade.tres") as DefinicionPersonaje
+		if ficha and ficha.cuerpo:
+			_animaciones_heroe_cache = ficha.cuerpo.animaciones_3d.duplicate(true)
+	for clave in _animaciones_heroe_cache:
+		var valor := str(_animaciones_heroe_cache[clave])
+		if valor == "":
+			continue
+		if not salida.has(clave) or str(salida[clave]) == "":
+			salida[clave] = valor
+	return salida
 
 
 # --------------------------------------------------------- Bucle del frame ----
@@ -587,6 +614,15 @@ func _leer_movimiento() -> Vector2:
 	return Vector2.ZERO
 
 
+## Dirección de desplazamiento que usan los clips de locomoción para elegir
+## variantes (walk_back, walk_left/right, strafe...). La base coincide con la
+## entrada; la IA la sobrescribe con su dirección táctica sin que la orientación
+## del personaje tenga que girar hacia ella (el enemigo sigue mirando a su
+## objetivo mientras se desplaza de lado).
+func _movimiento_para_animacion() -> Vector2:
+	return _leer_movimiento()
+
+
 ## ¿Pide parry ahora mismo? (desde el bloqueo; la IA no hace parry)
 func _quiere_parry() -> bool:
 	return false
@@ -597,8 +633,16 @@ func _quiere_correr() -> bool:
 	return false
 
 
-## ¿Sigue manteniendo el bloqueo? El Jugador mira la tecla; la IA no bloquea.
+## ¿Sigue manteniendo el bloqueo? El Jugador mira la tecla; el Enemigo devuelve
+## el flag de su decisión de guardia.
 func _mantiene_bloqueo() -> bool:
+	return false
+
+
+## ¿La salida del bloqueo debe ser directa, sin pasar por `levantarse`? La base
+## no: el héroe conserva la transición de cuclillas a de pie. La IA lo activa
+## porque su guardia es estacionaria y el clip de incorporarse no encaja.
+func _salida_bloqueo_directa() -> bool:
 	return false
 
 
@@ -692,7 +736,10 @@ func _fin_accion(nombre: String) -> void:
 	var es_ataque := combate.en_combo()
 	# Los laterales de daño comparten estado "hurt" con el clip frontal.
 	var es_hurt := nombre in ["hurt", "hurt_left", "hurt_right"] and estados.accion == "hurt"
-	if not (nombre == estados.accion or es_hurt or (es_ataque and estados.accion == "attack" and nombre == combate.ataque_def.animacion)):
+	# Las esquivas direccionales del enemigo comparten el estado `roll`.
+	var es_esquiva := nombre in ["dodge_back", "dodge_forward", "dodge_left",
+		"dodge_right"] and estados.accion == "roll"
+	if not (nombre == estados.accion or es_hurt or es_esquiva or (es_ataque and estados.accion == "attack" and nombre == combate.ataque_def.animacion)):
 		return
 	if not es_ataque:
 		estados.accion = ""
@@ -705,18 +752,21 @@ func _fin_accion(nombre: String) -> void:
 
 # --------------------------------------------------------------- Acciones ----
 
-## Acciones que paran al personaje hasta que acaba su animación.
-func _empezar_accion(nombre: String) -> void:
+## Acciones que paran al personaje hasta que acaba su animación. `clip` permite
+## usar una animación distinta de la acción lógica (las esquivas direccionales
+## del enemigo siguen siendo `roll`, pero reproducen `dodge_left/right/...`).
+func _empezar_accion(nombre: String, clip := "") -> void:
 	if nombre == "attack":
 		combate.empezar_ataque(1)
 		return
-	if not animacion.puede(nombre):
+	var anim := clip if clip != "" else nombre
+	if not animacion.puede(anim):
 		return
 	if not estados.cambiar(nombre):
 		return
 	combate.t_ataque = 0.0
 	combate.golpe_dado = false
-	animacion.poner(nombre)
+	animacion.poner(anim)
 	if nombre == "block":
 		defensa.empezar_bloqueo()
 

@@ -7,13 +7,14 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	var heroe: Node = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	var enemigo: Node = escena.get_node("Mundo/Warrok2")
 	var estado: Node = root.get_node("Estado")
 	enemigo.set("sparring", true)
 	enemigo.set_physics_process(false)
 	heroe.global_position = Vector2(600, 420)
 	enemigo.global_position = Vector2(660, 420)
 	# La guardia cubre solo el arco frontal: el atacante debe quedar de cara.
+	enemigo.movimiento.encarar(enemigo.movimiento.angulo_hacia(heroe.global_position))
 	heroe.movimiento.encarar(heroe.movimiento.angulo_hacia(enemigo.global_position))
 	estado.ps = estado.ps_max
 	Input.action_press("bloquear")
@@ -23,7 +24,7 @@ func _initialize() -> void:
 	enemigo.call("_al_golpear")
 	await create_timer(0.35).timeout
 	Input.action_release("bloquear")
-	print("bloqueo: ps=", snappedf(estado.ps, 0.1), " (esperado 96.4)",
+	print("bloqueo: ps=", snappedf(estado.ps, 0.1), " (esperado ~96.8: 16 de Warrok mitigado)",
 		" retroceso=", snappedf(heroe.global_position.x - x0, 0.1), "px")
 
 	# Cubierto también se puede andar, pero más lento.

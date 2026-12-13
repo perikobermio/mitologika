@@ -15,7 +15,7 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	heroe = escena.get_node("Mundo/Abade")
-	e1 = escena.get_node("Mundo/Enemigo")
+	e1 = escena.get_node("Mundo/Warrok2")
 	e1.set("sparring", false)
 	e1.set("estatico", true)
 	e1.set("atacar", false)
@@ -30,6 +30,15 @@ func _initialize() -> void:
 	e2.set_physics_process(false)
 	e2.global_position = Vector2(400, 420)
 	escena.get_node("Mundo").add_child(e2)
+
+	# La plaza puede traer otros enemigos (p. ej. Warrok): fuera de pantalla y
+	# sin IA para que el test controle el número de candidatos.
+	for n in get_nodes_in_group("enemigos"):
+		if n != e1 and n != e2:
+			n.global_position = Vector2(9000, 420)
+			n.set("atacar", false)
+			n.set("estatico", true)
+			n.set_physics_process(false)
 
 	heroe.global_position = Vector2(600, 420)
 	await process_frame
@@ -58,14 +67,27 @@ func _initialize() -> void:
 	await create_timer(0.10).timeout
 	_check(not heroe.get("_fijado"), "sin fijado el stick no elige objetivo")
 
-	# Con un solo enemigo visible no hay a quién cambiar.
+	# El objetivo actual puede estar fuera de pantalla: basta con que quede otro
+	# enemigo visible para poder cambiar.
 	_flick(0.0, 0.0)
 	await create_timer(0.10).timeout
 	e2.global_position = Vector2(5000, 420)
 	await process_frame
+	heroe.call("_fijar", e2)
+	await process_frame
+	_check(heroe.objetivo.hay_otro(),
+		"hay otro enemigo visible aunque el fijado esté fuera de pantalla")
+	_flick(1.0, 0.0)
+	await create_timer(0.10).timeout
+	_check(heroe.get("_objetivo") == e1,
+		"con el fijado fuera de pantalla el stick pasa al visible")
+
+	# Con un solo enemigo visible no hay a quién cambiar.
+	_flick(0.0, 0.0)
+	await create_timer(0.10).timeout
 	heroe.call("_fijar", e1)
 	await process_frame
-	_check(not heroe.objetivo.hay_varios(), "queda un solo enemigo seleccionable")
+	_check(not heroe.objetivo.hay_otro(), "queda un solo enemigo seleccionable")
 	_flick(-1.0, 0.0)
 	await create_timer(0.10).timeout
 	_check(heroe.get("_objetivo") == e1,

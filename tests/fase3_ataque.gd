@@ -11,7 +11,12 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	var heroe: Node = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node("Mundo/Enemigo")
+	# El maniquí es el sparring estático: sin invulnerabilidad post-golpe, para
+	# comprobar el reparto único de daño de una misma ventana.
+	var enemigo: Node = escena.get_node("Mundo/Warrok")
+	var movil: Node = escena.get_node("Mundo/Warrok2")
+	movil.set_physics_process(false)
+	movil.global_position = Vector2(3000, 3000)
 	enemigo.set("sparring", false)
 	enemigo.set_physics_process(false)
 	heroe.set("sparring", false)

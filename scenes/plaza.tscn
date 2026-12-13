@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/scenes/plaza/fondo.png" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/abade.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/warrok.tscn" id="4"]
-[ext_resource type="Script" path="res://scripts/enemigo.gd" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/warrok_enemigo.tscn" id="5"]
 [ext_resource type="Script" path="res://scripts/luz_farola.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/salida.gd" id="7"]
 [ext_resource type="Texture2D" path="res://assets/scenes/plaza/casas_1.png" id="8"]
@@ -236,26 +236,8 @@ distancia_voltereta = 110.0
 sparring = true
 usar_perspectiva = true
 
-[node name="Enemigo" parent="Mundo" instance=ExtResource("3")]
+[node name="Warrok2" parent="Mundo" instance=ExtResource("5")]
 position = Vector2(900, 620)
-script = ExtResource("5")
-ps_max = 100.0
-danio = 12.0
-distancia_ataque = 110.0
-distancia_persecucion = 300.0
-cooldown_ataque = 2.6
-atacar = true
-estatico = true
-intervalo_estatico = 3.0
-pausa_min = 0.8
-pausa_max = 2.8
-probabilidad_parar = 0.25
-walk_speed = 70.0
-velocidad_anim_ataque = 2.0
-multiplicador_velocidad_ataque = 1.0
-sparring = true
-escala_heroe = 2.0
-usar_perspectiva = true
 
 [node name="Warrok" parent="Mundo" instance=ExtResource("4")]
 position = Vector2(480, 630)

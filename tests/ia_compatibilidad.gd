@@ -1,21 +1,32 @@
 extends SceneTree
 ## Fase IA 8.1: la IA nueva convive con el cerebro legado.
-## Comprueba la ficha de IA del sparring, los valores por defecto de la
-## percepción, que el sparring arranca en PATRULLA (ya no en LEGADO), que
-## `actualizar()` no mueve ni ataca, que un enemigo genérico sin DefinicionIA
-## sigue en LEGADO y que el sparring estático ejecuta la IA sin desplazarse:
-## recibe daño, alerta a los aliados y no usa el ritmo de `_control_estatico`.
+##
+## Warrok es la única ficha de enemigo/sparring: se comprueba su definición de
+## personaje y su `DefinicionIA`, los valores por defecto de la percepción, que
+## arranca en PATRULLA (ya no en LEGADO), que `actualizar()` no mueve ni ataca,
+## que un clon sin `DefinicionIA` sigue en LEGADO y que el sparring estático
+## ejecuta la IA sin desplazarse: recibe daño, alerta a los aliados y no usa el
+## ritmo de `_control_estatico`.
 
 var fallos := 0
+var mundo: Node2D
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
-	root.add_child(escena)
+	mundo = Node2D.new()
+	mundo.name = "MundoCompatibilidad"
+	root.add_child(mundo)
+
+	var heroe: Node = load("res://scenes/abade.tscn").instantiate()
+	heroe.global_position = Vector2(600, 420)
+	heroe.set_physics_process(false)
+	mundo.add_child(heroe)
+
+	var enemigo: Node2D = load("res://scenes/warrok.tscn").instantiate()
+	enemigo.global_position = Vector2(900, 620)
+	mundo.add_child(enemigo)
 	for i in 6:
 		await process_frame
-	var heroe: Node2D = escena.get_node("Mundo/Abade")
-	var enemigo: Node2D = escena.get_node("Mundo/Enemigo")
 
 	# ------------------------------------------------------------------ Ficha ----
 	var def: DefinicionPersonaje = enemigo.get("definicion")
@@ -23,14 +34,14 @@ func _initialize() -> void:
 	if def == null:
 		_finalizar()
 		return
-	_check(def.resource_path.ends_with("definiciones/sparring.tres"),
-		"el sparring carga sparring.tres")
-	_check(def.ia != null, "sparring.tres trae una DefinicionIA")
+	_check(def.resource_path.ends_with("definiciones/warrok.tres"),
+		"el sparring carga warrok.tres")
+	_check(def.ia != null, "warrok.tres trae una DefinicionIA")
 	var cerebro: CerebroIA = enemigo.get("cerebro")
 	_check(cerebro != null, "el enemigo crea su CerebroIA")
 	if def.ia != null:
-		_check(def.ia.id == "sparring", "la ficha de IA se llama sparring")
-		_check(def.ia.nombre == "Sparring", "la ficha de IA tiene nombre visible")
+		_check(def.ia.id == "warrok", "la ficha de IA se llama warrok")
+		_check(def.ia.nombre == "Warrok", "la ficha de IA tiene nombre visible")
 
 	# ------------------------------------------------- Valores por defecto ----
 	var d := DefinicionPercepcion.new()
@@ -113,22 +124,27 @@ func _initialize() -> void:
 			"actualizar() no cambia la vida")
 
 	# ------------------------------------------- Enemigo genérico sin IA ----
+	# La compatibilidad se mantiene con un clon de Warrok sin `DefinicionIA`:
+	# el cerebro se queda en LEGADO y `actualizar()` es inerte.
+	var ficha_legado: DefinicionPersonaje = load(
+		"res://definiciones/warrok.tres").duplicate(true) as DefinicionPersonaje
+	ficha_legado.ia = null
 	var generico: Node2D = load("res://scenes/abade.tscn").instantiate()
 	generico.set_script(load("res://scripts/enemigo.gd"))
+	generico.set("definicion", ficha_legado)
 	generico.set("sparring", false)
 	generico.set("estatico", true)
 	generico.set("atacar", false)
 	generico.global_position = Vector2(3000, 3000)
-	escena.get_node("Mundo").add_child(generico)
+	mundo.add_child(generico)
 	generico.set_physics_process(false)
 	await process_frame
 	await process_frame
 	var def_generica: DefinicionPersonaje = generico.get("definicion")
 	_check(def_generica != null, "el enemigo genérico carga su definición")
 	if def_generica:
-		_check(def_generica.resource_path.ends_with("definiciones/enemigo.tres"),
-			"el enemigo genérico carga enemigo.tres")
-		_check(def_generica.ia == null, "enemigo.tres no tiene DefinicionIA")
+		_check(def_generica.ia == null, "el clon sin IA no tiene DefinicionIA")
+		_check(def_generica.nombre == "warrok", "el clon conserva la ficha de Warrok")
 	var cerebro_generico: CerebroIA = generico.get("cerebro")
 	_check(cerebro_generico != null, "el enemigo genérico también crea CerebroIA")
 	if cerebro_generico:
@@ -148,6 +164,7 @@ func _initialize() -> void:
 	# ------------------------------------------ Sparring estático con IA ----
 	# Contrato nuevo: `estatico` solo quita el desplazamiento. La IA sigue
 	# percibiendo, reaccionando al daño y avisando a los aliados.
+	enemigo.global_position = Vector2(3000, 3000)
 	enemigo.set("estatico", true)
 	enemigo.set("atacar", false)
 	enemigo.estados.forzar("")
@@ -178,12 +195,12 @@ func _initialize() -> void:
 	# Un testigo con IA cerca: el golpe al estático debe despertarlo y alertarlo.
 	var testigo: Node2D = load("res://scenes/abade.tscn").instantiate()
 	testigo.set_script(load("res://scripts/enemigo.gd"))
-	testigo.set("definicion", load("res://definiciones/sparring.tres"))
+	testigo.set("definicion", load("res://definiciones/warrok.tres"))
 	testigo.set("sparring", false)
 	testigo.set("estatico", false)
 	testigo.set("atacar", false)
 	testigo.global_position = enemigo.global_position + Vector2(0, 180)
-	escena.get_node("Mundo").add_child(testigo)
+	mundo.add_child(testigo)
 	testigo.set_physics_process(false)
 	await process_frame
 	await process_frame
