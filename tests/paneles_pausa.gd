@@ -64,6 +64,16 @@ func _initialize() -> void:
 			and modal.texto_opcion(1) == "Cancelar",
 			"la modal ofrece Salir y Cancelar")
 
+	var logo := pausa.get_node_or_null("Logo")
+	_check(logo != null and pausa.cabecera == logo,
+		"la pausa monta el logo como cabecera")
+	if logo:
+		_check(logo.texto == "MITOLOGIKA", "el logo escribe MITOLOGIKA")
+		_check(logo.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+			"el logo no captura el ratón")
+		_check(not logo.is_visible_in_tree(),
+			"el logo arranca oculto con la pausa cerrada")
+
 	# Esta prueba verifica la señal de salida sin cerrar el proceso de test.
 	pausa.salir_cierra_aplicacion = false
 	pausa.salir.connect(func(): _salidas[0] += 1)
@@ -91,6 +101,15 @@ func _probar_apertura_y_navegacion() -> void:
 	_check(pausa.indice_seleccionado() == 0, "al abrir el foco cae en Reanudar")
 	_check(pausa.id_seleccionado() == "reanudar", "la fila enfocada es reanudar")
 
+	var logo := pausa.get_node("Logo")
+	_check(logo.is_visible_in_tree(), "el logo se ve al abrir la pausa")
+	var caja_logo: Rect2 = logo.get_rect()
+	var caja_panel: Rect2 = pausa.rect_panel()
+	_check(caja_panel.encloses(caja_logo), "el logo queda dentro del panel")
+	_check(caja_logo.size.y > 0.0
+		and caja_logo.end.y <= pausa.rect_fila(0).position.y,
+		"el logo no tapa la primera fila")
+
 	await _pulsar_tecla(KEY_DOWN)
 	_check(pausa.id_seleccionado() == "salir", "abajo lleva a Salir del juego")
 	await _pulsar_tecla(KEY_DOWN)
@@ -111,6 +130,7 @@ func _probar_apertura_y_navegacion() -> void:
 	await _esperar_transicion()
 	_check(not paused, "Esc de nuevo reanuda el árbol")
 	_check(not pausa.esta_abierto(), "Esc de nuevo cierra la pausa")
+	_check(not logo.is_visible_in_tree(), "el logo se oculta al cerrar la pausa")
 
 
 func _probar_modal_por_raton() -> void:
@@ -128,11 +148,16 @@ func _probar_modal_por_raton() -> void:
 		"el ratón no cierra la pausa al abrir la modal")
 	_check(_salidas[0] == salidas_antes,
 		"abrir la modal no emite salir")
+	var logo := pausa.get_node("Logo")
+	_check(not logo.is_visible_in_tree(),
+		"la modal oculta el logo de la pausa")
 	# Círculo vuelve a la pausa para dejar el estado limpio.
 	await _pulsar_boton(JOY_BUTTON_B)
 	await _esperar_transicion()
 	_check(not _modal().esta_abierto() and pausa.esta_abierto(),
 		"círculo cancela la modal y conserva la pausa")
+	_check(logo.is_visible_in_tree(),
+		"al cancelar la modal vuelve el logo de la pausa")
 	await _pulsar_tecla(KEY_ESCAPE)
 	await _esperar_transicion()
 

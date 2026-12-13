@@ -1221,6 +1221,23 @@ no deciden combate, HUD, IA ni escenas. Viven en su propia `CanvasLayer`
   completa; refuerza solo el fondo de su propio panel para que no se lea el
   texto de detrás.
 
+### Fase 3. Logo de Mitologika (✅)
+
+- `scripts/paneles/logo.gd` (`LogoMitologika`) es un `Control` autodibujado y
+  reutilizable. Exporta `texto`, `tamano_texto`, `escala`, `alineacion`,
+  `con_lauburu` y `con_diamante`, y comparte los tokens de `EstiloPanel`.
+- El wordmark «MITOLOGIKA» va en Cinzel hueso con contorno de 1 px. Encima
+  lleva un lauburu pequeño en hueso con filo de hierro y debajo una línea fina
+  hueso con un único diamante dorado. Sin imágenes, fuentes externas,
+  degradados ni sombras.
+- `PanelBase.cabecera` reserva un hueco opcional sobre el título y coloca el
+  Control con `separacion_cabecera`; los paneles sin cabecera no cambian. Con
+  cabecera se omite la punta superior del marco para dejar un solo adorno. El
+  logo no captura ratón (`MOUSE_FILTER_IGNORE`).
+- En la pausa se monta encima de «PAUSA», centrado. Cuando se abre la modal de
+  salida, la pausa deja de dibujar su marco y oculta el logo: solo queda su
+  velo y la modal dibuja su propio panel, sin apilar marcos.
+
 ### Pendiente de paneles
 
 - Menú principal (continuar, nueva partida, opciones, salir).
@@ -1244,5 +1261,7 @@ no deciden combate, HUD, IA ni escenas. Viven en su propia `CanvasLayer`
   por detrás, bloqueo con el héroe muerto, héroe inmóvil durante la pausa y
   vivo/móvil al reanudar, regresión del ataque compartido (X y Espacio sobre
   Reanudar, tras el despause diferido y al menos un frame de física, no
-  arrancan `attack` ni dejan buffer), buffer vacío y ausencia de nodos nuevos
-  tras abrir/cerrar.
+  arrancan `attack` ni dejan buffer), logo montado como cabecera, con texto
+  MITOLOGIKA, sin capturar ratón, visible al abrir, dentro del panel, sin tapar
+  la primera fila, oculto al cerrar y oculto con la modal abierta (recuperado
+  al cancelar), buffer vacío y ausencia de nodos nuevos tras abrir/cerrar.

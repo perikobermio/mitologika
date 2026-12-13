@@ -40,15 +40,26 @@ const ACCION_CANCELAR := "panel_cancelar"
 ## Mensaje opcional bajo el título. Vacío: no reserva espacio.
 @export var mensaje := ""
 
+@export_group("Cabecera")
+## Control opcional sobre el título (por ejemplo, un logo). Vacío: sin hueco.
+@export var cabecera: Control
+## Aire entre la cabecera y el título.
+@export var separacion_cabecera := 12.0
+
 ## Modal que captura la entrada mientras esté abierto. Lo asigna el dueño.
 var modal: PanelBase
 
 var _items: Array = []
 var _seleccion := 0
 var _panel := Rect2()
+var _titulo_rect := Rect2()
+var _cabecera_pos := Vector2.ZERO
 var _mensaje_rect := Rect2()
 var _filas: Array[Rect2] = []
-var _desplazamiento := 0.0
+var _desplazamiento := 0.0:
+	set(v):
+		_desplazamiento = v
+		_mover_cabecera()
 var _objetivo_alfa := 0.0
 var _transicion := false
 var _tw: Tween
@@ -353,17 +364,27 @@ func _recalcular() -> void:
 	var n := _items.size()
 	var ancho := clampf(estilo.ancho_panel, 420.0, minf(640.0, vp.x - 64.0))
 	var alto_titulo := _alto_linea(estilo.tamano_titulo)
+	var alto_cabecera := cabecera.get_combined_minimum_size().y if cabecera else 0.0
+	var hueco_cabecera := separacion_cabecera if cabecera else 0.0
 	var alto_mensaje := _alto_linea(estilo.tamano_cuerpo) if mensaje != "" else 0.0
 	var hueco_mensaje := estilo.separacion_filas if mensaje != "" else 0.0
 	var hueco_filas := estilo.separacion_filas * maxf(n - 1, 0)
 	var filas := estilo.alto_fila * n
-	var alto := (estilo.padding * 2.0 + alto_titulo + estilo.espacio_separador
+	var alto := (estilo.padding * 2.0 + alto_cabecera + hueco_cabecera
+		+ alto_titulo + estilo.espacio_separador
 		+ estilo.separacion_titulo + alto_mensaje + hueco_mensaje
 		+ hueco_filas + filas)
 	_panel = Rect2((vp.x - ancho) * 0.5, (vp.y - alto) * 0.5, ancho, alto)
 
-	var y := (_panel.position.y + estilo.padding + alto_titulo
-		+ estilo.espacio_separador + estilo.separacion_titulo)
+	var y := _panel.position.y + estilo.padding
+	if cabecera:
+		_cabecera_pos = Vector2(_panel.position.x + estilo.padding, y)
+		cabecera.size = Vector2(ancho - estilo.padding * 2.0, alto_cabecera)
+		_mover_cabecera()
+		y += alto_cabecera + separacion_cabecera
+	_titulo_rect = Rect2(_panel.position.x + estilo.padding, y,
+		ancho - estilo.padding * 2.0, alto_titulo)
+	y += alto_titulo + estilo.espacio_separador + estilo.separacion_titulo
 	if mensaje != "":
 		_mensaje_rect = Rect2(_panel.position.x + estilo.padding, y,
 			ancho - estilo.padding * 2.0, alto_mensaje)
@@ -378,10 +399,24 @@ func _recalcular() -> void:
 	queue_redraw()
 
 
+## Caja del panel en coordenadas del propio Control (para tests y reutilización).
+func rect_panel() -> Rect2:
+	return _panel
+
+
+func _mover_cabecera() -> void:
+	if cabecera and _panel.size.x > 0.0:
+		cabecera.position = _cabecera_pos + Vector2(0.0, _desplazamiento)
+
+
 func _draw() -> void:
 	var vp := get_viewport_rect().size
 	if usar_velo:
 		draw_rect(Rect2(Vector2.ZERO, vp), estilo.color_velo)
+	# Con un modal abierto este panel deja solo su velo: la modal dibuja su
+	# propio marco y evita que se vean dos paneles superpuestos.
+	if _modal_abierto():
+		return
 	if _panel.size.x <= 0.0 or _panel.size.y <= 0.0:
 		return
 
@@ -392,14 +427,14 @@ func _draw() -> void:
 	draw_rect(p, estilo.color_filo, false, 1.0)
 	_corchetes(p)
 	_remaches(p)
-	# Único adorno de la pantalla: una punta pequeña sobre el marco.
-	ArteHUDScript.punta(self,
-		Vector2(p.position.x + p.size.x * 0.5, p.position.y - 1.0),
-		Vector2(0, -1), 7.0, 4.5, estilo.color_oro)
+	# La cabecera (logo) ya es el adorno; sin cabecera queda la punta.
+	if cabecera == null:
+		ArteHUDScript.punta(self,
+			Vector2(p.position.x + p.size.x * 0.5, p.position.y - 1.0),
+			Vector2(0, -1), 7.0, 4.5, estilo.color_oro)
 
-	var titulo_rect := Rect2(p.position.x + estilo.padding,
-		p.position.y + estilo.padding, p.size.x - estilo.padding * 2.0,
-		_alto_linea(estilo.tamano_titulo))
+	var titulo_rect := Rect2(_titulo_rect.position
+		+ Vector2(0.0, _desplazamiento), _titulo_rect.size)
 	_texto(titulo_rect, titulo.to_upper(), estilo.tamano_titulo,
 		estilo.color_texto, HORIZONTAL_ALIGNMENT_CENTER)
 

@@ -13,6 +13,7 @@ signal salir
 
 const ACCION_PAUSA := "pausa"
 const ConfirmacionScript := preload("res://scripts/paneles/confirmacion.gd")
+const LogoScript := preload("res://scripts/paneles/logo.gd")
 
 @export_group("Comportamiento")
 ## Si es false, confirmar la salida solo emite la señal y cierra los paneles.
@@ -20,8 +21,10 @@ const ConfirmacionScript := preload("res://scripts/paneles/confirmacion.gd")
 @export var salir_cierra_aplicacion := true
 
 var _confirmacion: PanelConfirmacion
+var _logo: LogoMitologika
 var _despausa_pendiente := false
 var _despausa_espera := 0
+var _despausa_flush := false
 
 
 func _ready() -> void:
@@ -29,6 +32,7 @@ func _ready() -> void:
 	titulo = "PAUSA"
 	_registrar_accion_pausa()
 	opcion_elegida.connect(_al_elegir)
+	_crear_logo()
 	super._ready()
 	_crear_confirmacion()
 
@@ -49,13 +53,18 @@ func _al_abrir() -> void:
 	_cancelar_despausa()
 	get_tree().paused = true
 	_limpiar_buffer_heroe()
+	if _logo:
+		_logo.visible = true
 	if _confirmacion:
 		_confirmacion.cerrar_immediato()
+	queue_redraw()
 
 
 func _al_cerrar() -> void:
 	if _confirmacion:
 		_confirmacion.cerrar_immediato()
+	if _logo:
+		_logo.visible = true
 	_limpiar_buffer_heroe()
 	_programar_despausa()
 
@@ -67,17 +76,28 @@ func _al_cerrar() -> void:
 ## después de reanudar.
 func _programar_despausa() -> void:
 	_despausa_pendiente = true
-	# Dos ticks de `_process`: si el input llega antes del process de este
-	# frame, el primero solo descuenta; el despause cae ya en el siguiente.
-	_despausa_espera = 2
+	# Tres ticks de `_process`: da margen a que el evento compartido termine de
+	# procesarse antes de quitar la pausa.
+	_despausa_espera = 3
+	_despausa_flush = false
 
 
 func _process(_delta: float) -> void:
 	if not _despausa_pendiente:
 		return
-	# No reanudar mientras la pulsación compartida siga siendo "recién
-	# pulsada": el héroe la leería como ataque en su primer frame.
-	if InputMap.has_action("atacar") and Input.is_action_just_pressed("atacar"):
+	if not _despausa_flush:
+		# Procesa una vez los eventos que quedaran encolados con el árbol
+		# detenido. El panel ya está en transición y los ignora.
+		Input.flush_buffered_events()
+		_despausa_flush = true
+		_despausa_espera = 2
+		return
+	# No reanudar mientras la pulsación compartida siga viva (recién pulsada o
+	# mantenida): el héroe la leería como ataque en su primer frame. Se espera a
+	# que el botón se libere; un toque normal solo añade unos milisegundos.
+	if InputMap.has_action("atacar") \
+			and (Input.is_action_just_pressed("atacar")
+				or Input.is_action_pressed("atacar")):
 		_despausa_espera = 1
 		return
 	_despausa_espera -= 1
@@ -101,6 +121,7 @@ func _despausar_ahora() -> void:
 func _cancelar_despausa() -> void:
 	_despausa_pendiente = false
 	_despausa_espera = 0
+	_despausa_flush = false
 
 
 func despausa_pendiente() -> bool:
@@ -120,12 +141,22 @@ func _al_elegir(id: String) -> void:
 func _abrir_confirmacion() -> void:
 	if _confirmacion == null:
 		return
+	if _logo:
+		_logo.visible = false
 	_confirmacion.abrir()
+	queue_redraw()
 
 
 ## Círculo en la modal: vuelve a la pausa con el foco en Salir del juego.
 func _al_cancelar_salida() -> void:
 	seleccionar("salir")
+
+
+## La modal terminó de cerrarse: la pausa vuelve a mostrar su marco y logo.
+func _al_cerrar_confirmacion() -> void:
+	if _logo:
+		_logo.visible = true
+	queue_redraw()
 
 
 ## X en la modal: emite la intención de salir y despausa antes de cerrar.
@@ -187,5 +218,16 @@ func _crear_confirmacion() -> void:
 	_confirmacion.name = "ConfirmacionSalida"
 	_confirmacion.confirmado.connect(_al_confirmar_salida)
 	_confirmacion.cancelado.connect(_al_cancelar_salida)
+	_confirmacion.cerrado.connect(_al_cerrar_confirmacion)
 	add_child(_confirmacion)
 	modal = _confirmacion
+
+
+## Wordmark propio como cabecera opcional de PanelBase. Comparte los tokens
+## del panel y queda por encima del título, sin capturar ratón.
+func _crear_logo() -> void:
+	_logo = LogoScript.new()
+	_logo.name = "Logo"
+	_logo.estilo = estilo
+	add_child(_logo)
+	cabecera = _logo
