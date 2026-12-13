@@ -5,6 +5,9 @@ extends "res://scripts/escena.gd"
 
 func _init() -> void:
 	intensidad_sombras = 0.45   # farolas: sombra más tenue que la de las velas
+	# La calle es la noche de referencia: la luna va algo más alta que en el
+	# interior de Santa Eufemia (que la reduce sola por su `Penumbra`).
+	luna_energia = 0.18
 
 
 func _ready() -> void:

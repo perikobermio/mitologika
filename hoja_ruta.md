@@ -123,6 +123,8 @@ Nodos: `NavigationRegion2D`, `NavigationAgent2D`, `Area2D`.
 
 `PointLight2D`, `CanvasModulate`, `LightOccluder2D`, sombras dinámicas, niebla, partículas, lluvia, fuego, shaders y ciclos de día y noche.
 
+**Luz de luna (implementada).** Las farolas y velas son `PointLight2D` locales: un enemigo entre dos farolas queda casi negro. `scripts/escena.gd` monta al entrar una única `DirectionalLight2D` llamada `Luna` en la raíz de la escena (mismo canvas que el mundo), fría y de relleno, para despegar los negros sin convertir la noche en día. Se configura con `@export`: `luna_activa`, `luna_color` (0.56, 0.67, 0.92), `luna_energia` (default 0.16; `plaza.gd` sube a 0.18 en las calles), `luna_angulo` (-35°, desde arriba a la izquierda) y `luna_sombras` (off: las casas son sprites, sin `LightOccluder2D`). La energía se multiplica por la oscuridad del `CanvasModulate` de la escena (referencia `NOCHE_REF` 0.4215): Santa Eufemia, con `Penumbra` más clara, recibe ~0.12 sin tocar su `.tscn`; plaza y Nardiz reciben 0.18 desde `plaza.gd._init`. `DirectionalLight2D` sí ilumina los `Sprite2D` que salen del `SubViewport` de `Cuerpo3D` (son CanvasItems normales), así que héroe, enemigo, sparring y Warrok se leen mejor con la misma luz. No decide daño ni estados, no crea nodos por frame, no proyecta sombras 2D y no toca el HUD (vive en otro canvas). Test: `tests/efectos_luna.gd`.
+
 ### 11. Gestión de escenarios
 
 Crear un sistema reutilizable que permita añadir escenarios sin reprogramar el juego.
