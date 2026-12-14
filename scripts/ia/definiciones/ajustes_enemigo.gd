@@ -45,3 +45,9 @@ extends Resource
 ## conjunción instancia × ficha, así que basta con que cualquiera de las dos
 ## esté apagada para suprimirla.
 @export var senal_parry := true
+## Segundos que el tinte azul se adelanta a la ventana de parry. El jugador
+## tarda ~0,2–0,28 s en reaccionar a lo que ve: con el tinte encendido justo al
+## abrir la ventana, al pulsar ya se habría cerrado. Adelantado, «se pone azul
+## → pulsa» es un ritmo jugable (fase IA 8.3). Con 0,17 s y ventanas de
+## 0,13–0,14 s aciertan reacciones de 0,17 a 0,30 s. 0 = marca la ventana exacta.
+@export_range(0.0, 0.5, 0.01) var senal_parry_adelanto := 0.17

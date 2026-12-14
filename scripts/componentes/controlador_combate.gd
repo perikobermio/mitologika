@@ -395,8 +395,9 @@ func abrir_ventana() -> void:
 	personaje.hitbox.reiniciar_golpe()
 
 
-## Enciende la señal de parry mientras el ataque está dentro de su ventana
-## resuelta: el atacante (si es un `Enemigo`) tiñe su cuerpo de azul. La ventana
+## Enciende la señal de parry desde `adelanto_senal_parry()` antes de la ventana
+## resuelta hasta su cierre: el atacante (si es un `Enemigo`) tiñe su cuerpo de
+## azul, a tiempo para que el jugador reaccione y pulse dentro. La ventana
 ## sale del ataque o, si no la declara, de los ajustes del arquetipo
 ## (`AjustesEnemigo`); el héroe y la magia no la declaran. Al impactar, cancelar
 ## o terminar el ataque se apaga y el color original se restaura.
@@ -408,8 +409,18 @@ func _actualizar_senal_parry() -> void:
 			and ataque_def != null and parryable(ataque_def):
 		var ventana := ventana_parry(ataque_def)
 		if ventana != Vector2.ZERO and ventana.y > ventana.x:
-			activa = t_ataque >= ventana.x and t_ataque < ventana.y
+			var desde := maxf(ventana.x - adelanto_senal_parry(), 0.0)
+			activa = t_ataque >= desde and t_ataque < ventana.y
 	_marcar_senal_parry(activa)
+
+
+## Segundos que el tinte azul se adelanta a la ventana de parry (ajustes del
+## arquetipo; sin ficha, el valor por defecto de `AjustesEnemigo`).
+func adelanto_senal_parry() -> float:
+	var ajustes := _ajustes_enemigo()
+	if ajustes != null:
+		return maxf(ajustes.senal_parry_adelanto, 0.0)
+	return 0.17
 
 
 ## Cambia la señal solo en las transiciones para no llamar cada frame. Los

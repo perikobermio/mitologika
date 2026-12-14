@@ -159,12 +159,14 @@ func _probar_aviso_y_parry_warrok() -> void:
 	while t_ataque < fin + 0.1:
 		await create_timer(0.005).timeout
 		t_ataque = warrok.combate.t_ataque
-		if t_ataque < inicio - 0.02 and not cuerpo.modulate.is_equal_approx(base):
+		# El tinte se adelanta `adelanto_senal_parry()` a la ventana (IA 8.3).
+		if t_ataque < inicio - warrok.combate.adelanto_senal_parry() - 0.02 \
+				and not cuerpo.modulate.is_equal_approx(base):
 			antes = false
 		elif t_ataque >= inicio + 0.015 and t_ataque < fin:
 			if not cuerpo.modulate.is_equal_approx(base):
 				en_ventana = true
-	_check(antes, "Warrok no se tiñe antes de parry_inicio")
+	_check(antes, "Warrok no se tiñe antes del aviso adelantado")
 	_check(en_ventana, "Warrok se tiñe dentro de la ventana")
 	await create_timer(0.25).timeout
 	await process_frame

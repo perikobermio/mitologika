@@ -109,13 +109,15 @@ func _probar_datos_y_aviso() -> void:
 		await create_timer(0.005).timeout
 		t += 0.005
 		var ta: float = enemigo.combate.t_ataque
-		if ta < ventana.x - 0.02 and not cuerpo.modulate.is_equal_approx(base):
+		# El tinte se adelanta `adelanto_senal_parry()` a la ventana (IA 8.3).
+		if ta < ventana.x - enemigo.combate.adelanto_senal_parry() - 0.02 \
+				and not cuerpo.modulate.is_equal_approx(base):
 			antes = false
 		elif ta >= ventana.x + 0.015 and ta < ventana.y:
 			tono = cuerpo.modulate
 			if not tono.is_equal_approx(base):
 				en_ventana = true
-	_check(antes, "el cuerpo no se tiñe antes de la ventana")
+	_check(antes, "el cuerpo no se tiñe antes del aviso adelantado")
 	_check(en_ventana, "el cuerpo se tiñe dentro de la ventana")
 	_check(tono.b > tono.r, "el tinte de parry es azul (b > r)")
 	await create_timer(0.30).timeout

@@ -1190,13 +1190,37 @@ telegrafía, cooldown y compromiso.
 > - El tinte azul de la ventana de parry se mantiene.
 > - **Test:** `tests/ia_telegrafia.gd`.
 >
+> **Paso 3 hecho: ventanas de parry.**
+> - **Ventanas más amplias**, que terminan en el impacto (el contacto del
+>   clip):
+>   - zarpazo: 0,37–0,50 s (0,13 s; antes 0,08 s);
+>   - puñetazo: 0,46–0,60 s (0,14 s; antes 0,06 s);
+>   - patada: sin parry.
+> - **Tinte azul adelantado (opción A del usuario).** Se enciende
+>   `AjustesEnemigo.senal_parry_adelanto` antes de abrir la ventana: 0,17 s por
+>   defecto.
+>   - **Por qué:** con el tinte justo al abrir, quien reaccionaba al verlo
+>     (~0,2 s) pulsaba con la ventana ya cerrada.
+>   - **Por qué 0,17 s y no 0,2:** con 0,2, una reacción de 0,2 s caía en el
+>     borde y fallaba por redondeo de frame. Con 0,17 aciertan reacciones de
+>     0,17 a 0,30 s.
+> - **Test:** `tests/ia_parry_ventana.gd`, con el parry real del héroe en cada
+>   momento clave. Comprueba que:
+>   - acierta dentro y falla fuera;
+>   - la ventana dura al menos 0,12 s y acaba en el impacto;
+>   - el tinte se adelanta lo configurado;
+>   - quien reacciona al azul en 0,2 o 0,28 s acierta;
+>   - la patada ni se para ni se tiñe.
+> - **Nota:** la resolución cuenta la pulsación un frame antes (`t_parry`
+>   incluye el frame de la pulsación). En la práctica la ventana útil es un
+>   frame más corta al principio; con 8 frames no se nota.
+>
 > **Decisiones del usuario para los pasos siguientes:**
-> - Ventanas de parry de Warrok más amplias: unos 0,12–0,15 s (paso 3).
 >
 > **Orden acordado:**
 > 1. Compromiso ✅
 > 2. Telegrafía ✅
-> 3. Ventanas de parry
+> 3. Ventanas de parry ✅
 > 4. Selector por utilidad
 > 5. Combos de Warrok
 >

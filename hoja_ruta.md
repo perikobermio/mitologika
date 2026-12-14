@@ -310,9 +310,9 @@ Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia
 
 Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 
-**Último punto implementado: fases 5 (defensa y parry), 6 (esquiva) y 7 (target lock), más las fases IA 8.1 (percepción y memoria) y IA 8.2 (navegación y movimiento táctico), y los pasos 1 y 2 de IA 8.3 (compromiso del ataque y telegrafía).**
+**Último punto implementado: fases 5 (defensa y parry), 6 (esquiva) y 7 (target lock), más las fases IA 8.1 (percepción y memoria) y IA 8.2 (navegación y movimiento táctico), y los pasos 1–3 de IA 8.3 (compromiso del ataque, telegrafía y ventanas de parry).**
 **Combo del héroe: `doble_tajo_y_salto` («Doble Tajo y Salto»), ya como entidad `DefinicionCombo`. El combo Ver. 1 se probó y se descartó; el tercer golpe exige una pulsación prolongada. La invocación vuelve al cast del pastor.**
-**Siguiente: fase IA 8.3, paso 3 (ventanas de parry, más amplias: 0,12–0,15 s).** Hechos el paso 1 (compromiso del ataque) y el paso 2 (telegrafía: destello blanco/rojo sobre la cabeza). La fase 4.3 queda cerrada: sin cancelación libre; el segundo golpe corta su recuperación solo para encadenar el tercero y el buffer valida la entrada.
+**Siguiente: fase IA 8.3, paso 4 (selector de ataque por utilidad).** Hechos el paso 1 (compromiso del ataque), el paso 2 (telegrafía: destello blanco/rojo sobre la cabeza) y el paso 3 (ventanas de parry de 0,13–0,14 s con tinte azul adelantado 0,17 s). La fase 4.3 queda cerrada: sin cancelación libre; el segundo golpe corta su recuperación solo para encadenar el tercero y el buffer valida la entrada.
 
 | Fase | Punto | Estado |
 |---|---|---|
@@ -341,7 +341,7 @@ Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 | 5. Defensa y parry | 5.1–5.5 | ✅ direccional, persistente, parry y stamina |
 | 6. Esquiva | 6.1–6.5 | ✅ dirección, i-frames y stamina |
 | 7. Target Lock | 7.1–7.6 | ✅ fijado, cambio, stick derecho y cámara |
-| 8. IA enemiga | 8.1–8.6 | en curso (IA 8.1 ✅; IA 8.2 ✅; IA 8.3 paso 1 compromiso ✅; paso 2 telegrafía ✅; siguiente: 8.3 paso 3, ventanas de parry) |
+| 8. IA enemiga | 8.1–8.6 | en curso (IA 8.1 ✅; IA 8.2 ✅; IA 8.3 paso 1 compromiso ✅; paso 2 telegrafía ✅; paso 3 ventanas de parry ✅; siguiente: 8.3 paso 4, selector por utilidad) |
 
 En las fases 3 a 8 parte del comportamiento ya existía antes del roadmap (combo de tres golpes, parry, voltereta, fijado, IA básica). Cada punto se revisará y se marcará al llegar a él. La fase 3 se revisó punto por punto y se corrigieron los defectos de la sección «Fase 3».
 
