@@ -18,6 +18,7 @@ config/features=PackedStringArray("4.7")
 
 Estado="*res://scenes/estado.tscn"
 PanelVivo="*res://scripts/panel/panel_vivo.gd"
+CamaraLenta="*res://scripts/efectos/camara_lenta.gd"
 
 [display]
 

@@ -125,17 +125,13 @@ func _probar_datos() -> void:
 	heroe.estados.forzar("")
 
 
-## Datos de Warrok: la ventana nueva equivale a su `ventana_parry`; el cuerpo se
-## tiñe de azul en `parry_inicio` y el golpe se puede seguir parando.
+## Datos de Warrok: la ventana nueva equivale a su `ventana_parry`, el cuerpo
+## conserva su color (sin tinte azul) y el golpe se puede seguir parando.
 func _probar_aviso_y_parry_warrok() -> void:
 	var combo = warrok.combate.combo_actual()
 	_check(combo != null, "Warrok trae combo")
 	if combo == null:
 		return
-	_check(warrok.senal_parry,
-		"Warrok trae senal_parry activa por defecto en la instancia")
-	_check(warrok.definicion.ia.ajustes.senal_parry,
-		"Warrok trae senal_parry activa por defecto en la ficha")
 	for i in range(1, combo.total() + 1):
 		var a: DefinicionAtaque = combo.ataque(i)
 		var impacto := a.anticipacion_efectiva()
@@ -151,27 +147,18 @@ func _probar_aviso_y_parry_warrok() -> void:
 	var base: Color = cuerpo.modulate
 	warrok.combate.empezar_ataque(1)
 	var ventana: Vector2 = warrok.combate.ventana_parry(a1)
-	var inicio := ventana.x
-	var fin := ventana.y
-	var antes := true
-	var en_ventana := false
+	var sin_tinte := true
 	var t_ataque := 0.0
-	while t_ataque < fin + 0.1:
+	while t_ataque < ventana.y + 0.1:
 		await create_timer(0.005).timeout
 		t_ataque = warrok.combate.t_ataque
-		# El tinte se adelanta `adelanto_senal_parry()` a la ventana (IA 8.3).
-		if t_ataque < inicio - warrok.combate.adelanto_senal_parry() - 0.02 \
-				and not cuerpo.modulate.is_equal_approx(base):
-			antes = false
-		elif t_ataque >= inicio + 0.015 and t_ataque < fin:
-			if not cuerpo.modulate.is_equal_approx(base):
-				en_ventana = true
-	_check(antes, "Warrok no se tiñe antes del aviso adelantado")
-	_check(en_ventana, "Warrok se tiñe dentro de la ventana")
+		if not cuerpo.modulate.is_equal_approx(base):
+			sin_tinte = false
+	_check(sin_tinte, "Warrok no se tiñe durante la ventana de parry")
 	await create_timer(0.25).timeout
 	await process_frame
 	_check(cuerpo.modulate.is_equal_approx(base),
-		"el tinte de Warrok se restaura al impactar")
+		"Warrok mantiene su color al impactar")
 
 	# Parry en el contacto: la pulsación cae al final de la ventana.
 	await _preparar_warrok()

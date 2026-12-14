@@ -1,0 +1,107 @@
+[gd_scene format=3 uid="uid://h7yocm2t1re3"]
+
+[ext_resource type="Script" uid="uid://b0b2umpfyb010" path="res://scripts/arena.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://dqkmblksmcgym" path="res://assets/scenes/arena/fondo.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://c46nu7afi4k5l" path="res://assets/scenes/arena/columna.png" id="3"]
+[ext_resource type="PackedScene" uid="uid://vf6mkohyspac" path="res://scenes/abade.tscn" id="4"]
+[ext_resource type="PackedScene" uid="uid://ctkmp12ledxhq" path="res://scenes/warrok.tscn" id="5_7ft05"]
+
+[sub_resource type="RectangleShape2D" id="rect_670_8204_24_0"]
+size = Vector2(670.82, 24)
+
+[sub_resource type="RectangleShape2D" id="rect_64_0_32_0"]
+size = Vector2(64, 32)
+
+[node name="Arena" type="Node2D" unique_id=80868144]
+script = ExtResource("1")
+
+[node name="Fondo" type="Sprite2D" parent="." unique_id=1506665514]
+texture = ExtResource("2")
+centered = false
+
+[node name="Mundo" type="Node2D" parent="." unique_id=367798515]
+y_sort_enabled = true
+
+[node name="Abade" parent="Mundo" unique_id=838341876 instance=ExtResource("4")]
+position = Vector2(474, 354)
+usar_perspectiva = true
+
+[node name="Columna1" type="Node2D" parent="Mundo" unique_id=133868824 groups=["ocluye"]]
+y_sort_enabled = true
+position = Vector2(472, 245)
+
+[node name="Sprite" type="Sprite2D" parent="Mundo/Columna1" unique_id=224458038]
+texture = ExtResource("3")
+centered = false
+offset = Vector2(-52, -140)
+
+[node name="Columna2" type="Node2D" parent="Mundo" unique_id=670874646 groups=["ocluye"]]
+y_sort_enabled = true
+position = Vector2(872, 245)
+
+[node name="Sprite" type="Sprite2D" parent="Mundo/Columna2" unique_id=576588472]
+texture = ExtResource("3")
+centered = false
+offset = Vector2(-52, -140)
+
+[node name="Columna3" type="Node2D" parent="Mundo" unique_id=244651099 groups=["ocluye"]]
+y_sort_enabled = true
+position = Vector2(472, 511)
+
+[node name="Sprite" type="Sprite2D" parent="Mundo/Columna3" unique_id=1788297181]
+texture = ExtResource("3")
+centered = false
+offset = Vector2(-52, -140)
+
+[node name="Columna4" type="Node2D" parent="Mundo" unique_id=540205914 groups=["ocluye"]]
+y_sort_enabled = true
+position = Vector2(872, 511)
+
+[node name="Sprite" type="Sprite2D" parent="Mundo/Columna4" unique_id=1637599890]
+texture = ExtResource("3")
+centered = false
+offset = Vector2(-52, -140)
+
+[node name="Warrok" parent="Mundo" unique_id=393256748 instance=ExtResource("5_7ft05")]
+position = Vector2(780, 374)
+walk_speed = 140.0
+velocidad_anim_caminar = 0.7
+
+[node name="Muros" type="StaticBody2D" parent="." unique_id=1440719476]
+collision_mask = 0
+
+[node name="P0" type="CollisionShape2D" parent="Muros" unique_id=1151936398]
+position = Vector2(361.267, 222.633)
+rotation = -0.463648
+shape = SubResource("rect_670_8204_24_0")
+
+[node name="P1" type="CollisionShape2D" parent="Muros" unique_id=653854340]
+position = Vector2(982.733, 222.633)
+rotation = 0.463648
+shape = SubResource("rect_670_8204_24_0")
+
+[node name="P2" type="CollisionShape2D" parent="Muros" unique_id=103325823]
+position = Vector2(982.733, 533.367)
+rotation = 2.677945
+shape = SubResource("rect_670_8204_24_0")
+
+[node name="P3" type="CollisionShape2D" parent="Muros" unique_id=1906325120]
+position = Vector2(361.267, 533.367)
+rotation = -2.677945
+shape = SubResource("rect_670_8204_24_0")
+
+[node name="C0" type="CollisionShape2D" parent="Muros" unique_id=1015346035]
+position = Vector2(472, 245)
+shape = SubResource("rect_64_0_32_0")
+
+[node name="C1" type="CollisionShape2D" parent="Muros" unique_id=1017573478]
+position = Vector2(872, 245)
+shape = SubResource("rect_64_0_32_0")
+
+[node name="C2" type="CollisionShape2D" parent="Muros" unique_id=1194876607]
+position = Vector2(472, 511)
+shape = SubResource("rect_64_0_32_0")
+
+[node name="C3" type="CollisionShape2D" parent="Muros" unique_id=835803120]
+position = Vector2(872, 511)
+shape = SubResource("rect_64_0_32_0")

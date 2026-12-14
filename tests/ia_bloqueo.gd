@@ -39,24 +39,24 @@ func _comprobar_datos() -> void:
 	var nueva := DefinicionCombateIA.new()
 	_check(not nueva.puede_bloquear and is_zero_approx(nueva.bloqueo_probabilidad),
 		"el bloqueo está desactivado por defecto (opt-in)")
-	_check(is_equal_approx(enemigo.reduccion_bloqueo, 0.6),
-		"la guardia reduce el daño un 60 %% (%.2f)" % enemigo.reduccion_bloqueo)
-	_check(enemigo.arco_bloqueo >= 180.0, "el arco de guardia es frontal")
-	_check(enemigo.coste_bloqueo > 0.0, "bloquear cuesta stamina")
-	_check(enemigo.pose_bloqueo > 0.0, "declara pose de guardia")
-	_check(combate.puede_bloquear, "Warrok activa la guardia en su ficha")
-	_check(combate.bloqueo_probabilidad > 0.0
-		and combate.bloqueo_duracion > 0.0
-		and combate.bloqueo_cooldown >= combate.bloqueo_duracion
-		and combate.bloqueo_distancia > 0.0,
-		"la ficha declara probabilidad, duración, cooldown y distancia")
-	_check(enemigo.animacion.puede("block") and enemigo.animacion.puede("block_react"),
-		"el GLB trae los clips block y block_react")
+	_check(is_zero_approx(enemigo.reduccion_bloqueo)
+		and is_zero_approx(enemigo.coste_bloqueo),
+		"Warrok no tiene reducción ni coste de guardia")
+	_check(not combate.puede_bloquear and is_zero_approx(combate.bloqueo_probabilidad),
+		"Warrok no tiene guardia en su ficha")
+	_check(combate.probabilidad_esquiva > 0.99 and combate.cooldown_esquiva > 0.0,
+		"Warrok usa esquiva reactiva en lugar de guardia")
+	_check(enemigo.animacion.puede("dodge_back")
+		and enemigo.animacion.puede("dodge_left")
+		and enemigo.animacion.puede("dodge_right")
+		and enemigo.animacion.puede("dodge_forward"),
+		"el GLB trae los cuatro clips de esquiva")
 
 
 func _probar_decision_y_reaccion() -> void:
 	reiniciar()
 	var original := combate.bloqueo_probabilidad
+	var original_reduccion: float = enemigo.reduccion_bloqueo
 	# ------------------------------------------------ Probabilidad ----
 	combate.bloqueo_probabilidad = 0.0
 	enemigo.set("_cooldown", 2.0)
@@ -82,6 +82,9 @@ func _probar_decision_y_reaccion() -> void:
 		"la IA mantiene la guardia sin simular teclas")
 
 	# ------------------------------------------------ Reducción ----
+	# Mecánica genérica de guardia: se activa solo para esta prueba porque
+	# Warrok la desactiva en su ficha.
+	enemigo.set("reduccion_bloqueo", 0.6)
 	var vida0: float = enemigo.vida
 	enemigo.call("recibir_golpe", 20.0, heroe)
 	var dano: float = vida0 - float(enemigo.vida)
@@ -101,7 +104,9 @@ func _probar_decision_y_reaccion() -> void:
 	_check(enemigo.estados.accion != "block",
 		"al terminar la duración sale del estado block")
 
+	combate.puede_bloquear = false
 	combate.bloqueo_probabilidad = original
+	enemigo.set("reduccion_bloqueo", original_reduccion)
 
 
 func _probar_golpe_fuera_de_arco() -> void:

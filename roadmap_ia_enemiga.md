@@ -382,6 +382,11 @@ Si el primer golpe falla, `AtacarCombo3` devuelve `FALLO`, se desapila y
 **Cuándo usarla:** a partir de la fase de combate (8.3), para secuencias de
 ataque y reposicionamiento. Para el deambular y la patrulla basta la HFSM.
 
+**Implementación (8.3 paso 5):** `scripts/ia/intencion_ia.gd` y
+`scripts/ia/pila_intenciones.gd`; `CerebroIA.pila` se actualiza cada frame
+(con `CerebroIA.actualizar`, también durante `attack`) y `Enemigo` apila una
+intención `"combo"` cuando el perfil elegido tiene `cadena`.
+
 ### 4.6 Máquina de modos (HFSM)
 
 ```text
@@ -554,11 +559,13 @@ combo e índice) y añade las condiciones de uso.
 | `ataque_id` | `String` | `""` | Id del `DefinicionAtaque`. |
 | `combo_id` | `String` | `""` | Combo al que pertenece (vacío = legado). |
 | `indice` | `int` | `1` | Golpe 1..n. |
+| `cadena` | `Array[int]` | `[]` | Índices siguientes del combo a encadenar, en orden. Vacío = ataque suelto. |
 | `rango_min` | `float` | `0.0` | Píxeles de pantalla. |
 | `rango_max` | `float` | `110.0` | Píxeles de pantalla. |
 | `angulo_max` | `float` | `60.0` | Grados respecto a la mirada. |
 | `peso_base` | `float` | `1.0` | Peso inicial. |
 | `curva_distancia` | `CurvaRespuesta` | lineal | Cómo cae el peso con la distancia. |
+| `curva_angulo` | `CurvaRespuesta` | lineal | Cómo cae el peso con el ángulo respecto a la mirada (añadida al implementar el paso 4). |
 | `curva_salud` | `CurvaRespuesta` | constante | Peso según salud propia. |
 | `curva_salud_objetivo` | `CurvaRespuesta` | constante | Peso según salud del jugador. |
 | `cooldown` | `float` | `2.0` | Segundos tras usarlo. |
@@ -569,6 +576,7 @@ combo e índice) y añade las condiciones de uso.
 | `solo_apertura` | `bool` | `false` | Solo al iniciar combate. |
 | `requiere_linea_vision` | `bool` | `true` | No golpea a través de pared. |
 | `condiciones` | `Dictionary` | `{}` | `objetivo_curando`, `objetivo_bloqueando`, `objetivo_rodando`, `objetivo_atacando`, `objetivo_de_espaldas`. |
+| `condiciones_continuar` | `Dictionary` | `{}` | Condiciones bool que deben cumplirse en cada eslabón para seguir la `cadena`. |
 | `telegrafia_color` | `Color` | `Color(1,0.9,0.7)` | Para VFX. |
 | `telegrafia_sonido` | `AudioStream` | `null` | Para SFX. |
 | `interrumpible` | `bool` | `true` | Si el daño lo corta. |
@@ -835,9 +843,13 @@ legada, `definiciones/ia/warrok.tres` asignado a `warrok.tres` y
 activa para los enemigos con `DefinicionIA`.
 
 Warrok es la única ficha de enemigo/sparring. Las escenas `scenes/warrok.tscn`
-(sparring estático) y `scenes/warrok_enemigo.tscn` (enemigo móvil) comparten
-cuerpo, combo, IA y clips de defensa; lo cubren `tests/warrok.gd`,
-`tests/sparring_estatico.gd` y `tests/sparring.gd`.
+(sparring) y `scenes/warrok_enemigo.tscn` (enemigo) comparten cuerpo, combo,
+IA móvil, valores efectivos y esquiva direccional; Warrok no tiene guardia
+(`puede_bloquear = false`) y usa `dodge_*` para intentar esquivar los golpes.
+La única diferencia entre escenas es `sparring` (revivir al morir). Warrok no
+corre: `multiplicador_correr = 1.0` y la IA no pide carrera (`correr_persecucion`
+y `correr_patrulla` en `false`), así que solo usa locomoción `walk`. Lo cubren
+`tests/warrok.gd`, `tests/warrok_ia_compartida.gd` y `tests/sparring.gd`.
 
 **Tareas**
 
@@ -860,7 +872,7 @@ cuerpo, combo, IA y clips de defensa; lo cubren `tests/warrok.gd`,
 
 - `plaza.tscn` se comporta igual: el sparring no se mueve y, con `atacar`,
   golpea cada 3 s.
-- Los tests `sparring_estatico`, `combate`, `combos`, `dano_combo`,
+- Los tests `warrok_ia_compartida`, `combate`, `combos`, `dano_combo`,
   `estelas_brute`, `distancias_perspectiva` pasan.
 - El proyecto carga headless sin errores.
 
@@ -927,8 +939,8 @@ despacha los modos también en estático y son `_deambular`, `_investigar`,
 hacia la posición real. Recibir daño y las alertas de aliados también alimentan
 al estático. `atacar = false` mantiene la percepción y el giro, pero apaga los
 golpes. `_control_estatico()` e `intervalo_estatico` quedan solo como fallback
-sin IA. `tests/sparring_estatico.gd` y `tests/ia_compatibilidad.gd` fijan el
-contrato.
+sin IA. `tests/warrok_ia_compartida.gd` cubre la IA compartida actual y
+`tests/ia_compatibilidad.gd` fija el contrato del flag `estatico`.
 
 **Correcciones de auditoría (2026-12-11)**
 
@@ -1177,7 +1189,8 @@ telegrafía, cooldown y compromiso.
 >     cualquier tamaño.
 >   - Compensa el `CanvasModulate` nocturno para leerse bien de noche.
 > - **Datos:** cada `DefinicionAtaque` tiene el grupo «Telegrafía»
->   (`telegrafia`, `telegrafia_momento` y `telegrafia_duracion`).
+>   (`telegrafia`, `telegrafia_momento`, `telegrafia_duracion` y la cámara
+>   lenta breve de la carga: `camara_lenta_duracion` y `camara_lenta_escala`).
 > - **Señal:** `ControladorCombate` emite `telegrafia(ataque, parryable)`, el
 >   enganche para el sonido cuando exista.
 > - **Quién telegrafía:** solo los enemigos (hook `_muestra_telegrafia`).
@@ -1187,7 +1200,12 @@ telegrafía, cooldown y compromiso.
 > - **Warrok:** la patada (`attack3`) ya no admite parry (destello rojo) y su
 >   carga sube de 0,45 a 0,6 s por la regla de los golpes graves. El clip se
 >   retima solo.
-> - El tinte azul de la ventana de parry se mantiene.
+> - El tinte azul de la ventana de parry se eliminó después: ya no hay ayuda
+>   visual azul; solo la estrella blanca/roja y los tiempos.
+> - **Cámara lenta de carga:** el autoload `CamaraLenta` ralentiza brevemente
+>   el inicio de la carga de cada ataque enemigo (0,12 s reales a escala 0,35,
+>   fundido de salida 0,10 s). Se omite en headless salvo que el test la fuerce.
+>   Test: `tests/ia_camara_lenta.gd`.
 > - **Test:** `tests/ia_telegrafia.gd`.
 >
 > **Paso 3 hecho: ventanas de parry.**
@@ -1196,24 +1214,96 @@ telegrafía, cooldown y compromiso.
 >   - zarpazo: 0,37–0,50 s (0,13 s; antes 0,08 s);
 >   - puñetazo: 0,46–0,60 s (0,14 s; antes 0,06 s);
 >   - patada: sin parry.
-> - **Tinte azul adelantado (opción A del usuario).** Se enciende
->   `AjustesEnemigo.senal_parry_adelanto` antes de abrir la ventana: 0,17 s por
->   defecto.
->   - **Por qué:** con el tinte justo al abrir, quien reaccionaba al verlo
->     (~0,2 s) pulsaba con la ventana ya cerrada.
->   - **Por qué 0,17 s y no 0,2:** con 0,2, una reacción de 0,2 s caía en el
->     borde y fallaba por redondeo de frame. Con 0,17 aciertan reacciones de
->     0,17 a 0,30 s.
+> - **Sin tinte azul (decisión posterior del usuario).** Se eliminaron el
+>   tinte del cuerpo, `Enemigo.senal_parry`, `senal_parry_visual()` y
+>   `AjustesEnemigo.senal_parry_adelanto`. La ventana se lee por tiempos y por
+>   la animación; el cuerpo mantiene su color base.
 > - **Test:** `tests/ia_parry_ventana.gd`, con el parry real del héroe en cada
 >   momento clave. Comprueba que:
 >   - acierta dentro y falla fuera;
 >   - la ventana dura al menos 0,12 s y acaba en el impacto;
->   - el tinte se adelanta lo configurado;
->   - quien reacciona al azul en 0,2 o 0,28 s acierta;
->   - la patada ni se para ni se tiñe.
+>   - el cuerpo no se tiñe de azul;
+>   - la patada no se para.
 > - **Nota:** la resolución cuenta la pulsación un frame antes (`t_parry`
 >   incluye el frame de la pulsación). En la práctica la ventana útil es un
 >   frame más corta al principio; con 8 frames no se nota.
+>
+> **Paso 4 hecho: selector de ataque por utilidad.**
+> - **Datos:** `CurvaRespuesta`, `PerfilAtaqueIA` y
+>   `DefinicionCombateIA.perfiles` (+ `cooldown_global` y
+>   `stamina_minima_ataque`). `SelectorAtaque` vive en el cerebro
+>   (`CerebroIA.selector`) y se actualiza en `CerebroIA.actualizar()`.
+> - **Filtros duros:** rango con el alcance real de `zona.radio`, ángulo con el
+>   semiángulo real del cono, línea de visión (`DetectorObjetivos.linea_vision`
+>   contra `Capas.MUNDO`), stamina (coste del ataque y mínimo del arquetipo),
+>   cooldown propio por perfil y global, `max_consecutivos`, condiciones del
+>   objetivo (`objetivo_bloqueando/curando/atacando/rodando/de_espaldas`),
+>   `solo_apertura`, rol y token de grupo. El token se consulta a
+>   `CoordinacionGrupoIA` y se pasa como `tokens_libres` (0/1); los perfiles con
+>   `coste_token > 1` esperan al director de 8.5.
+> - **Puntuación:** `peso_base × curva_distancia × curva_angulo × curva_salud ×
+>   curva_salud_objetivo × peso_por_fase`, con consideraciones 0..1 y
+>   compensación `producto^(1 - 1/n)` a partir de 3 factores. La histéresis
+>   suma +0,05 al último ataque y repetir lo penaliza ×0,6 de forma determinista
+>   (se elimina el sorteo de gracia del 15 % del pseudocódigo para que los tests
+>   sean reproducibles). La selección final es ponderada con RNG sembrado.
+> - **Decisiones reales:** la entrada de `curva_distancia` y `curva_angulo` es
+>   la cercanía (1 en el mejor punto, 0 en el borde), de modo que la curva
+>   lineal por defecto hace caer el peso; las de salud reciben la fracción
+>   0..1. El contexto añade `linea_vision`, `stamina_actual`, `stamina_max`,
+>   `apertura`, `rol` y `cooldown_global` a los campos de 6.2, y sigue siendo
+>   inmutable. Un ataque elegido se compromete antes de arrancar; si el
+>   `empezar_ataque_def()` falla no se cambia por otro.
+> - **Compatibilidad:** sin `perfiles` (o sin `DefinicionIA`) se conserva
+>   exactamente el camino legado de `Enemigo._elegir_ataque()` y
+>   `ataques_pesos`. Warrok declara tres perfiles con `cooldown_global = 0` y
+>   `stamina_minima_ataque = 0` para no cambiar su ritmo ni sus tests.
+> - **Test:** `tests/ia_seleccion_ataque.gd` (curvas, filtros, puntuación,
+>   compensación, histéresis, determinismo, muro y token de grupo). La
+>   regresión de 8.3 y del sparring sigue pasando.
+>
+> **Paso 5 hecho: combos de Warrok.**
+> - **Pila de intenciones:** `IntencionIA` (`Resultado`: `CONTINUAR`, `EXITO`,
+>   `FALLO`) y `PilaIntenciones` (`apilar`, `actualizar` solo de la cima,
+>   `interrumpir` de arriba abajo, `retirar`/`limpiar`). `CerebroIA.pila` se
+>   actualiza cada frame de física, también mientras el enemigo está en
+>   `attack`; `Enemigo` apila una intención `"combo"` al empezar una cadena y
+>   no vuelve a puntuar mientras el plan está activo.
+> - **Datos:** `PerfilAtaqueIA.cadena` (índices siguientes del combo, en
+>   orden) y `PerfilAtaqueIA.condiciones_continuar`. La clave del perfil incluye
+>   la cadena (`attack>2`, `attack>2>3`) para que cooldowns y `max_consecutivos`
+>   no choquen con el ataque suelto inicial. `SelectorAtaque` resuelve la
+>   secuencia en el detalle de elección y expone `puede_ejecutar_ataque()` para
+>   la continuación (radio y semiángulo reales de la zona, línea de visión,
+>   stamina y condiciones) y `renovar_cooldowns_tras_uso()`.
+> - **Encadenado:** `Enemigo._quiere_encadenar_ataque()` devuelve true solo si
+>   el siguiente eslabón planificado sigue siendo válido (objetivo vivo y
+>   visible, rango/ángulo/visión del golpe siguiente, stamina, condiciones de
+>   continuación y `max_consecutivos`). El golpe actual termina siempre su
+>   animación completa antes del siguiente: `Enemigo` define los hooks
+>   `_espera_total_ataque()` y `_siguiente_indice_encadenado()`, que
+>   `ControladorCombate` consulta, para saltar el adelanto del tercer golpe
+>   corto del héroe y permitir cadenas con índices arbitrarios sin cambiar el
+>   combo del héroe.
+> - **Cortes:** si la continuación deja de ser válida, el golpe en curso acaba
+>   y el plan se cierra como `cortado` sin lanzar el siguiente. Daño real,
+>   aturdimiento (parry incluido), muerte, volver a casa o revivir propagan el
+>   interrupt por la pila y cierran el plan en el acto.
+> - **Token y cadencia:** el token de `CoordinacionGrupoIA` se **reserva** de
+>   forma compartida (`reservar_token`/`liberar_token`) durante todo el combo y
+>   se libera al terminar, cortar, morir o ser interrumpido; los aliados lo ven
+>   ocupado y no inician ataque. El cooldown de ficha (`_cooldown`) se fija una
+>   vez al empezar el combo y el global/propio del perfil se renueva al cerrarlo
+>   (no entre golpes); `max_consecutivos` y cooldowns siguen contando.
+> - **Warrok:** conserva los tres ataques sueltos y añade dos perfiles de
+>   combo: `attack>2` (presión, peso 1,15, `cadena [2]`, `max_consecutivos 2`,
+>   continuación si el objetivo no rueda) y `attack>2>3` (remate, peso 0,50,
+>   `cadena [2, 3]`, `max_consecutivos 1`, condiciones de inicio y continuación
+>   si el objetivo no bloquea ni rueda). La patada sigue sin parry y cada golpe
+>   mantiene su telegrafía y ventana de parry.
+> - **Test:** `tests/ia_combos_enemigos.gd` (pila, datos/selector, 1->2,
+>   1->2->3, cortes por condición/rango/stamina/daño/aturdir/muerte, token de
+>   grupo y spam). Regresión de IA y héroe en verde.
 >
 > **Decisiones del usuario para los pasos siguientes:**
 >
@@ -1221,14 +1311,15 @@ telegrafía, cooldown y compromiso.
 > 1. Compromiso ✅
 > 2. Telegrafía ✅
 > 3. Ventanas de parry ✅
-> 4. Selector por utilidad
-> 5. Combos de Warrok
+> 4. Selector por utilidad ✅
+> 5. Combos de Warrok ✅
 >
-> Los repertorios por arquetipo esperan a que haya modelos nuevos.
+> Siguiente: repertorios por arquetipo cuando haya modelos nuevos y, en
+> paralelo, la fase 8.4 (reacciones, aturdimiento, muerte y huida).
 
 **Tareas**
 
-1. `SelectorAtaque` con utilidad:
+1. `SelectorAtaque` con utilidad: ✅ (paso 4).
    - Filtros duros: rango, ángulo, línea de visión, stamina, cooldown,
      `max_consecutivos`, `condiciones`, token.
    - Puntuación: `peso_base × curva_distancia × curva_salud × ...`.
@@ -1249,15 +1340,15 @@ telegrafía, cooldown y compromiso.
    - El golpe debe llegar dentro de la ventana de parry del héroe
      (`parry_ventana_inicio/fin`) si el jugador pulsa a tiempo.
    - Probar con `tests/ia_parry_ventana.gd` y `parry_bloqueo`.
-5. Combos enemigos:
+5. Combos enemigos: ✅ (paso 5).
    - `DefinicionCombo` en `DefinicionPersonaje.combos`.
    - `PerfilAtaqueIA` puede encadenar índices; la pila de intenciones espera
      al total del ataque.
 6. Reacciones defensivas opcionales (si hay clips):
    - Bloquear, parry y rodar con probabilidad, cooldown y solo si ve el ataque.
    - Si no hay clips, el arquetipo no las usa (no fingir).
-7. Tests: `ia_seleccion_ataque.gd`, `ia_telegrafia.gd`,
-   `ia_parry_ventana.gd`, `ia_combos_enemigos.gd`.
+7. Tests: ✅ `ia_seleccion_ataque.gd`, `ia_telegrafia.gd`,
+   `ia_parry_ventana.gd` y `ia_combos_enemigos.gd`.
 
 **Reglas**
 

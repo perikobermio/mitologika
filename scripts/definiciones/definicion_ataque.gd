@@ -102,6 +102,12 @@ extends Resource
 @export var telegrafia_momento := 0.0
 ## Segundos que dura el destello.
 @export var telegrafia_duracion := 0.25
+## Cámara lenta breve al empezar la carga (solo enemigos): segundos reales que
+## dura el tramo ralentizado. 0 = sin cámara lenta. El impacto y la ventana de
+## parry siguen en el mismo instante del ataque; la pausa solo da más margen real.
+@export_range(0.0, 0.5, 0.01) var camara_lenta_duracion := 0.12
+## Escala de tiempo durante esa cámara lenta (0.35 = casi 3× más lento).
+@export_range(0.05, 1.0, 0.05) var camara_lenta_escala := 0.35
 @export_group("")
 
 ## Anticipación mínima para que el jugador pueda reaccionar (roadmap IA 8.3).

@@ -35,9 +35,18 @@ var _n := 1
 var _tiene_token := true
 var _angulo := 0.0
 var _t := 0.0
+## Reserva explícita del token para un combo en curso. Se comparte entre
+## cerebros del mismo grupo/objetivo mediante `_reservas`; así el cupo no rota
+## a mitad de combo y los aliados esperan a que se libere.
+var _reservado := false
+var _clave_reserva := ""
+## clave `grupo:id_objetivo` -> Array[int] de instance_id con token reservado.
+static var _reservas := {}
 
 
 func configurar(p: Personaje, def: DefinicionCombateIA) -> void:
+	if _reservado:
+		liberar_token()
 	personaje = p
 	definicion = def if def else DefinicionCombateIA.new()
 	_aliados.clear()
@@ -49,6 +58,8 @@ func configurar(p: Personaje, def: DefinicionCombateIA) -> void:
 	_tiene_token = true
 	_angulo = 0.0
 	_t = 0.0
+	_reservado = false
+	_clave_reserva = ""
 
 
 ## Refresca la foto del grupo. `objetivo` null = sin coordinación: el enemigo
@@ -64,7 +75,67 @@ func actualizar(delta: float, objetivo: Node2D) -> void:
 
 
 func tiene_token() -> bool:
-	return _tiene_token
+	return _reservado or _tiene_token
+
+
+## ¿Este miembro retiene una reserva explícita del token (combo en curso)?
+func tiene_reserva() -> bool:
+	return _reservado
+
+
+## Reserva el token para mantenerlo durante todo un combo. Solo puede
+## reservarlo quien ya tiene token; los aliados lo verán ocupado en su próximo
+## `actualizar()` y no podrán iniciar ataque hasta `liberar_token()`.
+func reservar_token() -> bool:
+	if _reservado:
+		return true
+	if personaje == null:
+		return false
+	if not _tiene_token:
+		return false
+	if not _necesita_cupo():
+		_reservado = true
+		_clave_reserva = ""
+		return true
+	var clave := _clave_reserva_actual()
+	if clave == "":
+		_reservado = true
+		_clave_reserva = ""
+		return true
+	var cupo := clampi(definicion.max_atacantes, 0, maxi(_n, 1))
+	var ids := _reservados_validos(clave)
+	var mi_id := personaje.get_instance_id()
+	if not ids.has(mi_id):
+		if ids.size() >= cupo:
+			return false
+		ids.append(mi_id)
+		_reservas[clave] = ids
+	_reservado = true
+	_clave_reserva = clave
+	return true
+
+
+## Suelta la reserva del token (fin de combo, corte, muerte o interrupción).
+func liberar_token() -> void:
+	_reservado = false
+	if _clave_reserva != "" and _reservas.has(_clave_reserva) and personaje != null:
+		var ids: Array = _reservas[_clave_reserva]
+		ids.erase(personaje.get_instance_id())
+		if ids.is_empty():
+			_reservas.erase(_clave_reserva)
+		else:
+			_reservas[_clave_reserva] = ids
+	_clave_reserva = ""
+
+
+## Limpia las reservas compartidas (tests o cambio de escena).
+static func limpiar_reservas() -> void:
+	_reservas.clear()
+
+
+## Número de claves de objetivo con alguna reserva activa (depuración/tests).
+static func reservas_activas() -> int:
+	return _reservas.size()
 
 
 func numero_grupo() -> int:
@@ -149,15 +220,80 @@ func _recalcular() -> void:
 		# pueden atacar (la cobertura angular sigue activa).
 		_tiene_token = true
 		return
+	var clave := _clave_reserva_actual()
+	var reservados: Array = _reservados_validos(clave) if clave != "" else []
+	var mi_id := personaje.get_instance_id() if personaje else 0
+	if _reservado or reservados.has(mi_id):
+		_tiene_token = true
+		return
+	var libres := cupo - reservados.size()
+	if libres <= 0:
+		_tiene_token = false
+		return
+	# La rotación normal se reparte solo entre los miembros sin reserva: una
+	# reserva ocupa un hueco fijo del cupo hasta que se libera.
+	var candidatos: Array[Node2D] = []
+	for miembro in _miembros:
+		if miembro == null or not is_instance_valid(miembro):
+			continue
+		if reservados.has(miembro.get_instance_id()):
+			continue
+		candidatos.append(miembro)
+	var n_libres := candidatos.size()
+	if n_libres <= 0:
+		_tiene_token = false
+		return
 	var turno := 0
 	if definicion.tiempo_token > 0.0:
 		var ahora := float(Time.get_ticks_msec()) / 1000.0
-		turno = int(floor(ahora / definicion.tiempo_token)) % _n
+		turno = int(floor(ahora / definicion.tiempo_token)) % n_libres
 	_tiene_token = false
-	for i in cupo:
-		if _miembros[(turno + i) % _n] == personaje:
+	for i in libres:
+		if candidatos[(turno + i) % n_libres] == personaje:
 			_tiene_token = true
 			return
+
+
+## ¿La coordinación limita de verdad el cupo? Con un solo miembro, grupo
+## inactivo o cupo >= grupo todos tienen token y no hace falta reserva compartida.
+func _necesita_cupo() -> bool:
+	if personaje == null or definicion == null or not definicion.grupo_activo \
+			or _objetivo == null or _n <= 1:
+		return false
+	var cupo := clampi(definicion.max_atacantes, 0, _n)
+	return cupo > 0 and cupo < _n
+
+
+func _clave_reserva_actual() -> String:
+	if _objetivo == null or personaje == null:
+		return ""
+	var grupo := "enemigos"
+	if personaje.definicion and personaje.definicion.grupo_propio != "":
+		grupo = personaje.definicion.grupo_propio
+	return "%s:%d" % [grupo, _objetivo.get_instance_id()]
+
+
+## Devuelve los ids válidos de la reserva y poda los que murieron/desaparecieron.
+static func _reservados_validos(clave: String) -> Array:
+	if clave == "" or not _reservas.has(clave):
+		return []
+	var validos: Array = []
+	for id in _reservas[clave]:
+		var nodo = instance_from_id(int(id))
+		if nodo == null or not is_instance_valid(nodo):
+			continue
+		if nodo is Node and (nodo as Node).is_queued_for_deletion():
+			continue
+		var estados = nodo.get("estados")
+		if estados != null and estados.muerto:
+			continue
+		if not validos.has(id):
+			validos.append(id)
+	if validos.is_empty():
+		_reservas.erase(clave)
+	else:
+		_reservas[clave] = validos
+	return validos
 
 
 func _esta_muerto(nodo: Node) -> bool:

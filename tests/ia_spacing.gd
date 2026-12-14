@@ -71,6 +71,14 @@ func _initialize() -> void:
 	var fuera := (solo.global_position - objetivo.global_position).normalized()
 	_check(cs.tactica.direccion_final().dot(fuera) > 0.0,
 		"el retroceso apunta en sentido contrario al objetivo")
+	solo.movimiento.encarar(ControladorMovimiento.angulo_de(
+		objetivo.global_position - solo.global_position))
+	solo._entrada_animacion = cs.tactica.direccion_final()
+	var animacion = solo.get("animacion")
+	_check(str(animacion.call("_variante_locomocion", "walk")) == "walk_back",
+		"la dirección táctica de retroceso elige walk_back en la IA")
+	_check(str(animacion.call("_variante_locomocion", "run")) == "run_back",
+		"el selector de carrera elige run_back al alejarse")
 
 	_finalizar()
 

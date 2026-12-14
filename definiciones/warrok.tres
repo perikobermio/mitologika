@@ -18,10 +18,6 @@ angulo = 0.7853981633974483
 [sub_resource type="Resource" id="ataque_1"]
 script = ExtResource("1_ataque")
 id = "attack"
-tipo = "ligero"
-peso = 1.0
-prioridad = 0
-cooldown = 0.0
 dano = 16.0
 zona = SubResource("zona_attack")
 anticipacion = 0.5
@@ -40,10 +36,6 @@ angulo = 0.7853981633974483
 [sub_resource type="Resource" id="ataque_2"]
 script = ExtResource("1_ataque")
 id = "attack2"
-tipo = "ligero"
-peso = 1.0
-prioridad = 0
-cooldown = 0.0
 animacion = "attack2"
 dano = 18.0
 zona = SubResource("zona_attack2")
@@ -63,10 +55,6 @@ angulo = 0.5235987755982988
 [sub_resource type="Resource" id="ataque_3"]
 script = ExtResource("1_ataque")
 id = "attack3"
-tipo = "ligero"
-peso = 1.0
-prioridad = 0
-cooldown = 0.0
 animacion = "attack3"
 dano = 20.0
 zona = SubResource("zona_attack3")
@@ -104,7 +92,13 @@ animaciones_3d = {
 "idle": "idle",
 "levantarse": "levantarse",
 "run": "run",
-"walk": "walk"
+"run_back": "run_back",
+"run_left": "run_left",
+"run_right": "run_right",
+"walk": "walk",
+"walk_back": "walk_back",
+"walk_left": "walk_left",
+"walk_right": "walk_right"
 }
 pose_reposo = 0.0
 estela = 3
@@ -113,11 +107,15 @@ ruta_sprites = ""
 
 [sub_resource type="Resource" id="movimiento_warrok"]
 script = ExtResource("5_movimiento")
-walk_speed = 70.0
-multiplicador_correr = 1.0
+walk_speed = 120.0
+multiplicador_correr = 4.0
+velocidad_anim_caminar = 2.5
+velocidad_anim_correr = 1.5
+velocidad_anim_ataque = 2.0
+velocidad_anim_esquivar = 2.0
 radio_pies = 9.0
-reduccion_bloqueo = 0.6
-coste_bloqueo = 8.0
+reduccion_bloqueo = 0.0
+coste_bloqueo = 0.0
 usar_perspectiva = true
 
 [sub_resource type="Resource" id="zona_cuerpo"]

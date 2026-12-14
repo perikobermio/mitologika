@@ -170,6 +170,9 @@ func _initialize() -> void:
 	enemigo.estados.forzar("")
 	enemigo.get("combate").reiniciar()
 	cerebro.configurar(enemigo)
+	# El Warrok de la escena ya es móvil por defecto: al forzar el flag para
+	# esta prueba hay que limpiar la inercia del desplazamiento previo.
+	enemigo.movimiento.velocidad = Vector2.ZERO
 	var ataques: Array = []
 	enemigo.estados.accion_cambiada.connect(func(_anterior: String, nueva: String):
 		if nueva == "attack":

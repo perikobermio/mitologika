@@ -14,14 +14,6 @@ const DISTANCIA_ATAQUE := 110.0
 const DISTANCIA_PERSECUCION := 300.0
 const COOLDOWN_ATAQUE := 2.6
 
-## Tinte azul de la ventana de parry: se multiplica por el color base del
-## cuerpo (el rojizo de enemigo) y se restaura exacto al salir de la ventana.
-## Las ventanas son cortas (0,04–0,08 s), así que la entrada es rápida y la
-## salida algo más suave.
-const TINTE_PARRY := Color(0.35, 0.65, 1.0, 1.0)
-const FUNDIDO_ENTRADA_PARRY := 0.04
-const FUNDIDO_SALIDA_PARRY := 0.1
-
 @export_group("Combate")
 ## PS máximos. Si hay definición, manda la definición.
 @export var ps_max := 100.0
@@ -37,11 +29,6 @@ const FUNDIDO_SALIDA_PARRY := 0.1
 ## ficha de IA (`AjustesEnemigo`) o el modo legado del ataque.
 @export var parry_inicio := 0.0
 @export var parry_duracion := 0.0
-## Señal visual de la ventana de parry de este enemigo: con `true` (y la ficha
-## de IA también en `true`) el cuerpo se tiñe de azul mientras dura la ventana.
-## Con `false` se apaga solo para esta instancia. La señal efectiva es la
-## conjunción: ver `senal_parry_efectiva()`.
-@export var senal_parry := true
 ## Maniquí: no inicia ataques (sí percibe, se gira y reacciona al daño). Con
 ## `estatico` y `DefinicionIA` la IA decide el giro y el ataque; con el cerebro
 ## legado se conserva el muñeco de prácticas.
@@ -102,19 +89,29 @@ var _tiempo_decision := 0.0
 ## mientras ataca o está aturdido, para que el ritmo sea fijo).
 var _t_estatico := 0.0
 var _tw_flash: Tween
-## Modulate original del cuerpo (el rojizo de enemigo) y estado del tinte de
-## parry. Se restaura exactamente a `_modulate_cuerpo_base` al salir.
-var _modulate_cuerpo_base := Color.WHITE
-var _tinte_parry_activo := false
-var _tw_tinte_parry: Tween
 ## Reloj del resumen de depuración (máximo una impresión por segundo).
 var _t_depuracion := 0.0
 
 var _barra_mundo
 ## Cerebro de la IA nueva: percepción, memoria, modos, navegación y táctica.
 ## En 8.2 decide además el movimiento táctico; `_actualizar_control()` lo
-## ejecuta con `ControladorMovimiento`.
+## ejecuta con `ControladorMovimiento`. En 8.3 el selector de ataque por
+## utilidad decide el golpe cuando la ficha trae perfiles.
 var cerebro: CerebroIA
+## Modo anterior para detectar la entrada en COMBATE y marcar la apertura
+## (`PerfilAtaqueIA.solo_apertura`).
+var _modo_ia_previo := MaquinaModosIA.LEGADO
+## Verdadero hasta lanzar el primer ataque del encuentro actual.
+var _en_apertura := true
+## Plan de combo activo (`{}` = ninguno): perfil, pasos resueltos, paso actual,
+## token reservado e intención en la pila del cerebro. Mientras está activo no
+## se vuelve a puntuar: la pila espera al total de cada golpe.
+var _plan_combo := {}
+var _intencion_combo: IntencionIA
+## Último resultado del plan de combo (`completado`/`cortado`) y su motivo
+## (`completado`, `cortado`, `dano`, `aturdir`, `muerte`...), para depuración y tests.
+var _ultimo_combo_resultado := ""
+var _ultimo_combo_motivo := ""
 ## Dirección de suelo del último desplazamiento. La usan los clips de
 ## locomoción (walk_back/strafe) a través de `_movimiento_para_animacion()`.
 var _entrada_animacion := Vector2.ZERO
@@ -175,8 +172,6 @@ func _ready() -> void:
 	# Tinte rojizo para distinguirlo del héroe.
 	if animacion.cuerpo:
 		animacion.cuerpo.modulate = Color(1.0, 0.72, 0.72, 1.0)
-		# Se guarda una vez: el tinte de parry debe restaurar este color exacto.
-		_modulate_cuerpo_base = animacion.cuerpo.modulate
 	# Su cuerpo es el doble de grande: amplía también la colisión de los pies.
 	var pies := get_node_or_null("Pies")
 	if pies and pies.shape is CircleShape2D:
@@ -264,51 +259,6 @@ func ventana_parry_defecto() -> Vector2:
 	return Vector2(parry_inicio, parry_duracion)
 
 
-## ¿Debe mostrarse la señal visual de la ventana de parry? La apagan la
-## instancia (`senal_parry`) o el arquetipo (`AjustesEnemigo.senal_parry`):
-## manda la conjunción, así que basta con que una de las dos esté a `false`.
-func senal_parry_efectiva() -> bool:
-	if not senal_parry:
-		return false
-	if definicion == null or definicion.ia == null:
-		return true
-	var ajustes: AjustesEnemigo = definicion.ia.ajustes
-	return ajustes == null or ajustes.senal_parry
-
-
-## Enciende (`true`) o apaga (`false`) el tinte azul de la ventana de parry.
-## Lo llama `ControladorCombate` en las transiciones de la ventana resuelta:
-## no decide nada de combate, solo representa el momento. El color base del
-## cuerpo se guarda al montar y se restaura exacto al apagar; los fundidos solo
-## suavizan la entrada y la salida.
-func senal_parry_visual(activo: bool) -> void:
-	if activo and not senal_parry_efectiva():
-		activo = false
-	if activo == _tinte_parry_activo:
-		return
-	var cuerpo := animacion.cuerpo
-	if cuerpo == null:
-		_tinte_parry_activo = false
-		return
-	if activo:
-		_tinte_parry_activo = true
-		_animar_tinte_parry(cuerpo, Color(
-			_modulate_cuerpo_base.r * TINTE_PARRY.r,
-			_modulate_cuerpo_base.g * TINTE_PARRY.g,
-			_modulate_cuerpo_base.b * TINTE_PARRY.b,
-			_modulate_cuerpo_base.a), FUNDIDO_ENTRADA_PARRY)
-	else:
-		_tinte_parry_activo = false
-		_animar_tinte_parry(cuerpo, _modulate_cuerpo_base, FUNDIDO_SALIDA_PARRY)
-
-
-func _animar_tinte_parry(cuerpo: Sprite2D, destino: Color, duracion: float) -> void:
-	if _tw_tinte_parry and _tw_tinte_parry.is_valid():
-		_tw_tinte_parry.kill()
-	_tw_tinte_parry = create_tween()
-	_tw_tinte_parry.tween_property(cuerpo, "modulate", destino, duracion)
-
-
 func _physics_process(delta: float) -> void:
 	# Cooldowns propios de cada ataque (los que declaran `DefinicionAtaque.cooldown`).
 	for clave in _cooldowns_ataque.keys():
@@ -359,6 +309,11 @@ func _actualizar_control(delta: float) -> void:
 		_t_reaccion_esquiva = -1.0
 		_cooldown_esquiva = 0.0
 		_esquiva_tras_golpe_pendiente = false
+		_descartar_plan_combo("volver", false)
+		_cooldowns_ataque.clear()
+		_en_apertura = true
+		if cerebro.selector:
+			cerebro.selector.reiniciar()
 	# Sin IA, el maniquí estático conserva su comportamiento antiguo: quieto,
 	# de cara al héroe y con el ritmo fijo opcional.
 	if estatico and not _ia_activa():
@@ -368,6 +323,8 @@ func _actualizar_control(delta: float) -> void:
 	if cerebro == null or cerebro.usando_legado():
 		_control_legado(delta)
 		return
+	_sincronizar_modo_ataque()
+	_revisar_fin_combo()
 	match cerebro.modos.modo:
 		MaquinaModosIA.DORMIDO:
 			_quieto()
@@ -449,6 +406,8 @@ func _investigar(delta: float) -> void:
 ## y el movimiento la ejecuta. El estático no se desplaza; solo gira y golpea.
 func _combatir(delta: float) -> void:
 	_cooldown = maxf(_cooldown - delta, 0.0)
+	_sincronizar_modo_ataque()
+	_revisar_fin_combo()
 	var objetivo := cerebro.memoria.objetivo
 	if _esta_muerto(objetivo):
 		_quieto()
@@ -473,17 +432,27 @@ func _combatir(delta: float) -> void:
 		if cerebro.coordinacion and not cerebro.coordinacion.tiene_token():
 			_flanquear(delta, destino)
 			return
-		if atacar and _cooldown <= 0.0 and _hay_ataque_en_alcance(dist):
-			# La ficha puede declarar un retardo corto antes de cada golpe:
-			# rompe la cadencia mecánica sin alargar el cooldown de la ficha.
-			if _retardo_ataque < 0.0:
-				_retardo_ataque = _retardo_aleatorio()
-			if _retardo_ataque > 0.0:
-				_retardo_ataque = maxf(_retardo_ataque - delta, 0.0)
-				_quieto()
+		if atacar and _cooldown <= 0.0 and not _combo_activo():
+			# Con perfiles de utilidad el filtro duro lo decide el selector
+			# (rango, ángulo, visión, stamina, cooldown, consecutivos, token y
+			# condiciones). Sin perfiles se conserva la precomprobación legada.
+			var puede_atacar := false
+			if _usa_perfiles():
+				var ctx := _contexto_ataque(dist, objetivo)
+				puede_atacar = cerebro.selector.hay_opciones(ctx)
+			else:
+				puede_atacar = _hay_ataque_en_alcance(dist)
+			if puede_atacar:
+				# La ficha puede declarar un retardo corto antes de cada golpe:
+				# rompe la cadencia mecánica sin alargar el cooldown de la ficha.
+				if _retardo_ataque < 0.0:
+					_retardo_ataque = _retardo_aleatorio()
+				if _retardo_ataque > 0.0:
+					_retardo_ataque = maxf(_retardo_ataque - delta, 0.0)
+					_quieto()
+					return
+				_lanzar_ataque(dist, objetivo)
 				return
-			_lanzar_ataque(dist)
-			return
 		# Mientras espera el próximo ataque puede cubrirse si el objetivo está
 		# cerca. La decisión es probabilística y tiene su propio cooldown; el
 		# estado `block` lo ejecuta `Personaje` con `ControladorDefensa`.
@@ -527,12 +496,15 @@ func _combatir(delta: float) -> void:
 
 # ------------------------------------------------------- Defensa de la IA ----
 
-## Elige y arranca un golpe del combo activo. Solo entran los ataques cuyo
-## alcance real (`zona.radio`) llega a `dist`, cuyo clip existe en el cuerpo,
-## que no estén en su cooldown propio y con `peso > 0`. Entre los válidos se
-## usan `DefinicionCombateIA.ataques_pesos` × `DefinicionAtaque.peso`, con la
+## Elige y arranca un golpe del combo activo. Con perfiles de utilidad decide
+## `SelectorAtaque`; sin ellos se conserva el sorteo legado: solo entran los
+## ataques cuyo alcance real (`zona.radio`) llega a `dist`, cuyo clip existe en
+## el cuerpo, que no estén en su cooldown propio y con `peso > 0`, usando
+## `DefinicionCombateIA.ataques_pesos` × `DefinicionAtaque.peso` con la
 ## prioridad más alta como filtro. Devuelve false si ninguno llega.
-func _lanzar_ataque(dist: float) -> bool:
+func _lanzar_ataque(dist: float, objetivo: Node = null) -> bool:
+	if _usa_perfiles():
+		return _lanzar_ataque_utilidad(dist, objetivo)
 	var indice := _elegir_ataque(dist)
 	if indice <= 0:
 		return false
@@ -553,6 +525,409 @@ func _lanzar_ataque(dist: float) -> bool:
 	_ultimo_ataque = indice
 	if def != null and def.cooldown > 0.0:
 		_cooldowns_ataque[def.id] = def.cooldown
+	return true
+
+
+## Camino de utilidad: el ataque se elige antes de arrancar y, si arranca, se
+## compromete (cooldown, consecutivos, último y cooldown global en el selector).
+## Si el perfil trae cadena, el plan de combo se apila en `cerebro.pila` y la
+## pila espera al total de cada golpe; el token de grupo se reserva hasta el
+## final, corte o interrupción.
+func _lanzar_ataque_utilidad(dist: float, objetivo: Node) -> bool:
+	if cerebro == null or cerebro.selector == null:
+		return false
+	# Un lanzamiento directo (tests o reemplazo) no debe dejar un plan viejo
+	# ni una reserva de token colgando.
+	if _combo_activo():
+		_descartar_plan_combo("reemplazado", false)
+	var ctx := _contexto_ataque(dist, objetivo)
+	var eleccion := cerebro.selector.elegir_detalle(ctx)
+	if eleccion.is_empty():
+		return false
+	var perfil: PerfilAtaqueIA = eleccion["perfil"]
+	var def: DefinicionAtaque = eleccion.get("ataque")
+	var indice := int(eleccion.get("indice", 1))
+	var combo_id := String(eleccion.get("combo_id", perfil.combo_id))
+	var secuencia: Array = eleccion.get("secuencia", [])
+	if secuencia.is_empty():
+		secuencia = [{"ataque": def, "indice": indice}]
+	if combo_id != "" and combate.combo_actual_id() != combo_id:
+		if not combate.seleccionar_combo(combo_id):
+			return false
+	if def == null:
+		def = combate.ataque_por_indice(indice)
+	if def == null:
+		return false
+	var es_combo := secuencia.size() > 1
+	var token_reservado := false
+	if es_combo and cerebro.coordinacion:
+		if not cerebro.coordinacion.reservar_token():
+			return false
+		token_reservado = true
+	if not combate.empezar_ataque_def(def, indice):
+		if token_reservado:
+			cerebro.coordinacion.liberar_token()
+		return false
+	_cooldown = _cooldown_aleatorio()
+	_retardo_ataque = -1.0
+	_ultimo_ataque = indice
+	if def.cooldown > 0.0:
+		_cooldowns_ataque[def.id] = def.cooldown
+	cerebro.selector.registrar_uso(perfil, def)
+	_en_apertura = false
+	if es_combo:
+		_iniciar_plan_combo(perfil, secuencia, def, token_reservado)
+	return true
+
+
+func _combo_activo() -> bool:
+	return not _plan_combo.is_empty()
+
+
+func combo_en_curso() -> bool:
+	return _combo_activo()
+
+
+func plan_combo_actual() -> Dictionary:
+	return _plan_combo
+
+
+func ultimo_combo_resultado() -> String:
+	return _ultimo_combo_resultado
+
+
+func ultimo_combo_motivo() -> String:
+	return _ultimo_combo_motivo
+
+
+func _iniciar_plan_combo(perfil: PerfilAtaqueIA, secuencia: Array,
+		ataque_inicial: DefinicionAtaque, token_reservado: bool) -> void:
+	var pasos: Array[Dictionary] = []
+	for paso in secuencia:
+		if not (paso is Dictionary):
+			continue
+		pasos.append({
+			"ataque": paso.get("ataque"),
+			"indice": int(paso.get("indice", 1)),
+		})
+	if pasos.is_empty():
+		if token_reservado and cerebro and cerebro.coordinacion:
+			cerebro.coordinacion.liberar_token()
+		return
+	_plan_combo = {
+		"perfil": perfil,
+		"pasos": pasos,
+		"paso_actual": 0,
+		"indice_inicial": int(pasos[0]["indice"]),
+		"ataque_inicial": ataque_inicial,
+		"token_reservado": token_reservado,
+		"ultimo_indice": combate.ataque_actual,
+	}
+	_intencion_combo = IntencionIA.new("combo", {})
+	_intencion_combo.al_actualizar = Callable(self, "_actualizar_intencion_combo")
+	_intencion_combo.al_interrumpir = Callable(self, "_interrumpir_intencion_combo")
+	if cerebro.pila:
+		cerebro.pila.apilar(_intencion_combo)
+
+
+## Cierra el plan activo: suelta token, renueva cooldowns si toca y guarda el
+## motivo. No toca la pila: quien llama decide si hace pop/retirar la intención.
+func _cerrar_plan_combo(completado: bool, motivo: String,
+		renovar_cooldowns := true) -> void:
+	if _plan_combo.is_empty():
+		return
+	var plan := _plan_combo
+	_plan_combo = {}
+	_intencion_combo = null
+	_ultimo_combo_resultado = "completado" if completado else "cortado"
+	_ultimo_combo_motivo = motivo
+	if renovar_cooldowns and cerebro and cerebro.selector:
+		var perfil: PerfilAtaqueIA = plan.get("perfil")
+		if perfil != null:
+			cerebro.selector.renovar_cooldowns_tras_uso(perfil,
+				plan.get("ataque_inicial"))
+	if bool(plan.get("token_reservado", false)) and cerebro and cerebro.coordinacion:
+		cerebro.coordinacion.liberar_token()
+	if combate:
+		combate.cola_ataque = false
+
+
+## Cierra el plan y lo retira de la pila (fuera de un callback de pila).
+func _descartar_plan_combo(motivo: String, renovar_cooldowns := false) -> void:
+	var intencion := _intencion_combo
+	_cerrar_plan_combo(false, motivo, renovar_cooldowns)
+	if intencion != null and cerebro and cerebro.pila:
+		cerebro.pila.retirar(intencion)
+
+
+## Interrumpe el combo (daño, aturdimiento, muerte, parry, leash...). Propaga
+## el evento por la pila y, si nadie lo consume, cierra el plan igualmente.
+func _interrumpir_combo(evento: String) -> void:
+	if _plan_combo.is_empty():
+		return
+	if cerebro and cerebro.pila and _intencion_combo:
+		if cerebro.pila.interrumpir(evento, {}):
+			return
+	_descartar_plan_combo(evento, false)
+
+
+func _interrumpir_intencion_combo(evento: String, _datos: Dictionary) -> bool:
+	if _plan_combo.is_empty():
+		return false
+	if evento in ["dano", "aturdir", "muerte", "revivir", "volver", "reemplazado"]:
+		_cerrar_plan_combo(false, evento, false)
+		return true
+	return false
+
+
+## Callback de la pila: mantiene el plan al día sin volver a puntuar ataques.
+## Espera a que el ataque en curso termine; si el objetivo muere, se pierde o
+## el personaje se interrumpe, cierra el plan.
+func _actualizar_intencion_combo(_delta: float) -> int:
+	if _plan_combo.is_empty():
+		return IntencionIA.Resultado.FALLO
+	if estados == null or combate == null:
+		_cerrar_plan_combo(false, "sin_estado", false)
+		return IntencionIA.Resultado.FALLO
+	if estados.muerto or estados.aturdido > 0.0:
+		_cerrar_plan_combo(false, "interrumpido", false)
+		return IntencionIA.Resultado.FALLO
+	var accion := estados.accion
+	if accion != "attack":
+		if accion in ["hurt", "aturdir", "die", "roll", "parry", "pocima",
+				"block", "magia", "cast", "levantarse"]:
+			_cerrar_plan_combo(false, "interrumpido", false)
+			return IntencionIA.Resultado.FALLO
+		var pasos: Array = _plan_combo.get("pasos", [])
+		var paso_actual := int(_plan_combo.get("paso_actual", 0))
+		var completo := not pasos.is_empty() and paso_actual >= pasos.size() - 1
+		_cerrar_plan_combo(completo, "completado" if completo else "cortado", true)
+		return IntencionIA.Resultado.EXITO if completo else IntencionIA.Resultado.FALLO
+	var indice_actual := combate.ataque_actual
+	var paso := _paso_combo_para_indice(indice_actual)
+	if paso < 0:
+		_cerrar_plan_combo(false, "ataque_ajeno", false)
+		return IntencionIA.Resultado.FALLO
+	_plan_combo["paso_actual"] = paso
+	_plan_combo["ultimo_indice"] = indice_actual
+	_ultimo_ataque = indice_actual
+	var pasos_plan: Array = _plan_combo.get("pasos", [])
+	if paso < pasos_plan.size():
+		var ataque_paso: DefinicionAtaque = pasos_plan[paso].get("ataque")
+		if ataque_paso != null and ataque_paso.cooldown > 0.0:
+			_cooldowns_ataque[ataque_paso.id] = maxf(
+				float(_cooldowns_ataque.get(ataque_paso.id, 0.0)),
+				ataque_paso.cooldown)
+	if not _hay_siguiente_paso():
+		combate.cola_ataque = false
+	elif not _puede_continuar_combo():
+		combate.cola_ataque = false
+	return IntencionIA.Resultado.CONTINUAR
+
+
+## Revisa un plan que terminó en el frame de `super._physics_process` (cuando
+## el ataque final acaba) y lo cierra sin esperar al siguiente tick del cerebro.
+func _revisar_fin_combo() -> void:
+	if _plan_combo.is_empty():
+		return
+	if estados != null and estados.accion == "attack":
+		return
+	var intencion := _intencion_combo
+	_actualizar_intencion_combo(0.0)
+	if intencion != null and cerebro and cerebro.pila:
+		cerebro.pila.retirar(intencion)
+
+
+func _paso_combo_para_indice(indice: int) -> int:
+	var pasos: Array = _plan_combo.get("pasos", [])
+	for i in pasos.size():
+		if int(pasos[i].get("indice", -1)) == indice:
+			return i
+	return -1
+
+
+func _hay_siguiente_paso() -> bool:
+	var pasos: Array = _plan_combo.get("pasos", [])
+	return int(_plan_combo.get("paso_actual", 0)) + 1 < pasos.size()
+
+
+## ¿Se puede encadenar el siguiente eslabón? Comprueba objetivo vivo y visible,
+## rango/ángulo/visión del golpe siguiente, stamina, condiciones de
+## continuación del perfil y max_consecutivos.
+func _puede_continuar_combo() -> bool:
+	if _plan_combo.is_empty():
+		return false
+	if cerebro == null or estados == null or combate == null:
+		return false
+	if estados.muerto or estados.aturdido > 0.0 or estados.accion != "attack":
+		return false
+	if cerebro.modos == null or cerebro.modos.modo != MaquinaModosIA.COMBATE:
+		return false
+	var indice_actual := combate.ataque_actual
+	var paso := _paso_combo_para_indice(indice_actual)
+	var pasos: Array = _plan_combo.get("pasos", [])
+	if paso < 0 or paso + 1 >= pasos.size():
+		return false
+	var siguiente: Dictionary = pasos[paso + 1]
+	var siguiente_def: DefinicionAtaque = siguiente.get("ataque")
+	if siguiente_def == null:
+		return false
+	if animacion == null or not animacion.puede(siguiente_def.animacion):
+		return false
+	var perfil: PerfilAtaqueIA = _plan_combo.get("perfil")
+	if perfil == null or perfil.max_consecutivos == 0:
+		return false
+	if perfil.max_consecutivos > 0 and cerebro.selector:
+		var cons := int(cerebro.selector.consecutivos_actuales().get(
+			perfil.clave(), 0))
+		if cons > perfil.max_consecutivos:
+			return false
+	var obj = cerebro.memoria.objetivo if cerebro.memoria else null
+	if _esta_muerto(obj):
+		return false
+	if not cerebro.percepcion.visto or cerebro.percepcion.objetivo != obj:
+		return false
+	if not (obj is Node2D):
+		return false
+	var objetivo_nodo := obj as Node2D
+	var dist := global_position.distance_to(objetivo_nodo.global_position)
+	var ctx := _contexto_ataque(dist, objetivo_nodo)
+	return cerebro.selector.puede_ejecutar_ataque(siguiente_def, ctx,
+		perfil.condiciones_continuar)
+
+
+## Hook de `ControladorCombate.encolar_si_se_pide()`: la IA encadena solo los
+## eslabones planificados que siguen siendo válidos; si no, limpia la cola para
+## que el golpe actual termine sin encadenar.
+func _quiere_encadenar_ataque() -> bool:
+	if _plan_combo.is_empty():
+		return false
+	var ok := _puede_continuar_combo()
+	if not ok and combate:
+		combate.cola_ataque = false
+	return ok
+
+
+## Hook para `ControladorCombate`: con un plan de combo la IA espera al total
+## del golpe en curso en vez de usar el adelanto del tercer golpe del héroe.
+func _espera_total_ataque() -> bool:
+	return _combo_activo()
+
+
+## Hook para `ControladorCombate.terminar_golpe()`: índice del siguiente
+## eslabón planificado (puede no ser `indice + 1`). Sin plan, el de por defecto.
+func _siguiente_indice_encadenado(por_defecto: int) -> int:
+	if _plan_combo.is_empty() or combate == null:
+		return por_defecto
+	var paso := _paso_combo_para_indice(combate.ataque_actual)
+	var pasos: Array = _plan_combo.get("pasos", [])
+	if paso >= 0 and paso + 1 < pasos.size():
+		return int(pasos[paso + 1].get("indice", por_defecto))
+	return por_defecto
+
+
+func _usa_perfiles() -> bool:
+	return cerebro != null and cerebro.selector != null \
+		and cerebro.selector.tiene_perfiles()
+
+
+## Marca el inicio de un encuentro al entrar en COMBATE: permite los ataques
+## `solo_apertura` hasta lanzar el primero.
+func _sincronizar_modo_ataque() -> void:
+	if cerebro == null or cerebro.modos == null:
+		return
+	var modo: String = cerebro.modos.modo
+	if modo == _modo_ia_previo:
+		return
+	_modo_ia_previo = modo
+	if modo == MaquinaModosIA.COMBATE:
+		_en_apertura = true
+
+
+## Contexto de decisión inmutable para `SelectorAtaque`. Todas las distancias
+## son píxeles de pantalla y el ángulo es de suelo respecto a la mirada. La
+## línea de visión se delega en `DetectorObjetivos` (raycast a `Capas.MUNDO`);
+## el token, en la `CoordinacionGrupoIA` existente.
+func _contexto_ataque(dist: float, objetivo: Node = null) -> Dictionary:
+	var obj := objetivo
+	if obj == null and cerebro and cerebro.memoria:
+		obj = cerebro.memoria.objetivo
+	var valido := is_instance_valid(obj) and obj is Node2D
+	var angulo := 0.0
+	var linea_vision := true
+	if valido:
+		var nodo_obj := obj as Node2D
+		angulo = wrapf(movimiento.angulo_hacia(nodo_obj.global_position) \
+			- movimiento.mira, -PI, PI)
+		linea_vision = _linea_vision_ataque(nodo_obj)
+	var accion_obj := ""
+	var bloqueando := false
+	var curando := false
+	var atacando := false
+	var rodando := false
+	var de_espaldas := false
+	var salud_objetivo := 1.0
+	if valido:
+		var est = obj.get("estados")
+		if est != null:
+			accion_obj = String(est.accion)
+		bloqueando = accion_obj == "block"
+		curando = accion_obj == "pocima"
+		atacando = accion_obj == "attack"
+		rodando = accion_obj == "roll"
+		var mov_obj = obj.get("movimiento")
+		if mov_obj != null:
+			var hacia_mi: float = mov_obj.angulo_hacia(global_position)
+			de_espaldas = absf(wrapf(hacia_mi - float(mov_obj.mira), -PI, PI)) \
+				> PI * 0.75
+		var vida_obj = obj.get("vida")
+		var vida_max_obj = obj.get("vida_max")
+		if vida_obj != null and vida_max_obj != null \
+				and float(vida_max_obj) > 0.0:
+			salud_objetivo = clampf(float(vida_obj) / float(vida_max_obj), 0.0, 1.0)
+	var salud_propia := 0.0
+	if vida_max > 0.0:
+		salud_propia = clampf(vida / vida_max, 0.0, 1.0)
+	var stamina_actual := 0.0
+	var stamina_maxima := maxf(stamina_max, 1.0)
+	if estadisticas:
+		stamina_actual = estadisticas.stamina
+	var tokens := 1
+	if cerebro and cerebro.coordinacion:
+		tokens = 1 if cerebro.coordinacion.tiene_token() else 0
+	var cooldowns := _cooldowns_ataque.duplicate()
+	var consecutivos := {}
+	if cerebro and cerebro.selector:
+		consecutivos = cerebro.selector.consecutivos_actuales()
+	return {
+		"distancia": dist,
+		"angulo": angulo,
+		"salud_propia": salud_propia,
+		"salud_objetivo": salud_objetivo,
+		"stamina_propia": clampf(stamina_actual / stamina_maxima, 0.0, 1.0),
+		"stamina_actual": stamina_actual,
+		"stamina_max": stamina_maxima,
+		"objetivo_bloqueando": bloqueando,
+		"objetivo_curando": curando,
+		"objetivo_atacando": atacando,
+		"objetivo_rodando": rodando,
+		"objetivo_de_espaldas": de_espaldas,
+		"fase": 1,
+		"tokens_libres": tokens,
+		"cooldowns": cooldowns,
+		"consecutivos": consecutivos,
+		"linea_vision": linea_vision,
+		"apertura": _en_apertura,
+		"rol": "atacante",
+		"cooldown_global": _cooldown,
+	}
+
+
+func _linea_vision_ataque(objetivo: Node2D) -> bool:
+	if objetivo == null or not is_instance_valid(objetivo):
+		return true
+	if detector_objetivos != null:
+		return detector_objetivos.linea_vision(objetivo)
 	return true
 
 
@@ -1122,6 +1497,10 @@ func recibir_golpe(cantidad: float, atacante: Node = null,
 		return
 	var vida_antes := vida
 	super.recibir_golpe(cantidad, atacante, ataque)
+	if vida <= 0.0:
+		_interrumpir_combo("muerte")
+	elif vida < vida_antes:
+		_interrumpir_combo("dano")
 	_parpadear()
 	# Recibir daño confirma al atacante como objetivo y avisa a los aliados.
 	# También en el sparring estático: la IA decide el modo y el personaje sigue
@@ -1154,8 +1533,6 @@ func recibir_alerta(pos: Vector2, objetivo: Node2D, fuerza: float, fuente: Node)
 
 func _al_revivir() -> void:
 	_muerto_enemigo = false
-	# Por si revivió a mitad de un tinte de parry.
-	senal_parry_visual(false)
 	_cooldown = cooldown_ataque
 	_tiempo_decision = randf_range(0.0, pausa_max)
 	_elegir_direccion()
@@ -1168,6 +1545,10 @@ func _al_revivir() -> void:
 	_cooldown_esquiva = 0.0
 	_esquiva_tras_golpe_pendiente = false
 	_ultimo_ataque = 0
+	_cooldowns_ataque.clear()
+	_en_apertura = true
+	_modo_ia_previo = MaquinaModosIA.LEGADO
+	_descartar_plan_combo("revivir", false)
 	# Tras morir y revivir no se conserva el combate anterior: la percepción y
 	# la memoria empiezan limpias (importante para el sparring).
 	if cerebro and not cerebro.usando_legado():
@@ -1204,8 +1585,7 @@ func _parpadear() -> void:
 ## Aturdido por un parry: se queda sin control y con un tinte amarillo.
 func aturdir(tiempo: float) -> void:
 	super.aturdir(tiempo)
-	# El aturdimiento interrumpe el ataque: la señal de parry debe apagarse.
-	senal_parry_visual(false)
+	_interrumpir_combo("aturdir")
 	mostrar_hud()
 	if _tw_flash and _tw_flash.is_valid():
 		_tw_flash.kill()
@@ -1218,8 +1598,7 @@ func _morir() -> void:
 	if _muerto_enemigo:
 		return
 	_muerto_enemigo = true
-	# Muerte: no puede quedar el cuerpo teñido de parry.
-	senal_parry_visual(false)
+	_interrumpir_combo("muerte")
 	estados.morir()
 	animacion.poner("die")
 	_desactivar_pies(true)

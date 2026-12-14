@@ -80,8 +80,9 @@ N.append('[node name="Abade" parent="Mundo" instance=ExtResource("%s")]\n'
 # altura empieza en y 638, 18 px por debajo de sus pies.
 N.append('[node name="Warrok2" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(900, 620)\n' % e_warrok_enemigo)
-# Sparring estático de la plaza: la escena `scenes/warrok.tscn` ya trae la ficha,
-# la IA, la escala ×3, `sparring = true`, `estatico = true` y `atacar = true`.
+# Sparring de la plaza: la escena `scenes/warrok.tscn` ya trae la ficha,
+# la misma IA que el enemigo móvil, la escala ×3, `sparring = true`,
+# `estatico = false` y `atacar = true`.
 # La plaza solo decide dónde está: banda delantera de la explanada (480, 630),
 # con los pies por delante de la base del quiosco y las farolas cercanas y sin
 # tiras de manzana que crucen su caja visual (las de Manzana7 empiezan en

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DefinicionPersonaje" format=3]
+[gd_resource type="Resource" script_class="DefinicionPersonaje" format=3 uid="uid://dtseqe6agv37w"]
 
 [ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_ataque"]
 [ext_resource type="Script" uid="uid://cbywfi54lj73m" path="res://scripts/definiciones/definicion_zona.gd" id="2_zona"]
@@ -6,7 +6,7 @@
 [ext_resource type="Script" uid="uid://b3uc7pkcymm2k" path="res://scripts/definiciones/definicion_cuerpo.gd" id="4_cuerpo"]
 [ext_resource type="Script" uid="uid://bdxpmpcx0kj4k" path="res://scripts/definiciones/definicion_movimiento.gd" id="5_mov"]
 [ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="6_personaje"]
-[ext_resource type="Resource" path="res://definiciones/ia/ual1.tres" id="7_ia"]
+[ext_resource type="Resource" uid="uid://w615ee8n583k" path="res://definiciones/ia/ual1.tres" id="7_ia"]
 
 [sub_resource type="Resource" id="Resource_zona_ataque"]
 script = ExtResource("2_zona")
@@ -15,15 +15,11 @@ radio = 125.0
 [sub_resource type="Resource" id="Resource_ataque"]
 script = ExtResource("1_ataque")
 id = "attack"
-tipo = "ligero"
-peso = 1.0
-prioridad = 0
-cooldown = 0.0
 dano = 12.0
 zona = SubResource("Resource_zona_ataque")
+ventana_parry = 0.18
 retardo = 0.3
 velocidad_animacion = 2.0
-ventana_parry = 0.18
 
 [sub_resource type="Resource" id="Resource_cuerpo"]
 script = ExtResource("4_cuerpo")

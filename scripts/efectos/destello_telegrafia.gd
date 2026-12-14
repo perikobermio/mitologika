@@ -81,7 +81,10 @@ func _draw() -> void:
 		var punta := Vector2.from_angle(a) * r
 		var lado := Vector2.from_angle(a + PI * 0.5) * r * 0.16
 		draw_colored_polygon(PackedVector2Array([lado, punta, -lado, Vector2.ZERO]), c)
-	draw_circle(Vector2.ZERO, r * 0.22, Color(1, 1, 1, c.a))
+	# El núcleo sigue el color de la estrella: blanco con parry, rojo si no.
+	var nucleo := c.lightened(0.6)
+	nucleo.a = c.a
+	draw_circle(Vector2.ZERO, r * 0.22, nucleo)
 
 
 ## La escena atenúa el mundo con `CanvasModulate` (noche): se compensa para

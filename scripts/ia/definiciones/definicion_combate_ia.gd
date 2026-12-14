@@ -55,6 +55,18 @@ extends Resource
 @export var ataque_retardo_min := 0.0
 @export var ataque_retardo_max := 0.0
 
+@export_group("Perfiles de ataque")
+## Perfiles de utilidad (fase IA 8.3, paso 4). Si la lista está vacía se
+## conserva la selección legada por pesos de `ataques_pesos`; con perfiles,
+## manda `SelectorAtaque` y cada perfil declara sus filtros, curvas y cadencia.
+@export var perfiles: Array[PerfilAtaqueIA] = []
+## Pausa mínima global entre acciones ofensivas (s). Complementa el cooldown
+## por perfil; con `0` no impone nada extra. Los enemigos sin perfiles no lo
+## usan, para conservar intacto el comportamiento legado.
+@export var cooldown_global := 0.6
+## Stamina mínima para iniciar un ataque. 0 desactiva el umbral.
+@export var stamina_minima_ataque := 15.0
+
 @export_group("Compromiso del ataque")
 ## Parte de la anticipación (0–1) en la que el golpe todavía corrige la
 ## puntería hacia el objetivo. Pasada, queda bloqueado hasta terminar: rodar

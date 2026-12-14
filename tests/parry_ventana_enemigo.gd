@@ -2,9 +2,8 @@ extends SceneTree
 ## La ventana de parry vive en cada ataque (`parryable`, `ventana_parry`) y cada
 ## golpe del combo declara su propio momento de contacto (`anticipacion`). Los
 ## tres golpes de Warrok se pueden parar en el contacto; un ataque sintético con
-## `parryable = false` cubre el caso de golpe de poder. La señal visual es el
-## tinte azul del cuerpo del atacante, activo por defecto y opcional por
-## instancia/arquetipo (`senal_parry`).
+## `parryable = false` cubre el caso de golpe de poder. El cuerpo del atacante ya
+## no cambia de color durante la ventana de parry.
 
 var fallos := 0
 var heroe: Node
@@ -29,8 +28,6 @@ func _initialize() -> void:
 
 	_probar_regla()
 	await _probar_datos_y_aviso()
-	await _probar_cancelacion()
-	await _probar_senal_apagada()
 	await _probar_parry_en_contacto()
 	await _probar_demasiado_pronto()
 
@@ -68,10 +65,9 @@ func _probar_regla() -> void:
 	heroe.estados.forzar("")
 
 
-## Datos por golpe y señal: cada tajo tiene su contacto; los dos primeros de
-## Warrok se pueden parar y la patada no (fase IA 8.3). La señal es el tinte
-## azul del cuerpo del atacante, no un anillo
-## aparte.
+## Datos por golpe: cada tajo tiene su contacto; los dos primeros de Warrok se
+## pueden parar y la patada no (fase IA 8.3). El cuerpo conserva su color
+## durante toda la ventana: no hay tinte de ayuda visual.
 func _probar_datos_y_aviso() -> void:
 	await _preparar()
 	var combo = enemigo.combate.combo_actual()
@@ -92,100 +88,22 @@ func _probar_datos_y_aviso() -> void:
 	# Fase IA 8.3: la patada de Warrok no admite parry (destello rojo).
 	_check(a3 != null and not a3.parryable,
 		"la patada de Warrok no se puede parar")
-	_check(enemigo.senal_parry,
-		"el sparring trae senal_parry activa por defecto en la instancia")
-	_check(enemigo.definicion.ia.ajustes.senal_parry,
-		"el sparring trae senal_parry activa por defecto en la ficha")
 
 	var cuerpo: Sprite2D = enemigo.animacion.cuerpo
 	var base: Color = cuerpo.modulate
 	enemigo.combate.empezar_ataque(1)
 	var ventana: Vector2 = enemigo.combate.ventana_parry(a1)
-	var antes := true
-	var en_ventana := false
-	var tono := base
+	var sin_tinte := true
 	var t := 0.0
 	while t < ventana.y + 0.12:
 		await create_timer(0.005).timeout
 		t += 0.005
-		var ta: float = enemigo.combate.t_ataque
-		# El tinte se adelanta `adelanto_senal_parry()` a la ventana (IA 8.3).
-		if ta < ventana.x - enemigo.combate.adelanto_senal_parry() - 0.02 \
-				and not cuerpo.modulate.is_equal_approx(base):
-			antes = false
-		elif ta >= ventana.x + 0.015 and ta < ventana.y:
-			tono = cuerpo.modulate
-			if not tono.is_equal_approx(base):
-				en_ventana = true
-	_check(antes, "el cuerpo no se tiñe antes del aviso adelantado")
-	_check(en_ventana, "el cuerpo se tiñe dentro de la ventana")
-	_check(tono.b > tono.r, "el tinte de parry es azul (b > r)")
-	await create_timer(0.30).timeout
+		if not cuerpo.modulate.is_equal_approx(base):
+			sin_tinte = false
+	_check(sin_tinte, "el cuerpo no se tiñe durante la ventana de parry")
 	await process_frame
 	_check(cuerpo.modulate.is_equal_approx(base),
-		"el tinte se restaura al impactar")
-
-
-## Cancelar el ataque a mitad de la ventana restaura el color original.
-func _probar_cancelacion() -> void:
-	await _preparar()
-	var combo = enemigo.combate.combo_actual()
-	if combo == null:
-		_check(false, "no se pudo probar la cancelación sin combo")
-		return
-	var a1: DefinicionAtaque = combo.ataque(1)
-	var cuerpo: Sprite2D = enemigo.animacion.cuerpo
-	var base: Color = cuerpo.modulate
-	var arrancado: bool = enemigo.combate.empezar_ataque(1)
-	_check(arrancado, "arranca el ataque para probar la cancelación")
-	var ventana: Vector2 = enemigo.combate.ventana_parry(a1)
-	# Se espera al reloj del ataque (no al tiempo de pared): con el modelo
-	# grande de Warrok los frames de física pueden ir por detrás del timer.
-	var t := 0.0
-	while t < 3.0:
-		await create_timer(0.005).timeout
-		t += 0.005
-		var ta: float = enemigo.combate.t_ataque
-		if ta >= ventana.x + 0.04 and ta < ventana.y:
-			break
-	await process_frame
-	await process_frame
-	_check(not cuerpo.modulate.is_equal_approx(base),
-		"el tinte está encendido antes de cancelar")
-	enemigo.combate.reiniciar()
-	enemigo.estados.forzar("")
-	await create_timer(0.15).timeout
-	_check(cuerpo.modulate.is_equal_approx(base),
-		"el tinte se restaura al cancelar el ataque")
-
-
-## `senal_parry = false` en la instancia o en la ficha apaga la señal.
-func _probar_senal_apagada() -> void:
-	await _preparar()
-	var combo = enemigo.combate.combo_actual()
-	if combo == null:
-		_check(false, "no se pudo probar la señal apagada sin combo")
-		return
-	var a1: DefinicionAtaque = combo.ataque(1)
-	var cuerpo: Sprite2D = enemigo.animacion.cuerpo
-	var base: Color = cuerpo.modulate
-	enemigo.senal_parry = false
-	enemigo.combate.empezar_ataque(1)
-	var ventana: Vector2 = enemigo.combate.ventana_parry(a1)
-	await create_timer(maxf(ventana.y, 0.05)).timeout
-	_check(cuerpo.modulate.is_equal_approx(base),
-		"con senal_parry=false la instancia no se tiñe")
-	enemigo.combate.reiniciar()
-	enemigo.senal_parry = true
-	await create_timer(0.15).timeout
-	var ajustes: AjustesEnemigo = enemigo.definicion.ia.ajustes
-	var original: bool = ajustes.senal_parry
-	ajustes.senal_parry = false
-	_check(not enemigo.senal_parry_efectiva(),
-		"la ficha apagada veta la señal aunque la instancia siga activa")
-	ajustes.senal_parry = original
-	_check(enemigo.senal_parry and enemigo.senal_parry_efectiva(),
-		"con instancia y ficha activas la señal está encendida")
+		"el cuerpo mantiene su color al impactar")
 
 
 ## Parry determinista en el contacto: pulsar justo antes del golpe lo anula.

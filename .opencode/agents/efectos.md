@@ -90,8 +90,8 @@ Orden del barrido:
      al orden de dibujado y a la transparencia).
 3. **Quién los crea y cuándo**
    - `scripts/componentes/controlador_combate.gd`: `al_golpear()`,
-     `onda_expansiva()`, `crear_onda()`, `_dejar_derrape()`,
-     `_actualizar_senal_parry()`.
+     `onda_expansiva()`, `crear_onda()`, `_dejar_derrape()` y la llamada a
+     `CamaraLenta.pedir()` al arrancar la carga de un ataque enemigo.
    - `scripts/componentes/controlador_rayo.gd`: rayos, chispas, aura y luz.
    - `scripts/componentes/controlador_magia.gd`: instanciación de
      `DefinicionMagia.efecto`.
@@ -162,10 +162,10 @@ Confirma siempre estos nombres contra el código; pueden haber cambiado.
   `PointLight2D` en el pecho.
 - **Derrape** (`scripts/derrape.gd`):
   surco y polvo dibujados con `_draw()`, con `show_behind_parent = true`.
-- **Señal de parry** (`Enemigo.senal_parry_visual()`):
-  tinte azul del cuerpo del atacante durante su ventana de parry, opcional por
-  instancia/arquetipo (`senal_parry`). Es legibilidad de combate; su dueño
-  lógico es el combate/IA, aunque su técnica sea un VFX.
+- **Cámara lenta de carga** (`scripts/efectos/camara_lenta.gd`, autoload
+  `CamaraLenta`): ralentiza brevemente `Engine.time_scale` al arrancar la carga
+  de un ataque enemigo (`DefinicionAtaque.camara_lenta_duracion` y
+  `camara_lenta_escala`). El tinte azul de la ventana de parry se eliminó.
 - **Sombras dinámicas** (`scripts/sombra_dinamica.gd`):
   copia el fotograma actual y lo tumba en el suelo según las luces cercanas.
 - **Luces de escena** (`scripts/luz_farola.gd`, `scripts/vela.gd`):

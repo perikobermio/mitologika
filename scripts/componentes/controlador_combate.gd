@@ -45,8 +45,6 @@ var ataque_rodar_activo := false
 ## Combo activo. Null = se usa el combo por defecto de la definición o, si no
 ## hay, la lista legada `combo`.
 var combo_def: DefinicionCombo
-## Señal visual de la ventana de parry del ataque en curso (tinte del atacante).
-var _senal_parry_activa := false
 ## Compromiso del golpe (fase IA 8.3): mirada al empezar y seguimiento
 ## resuelto (x = segundos desde el inicio en los que corrige, y = grados por
 ## segundo, z = giro máximo en grados). x = 0: sin seguimiento.
@@ -196,9 +194,12 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 	_mira_bloqueada = false
 	_telegrafiado = false
 	_comprobar_aviso(def)
+	if personaje._muestra_telegrafia() and def.camara_lenta_duracion > 0.0:
+		var camara: Node = personaje.get_tree().root.get_node_or_null("CamaraLenta")
+		if camara and camara.has_method("pedir"):
+			camara.call("pedir", def.camara_lenta_duracion, def.camara_lenta_escala)
 	var combo := combo_actual()
 	multiplicador_forzado = 1.0 if combo and combo.es_ataque_corto(def) else -1.0
-	_quitar_senal_parry()
 	t_ataque = 0.0
 	golpe_dado = false
 	ventana_activa = false
@@ -247,6 +248,14 @@ func orientacion() -> ControladorMovimiento.Orientacion:
 	return ControladorMovimiento.Orientacion.OBJETIVO
 
 
+## ¿El cerebro pide esperar al total del ataque antes de encadenar el tercer
+## golpe? La IA con plan de combo lo activa; el héroe no define el hook y
+## conserva el flujo actual del tercer golpe corto.
+func _espera_total_ataque() -> bool:
+	return personaje.has_method("_espera_total_ataque") \
+		and bool(personaje.call("_espera_total_ataque"))
+
+
 ## Pulsaciones durante el ataque: se encola el siguiente golpe. El segundo
 ## golpe arranca al terminar el ataque completo (incluida su recuperación).
 func encolar_si_se_pide() -> void:
@@ -265,7 +274,6 @@ func seguir_ataque() -> void:
 	t_ataque += p.get_physics_process_delta_time()
 	_seguir_objetivo()
 	_anunciar_golpe()
-	_actualizar_senal_parry()
 	if ventana_activa:
 		t_ventana += p.get_physics_process_delta_time()
 		golpear()
@@ -282,7 +290,9 @@ func seguir_ataque() -> void:
 	# Tercer simple con flujo: si el segundo ya ha golpeado (su ventana activa
 	# terminó) y el tercer click fue corto, entra durante la recuperación del
 	# segundo. Así los tres golpes van seguidos; el mantenido sigue esperando.
-	if ataque_def and ataque_actual == 2 and cola_ataque:
+	# La IA con un plan de combo pide esperar al total del ataque (`_espera_total_ataque`)
+	# para que sus eslabones no se adelanten a la recuperación.
+	if ataque_def and ataque_actual == 2 and cola_ataque and not _espera_total_ataque():
 		var fin_golpe := ataque_def.anticipacion_efectiva() + ataque_def.activo_efectivo()
 		if t_ataque >= fin_golpe:
 			var combo := combo_actual()
@@ -391,54 +401,7 @@ func _comprobar_aviso(def: DefinicionAtaque) -> void:
 func abrir_ventana() -> void:
 	ventana_activa = true
 	t_ventana = 0.0
-	_quitar_senal_parry()
 	personaje.hitbox.reiniciar_golpe()
-
-
-## Enciende la señal de parry desde `adelanto_senal_parry()` antes de la ventana
-## resuelta hasta su cierre: el atacante (si es un `Enemigo`) tiñe su cuerpo de
-## azul, a tiempo para que el jugador reaccione y pulse dentro. La ventana
-## sale del ataque o, si no la declara, de los ajustes del arquetipo
-## (`AjustesEnemigo`); el héroe y la magia no la declaran. Al impactar, cancelar
-## o terminar el ataque se apaga y el color original se restaura.
-func _actualizar_senal_parry() -> void:
-	var activa := false
-	# Después del impacto no se reactiva aunque el reloj quede un frame por
-	# debajo del cierre de la ventana: `abrir_ventana` ya la apagó.
-	if not golpe_dado and not ventana_activa \
-			and ataque_def != null and parryable(ataque_def):
-		var ventana := ventana_parry(ataque_def)
-		if ventana != Vector2.ZERO and ventana.y > ventana.x:
-			var desde := maxf(ventana.x - adelanto_senal_parry(), 0.0)
-			activa = t_ataque >= desde and t_ataque < ventana.y
-	_marcar_senal_parry(activa)
-
-
-## Segundos que el tinte azul se adelanta a la ventana de parry (ajustes del
-## arquetipo; sin ficha, el valor por defecto de `AjustesEnemigo`).
-func adelanto_senal_parry() -> float:
-	var ajustes := _ajustes_enemigo()
-	if ajustes != null:
-		return maxf(ajustes.senal_parry_adelanto, 0.0)
-	return 0.17
-
-
-## Cambia la señal solo en las transiciones para no llamar cada frame. Los
-## atacantes sin `senal_parry_visual` (el héroe) se ignoran: no se tiñen.
-func _marcar_senal_parry(activa: bool) -> void:
-	if activa == _senal_parry_activa:
-		return
-	_senal_parry_activa = activa
-	if personaje.has_method("senal_parry_visual"):
-		personaje.call("senal_parry_visual", activa)
-
-
-## Apaga la señal de parry y restaura el color del atacante si seguía teñido
-## (impacto, cancelación, fin del ataque, aturdimiento, muerte o revivir).
-func _quitar_senal_parry() -> void:
-	_senal_parry_activa = false
-	if personaje.has_method("senal_parry_visual"):
-		personaje.call("senal_parry_visual", false)
 
 
 ## Tiempo del ataque (segundos desde su inicio) en el que contacta `def`. Si es
@@ -583,14 +546,11 @@ func crear_onda(radio: float, danio: float, duracion: float,
 func fin_golpe() -> void:
 	ventana_activa = false
 	t_ventana = 0.0
-	_quitar_senal_parry()
 
 
 ## Termina la animación de un golpe: recuperación, siguiente golpe o neutral.
 func terminar_golpe() -> void:
 	var p = personaje
-	# La ventana de parry ya no puede abrirse: restaura el tinte si seguía.
-	_quitar_senal_parry()
 	var rec := ataque_def.recuperacion
 	if ataque_def.usa_ventanas():
 		# La recuperación estándar ya la reproduce el cuerpo dentro del total.
@@ -631,7 +591,12 @@ func terminar_golpe() -> void:
 			multiplicador_forzado = -1.0
 			return
 		cola_ataque = false
-		if empezar_ataque(ataque_actual + 1):
+		var siguiente := ataque_actual + 1
+		if p.has_method("_siguiente_indice_encadenado"):
+			var forzado = p.call("_siguiente_indice_encadenado", siguiente)
+			if forzado is int and int(forzado) > 0:
+				siguiente = int(forzado)
+		if empezar_ataque(siguiente):
 			return
 		# Sin stamina para el siguiente golpe: el combo termina aquí. El golpe
 		# actual ya se reprodujo entero, así que no se corta ninguna animación.
@@ -671,7 +636,6 @@ func reiniciar() -> void:
 	ataque_def = null
 	multiplicador_forzado = -1.0
 	combo_def = null
-	_quitar_senal_parry()
 	_seguimiento = Vector3.ZERO
 	_mira_bloqueada = false
 	_telegrafiado = false

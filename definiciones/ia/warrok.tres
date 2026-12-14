@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://bohekv70tdd3w" path="res://scripts/ia/definiciones/definicion_movimiento_ia.gd" id="3_mov"]
 [ext_resource type="Script" uid="uid://dgo8hp37a214q" path="res://scripts/ia/definiciones/definicion_combate_ia.gd" id="4_comb"]
 [ext_resource type="Script" uid="uid://77olvmo6ef3p" path="res://scripts/ia/definiciones/ajustes_enemigo.gd" id="5_ajus"]
+[ext_resource type="Script" uid="uid://5k864mujm47w" path="res://scripts/ia/definiciones/perfil_ataque_ia.gd" id="6_perfil"]
 
 [sub_resource type="Resource" id="Resource_ajustes"]
 script = ExtResource("5_ajus")
@@ -12,6 +13,69 @@ escala = 3.0
 distancia_ataque = 120.0
 distancia_persecucion = 320.0
 cooldown_ataque = 2.8
+
+[sub_resource type="Resource" id="Resource_perfil_1"]
+script = ExtResource("6_perfil")
+ataque_id = "attack"
+combo_id = "golpes_de_warrok"
+rango_max = 140.0
+angulo_max = 45.0
+cooldown = 0.0
+cooldown_aleatorio = 0.0
+
+[sub_resource type="Resource" id="Resource_perfil_2"]
+script = ExtResource("6_perfil")
+ataque_id = "attack2"
+combo_id = "golpes_de_warrok"
+indice = 2
+rango_max = 145.0
+angulo_max = 45.0
+cooldown = 0.0
+cooldown_aleatorio = 0.0
+
+[sub_resource type="Resource" id="Resource_perfil_3"]
+script = ExtResource("6_perfil")
+ataque_id = "attack3"
+combo_id = "golpes_de_warrok"
+indice = 3
+rango_max = 135.0
+angulo_max = 30.0
+cooldown = 0.0
+cooldown_aleatorio = 0.0
+
+[sub_resource type="Resource" id="Resource_combo_12"]
+script = ExtResource("6_perfil")
+ataque_id = "attack"
+combo_id = "golpes_de_warrok"
+cadena = Array[int]([2])
+rango_max = 140.0
+angulo_max = 45.0
+peso_base = 1.15
+cooldown = 0.0
+cooldown_aleatorio = 0.0
+condiciones_continuar = {
+"objetivo_rodando": false
+}
+
+[sub_resource type="Resource" id="Resource_combo_123"]
+script = ExtResource("6_perfil")
+ataque_id = "attack"
+combo_id = "golpes_de_warrok"
+cadena = Array[int]([2, 3])
+rango_max = 140.0
+angulo_max = 45.0
+peso_base = 0.5
+cooldown = 0.0
+cooldown_aleatorio = 0.0
+max_consecutivos = 1
+condiciones = {
+"objetivo_bloqueando": false,
+"objetivo_rodando": false
+}
+condiciones_continuar = {
+"objetivo_bloqueando": false,
+"objetivo_rodando": false
+}
 
 [sub_resource type="Resource" id="Resource_combate"]
 script = ExtResource("4_comb")
@@ -22,12 +86,13 @@ correr_persecucion = false
 cooldown_min = 2.2
 cooldown_max = 3.4
 ataque_retardo_max = 0.35
-puede_bloquear = true
-bloqueo_probabilidad = 0.4
+perfiles = Array[ExtResource("6_perfil")]([SubResource("Resource_perfil_1"), SubResource("Resource_perfil_2"), SubResource("Resource_perfil_3"), SubResource("Resource_combo_12"), SubResource("Resource_combo_123")])
+cooldown_global = 0.0
+stamina_minima_ataque = 0.0
 bloqueo_duracion = 1.2
 bloqueo_cooldown = 4.5
 bloqueo_distancia = 170.0
-probabilidad_esquiva = 0.5
+probabilidad_esquiva = 1.0
 reaccion_esquiva = 0.18
 esquivar_tras_golpe = 0.6
 invulnerabilidad_post_golpe = 0.3

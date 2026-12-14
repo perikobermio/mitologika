@@ -40,7 +40,7 @@ enum Arquetipo { SOLDADO, BRUTO, ARQUERO, ESCUDERO, ELITE, JEFE }
 ## estos valores; los campos a 0 no sobrescriben nada.
 @export var ajustes: AjustesEnemigo
 
-# TODO(IA 8.3): perfiles de ataque, reacciones, poise y huida.
+# TODO(IA 8.3): reacciones, poise y huida (perfiles de ataque ya en combate).
 # TODO(IA 8.5): @export var grupo: DefinicionGrupoIA
 #   Roles, tokens y anillos cerca/lejos.
 # TODO(IA 8.6): @export var jefe: DefinicionJefeIA

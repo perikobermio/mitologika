@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="DefinicionIA" format=3]
+[gd_resource type="Resource" script_class="DefinicionIA" format=3 uid="uid://w615ee8n583k"]
 
 [ext_resource type="Script" uid="uid://dogcvn6eonfom" path="res://scripts/ia/definiciones/definicion_ia.gd" id="1_ia"]
+[ext_resource type="Script" uid="uid://5k864mujm47w" path="res://scripts/ia/definiciones/perfil_ataque_ia.gd" id="2_p8cxq"]
 [ext_resource type="Script" uid="uid://1wt7vbywd2rw" path="res://scripts/ia/definiciones/definicion_percepcion.gd" id="2_perc"]
 [ext_resource type="Script" uid="uid://bohekv70tdd3w" path="res://scripts/ia/definiciones/definicion_movimiento_ia.gd" id="3_mov"]
 [ext_resource type="Script" uid="uid://dgo8hp37a214q" path="res://scripts/ia/definiciones/definicion_combate_ia.gd" id="4_comb"]
@@ -19,28 +20,22 @@ script = ExtResource("4_comb")
 distancia_preferida = 100.0
 banda_muerta = 16.0
 distancia_retroceso = 52.0
-correr_persecucion = true
 strafe = false
 
 [sub_resource type="Resource" id="Resource_movimiento"]
 script = ExtResource("3_mov")
 patrulla_radio = 120.0
 leash_radio = 420.0
-leash_tiempo = 18.0
 
 [sub_resource type="Resource" id="Resource_percepcion"]
 script = ExtResource("2_perc")
-vision_rango = 420.0
-vision_angulo = 100.0
-vision_rango_cercano = 90.0
 
 [resource]
 script = ExtResource("1_ia")
 id = "ual1"
 nombre = "UAL1"
-arquetipo = 0
-semilla = 3
 percepcion = SubResource("Resource_percepcion")
+semilla = 3
 movimiento = SubResource("Resource_movimiento")
 combate = SubResource("Resource_combate")
 ajustes = SubResource("Resource_ajustes")

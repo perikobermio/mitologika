@@ -1,10 +1,11 @@
 extends SceneTree
-## Warrok, segundo sparring estático.
+## Warrok, ficha única de sparring y enemigo.
 ##
 ## Comprueba la cadena completa sin depender de la colocación en la plaza:
 ## la ficha carga, el GLB trae los clips mapeados, el combo son golpes normales
-## con su ventana de parry y fases de contacto, la IA tiene ficha propia y la
-## escena reutilizable monta el cuerpo y arranca su primer golpe.
+## con su ventana de parry y fases de contacto, la IA no tiene guardia y usa la
+## esquiva direccional, y las escenas reutilizables montan el cuerpo y arrancan
+## su primer golpe.
 ##
 ## Los valores de `impactos_golpe` son los medidos sobre el rig Mixamo:
 ##   attack  (Zombie Attack(1), recorte 15..55): f33 -> 0,450
@@ -58,12 +59,11 @@ func _comprobar_ficha(def: DefinicionPersonaje) -> void:
 		"los pies cubren el tamaño del ogro (radio %.1f)" % def.movimiento.radio_pies)
 	_check(def.movimiento != null and def.movimiento.escala_heroe > 0.0,
 		"la escala del modelo está declarada")
-	_check(def.movimiento != null and is_equal_approx(def.movimiento.reduccion_bloqueo, 0.6),
-		"la guardia reduce el daño un 60 %")
-	_check(def.movimiento != null and def.movimiento.arco_bloqueo >= 180.0
-		and def.movimiento.coste_bloqueo > 0.0
-		and def.movimiento.pose_bloqueo > 0.0,
-		"declara arco, coste y pose de bloqueo")
+	_check(def.movimiento != null and is_zero_approx(def.movimiento.reduccion_bloqueo)
+		and is_zero_approx(def.movimiento.coste_bloqueo),
+		"Warrok no tiene reducción ni coste de guardia")
+	_check(def.movimiento != null and is_equal_approx(def.movimiento.multiplicador_correr, 1.0),
+		"Warrok no corre: multiplicador_correr = 1.0")
 	_check(def.zona_cuerpo != null and def.zona_cuerpo.radio > def.movimiento.radio_pies,
 		"la hurtbox del torso es mayor que los pies")
 
@@ -90,14 +90,15 @@ func _comprobar_ficha(def: DefinicionPersonaje) -> void:
 			"los tres golpes tienen peso de selección")
 		_check(combate.cooldown_min > 0.0 and combate.cooldown_max >= combate.cooldown_min,
 			"el cooldown varía dentro de un rango")
-		_check(combate.bloqueo_probabilidad > 0.0 and combate.bloqueo_duracion > 0.0
-			and combate.bloqueo_cooldown >= combate.bloqueo_duracion
-			and combate.bloqueo_distancia > 0.0,
-			"declara probabilidad, duración, cooldown y distancia de bloqueo")
-		_check(combate.puede_bloquear, "la guardia de Warrok es opt-in explícita")
-		_check(combate.probabilidad_esquiva > 0.0 and combate.cooldown_esquiva > 0.0
-			and combate.reaccion_esquiva >= 0.0 and combate.invulnerabilidad_post_golpe > 0.0,
-			"declara esquiva reactiva y protección post-golpe")
+		_check(not combate.puede_bloquear and is_zero_approx(combate.bloqueo_probabilidad),
+			"Warrok no tiene defensa de guardia")
+		_check(not combate.correr_persecucion
+			and ia.movimiento != null and not ia.movimiento.correr_patrulla,
+			"la IA no pide carrera: persigue y patrulla caminando")
+		_check(combate.probabilidad_esquiva > 0.99 and combate.cooldown_esquiva > 0.0
+			and combate.reaccion_esquiva >= 0.0 and combate.esquivar_tras_golpe > 0.0
+			and combate.invulnerabilidad_post_golpe > 0.0,
+			"usa esquiva reactiva para intentar esquivar los golpes")
 		_check(combate.grupo_activo and combate.max_atacantes >= 1
 			and combate.radio_anillo > 0.0 and combate.slots_grupo >= 2,
 			"declara coordinación de grupo")
@@ -146,11 +147,13 @@ func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 	_check(enemigo is CharacterBody2D, "la escena monta un CharacterBody2D")
 	_check(enemigo.get("definicion") == def, "la escena usa la ficha warrok")
 	_check(enemigo.get("sparring"), "es sparring")
-	_check(enemigo.get("estatico"), "es estático")
+	_check(not bool(enemigo.get("estatico")), "comparte la IA móvil, no es estático")
 	_check(enemigo.get("atacar"), "ataca cuando percibe")
 	_check(enemigo.get("usar_perspectiva"), "usa perspectiva isométrica")
 	_check(is_equal_approx(float(enemigo.get("escala_heroe")), 3.0),
 		"escala_heroe = 3.0")
+	_check(is_equal_approx(float(enemigo.get("multiplicador_correr")), 1.0),
+		"multiplicador_correr = 1.0 (solo camina)")
 	_check(float(enemigo.get("distancia_ataque")) >= 100.0, "alcance de combate declarado")
 	_check(float(enemigo.get("cooldown_ataque")) > 0.0, "cooldown de ataque declarado")
 	_check(enemigo.is_in_group("enemigos"), "termina en el grupo enemigos")
@@ -183,9 +186,24 @@ func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 
 	for clave in ["idle", "walk", "run", "attack", "attack2", "attack3",
 			"block", "block_react", "dodge_back", "dodge_forward", "dodge_left",
-			"dodge_right", "hurt", "die", "levantarse"]:
+			"dodge_right", "hurt", "die", "levantarse", "walk_back", "run_back",
+			"walk_left", "walk_right", "run_left", "run_right"]:
 		_check(bool(cuerpo.call("tiene", clave)),
 			"el GLB trae la animación obligatoria %s" % clave)
+
+	# La IA mira al objetivo mientras se aleja: el selector debe pedir el clip
+	# posterior tanto al andar como al correr, sin requerir un set fijado.
+	_check(str(animacion.call("_variante_lado", "walk", Vector2.LEFT, PI))
+		== "walk_back", "el movimiento contrario a la mirada elige walk_back")
+	_check(str(animacion.call("_variante_lado", "run", Vector2.LEFT, PI))
+		== "run_back", "la carrera contraria a la mirada elige run_back")
+
+	# El mismo selector usado por la locomoción de la IA debe escoger los clips
+	# laterales según el lado de la órbita, en vez de caer en el walk frontal.
+	_check(str(animacion.call("_variante_lado", "walk", Vector2.RIGHT, PI / 2.0))
+		== "walk_right", "la órbita derecha elige walk_right")
+	_check(str(animacion.call("_variante_lado", "walk", Vector2.LEFT, -PI / 2.0))
+		== "walk_left", "la órbita izquierda elige walk_left")
 
 	# Fases e impactos de la escena, medidos sobre el rig.
 	var fases: Dictionary = enemigo.get("fases_golpe")
@@ -232,9 +250,9 @@ func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 			"la ventana de parry se coloca en el impacto")
 
 
-## Variante de enemigo: misma ficha, cuerpo, escala e IA que el sparring, pero
-## sin `sparring`, en movimiento y atacando. Es la escena que usa el segundo
-## Warrok de una escena jugable (la colocación la decide el pipeline).
+## Variante de enemigo: misma ficha, cuerpo, escala e IA móvil que el sparring,
+## sin `sparring` (no revive). Es la escena que usa el segundo Warrok de una
+## escena jugable (la colocación la decide el pipeline).
 func _comprobar_escena_enemigo(def: DefinicionPersonaje) -> void:
 	var escena := load("res://scenes/warrok_enemigo.tscn") as PackedScene
 	_check(escena != null, "carga scenes/warrok_enemigo.tscn")
@@ -257,10 +275,15 @@ func _comprobar_escena_enemigo(def: DefinicionPersonaje) -> void:
 	if cerebro:
 		_check(cerebro.definicion == def.ia,
 			"la variante lee definiciones/ia/warrok.tres")
+		_check(not cerebro.def_combate.puede_bloquear
+			and cerebro.def_combate.probabilidad_esquiva > 0.0,
+			"la variante no bloquea y usa esquiva")
 	var cuerpo = enemigo.get("animacion").get("cuerpo")
-	_check(cuerpo != null and bool(cuerpo.call("tiene", "block"))
-		and bool(cuerpo.call("tiene", "block_react")),
-		"la variante monta los clips de guardia")
+	_check(cuerpo != null and bool(cuerpo.call("tiene", "dodge_back"))
+		and bool(cuerpo.call("tiene", "dodge_forward"))
+		and bool(cuerpo.call("tiene", "dodge_left"))
+		and bool(cuerpo.call("tiene", "dodge_right")),
+		"la variante monta los clips de esquiva direccional")
 	enemigo.queue_free()
 	await process_frame
 

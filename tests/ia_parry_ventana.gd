@@ -4,10 +4,8 @@ extends SceneTree
 ##  - acierta dentro de la ventana (anula el golpe y aturde a Warrok) y falla
 ##    fuera (el héroe recibe el golpe);
 ##  - cada ventana dura al menos 0,12 s y termina en el impacto;
-##  - el tinte azul se enciende `senal_parry_adelanto` antes de la ventana,
-##    a tiempo para reaccionar, y nunca antes: quien pulsa 0,2–0,28 s después
-##    de verlo acierta;
-##  - la patada no se para nunca ni se tiñe.
+##  - el cuerpo del enemigo no cambia de color durante la ventana (sin tinte);
+##  - la patada no se para nunca.
 
 const FRAME := 1.0 / 60.0
 
@@ -43,29 +41,17 @@ func _initialize() -> void:
 		var casos := [
 			[0.10, false], [ventana.x - 2.0 * FRAME, false], [ventana.x + FRAME, true],
 			[(ventana.x + ventana.y) * 0.5, true], [ventana.y - 2.0 * FRAME, true]]
-		# Jugador que espera al azul y reacciona con 0,2 s (normal) o 0,28 s (lento).
-		var azul: float = ventana.x - warrok.combate.adelanto_senal_parry()
-		casos.append([azul + 0.2, true])
-		casos.append([azul + 0.28, true])
 		for caso in casos:
 			var acierta: bool = await _parry_en(indice, caso[0])
 			_check(acierta == caso[1], "'%s': parry a %.3f s %s" % [
 				def.id, caso[0], "acierta" if caso[1] else "falla"])
-		await _comprobar_tinte(indice, ventana)
+		await _comprobar_sin_tinte(indice)
 
-	# Patada: sin parry y sin tinte.
+	# Patada: sin parry.
 	var patada: DefinicionAtaque = warrok.combate.ataque_por_indice(3)
 	var imp3: float = warrok.combate.tiempo_impacto(patada)
 	_check(not await _parry_en(3, imp3 - 0.06), "la patada no se para aunque se pulse a tiempo")
-	await _preparar()
-	var base: Color = warrok.animacion.cuerpo.modulate
-	warrok.combate.empezar_ataque(3)
-	var tenido := false
-	while warrok.estados.accion == "attack":
-		await physics_frame
-		if not warrok.animacion.cuerpo.modulate.is_equal_approx(base):
-			tenido = true
-	_check(not tenido, "la patada no tiñe de azul")
+	await _comprobar_sin_tinte(3)
 	_finalizar()
 
 
@@ -85,24 +71,19 @@ func _parry_en(indice: int, momento: float) -> bool:
 	return float(warrok.get("_aturdido")) > 0.0 and is_equal_approx(estado.ps, ps0)
 
 
-## El tinte se enciende `adelanto` antes de la ventana y no antes.
-func _comprobar_tinte(indice: int, ventana: Vector2) -> void:
+## El cuerpo del atacante mantiene su tinte rojizo base durante todo el golpe:
+## no hay señal azul de ventana de parry.
+func _comprobar_sin_tinte(indice: int) -> void:
 	await _preparar()
-	var adelanto: float = warrok.combate.adelanto_senal_parry()
 	var cuerpo: Sprite2D = warrok.animacion.cuerpo
 	var base: Color = cuerpo.modulate
 	warrok.combate.empezar_ataque(indice)
-	var primero := -1.0
-	while warrok.estados.accion == "attack" and warrok.combate.t_ataque < ventana.y:
-		await physics_frame
-		if primero < 0.0 and not cuerpo.modulate.is_equal_approx(base):
-			primero = warrok.combate.t_ataque
-	var esperado := ventana.x - adelanto
-	_check(primero >= esperado - 0.001 and primero <= esperado + 2.0 * FRAME,
-		"el tinte se enciende a %.3f s (%.2f s antes de la ventana, que abre a %.2f)" % [
-			primero, adelanto, ventana.x])
+	var tenido := false
 	while warrok.estados.accion == "attack":
 		await physics_frame
+		if not cuerpo.modulate.is_equal_approx(base):
+			tenido = true
+	_check(not tenido, "el golpe %d no tiñe el cuerpo de azul" % indice)
 
 
 func _preparar() -> void:

@@ -21,6 +21,13 @@ var tactica: MovimientoTacticoIA
 ## solo no tiene efecto; con varios evita que se amontonen o ataquen todos a
 ## la vez. Vive aquí para que cada cerebro comparta la misma foto del grupo.
 var coordinacion: CoordinacionGrupoIA
+## Selector de ataque por utilidad (8.3 paso 4). Con `DefinicionCombateIA.perfiles`
+## decide el golpe; sin perfiles queda vacío y `Enemigo` usa el sorteo legado.
+var selector: SelectorAtaque
+## Pila de intenciones (8.3 paso 5): planes de combo y secuencias que esperan
+## a que el ataque en curso termine. Se actualiza cada frame mientras la IA
+## está activa, también durante la acción `attack`.
+var pila: PilaIntenciones
 var def_movimiento: DefinicionMovimientoIA
 var def_combate: DefinicionCombateIA
 ## Punto de origen al que vuelve el leash. Se fija en cada `configurar()` con la
@@ -67,6 +74,11 @@ func configurar(p: Personaje) -> void:
 	navegacion.fijar_hogar(hogar)
 	tactica = MovimientoTacticoIA.new()
 	tactica.configurar(p, def_combate, semilla)
+	selector = SelectorAtaque.new()
+	# RNG propio del selector: misma semilla base desplazada para no acoplar
+	# las tiradas de ataque con las de movimiento/defensa.
+	selector.configurar(p, def_combate, semilla + 104729)
+	pila = PilaIntenciones.new()
 	coordinacion = CoordinacionGrupoIA.new()
 	coordinacion.configurar(p, def_combate)
 	_t_combate = 0.0
@@ -85,6 +97,8 @@ func actualizar(delta: float) -> void:
 		return
 	if personaje.estados == null or personaje.estados.muerto:
 		return
+	if selector:
+		selector.actualizar(delta)
 	percepcion.actualizar(delta)
 	_asimilar_oido()
 	memoria.actualizar(delta)
@@ -97,6 +111,8 @@ func actualizar(delta: float) -> void:
 	_acumular_combate(delta)
 	_transicionar()
 	modos.actualizar(delta)
+	if pila:
+		pila.actualizar(delta)
 
 
 ## Reajusta el hogar si el personaje saltó de golpe (colocación de escena, test

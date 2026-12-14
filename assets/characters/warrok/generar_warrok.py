@@ -102,13 +102,14 @@ def importar_fbx(ruta):
 
 
 def hornear_mixamo(ruta, nombre, src_ini=None, src_fin=None,
-                   target_frames=None, quitar_raiz_xz=False):
+                   target_frames=None, quitar_raiz_xz=False, reversa=False):
     """Copia una animación Mixamo al esqueleto de Warrok.
 
     Los dos FBX comparten el rig de 81 huesos de Mixamo, así que no hay
     retargeting de proporciones: se copia rotación, posición y escala de cada
     hueso por nombre. `quitar_raiz_xz` anula el avance horizontal de la cadera
     (el desplazamiento lo pone el controlador 2D); la altura se conserva.
+    `reversa` recorre el mismo ciclo de fin a inicio para locomoción hacia atrás.
     """
     arm, nuevos = importar_fbx(ruta)
     act_src = arm.animation_data.action
@@ -126,7 +127,7 @@ def hornear_mixamo(ruta, nombre, src_ini=None, src_fin=None,
     act = nueva_accion(nombre)
     paso = (fin - ini) / float(n_out) if n_out > 0 else 0.0
     for i in range(n_out + 1):
-        f = ini + i * paso
+        f = fin - i * paso if reversa else ini + i * paso
         base = int(math.floor(f))
         scene.frame_set(base, subframe=f - base)
         bpy.context.view_layer.update()
@@ -153,6 +154,87 @@ def hornear_mixamo(ruta, nombre, src_ini=None, src_fin=None,
     return act
 
 
+def hornear_strafe_zombi(ruta_lateral, nombre, target_frames):
+    """Mezcla las piernas del strafe Mixamo con el torso de Zombie Running.
+
+    Se conservan las piernas laterales originales (paso, rodillas y pies) y el
+    resto de la pose sale del ciclo zombi de Warrok: torso encorvado y brazos
+    colgantes/oscilantes. Ambas fuentes comparten el rig Mixamo de 81 huesos.
+    La traslación XZ de la cadera se anula porque el movimiento lo aplica Godot.
+    """
+    arm_lateral, objetos_laterales = importar_fbx(ruta_lateral)
+    arm_zombi, objetos_zombi = importar_fbx(
+        os.path.join(MOVES, "Zombie Running.fbx"))
+
+    def activar_accion(arm):
+        act_src = arm.animation_data.action
+        arm.animation_data.action = act_src
+        try:
+            arm.animation_data.action_slot = act_src.slots[0]
+        except Exception:
+            pass
+        return act_src
+
+    act_lateral = activar_accion(arm_lateral)
+    act_zombi = activar_accion(arm_zombi)
+    lateral_ini, lateral_fin = act_lateral.frame_range
+    zombi_ini, zombi_fin = act_zombi.frame_range
+    n_out = int(target_frames)
+    comunes_lateral = {b.name for b in arm_lateral.data.bones} & warrok_names
+    comunes_zombi = {b.name for b in arm_zombi.data.bones} & warrok_names
+    piernas = {
+        "mixamorig:LeftUpLeg", "mixamorig:LeftLeg",
+        "mixamorig:LeftFoot", "mixamorig:LeftToeBase",
+        "mixamorig:RightUpLeg", "mixamorig:RightLeg",
+        "mixamorig:RightFoot", "mixamorig:RightToeBase",
+    }
+
+    def muestrear(arm, huesos, frame):
+        base = int(math.floor(frame))
+        scene.frame_set(base, subframe=frame - base)
+        bpy.context.view_layer.update()
+        return {
+            n: (
+                arm.pose.bones[n].rotation_quaternion.copy(),
+                arm.pose.bones[n].location.copy(),
+                arm.pose.bones[n].scale.copy(),
+            )
+            for n in huesos
+        }
+
+    act = nueva_accion(nombre)
+    for i in range(n_out + 1):
+        fase = i / float(n_out) if n_out > 0 else 0.0
+        pose_piernas = muestrear(
+            arm_lateral, comunes_lateral,
+            lateral_ini + fase * (lateral_fin - lateral_ini))
+        pose_zombi = muestrear(
+            arm_zombi, comunes_zombi,
+            zombi_ini + fase * (zombi_fin - zombi_ini))
+        for n in warrok_names:
+            pose = pose_piernas.get(n) if n in piernas else pose_zombi.get(n)
+            if pose is None:
+                continue
+            dp = warrok.pose.bones[n]
+            dp.rotation_mode = "QUATERNION"
+            dp.rotation_quaternion, dp.location, dp.scale = pose
+            if n == "mixamorig:Hips":
+                dp.location.x = 0.0
+                dp.location.z = 0.0
+            dp.keyframe_insert("rotation_quaternion", frame=i)
+            dp.keyframe_insert("location", frame=i)
+            dp.keyframe_insert("scale", frame=i)
+    cerrar_accion(act, n_out)
+    print("  strafe zombi", os.path.basename(ruta_lateral), "->",
+          nombre, n_out + 1, "frames")
+
+    eliminar_objetos(objetos_laterales + objetos_zombi)
+    for act_src in (act_lateral, act_zombi):
+        if act_src.name in bpy.data.actions:
+            bpy.data.actions.remove(act_src)
+    return act
+
+
 # -------------------------------------------------------------- animaciones ----
 # Locomoción: no hay clip de andar en el set; `walk` es el ciclo de carrera
 # remuestreado a 40 frames (1,33 s) para que el zombi se arrastre, y `run` usa
@@ -162,6 +244,24 @@ hornear_mixamo(os.path.join(MOVES, "Zombie Running.fbx"), "walk",
                target_frames=40, quitar_raiz_xz=True)
 hornear_mixamo(os.path.join(MOVES, "Zombie Running.fbx"), "run",
                quitar_raiz_xz=True)
+hornear_mixamo(os.path.join(MOVES, "Zombie Running.fbx"), "walk_back",
+               target_frames=40, quitar_raiz_xz=True, reversa=True)
+hornear_mixamo(os.path.join(MOVES, "Zombie Running.fbx"), "run_back",
+               quitar_raiz_xz=True, reversa=True)
+
+# Strafes para mantener la mirada mientras orbita. Las piernas vienen de los
+# ciclos laterales del set Brute, y se les conserva torso/brazos zombi mediante
+# la mezcla anterior; todos comparten el rig Mixamo. El final duplica el inicio
+# para cerrar cada bucle y la cadera no traslada al personaje.
+for archivo, nombre, frames in [
+    ("Standing Walk Left.fbx", "walk_left", 40),
+    ("Standing Walk Right.fbx", "walk_right", 40),
+    ("Left Strafe.fbx", "run_left", 20),
+    ("Right Strafe.fbx", "run_right", 20),
+]:
+    hornear_strafe_zombi(
+        os.path.join(RAIZ, "assets", "moves", "Brute", archivo),
+        nombre, frames)
 
 # Ataques normales (sin onda ni carga). Recortes y contacto medidos en el rig:
 #   attack  = Zombie Attack(1), fotogramas 15..55; contacto 33 -> 0,450
@@ -234,6 +334,38 @@ scene.frame_set(0)
 scene.frame_end = int(bpy.data.actions["idle"].frame_end)
 bpy.context.view_layer.update()
 
+# FBX independientes para inspección en Blender, siguiendo el patrón de los
+# strafes locales. Se exporta el modelo de Warrok con una sola acción activa.
+for nombre, archivo in [
+    ("walk_back", "Warrok Walk Back.fbx"),
+    ("run_back", "Warrok Run Back.fbx"),
+]:
+    accion = bpy.data.actions[nombre]
+    rango_escena = (scene.frame_start, scene.frame_end)
+    warrok.animation_data.action = accion
+    if accion.slots:
+        warrok.animation_data.action_slot = accion.slots[0]
+    scene.frame_start = int(accion.frame_start)
+    scene.frame_end = int(accion.frame_end)
+    scene.frame_set(scene.frame_start)
+    bpy.ops.object.select_all(action="DESELECT")
+    for objeto in objetos_modelo:
+        if objeto.name in bpy.data.objects:
+            objeto.select_set(True)
+    bpy.context.view_layer.objects.active = warrok
+    bpy.ops.export_scene.fbx(
+        filepath=os.path.join(MOVES, archivo),
+        use_selection=True,
+        bake_anim=True,
+        bake_anim_use_all_actions=False,
+        bake_anim_use_nla_strips=False,
+        add_leaf_bones=False,
+    )
+    scene.frame_start, scene.frame_end = rango_escena
+    print("FBX inspección:", archivo)
+
+# Evitar sobrescribir una copia de respaldo .blend1 preexistente.
+bpy.context.preferences.filepaths.save_version = 0
 bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
 bpy.ops.wm.save_as_mainfile(filepath=SALIDA_BLEND)
 bpy.ops.export_scene.gltf(
