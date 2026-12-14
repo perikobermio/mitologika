@@ -1125,6 +1125,83 @@ telegrafía, cooldown y compromiso.
 > Tests: `tests/ia_variedad_ataques.gd`, `tests/ia_bloqueo.gd`,
 > `tests/ia_esquiva.gd`, `tests/ia_poise.gd` y `tests/warrok.gd`.
 
+> **Paso 1 hecho: compromiso del ataque.**
+>
+> **El problema:** el cerebro del enemigo no se ejecuta durante el ataque, y el
+> enemigo no fija objetivo. Por eso el golpe salía clavado en la dirección del
+> primer frame, sin ningún seguimiento, y cualquier paso lateral durante la
+> anticipación lo hacía fallar.
+>
+> **La solución:**
+> - El golpe corrige la puntería durante la primera parte de la anticipación
+>   (`DefinicionCombateIA.seguimiento_ataque`, 0,6 por defecto), a
+>   `giro_ataque` (180°/s) y sin pasar de `giro_ataque_max` (60°) desde el
+>   inicio.
+> - Pasado ese tramo, la mirada queda bloqueada hasta el final del golpe: rodar
+>   tarde esquiva y rodar pronto no.
+> - Cada `DefinicionAtaque` puede sobrescribir esos valores en su grupo
+>   «Compromiso» (`seguimiento`, `giro_seguimiento`, `giro_seguimiento_max`;
+>   -1 = el de la ficha).
+> - El héroe no tiene ficha de IA, así que no cambia.
+>
+> **Dónde está:** `ControladorCombate._seguir_objetivo()` y
+> `ControladorMovimiento.girar()`. El cerebro elige a quién seguir con
+> `_objetivo_ataque()` (el enemigo usa su memoria).
+>
+> **Test:** `tests/ia_compromiso_ataque.gd`.
+>
+> **Prueba jugando y ajuste del zarpazo:**
+> - Con los conos originales de Warrok (semiángulo de 98,6°, más de media
+>   vuelta), el seguimiento no cambiaba nada: apartarse nunca servía.
+> - La voltereta tampoco depende de él, porque es invulnerable de principio a fin.
+> - Por decisión del usuario se estrechan los conos de Warrok (semiángulo,
+>   evaluado en ángulos de pantalla):
+>   - zarpazo (`attack`, «Zombie Attack»): 45°;
+>   - puñetazo (`attack2`): 45°;
+>   - patada (`attack3`): 30°.
+> - **Resultado con entrada real**, en un punto despejado de la plaza:
+>   - Los tres golpes alcanzan a un héroe quieto delante.
+>   - Con el héroe debajo de Warrok, apartarse corriendo al empezar la carga
+>     esquiva sin seguimiento y recibe el golpe con él. Para evitarlo hace falta
+>     rodar.
+> - **Ojo con las pruebas:** el golpe respeta la línea de visión. Junto a una
+>   farola falla aunque el cono alcance.
+>
+> **Paso 2 hecho: telegrafía.**
+> - **El destello:** al empezar la carga, el enemigo muestra un destello de
+>   cuatro puntas sobre la cabeza (`DestelloTelegrafia`,
+>   `scripts/efectos/destello_telegrafia.gd`), que dura 0,25 s.
+>   - Es blanco si el golpe admite parry y rojo si no.
+>   - Se coloca sobre la cabeza real del modelo (`Cuerpo3D.punto_cabeza()`,
+>     medido con el hueso más alto del esqueleto), así que vale para enemigos de
+>     cualquier tamaño.
+>   - Compensa el `CanvasModulate` nocturno para leerse bien de noche.
+> - **Datos:** cada `DefinicionAtaque` tiene el grupo «Telegrafía»
+>   (`telegrafia`, `telegrafia_momento` y `telegrafia_duracion`).
+> - **Señal:** `ControladorCombate` emite `telegrafia(ataque, parryable)`, el
+>   enganche para el sonido cuando exista.
+> - **Quién telegrafía:** solo los enemigos (hook `_muestra_telegrafia`).
+> - **Aviso de margen:** `aviso_telegrafia()` y un `push_warning` (una vez por
+>   ataque) si la carga baja de 0,35 s, o de 0,6 s en golpes graves (tipo
+>   «fuerte» o sin parry).
+> - **Warrok:** la patada (`attack3`) ya no admite parry (destello rojo) y su
+>   carga sube de 0,45 a 0,6 s por la regla de los golpes graves. El clip se
+>   retima solo.
+> - El tinte azul de la ventana de parry se mantiene.
+> - **Test:** `tests/ia_telegrafia.gd`.
+>
+> **Decisiones del usuario para los pasos siguientes:**
+> - Ventanas de parry de Warrok más amplias: unos 0,12–0,15 s (paso 3).
+>
+> **Orden acordado:**
+> 1. Compromiso ✅
+> 2. Telegrafía ✅
+> 3. Ventanas de parry
+> 4. Selector por utilidad
+> 5. Combos de Warrok
+>
+> Los repertorios por arquetipo esperan a que haya modelos nuevos.
+
 **Tareas**
 
 1. `SelectorAtaque` con utilidad:

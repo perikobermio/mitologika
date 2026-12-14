@@ -290,7 +290,13 @@ func decidir_orientacion() -> void:
 ## segundo y el modelo copia el resultado.
 func girar(delta: float) -> void:
 	var dif := wrapf(mira_deseada - mira, -PI, PI)
-	var paso := deg_to_rad(personaje.giro) * delta
+	var grados: float = personaje.giro
+	# Golpe comprometido: corrige la puntería más despacio (fase IA 8.3).
+	if personaje.estados.accion == "attack":
+		var g: float = personaje.combate.giro_ataque()
+		if g >= 0.0:
+			grados = g
+	var paso := deg_to_rad(grados) * delta
 	if absf(dif) <= paso:
 		mira = mira_deseada
 	else:

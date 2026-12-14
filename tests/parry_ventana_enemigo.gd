@@ -68,8 +68,9 @@ func _probar_regla() -> void:
 	heroe.estados.forzar("")
 
 
-## Datos por golpe y señal: cada tajo tiene su contacto y los tres de Warrok se
-## pueden parar. La señal es el tinte azul del cuerpo del atacante, no un anillo
+## Datos por golpe y señal: cada tajo tiene su contacto; los dos primeros de
+## Warrok se pueden parar y la patada no (fase IA 8.3). La señal es el tinte
+## azul del cuerpo del atacante, no un anillo
 ## aparte.
 func _probar_datos_y_aviso() -> void:
 	await _preparar()
@@ -88,8 +89,9 @@ func _probar_datos_y_aviso() -> void:
 			and not is_equal_approx(a1.anticipacion_efectiva(),
 				a2.anticipacion_efectiva()),
 		"cada tajo tiene su propio timing de contacto")
-	_check(a3 != null and a3.parryable and a3.ventana_parry > 0.0,
-		"el tercer tajo de Warrok también se puede parar")
+	# Fase IA 8.3: la patada de Warrok no admite parry (destello rojo).
+	_check(a3 != null and not a3.parryable,
+		"la patada de Warrok no se puede parar")
 	_check(enemigo.senal_parry,
 		"el sparring trae senal_parry activa por defecto en la instancia")
 	_check(enemigo.definicion.ia.ajustes.senal_parry,

@@ -116,7 +116,11 @@ func _comprobar_combo(def: DefinicionPersonaje) -> void:
 		_check(a != null, "existe el golpe %d" % i)
 		if a == null:
 			continue
-		_check(a.parryable, "el golpe %d es parryable" % i)
+		# Fase IA 8.3: la patada (golpe 3) no admite parry.
+		if i == 3:
+			_check(not a.parryable, "el golpe 3 (patada) no es parryable")
+		else:
+			_check(a.parryable, "el golpe %d es parryable" % i)
 		_check(not a.onda, "el golpe %d no lanza onda" % i)
 		_check(a.ventana_parry >= 0.05 and a.ventana_parry <= 0.08,
 			"el golpe %d tiene ventana de parry en rango (%.2f s)"

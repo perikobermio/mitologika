@@ -83,6 +83,50 @@ extends Resource
 ## Cooldown propio en segundos. 0 = usar el `cooldown_ataque` del enemigo.
 @export var cooldown := 0.0
 
+@export_group("Compromiso")
+## Parte de la anticipación (0–1) en la que el golpe sigue al objetivo.
+## -1 = la de la ficha de IA (`DefinicionCombateIA.seguimiento_ataque`); sin
+## ficha (el héroe), sin seguimiento.
+@export_range(-1.0, 1.0, 0.05) var seguimiento := -1.0
+## Grados por segundo del seguimiento. -1 = los de la ficha de IA.
+@export var giro_seguimiento := -1.0
+## Giro total máximo del seguimiento (grados). -1 = el de la ficha de IA.
+@export var giro_seguimiento_max := -1.0
+
+@export_group("Telegrafía")
+## Destello sobre la cabeza del atacante al cargar el golpe (solo enemigos).
+## Blanco si admite parry; rojo si no.
+@export var telegrafia := true
+## Segundos desde el inicio del ataque en que sale el destello (0 = al empezar
+## la carga).
+@export var telegrafia_momento := 0.0
+## Segundos que dura el destello.
+@export var telegrafia_duracion := 0.25
+@export_group("")
+
+## Anticipación mínima para que el jugador pueda reaccionar (roadmap IA 8.3).
+const ANTICIPACION_MINIMA := 0.35
+## Mínimo para golpes graves: tipo «fuerte» o sin parry.
+const ANTICIPACION_MINIMA_GRAVE := 0.6
+
+
+## ¿Es un golpe grave? (más daño o sin parry: necesita más aviso).
+func es_grave() -> bool:
+	return tipo == "fuerte" or not parryable
+
+
+## Aviso si el golpe se anuncia con poco margen para reaccionar; "" si cumple.
+## Solo aplica a ataques con ventanas estándar (los enemigos).
+func aviso_telegrafia() -> String:
+	if not usa_ventanas():
+		return ""
+	var minimo := ANTICIPACION_MINIMA_GRAVE if es_grave() else ANTICIPACION_MINIMA
+	var margen := anticipacion_efectiva() - maxf(telegrafia_momento, 0.0)
+	if margen + 0.0001 < minimo:
+		return "El ataque '%s' se anuncia %.2f s antes del golpe; el mínimo es %.2f s%s." % [
+			id, margen, minimo, " (golpe grave)" if es_grave() else ""]
+	return ""
+
 
 ## Duración total fija del ataque: startup + active + recovery.
 ## El combo no corta esta duración al encadenar; el siguiente golpe espera.

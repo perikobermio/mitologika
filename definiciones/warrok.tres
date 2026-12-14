@@ -13,7 +13,7 @@
 script = ExtResource("2_zona")
 forma = 1
 radio = 140.0
-angulo = 1.7213645995715827
+angulo = 0.7853981633974483
 
 [sub_resource type="Resource" id="ataque_1"]
 script = ExtResource("1_ataque")
@@ -35,7 +35,7 @@ parry_duracion = 0.08
 script = ExtResource("2_zona")
 forma = 1
 radio = 145.0
-angulo = 1.7213645995715827
+angulo = 0.7853981633974483
 
 [sub_resource type="Resource" id="ataque_2"]
 script = ExtResource("1_ataque")
@@ -58,7 +58,7 @@ parry_duracion = 0.06
 script = ExtResource("2_zona")
 forma = 1
 radio = 135.0
-angulo = 1.7213645995715827
+angulo = 0.5235987755982988
 
 [sub_resource type="Resource" id="ataque_3"]
 script = ExtResource("1_ataque")
@@ -70,11 +70,12 @@ cooldown = 0.0
 animacion = "attack3"
 dano = 20.0
 zona = SubResource("zona_attack3")
-anticipacion = 0.45
+anticipacion = 0.6
 activo = 0.12
 recuperacion = 0.4
+parryable = false
 ventana_parry = 0.07
-parry_inicio = 0.38
+parry_inicio = 0.53
 parry_duracion = 0.07
 
 [sub_resource type="Resource" id="combo_warrok"]

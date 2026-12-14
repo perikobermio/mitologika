@@ -55,6 +55,19 @@ extends Resource
 @export var ataque_retardo_min := 0.0
 @export var ataque_retardo_max := 0.0
 
+@export_group("Compromiso del ataque")
+## Parte de la anticipación (0–1) en la que el golpe todavía corrige la
+## puntería hacia el objetivo. Pasada, queda bloqueado hasta terminar: rodar
+## tarde esquiva, rodar pronto no. 0 = sin seguimiento (el golpe sale hacia
+## donde miraba al empezar). Cada `DefinicionAtaque` puede sobrescribirlo.
+@export_range(0.0, 1.0, 0.05) var seguimiento_ataque := 0.6
+## Velocidad de esa corrección, en grados por segundo (más lenta que el giro
+## normal: el enemigo se reorienta, no se teletransporta).
+@export var giro_ataque := 180.0
+## Giro total máximo durante el seguimiento, en grados desde el inicio del
+## golpe. Rodear al enemigo lo bastante rápido saca al jugador del arco.
+@export_range(0.0, 180.0, 1.0) var giro_ataque_max := 60.0
+
 @export_group("Guardia")
 ## Interruptor del arquetipo: sin esto, el enemigo no se cubre aunque la
 ## probabilidad sea mayor que 0. Es opt-in explícito para no cambiar el

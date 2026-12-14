@@ -9,6 +9,11 @@ extends ComponentePersonaje
 ## cuándo atacar y si quiere encadenar (`_quiere_encadenar_ataque`).
 
 const ONDA := preload("res://scripts/efectos/onda_expansiva.gd")
+const DESTELLO := preload("res://scripts/efectos/destello_telegrafia.gd")
+
+## Telegrafía (fase IA 8.3): el golpe en curso se anuncia. `parryable` dice si
+## admite parry (destello blanco) o no (rojo). Punto de enganche para sonidos.
+signal telegrafia(ataque: DefinicionAtaque, parryable: bool)
 const DERRAPE := preload("res://scripts/derrape.gd")
 
 ## Golpe del combo en curso (1..n; 0 = ninguno) y su definición.
@@ -42,6 +47,17 @@ var ataque_rodar_activo := false
 var combo_def: DefinicionCombo
 ## Señal visual de la ventana de parry del ataque en curso (tinte del atacante).
 var _senal_parry_activa := false
+## Compromiso del golpe (fase IA 8.3): mirada al empezar y seguimiento
+## resuelto (x = segundos desde el inicio en los que corrige, y = grados por
+## segundo, z = giro máximo en grados). x = 0: sin seguimiento.
+var mira_inicio := 0.0
+var _seguimiento := Vector3.ZERO
+## El seguimiento ya terminó y la mirada quedó bloqueada.
+var _mira_bloqueada := false
+## El golpe en curso ya se anunció (telegrafía).
+var _telegrafiado := false
+## Ataques cuyo margen de aviso ya se comprobó (un aviso por ataque).
+static var _avisos_comprobados := {}
 
 
 ## Combo que se está usando. Si no hay uno elegido, toma el de por defecto.
@@ -173,6 +189,13 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 	p.estados.cambiar("attack")
 	ataque_actual = indice
 	ataque_def = def
+	# Al cambiar de acción la mirada ya completó su giro: ese es el punto de
+	# partida del seguimiento.
+	mira_inicio = p.movimiento.mira
+	_seguimiento = _resolver_seguimiento(def)
+	_mira_bloqueada = false
+	_telegrafiado = false
+	_comprobar_aviso(def)
 	var combo := combo_actual()
 	multiplicador_forzado = 1.0 if combo and combo.es_ataque_corto(def) else -1.0
 	_quitar_senal_parry()
@@ -216,6 +239,9 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 func orientacion() -> ControladorMovimiento.Orientacion:
 	if ataque_rodar_activo:
 		return ControladorMovimiento.Orientacion.QUIETA
+	# Golpe con compromiso: la mirada la lleva el seguimiento (`_seguir_objetivo`).
+	if _seguimiento.x > 0.0:
+		return ControladorMovimiento.Orientacion.QUIETA
 	if personaje._permite_movimiento_ataque(ataque_actual):
 		return ControladorMovimiento.Orientacion.LIBRE
 	return ControladorMovimiento.Orientacion.OBJETIVO
@@ -237,6 +263,8 @@ func encolar_si_se_pide() -> void:
 func seguir_ataque() -> void:
 	var p = personaje
 	t_ataque += p.get_physics_process_delta_time()
+	_seguir_objetivo()
+	_anunciar_golpe()
 	_actualizar_senal_parry()
 	if ventana_activa:
 		t_ventana += p.get_physics_process_delta_time()
@@ -273,6 +301,90 @@ func seguir_ataque() -> void:
 	# Solo si el golpe permite moverse (hoy ninguno lo hace) se desplaza.
 	if p.estados.permite_mover():
 		p.movimiento.andar_comprometido(p._leer_movimiento(), p.walk_speed)
+
+
+# ------------------------------------------------ Compromiso del golpe ----
+
+## Seguimiento del golpe: parte de la anticipación (del ataque o, si no lo
+## declara, de la ficha de IA), velocidad y giro máximo. Sin ficha ni valor
+## propio (el héroe) no hay seguimiento y la orientación sigue como siempre.
+func _resolver_seguimiento(def: DefinicionAtaque) -> Vector3:
+	var ficha: DefinicionCombateIA = personaje._ficha_combate_ia()
+	var fraccion := def.seguimiento
+	if fraccion < 0.0:
+		fraccion = ficha.seguimiento_ataque if ficha else 0.0
+	var giro := def.giro_seguimiento
+	if giro < 0.0:
+		giro = ficha.giro_ataque if ficha else float(personaje.giro)
+	var maximo := def.giro_seguimiento_max
+	if maximo < 0.0:
+		maximo = ficha.giro_ataque_max if ficha else 180.0
+	var anticipo := def.anticipacion_efectiva()
+	if fraccion <= 0.0 or giro <= 0.0 or anticipo <= 0.0:
+		return Vector3.ZERO
+	return Vector3(clampf(fraccion, 0.0, 1.0) * anticipo, giro, maxf(maximo, 0.0))
+
+
+## ¿El golpe en curso todavía corrige su puntería?
+func siguiendo_objetivo() -> bool:
+	return _seguimiento.x > 0.0 and not _mira_bloqueada
+
+
+## Grados por segundo del giro durante el seguimiento (-1 = giro normal).
+func giro_ataque() -> float:
+	return _seguimiento.y if siguiendo_objetivo() else -1.0
+
+
+## Durante el seguimiento, apunta la mirada al objetivo dentro del arco
+## permitido. Al terminar, la mirada se congela hasta el final del golpe.
+func _seguir_objetivo() -> void:
+	if not siguiendo_objetivo():
+		return
+	var mov: ControladorMovimiento = personaje.movimiento
+	if t_ataque >= _seguimiento.x or golpe_dado or ventana_activa:
+		_mira_bloqueada = true
+		mov.mira_deseada = mov.mira
+		return
+	var obj: Node2D = personaje._objetivo_ataque()
+	if obj == null or not is_instance_valid(obj):
+		return
+	var limite := deg_to_rad(_seguimiento.z)
+	var dif := wrapf(mov.angulo_hacia(obj.global_position) - mira_inicio, -PI, PI)
+	mov.mira_deseada = wrapf(mira_inicio + clampf(dif, -limite, limite), -PI, PI)
+
+
+# -------------------------------------------------------- Telegrafía ----
+
+## Anuncia el golpe en su momento: señal `telegrafia` y destello sobre la
+## cabeza. Solo los personajes que lo piden (`_muestra_telegrafia`, enemigos).
+func _anunciar_golpe() -> void:
+	if _telegrafiado or ataque_def == null or not ataque_def.telegrafia:
+		return
+	if not personaje._muestra_telegrafia():
+		return
+	if t_ataque < ataque_def.telegrafia_momento:
+		return
+	_telegrafiado = true
+	var admite := parryable(ataque_def)
+	telegrafia.emit(ataque_def, admite)
+	var destello := DESTELLO.new()
+	destello.objetivo = personaje
+	destello.parryable = admite
+	destello.duracion = maxf(ataque_def.telegrafia_duracion, 0.05)
+	personaje.get_parent().add_child(destello)
+
+
+## Avisa una vez por ataque si se anuncia con menos margen del mínimo.
+func _comprobar_aviso(def: DefinicionAtaque) -> void:
+	if not def.telegrafia or not personaje._muestra_telegrafia():
+		return
+	var clave := def.get_instance_id()
+	if _avisos_comprobados.has(clave):
+		return
+	_avisos_comprobados[clave] = true
+	var aviso := def.aviso_telegrafia()
+	if aviso != "":
+		push_warning(aviso)
 
 
 ## Abre la ventana de daño en el impacto real del arma.
@@ -549,6 +661,9 @@ func reiniciar() -> void:
 	multiplicador_forzado = -1.0
 	combo_def = null
 	_quitar_senal_parry()
+	_seguimiento = Vector3.ZERO
+	_mira_bloqueada = false
+	_telegrafiado = false
 	t_ataque = 0.0
 	golpe_dado = false
 	ventana_activa = false

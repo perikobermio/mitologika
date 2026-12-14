@@ -117,6 +117,8 @@ var _entradas := {}
 ## Entrada activa del árbol, su escala base (velocidad de la animación) y el
 ## ritmo de locomoción que se le aplica encima.
 var _entrada := ""
+## Altura de la cabeza del modelo en unidades 3D (-1 = sin medir).
+var _altura_cabeza := -1.0
 var _escala := 1.0
 var _ritmo := 1.0
 ## La animación en curso está congelada en `_retener`.
@@ -978,6 +980,44 @@ func ritmo_actual() -> float:
 ## Entrada activa del árbol ("reposo" para la pose congelada).
 func entrada_actual() -> String:
 	return _entrada
+
+
+## Punto sobre la cabeza del modelo, en coordenadas globales 2D: la parte más
+## alta de sus mallas (pose de reposo) proyectada con la cámara del cuerpo.
+## Sirve para colocar avisos sobre personajes de cualquier tamaño. Devuelve
+## Vector2.INF si el modelo no tiene mallas.
+func punto_cabeza() -> Vector2:
+	if _altura_cabeza < 0.0:
+		_altura_cabeza = _medir_altura()
+	if _altura_cabeza <= 0.0 or _cam == null:
+		return Vector2.INF
+	var local := _cam.unproject_position(Vector3(0.0, _altura_cabeza, 0.0)) + offset
+	return to_global(local)
+
+
+## Altura (en unidades 3D, desde los pies) de lo más alto del modelo. Con
+## esqueleto, el hueso más alto (en Mixamo, la punta de la cabeza): las mallas
+## con skin traen su propia escala y su caja no sirve. Sin esqueleto (modelos
+## por jerarquía de nodos), la caja de las mallas.
+func _medir_altura() -> float:
+	if _raiz == null:
+		return 0.0
+	var inversa := _raiz.global_transform.affine_inverse()
+	var alto := 0.0
+	for sk in _raiz.find_children("*", "Skeleton3D", true, false):
+		var esqueleto := sk as Skeleton3D
+		for b in esqueleto.get_bone_count():
+			var pos: Vector3 = (inversa * esqueleto.global_transform * esqueleto.get_bone_global_rest(b)).origin
+			alto = maxf(alto, pos.y)
+	if alto > 0.0:
+		return alto
+	for mi in _raiz.find_children("*", "MeshInstance3D", true, false):
+		var malla := mi as MeshInstance3D
+		if not malla.visible or malla.skin != null:
+			continue
+		var caja: AABB = inversa * malla.global_transform * malla.get_aabb()
+		alto = maxf(alto, caja.end.y)
+	return alto
 
 
 ## Guarda una escena con el modelo y su árbol para verlo en el editor.

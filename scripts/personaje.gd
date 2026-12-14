@@ -609,6 +609,21 @@ func _permite_movimiento_ataque(_indice: int) -> bool:
 	return false
 
 
+## Ficha de combate de la IA (compromiso del ataque). La base no tiene.
+func _ficha_combate_ia() -> DefinicionCombateIA:
+	return null
+
+
+## ¿Anuncia sus golpes con telegrafía? La base no (el héroe); los enemigos sí.
+func _muestra_telegrafia() -> bool:
+	return false
+
+
+## Hacia quién corrige el golpe durante su seguimiento: el objetivo fijado.
+func _objetivo_ataque() -> Node2D:
+	return objetivo.objetivo if objetivo.activo() else null
+
+
 ## Dirección de movimiento deseada (pantalla). La base no tiene control.
 func _leer_movimiento() -> Vector2:
 	return Vector2.ZERO

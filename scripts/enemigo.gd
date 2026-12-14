@@ -905,6 +905,23 @@ func _heroe() -> Node2D:
 	return get_tree().get_first_node_in_group("heroe") as Node2D
 
 
+## Los enemigos anuncian sus golpes (destello sobre la cabeza).
+func _muestra_telegrafia() -> bool:
+	return true
+
+
+## Compromiso del ataque: la ficha de combate del arquetipo.
+func _ficha_combate_ia() -> DefinicionCombateIA:
+	return _def_combate()
+
+
+## El golpe corrige hacia el objetivo de la memoria (o el héroe, sin IA).
+func _objetivo_ataque() -> Node2D:
+	if cerebro and cerebro.memoria and is_instance_valid(cerebro.memoria.objetivo):
+		return cerebro.memoria.objetivo
+	return _heroe()
+
+
 ## ¿Manda la IA nueva? Cierto con `DefinicionIA` y un modo distinto de LEGADO.
 func _ia_activa() -> bool:
 	return cerebro != null and not cerebro.usando_legado()
