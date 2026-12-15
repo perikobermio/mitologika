@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://frwaedv1glxu"
-path="res://.godot/imported/ABADEA_attack_ne.png-34a39b1ce84e9edea2d794b6b6527b5f.ctex"
+path="res://.godot/imported/ARTZAI_attack_ne.png-c15f415262ddd2aefbc1e856fdb16579.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/ABADEA/attack/ABADEA_attack_ne.png"
-dest_files=["res://.godot/imported/ABADEA_attack_ne.png-34a39b1ce84e9edea2d794b6b6527b5f.ctex"]
+source_file="res://assets/characters/ARTZAI/attack/ARTZAI_attack_ne.png"
+dest_files=["res://.godot/imported/ARTZAI_attack_ne.png-c15f415262ddd2aefbc1e856fdb16579.ctex"]
 
 [params]
 

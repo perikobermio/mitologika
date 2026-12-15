@@ -45,7 +45,8 @@ func _probar_ficha() -> void:
 
 
 ## Instancia `scenes/warrok.tscn` con la ficha indicada. `escala`/`radio`/
-## `distancia` a 0 dejan el campo en su default para que manden los ajustes.
+## `distancia` a 0 no tocan el campo (mandan los ajustes); con valor, la
+## instancia lo sobrescribe por código (`sobrescribir`).
 func _instancia(ficha: DefinicionPersonaje, escala: float,
 		radio: float, distancia := 0.0) -> Enemigo:
 	var e := load(ESCENA).instantiate() as Enemigo
@@ -53,11 +54,11 @@ func _instancia(ficha: DefinicionPersonaje, escala: float,
 	e.sparring = true
 	e.estatico = true
 	if escala > 0.0:
-		e.escala_heroe = escala
+		e.sobrescribir(&"escala_heroe", escala)
 	if radio > 0.0:
-		e.radio_pies = radio
+		e.sobrescribir(&"radio_pies", radio)
 	if distancia > 0.0:
-		e.distancia_ataque = distancia
+		e.sobrescribir(&"distancia_ataque", distancia)
 	root.add_child(e)
 	await process_frame
 	return e
@@ -137,8 +138,8 @@ func _probar_parry_defecto() -> void:
 	var override := load(ESCENA).instantiate() as Enemigo
 	override.definicion = ficha2
 	override.sparring = true
-	override.parry_inicio = 0.4
-	override.parry_duracion = 0.05
+	override.sobrescribir(&"parry_inicio", 0.4)
+	override.sobrescribir(&"parry_duracion", 0.05)
 	root.add_child(override)
 	await process_frame
 	_check(override.ventana_parry_defecto().is_equal_approx(Vector2(0.4, 0.05)),

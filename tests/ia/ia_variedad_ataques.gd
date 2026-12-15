@@ -11,7 +11,7 @@ func _initialize() -> void:
 	var mundo := Node2D.new()
 	mundo.name = "MundoVariedad"
 	root.add_child(mundo)
-	var enemigo: Node = load("res://scenes/warrok_enemigo.tscn").instantiate()
+	var enemigo: Node = load("res://scenes/warrok.tscn").instantiate()
 	enemigo.global_position = Vector2(600, 420)
 	mundo.add_child(enemigo)
 	for i in 5:

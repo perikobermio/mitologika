@@ -10,7 +10,7 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
-	var heroe: Node = escena.get_node("Mundo/Abade")
+	var heroe: Node = escena.get_node("Mundo/Artzai")
 	var estado: Node = root.get_node("Estado")
 	# Sin enemigos activos: solo se mide la recarga.
 	for e in get_nodes_in_group("enemigos"):

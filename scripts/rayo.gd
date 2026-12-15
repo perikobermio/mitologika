@@ -1,5 +1,5 @@
 extends Node2D
-## Rayo mágico que lanza el abade: crece hacia delante, chisporrotea mientras
+## Rayo mágico que lanza el artzai: crece hacia delante, chisporrotea mientras
 ## dura y al soltarlo se retira desde la mano hacia la punta (lo más lejano es
 ## lo último en apagarse). El dibujo lo hace shaders/rayo.gdshader.
 

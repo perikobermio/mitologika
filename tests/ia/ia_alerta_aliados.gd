@@ -17,7 +17,7 @@ func _initialize() -> void:
 	mundo = Node2D.new()
 	mundo.name = "MundoAlertas"
 	root.add_child(mundo)
-	heroe = load("res://scenes/abade.tscn").instantiate()
+	heroe = load("res://scenes/artzai.tscn").instantiate()
 	heroe.global_position = Vector2(3000, 2850)
 	mundo.add_child(heroe)
 	heroe.set_physics_process(false)
@@ -109,7 +109,7 @@ func _initialize() -> void:
 
 ## Crea un enemigo con la ficha de Warrok (tiene DefinicionIA).
 func _crear_enemigo(pos: Vector2) -> Node2D:
-	var e: Node2D = load("res://scenes/abade.tscn").instantiate()
+	var e: Node2D = load("res://scenes/artzai.tscn").instantiate()
 	e.set_script(load("res://scripts/enemigo.gd"))
 	e.set("definicion", load("res://definiciones/warrok.tres"))
 	e.set("sparring", false)

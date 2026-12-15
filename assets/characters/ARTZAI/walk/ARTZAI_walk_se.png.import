@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://blh7e6atcgetm"
-path="res://.godot/imported/ABADEA_walk_se.png-77750ed4183496572faa39066cd43dc8.ctex"
+path="res://.godot/imported/ARTZAI_walk_se.png-31db9594dd0b83cd7ecc846f6276c126.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/ABADEA/walk/ABADEA_walk_se.png"
-dest_files=["res://.godot/imported/ABADEA_walk_se.png-77750ed4183496572faa39066cd43dc8.ctex"]
+source_file="res://assets/characters/ARTZAI/walk/ARTZAI_walk_se.png"
+dest_files=["res://.godot/imported/ARTZAI_walk_se.png-31db9594dd0b83cd7ecc846f6276c126.ctex"]
 
 [params]
 

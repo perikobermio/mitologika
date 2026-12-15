@@ -60,7 +60,7 @@ Informe: `informes/2026-12-13-1745-rendimiento-linea-base.md`.
 
 1. **Arnés y línea base** — hecho (preliminar).
 2. **Oclusión** — cachear nodos/hijos, escribir shader solo al cambiar, limitar
-   muestras; validar `tests/oclusion.gd` y A/B visual.
+   muestras; validar `tests/escenas/oclusion.gd` y A/B visual.
 3. **Carga y transiciones** — medir arranque y `change_scene_to_file`; valorar
    `ResourceLoader.load_threaded_request` y precarga de la salida.
 4. **Cuerpos 3D** — A/B visual de resolución/MSAA; decidir opción de calidad.

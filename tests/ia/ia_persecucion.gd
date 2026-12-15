@@ -20,15 +20,14 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 5:
 		await physics_frame
-	var heroe: Node2D = escena.get_node("Mundo/Abade")
-	# El Warrok móvil es `Mundo/Warrok2` en la plaza regenerada; se mantiene el
-	# fallback `Mundo/Enemigo` para escenas antiguas. El sparring estático
-	# `Mundo/Warrok` se aparta para que no estorbe.
-	var warrok: Node2D = escena.get_node_or_null("Mundo/Warrok2") as Node2D
+	var heroe: Node2D = escena.get_node("Mundo/Artzai")
+	# El Warrok móvil lo crea el test (`EscenaPrueba.warrok_movil`). El sparring
+	# `Mundo/Warrok` de la plaza, si está, se aparta para que no estorbe.
+	var warrok: Node2D = EscenaPrueba.warrok_movil(escena)
 	if warrok == null:
 		warrok = escena.get_node_or_null("Mundo/Enemigo") as Node2D
 	var sparring: Node2D = escena.get_node_or_null("Mundo/Warrok")
-	_check(warrok != null, "la plaza coloca al Warrok móvil")
+	_check(warrok != null, "hay un Warrok móvil en la plaza")
 	if warrok == null:
 		_finalizar()
 		return

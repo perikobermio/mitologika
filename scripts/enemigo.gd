@@ -160,11 +160,9 @@ func _ready() -> void:
 		# flags (`sparring`, `estatico`, `atacar`) si es maniquí o enemigo; la
 		# escena puede sobrescribir `definicion` para variantes futuras.
 		definicion = preload("res://definiciones/warrok.tres")
-	# Los ajustes del arquetipo (`DefinicionIA.ajustes`) se aplican **antes** de
-	# la definición de personaje: escala, radio de pies y distancias alimentan
-	# el montaje del cuerpo, la colisión y el cerebro, y `_aplicar_definicion()`
-	# los respeta como si fueran overrides de la escena.
-	_aplicar_ajustes()
+	# La definición (y los ajustes de su ficha de IA) se aplican dentro de
+	# `super._ready()`, antes de montar el cuerpo y la colisión: ver
+	# `_aplicar_definicion()`.
 	super._ready()
 	# El cerebro se crea después de aplicar la definición para poder leer su
 	# ficha de IA. Con `DefinicionIA` arranca en PATRULLA; sin ella, en LEGADO.
@@ -182,9 +180,9 @@ func _ready() -> void:
 	# cada arranque, pero sin acoplar los sorteos de movimiento y ataque.
 	_rng_combate.seed = semilla + 7919
 	_reiniciar_patrulla()
-	# La definición manda sobre los PS, salvo que la escena fije un ps_max
-	# distinto del valor por defecto (para enemigos más duros en un sitio).
-	if definicion and is_equal_approx(ps_max, 100.0):
+	# La definición manda sobre los PS, salvo que la escena escriba `ps_max`
+	# explícitamente (para un enemigo más duro en un sitio concreto).
+	if definicion and not sobrescrito_en_escena(&"ps_max"):
 		ps_max = definicion.vida_base
 	vida_max = ps_max
 	vida = vida_max
@@ -211,10 +209,23 @@ func _configurar_control() -> void:
 
 # ------------------------------------------------------- Ajustes por capas ----
 
+## Los enemigos heredan solo de su definición: los valores de personaje de la
+## escena se ignoran salvo que la escena (o la instancia) los escriba a mano.
+func _usa_capas_definicion() -> bool:
+	return true
+
+
+## Definición de personaje y, encima, los ajustes de su ficha de IA. Todo
+## antes de montar el cuerpo y la colisión.
+func _aplicar_definicion() -> void:
+	super._aplicar_definicion()
+	_aplicar_ajustes()
+
+
 ## Copia los ajustes del arquetipo (`DefinicionIA.ajustes`) a los campos del
-## nodo, pero **solo** cuando la instancia sigue en su valor por defecto. La
-## precedencia es instancia > ficha > default, así que dos instancias del mismo
-## enemigo pueden sobrescribir sus valores por separado desde la escena.
+## nodo salvo que la escena los escriba explícitamente: la precedencia es
+## instancia > ficha, así que dos instancias del mismo enemigo pueden
+## sobrescribir sus valores por separado desde la escena.
 ##
 ## Los campos numéricos de `AjustesEnemigo` usan 0 = "no declarado".
 func _aplicar_ajustes() -> void:
@@ -223,26 +234,20 @@ func _aplicar_ajustes() -> void:
 	var a: AjustesEnemigo = definicion.ia.ajustes
 	if a == null:
 		return
-	# Aspecto: se aplican antes de montar el cuerpo y de crear la colisión.
-	if a.escala > 0.0 and is_equal_approx(escala_heroe, 1.0):
-		escala_heroe = a.escala
-	if a.radio_pies > 0.0 and is_equal_approx(radio_pies, 7.0):
-		radio_pies = a.radio_pies
-	# Combate: distancias y ritmo del cerebro.
-	if a.distancia_ataque > 0.0 \
-			and is_equal_approx(distancia_ataque, DISTANCIA_ATAQUE):
-		distancia_ataque = a.distancia_ataque
-	if a.distancia_persecucion > 0.0 \
-			and is_equal_approx(distancia_persecucion, DISTANCIA_PERSECUCION):
-		distancia_persecucion = a.distancia_persecucion
-	if a.cooldown_ataque > 0.0 \
-			and is_equal_approx(cooldown_ataque, COOLDOWN_ATAQUE):
-		cooldown_ataque = a.cooldown_ataque
-	# Parry: la instancia (0 = sin declarar) manda sobre la ficha.
-	if parry_inicio <= 0.0 and a.parry_inicio > 0.0:
-		parry_inicio = a.parry_inicio
-	if parry_duracion <= 0.0 and a.parry_duracion > 0.0:
-		parry_duracion = a.parry_duracion
+	if a.escala > 0.0:
+		_def_siempre(&"escala_heroe", a.escala)
+	if a.radio_pies > 0.0:
+		_def_siempre(&"radio_pies", a.radio_pies)
+	if a.distancia_ataque > 0.0:
+		_def_siempre(&"distancia_ataque", a.distancia_ataque)
+	if a.distancia_persecucion > 0.0:
+		_def_siempre(&"distancia_persecucion", a.distancia_persecucion)
+	if a.cooldown_ataque > 0.0:
+		_def_siempre(&"cooldown_ataque", a.cooldown_ataque)
+	if a.parry_inicio > 0.0:
+		_def_siempre(&"parry_inicio", a.parry_inicio)
+	if a.parry_duracion > 0.0:
+		_def_siempre(&"parry_duracion", a.parry_duracion)
 
 
 ## Aplica la ficha de ajustes **en caliente**: a diferencia de `_aplicar_ajustes`,

@@ -1,5 +1,5 @@
 extends Sprite2D
-## Cuerpo del abade hecho con un modelo 3D: lo dibuja en un SubViewport con
+## Cuerpo del artzai hecho con un modelo 3D: lo dibuja en un SubViewport con
 ## cámara ortográfica isométrica (2:1) y lo muestra como un sprite más, con
 ## los pies en el origen. Así sigue valiendo todo lo 2D: Y-sort, luces y
 ## CanvasModulate, sombras de las farolas, aura, oclusión de las casas...
@@ -46,7 +46,7 @@ var animaciones := {
 }
 ## Segundo de la animación de caminar que hace de pose de reposo (< 0: la del esqueleto).
 var pose_reposo := -1.0
-## Píxeles de pantalla por metro del modelo (a escala 1 del abade).
+## Píxeles de pantalla por metro del modelo (a escala 1 del artzai).
 var px_por_metro := 25.5
 ## El viewport se dibuja a esta resolución extra y se reduce (más nítido).
 var resolucion := 3.0
@@ -840,7 +840,7 @@ func _actualizar(delta: float) -> void:
 	_raiz.rotation.y = _yaw
 	# El abanico se queda de cara a la cámara (2.5D). La trayectoria real ya
 	# está proyectada al rumbo actual, así que no se espeja; el abanico de
-	# respaldo sí se refleja hacia el lado al que mira el abade.
+	# respaldo sí se refleja hacia el lado al que mira el artzai.
 	if _estela_vert:
 		_estela_vert.rotation.y = -_yaw
 		if not _estela_trayectoria_actual:

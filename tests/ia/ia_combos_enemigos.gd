@@ -28,6 +28,7 @@ var terminadas: Array[String] = []
 
 
 func _initialize() -> void:
+	WarrokNeutro.ficha()
 	_probar_pila()
 	_probar_datos_y_selector()
 	await _crear_entorno()
@@ -204,12 +205,12 @@ func _crear_entorno() -> void:
 	mundo = Node2D.new()
 	mundo.name = "MundoCombosIA"
 	root.add_child(mundo)
-	heroe = load("res://scenes/abade.tscn").instantiate()
+	heroe = load("res://scenes/artzai.tscn").instantiate()
 	heroe.global_position = Vector2(600, 500)
 	mundo.add_child(heroe)
 	await process_frame
 	heroe.set_physics_process(false)
-	enemigo = load("res://scenes/warrok_enemigo.tscn").instantiate()
+	enemigo = load("res://scenes/warrok.tscn").instantiate()
 	enemigo.set("estatico", true)
 	enemigo.set("sparring", false)
 	enemigo.set("atacar", false)
@@ -514,7 +515,7 @@ func _probar_corte_aturdir() -> void:
 
 func _probar_token_grupo() -> void:
 	_reset_escenario()
-	var segundo: Node2D = load("res://scenes/warrok_enemigo.tscn").instantiate()
+	var segundo: Node2D = load("res://scenes/warrok.tscn").instantiate()
 	segundo.set("estatico", true)
 	segundo.set("sparring", false)
 	segundo.set("atacar", false)

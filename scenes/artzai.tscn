@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://vf6mkohyspac"]
 
 [ext_resource type="Script" uid="uid://drfij8ahiic4c" path="res://scripts/jugador.gd" id="1"]
-[ext_resource type="Shader" uid="uid://dg0qrpjvkk5ah" path="res://shaders/abadea.gdshader" id="2"]
+[ext_resource type="Shader" uid="uid://dg0qrpjvkk5ah" path="res://shaders/artzai.gdshader" id="2"]
 [ext_resource type="Script" uid="uid://71scwhs1qrjk" path="res://scripts/sombra_dinamica.gd" id="3"]
 [ext_resource type="PackedScene" uid="uid://d7l5qhyyx2dj" path="res://assets/characters/pastor_animado/pastor_animado.glb" id="4"]
 [ext_resource type="Script" uid="uid://cjerdhjwmgswp" path="res://scripts/componentes/controlador_animacion.gd" id="c0"]
@@ -28,7 +28,7 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(0.5, 0)
 
-[sub_resource type="ShaderMaterial" id="mat_abadea"]
+[sub_resource type="ShaderMaterial" id="mat_artzai"]
 shader = ExtResource("2")
 shader_parameter/desaturar = 0.45
 shader_parameter/tinte = Color(0.78, 0.76, 0.8, 1)
@@ -37,7 +37,7 @@ shader_parameter/brillo_estela = 3.0
 [sub_resource type="CircleShape2D" id="pies"]
 radius = 5.0
 
-[node name="Abade" type="CharacterBody2D" unique_id=2078751002]
+[node name="Artzai" type="CharacterBody2D" unique_id=2078751002]
 motion_mode = 1
 script = ExtResource("1")
 duracion_min_rayo = 1.0
@@ -111,7 +111,7 @@ texture = SubResource("GradientTexture2D_sombra")
 script = ExtResource("3")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="Visual" unique_id=1566069289]
-material = SubResource("mat_abadea")
+material = SubResource("mat_artzai")
 scale = Vector2(0.42, 0.42)
 
 [node name="Pies" type="CollisionShape2D" parent="." unique_id=1206837729]

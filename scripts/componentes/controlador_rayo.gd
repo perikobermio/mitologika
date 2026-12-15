@@ -1,9 +1,9 @@
 class_name ControladorRayo
 extends ControladorMagia
-## Rayo mágico del abade: se carga manteniendo el botón de magia, sale tras el
+## Rayo mágico del artzai: se carga manteniendo el botón de magia, sale tras el
 ## retardo de carga (un toque corto lo cancela sin gastar), se apunta de forma
 ## continua, se curva hacia el enemigo más cercano (imán) y daña a intervalos
-## mientras se mantiene. El abade irradia un aura mientras dura.
+## mientras se mantiene. El artzai irradia un aura mientras dura.
 ##
 ## Los parámetros del rayo se configuran en la raíz (grupo Rayo del Jugador),
 ## que a su vez los copia de la primera DefinicionMagia.
@@ -60,7 +60,7 @@ func empezar(_indice := 0) -> void:
 		anim.poner("idle")
 		cast_movil = false
 		rayos_fuera = false
-	# el abade irradia mientras carga
+	# el artzai irradia mientras carga
 	aura.visible = true
 	if _tw_aura:
 		_tw_aura.kill()
@@ -324,7 +324,7 @@ func _lanzar_rayos() -> void:
 		r.rotation = dir_suelo.angle()
 		r.position = Vector2(0, -1.0) + dir_suelo.normalized() * 4.0 * f
 		p.add_child(r)
-		p.move_child(r, 0)   # por debajo del abade: van por el suelo
+		p.move_child(r, 0)   # por debajo del artzai: van por el suelo
 		rayos.append(r)
 
 

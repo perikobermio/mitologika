@@ -14,7 +14,7 @@ def E(t, p):
 
 e_script = E('Script', 'res://scripts/plaza.gd')
 e_fondo = E('Texture2D', R + 'fondo.png')
-e_abade = E('PackedScene', 'res://scenes/abade.tscn')
+e_artzai = E('PackedScene', 'res://scenes/artzai.tscn')
 e_farola = E('Script', 'res://scripts/luz_farola.gd')
 e_salida = E('Script', 'res://scripts/salida.gd')
 todos = D['manzanas'] + D['sprites']
@@ -61,9 +61,9 @@ node('Nardiz', 'Node2D', None, ['script = ExtResource("%s")' % e_script])
 node('Noche', 'CanvasModulate', '.', ['color = Color(0.38, 0.42, 0.56, 1)'])
 node('Fondo', 'Sprite2D', '.', ['texture = ExtResource("%s")' % e_fondo, 'centered = false'])
 node('Mundo', 'Node2D', '.', ['y_sort_enabled = true'])
-N.append('[node name="Abade" parent="Mundo" instance=ExtResource("%s")]\n'
-         'position = Vector2(%d, %d)\nusar_perspectiva = true\n' % ((e_abade,) + tuple(D['llegada'])))
-# casas (por manzanas) y quiosco se difuminan cuando el abade pasa por detrás
+N.append('[node name="Artzai" parent="Mundo" instance=ExtResource("%s")]\n'
+         'position = Vector2(%d, %d)\nusar_perspectiva = true\n' % ((e_artzai,) + tuple(D['llegada'])))
+# casas (por manzanas) y quiosco se difuminan cuando el artzai pasa por detrás
 for name, fn, x0, y0, w, h, strips in todos:
     ocluye = name == 'Quiosco' or name.startswith('Manzana')
     node(name, 'Node2D', 'Mundo', ['y_sort_enabled = true'], ' groups=["ocluye"]' if ocluye else '')

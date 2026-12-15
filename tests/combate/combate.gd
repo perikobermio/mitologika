@@ -7,8 +7,8 @@ func _initialize() -> void:
 	for i in 3:
 		await process_frame
 
-	var heroe: Node = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node("Mundo/Warrok2")
+	var heroe: Node = escena.get_node("Mundo/Artzai")
+	var enemigo: Node = EscenaPrueba.warrok_movil(escena)
 	var estado: Node = root.get_node("Estado")
 	# Esta prueba comprueba la muerte definitiva, no el modo sparring.
 	heroe.set("sparring", false)

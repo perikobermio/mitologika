@@ -62,7 +62,7 @@ var _t_stick_objetivo := 0.0
 @export var espera_stick_objetivo := 0.18
 
 @export_group("Rayo")
-## Alcance del rayo en estaturas del abade.
+## Alcance del rayo en estaturas del artzai.
 @export var alcance_rayo := 7.392
 ## Radio base del imán como fracción del alcance.
 @export_range(0.0, 1.0) var radio_iman := 0.30
@@ -132,7 +132,7 @@ var _rayo_principal: Node2D:
 func _ready() -> void:
 	_reiniciar_reposo()
 	if definicion == null:
-		definicion = preload("res://definiciones/abade.tres")
+		definicion = preload("res://definiciones/artzai.tres")
 	super._ready()
 	_aplicar_magia_def()
 	if hechizos is ControladorRayo:

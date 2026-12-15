@@ -14,10 +14,10 @@ func _initialize() -> void:
 	var mundo := Node2D.new()
 	mundo.name = "MundoHiperarmadura"
 	root.add_child(mundo)
-	heroe = load("res://scenes/abade.tscn").instantiate()
+	heroe = load("res://scenes/artzai.tscn").instantiate()
 	heroe.global_position = Vector2(600, 400)
 	mundo.add_child(heroe)
-	enemigo = load("res://scenes/warrok_enemigo.tscn").instantiate()
+	enemigo = load("res://scenes/warrok.tscn").instantiate()
 	enemigo.global_position = Vector2(600, 500)
 	mundo.add_child(enemigo)
 	for i in 6:
@@ -28,7 +28,9 @@ func _initialize() -> void:
 	_check(not DefinicionAtaque.new().hiperarmadura, "por defecto no hay hiperarmadura")
 	for i in range(1, 4):
 		var d: DefinicionAtaque = enemigo.combate.ataque_por_indice(i)
-		_check(d != null and not d.hiperarmadura, "Warrok golpe %d sin hiperarmadura" % i)
+		_check(d != null and d.hiperarmadura == (i == 3),
+			"Warrok golpe %d %s hiperarmadura" % [i, "con" if i == 3 else "sin"])
+	WarrokNeutro.aplicar(enemigo)
 
 	_probar_enemigo()
 	_probar_heroe()

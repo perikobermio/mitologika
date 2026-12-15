@@ -1,6 +1,6 @@
 shader_type canvas_item;
 render_mode blend_add, unshaded;
-// Aura del abade al lanzar el rayo: resplandor que sigue su silueta
+// Aura del artzai al lanzar el rayo: resplandor que sigue su silueta
 // (alfa difuminado alrededor del sprite) y un velo de luz sobre el cuerpo.
 
 uniform vec4 color_aura : source_color = vec4(0.35, 0.65, 1.0, 1.0);

@@ -9,7 +9,7 @@ func _initialize() -> void:
 	change_scene_to_file("res://scenes/plaza.tscn")
 	for i in 10:
 		await process_frame
-	var heroe: Node2D = current_scene.get_node("Mundo/Abade")
+	var heroe: Node2D = current_scene.get_node("Mundo/Artzai")
 	var cam := root.get_viewport().get_camera_2d()
 	print("plaza: es Camara=", cam is Camara, " pos=", cam.position, " (esperado true, (672, 378))")
 

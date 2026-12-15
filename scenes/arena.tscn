@@ -3,9 +3,8 @@
 [ext_resource type="Script" uid="uid://b0b2umpfyb010" path="res://scripts/arena.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://dqkmblksmcgym" path="res://assets/scenes/arena/fondo.png" id="2"]
 [ext_resource type="Texture2D" uid="uid://c46nu7afi4k5l" path="res://assets/scenes/arena/columna.png" id="3"]
-[ext_resource type="PackedScene" uid="uid://vf6mkohyspac" path="res://scenes/abade.tscn" id="4"]
+[ext_resource type="PackedScene" uid="uid://vf6mkohyspac" path="res://scenes/artzai.tscn" id="4"]
 [ext_resource type="PackedScene" uid="uid://ctkmp12ledxhq" path="res://scenes/warrok.tscn" id="5_7ft05"]
-[ext_resource type="Resource" path="res://definiciones/warrok_arena.tres" id="6_arena"]
 
 [sub_resource type="RectangleShape2D" id="rect_670_8204_24_0"]
 size = Vector2(670.82, 24)
@@ -23,7 +22,7 @@ centered = false
 [node name="Mundo" type="Node2D" parent="." unique_id=367798515]
 y_sort_enabled = true
 
-[node name="Abade" parent="Mundo" unique_id=838341876 instance=ExtResource("4")]
+[node name="Artzai" parent="Mundo" unique_id=838341876 instance=ExtResource("4")]
 position = Vector2(474, 354)
 usar_perspectiva = true
 
@@ -65,9 +64,7 @@ offset = Vector2(-52, -140)
 
 [node name="Warrok" parent="Mundo" unique_id=393256748 instance=ExtResource("5_7ft05")]
 position = Vector2(780, 374)
-definicion = ExtResource("6_arena")
-walk_speed = 140.0
-velocidad_anim_caminar = 0.7
+sparring = true
 
 [node name="Muros" type="StaticBody2D" parent="." unique_id=1440719476]
 collision_mask = 0

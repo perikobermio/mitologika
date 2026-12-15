@@ -442,7 +442,7 @@ func _crear_cuerpo_3d() -> void:
 	cuerpo.accion_terminada.connect(p._fin_accion)
 	# Las fases de ataque se deciden por datos, no por el flag de gameplay
 	# `sparring`: un cuerpo con `usar_fases_ataque` golpea en el contacto real
-	# del hacha y usa las ventanas de su DefinicionAtaque. El Abade y el
+	# del hacha y usa las ventanas de su DefinicionAtaque. El Artzai y el
 	# sparring lo declaran en su ficha; el enemigo genérico conserva el ataque
 	# por `anticipacion` con temporizador.
 	var con_fases: bool = not p.is_in_group("enemigos") \

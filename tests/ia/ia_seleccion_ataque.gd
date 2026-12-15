@@ -344,11 +344,11 @@ func _probar_integracion_warrok() -> void:
 	var mundo := Node2D.new()
 	mundo.name = "MundoSelector"
 	root.add_child(mundo)
-	var heroe: Node2D = load("res://scenes/abade.tscn").instantiate()
+	var heroe: Node2D = load("res://scenes/artzai.tscn").instantiate()
 	heroe.global_position = Vector2(600, 520)
 	heroe.set_physics_process(false)
 	mundo.add_child(heroe)
-	var enemigo: Node2D = load("res://scenes/warrok_enemigo.tscn").instantiate()
+	var enemigo: Node2D = load("res://scenes/warrok.tscn").instantiate()
 	enemigo.global_position = Vector2(600, 420)
 	mundo.add_child(enemigo)
 	for i in 5:
@@ -415,7 +415,7 @@ func _probar_integracion_warrok() -> void:
 
 	# Token de grupo: con dos enemigos compartiendo objetivo y cupo 1, uno de
 	# los dos no tiene token y el selector se lo veta.
-	var segundo: Node2D = load("res://scenes/warrok_enemigo.tscn").instantiate()
+	var segundo: Node2D = load("res://scenes/warrok.tscn").instantiate()
 	segundo.global_position = Vector2(700, 520)
 	mundo.add_child(segundo)
 	for i in 5:

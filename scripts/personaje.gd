@@ -66,7 +66,7 @@ static var _animaciones_heroe_cache := {}
 ## Mezclas de animación que cambian respecto a las de serie (ver DefinicionCuerpo).
 @export var mezclas_animacion := {}
 ## Plantilla de sprites 2D: (animación, animación, dirección).
-@export var ruta_sprites := "res://assets/characters/ABADEA/%s/ABADEA_%s_%s"
+@export var ruta_sprites := "res://assets/characters/ARTZAI/%s/ARTZAI_%s_%s"
 
 @export_group("Movimiento")
 ## Velocidad de caminar en píxeles por segundo.
@@ -306,6 +306,14 @@ var _golpe_con_direccion := false
 ## El golpe que se está recibiendo no interrumpe (hiperarmadura o poise): lo
 ## leen las reacciones al daño para no reproducir `hurt`.
 var _resiste_golpe := false
+## Modo capas de la definición (ver `_aplicar_definicion`) y campos que la
+## escena escribe explícitamente para este nodo.
+var _capas_definicion := false
+var _sobrescritas := {}
+## Valores de instancia puestos por código con `sobrescribir()` (spawners, tests).
+var _sobrescritas_codigo := {}
+## Caché de `SceneState` por ruta de escena (se comparte entre instancias).
+static var _estados_escena := {}
 
 
 func _ready() -> void:
@@ -385,106 +393,199 @@ func _clase_magia():
 	return ControladorMagia
 
 
-## Copia los valores de la definición a los campos del nodo, pero respeta los
-## ajustes que la escena haya escrito a mano. Como los exports ya tienen el
-## valor de la escena al llegar a _ready, solo aplicamos la definición cuando el
-## campo sigue en su valor por defecto. Así el abade de Santa Eufemia conserva
-## su walk_speed 150 y la plaza su perspectiva, sin duplicar definiciones.
+## Copia los valores de la definición a los campos del nodo.
+##
+## Dos modos, según `_usa_capas_definicion()`:
+## - **Capas (enemigos):** la definición manda en todo lo que declara. Solo
+##   gana la escena si escribe ese campo **explícitamente** en la escena del
+##   propio personaje (p. ej. `warrok.tscn`) o en la que lo instancia (p. ej.
+##   `arena.tscn`). Los defaults del script no cuentan: no hay que repetir
+##   valores para que manden los de la ficha. Los enemigos no heredan nada del
+##   héroe (`artzai.tscn` / `artzai.tres`): son escenas independientes. Quitar el valor de la instancia (flecha de revertir del
+##   inspector) devuelve el control a la definición.
+## - **Legado (héroe):** se aplica la definición cuando el campo sigue en su
+##   valor por defecto; así el artzai de Santa Eufemia conserva su walk_speed
+##   150 y la plaza su perspectiva, sin duplicar definiciones.
 func _aplicar_definicion() -> void:
 	if definicion == null:
 		return
+	_capas_definicion = _usa_capas_definicion()
+	if _capas_definicion:
+		_leer_sobrescritas()
 	if definicion.movimiento:
 		var m := definicion.movimiento
-		if is_equal_approx(walk_speed, VELOCIDAD_BASE):
-			walk_speed = m.walk_speed
-		if is_equal_approx(multiplicador_correr, 1.9):
-			multiplicador_correr = m.multiplicador_correr
-		if is_equal_approx(multiplicador_agachado, 0.45):
-			multiplicador_agachado = m.multiplicador_agachado
-		if is_equal_approx(velocidad_anim_caminar, 1.0):
-			velocidad_anim_caminar = m.velocidad_anim_caminar
-		if is_equal_approx(velocidad_anim_correr, 1.0):
-			velocidad_anim_correr = m.velocidad_anim_correr
-		if is_equal_approx(velocidad_anim_ataque, 1.0):
-			velocidad_anim_ataque = m.velocidad_anim_ataque
-		if is_equal_approx(velocidad_anim_esquivar, 1.0):
-			velocidad_anim_esquivar = m.velocidad_anim_esquivar
-		if is_equal_approx(distancia_voltereta, 90.0):
-			distancia_voltereta = m.distancia_voltereta
-		if is_equal_approx(tiempo_aceleracion, 0.1):
-			tiempo_aceleracion = m.tiempo_aceleracion
-		if is_equal_approx(tiempo_frenado, 0.07):
-			tiempo_frenado = m.tiempo_frenado
-		if is_equal_approx(radio_pies, 7.0):
-			radio_pies = m.radio_pies
-		invulnerable_rodando = m.invulnerable_rodando
-		if is_equal_approx(reduccion_bloqueo, 0.8):
-			reduccion_bloqueo = m.reduccion_bloqueo
-		if is_equal_approx(arco_bloqueo, 180.0):
-			arco_bloqueo = m.arco_bloqueo
-		if is_equal_approx(multiplicador_bloqueo, 0.45):
-			multiplicador_bloqueo = m.multiplicador_bloqueo
-		if is_equal_approx(pose_bloqueo, 0.35):
-			pose_bloqueo = m.pose_bloqueo
-		if is_equal_approx(pose_lanzar, 0.55):
-			pose_lanzar = m.pose_lanzar
-		# Estos dos son específicos del bloqueo; la definición manda.
-		retroceso_bloqueo = m.retroceso_bloqueo
-		duracion_retroceso = m.duracion_retroceso
-		coste_bloqueo = m.coste_bloqueo
-		coste_parry = m.coste_parry
-		coste_voltereta = m.coste_voltereta
-		if is_equal_approx(escala_heroe, 1.0):
-			escala_heroe = m.escala_heroe
-		if not usar_perspectiva:
+		_def_valor(&"walk_speed", m.walk_speed, VELOCIDAD_BASE)
+		_def_valor(&"multiplicador_correr", m.multiplicador_correr, 1.9)
+		_def_valor(&"multiplicador_agachado", m.multiplicador_agachado, 0.45)
+		_def_valor(&"velocidad_anim_caminar", m.velocidad_anim_caminar, 1.0)
+		_def_valor(&"velocidad_anim_correr", m.velocidad_anim_correr, 1.0)
+		_def_valor(&"velocidad_anim_ataque", m.velocidad_anim_ataque, 1.0)
+		_def_valor(&"velocidad_anim_esquivar", m.velocidad_anim_esquivar, 1.0)
+		_def_valor(&"distancia_voltereta", m.distancia_voltereta, 90.0)
+		_def_valor(&"tiempo_aceleracion", m.tiempo_aceleracion, 0.1)
+		_def_valor(&"tiempo_frenado", m.tiempo_frenado, 0.07)
+		_def_valor(&"radio_pies", m.radio_pies, 7.0)
+		_def_siempre(&"invulnerable_rodando", m.invulnerable_rodando)
+		_def_valor(&"reduccion_bloqueo", m.reduccion_bloqueo, 0.8)
+		_def_valor(&"arco_bloqueo", m.arco_bloqueo, 180.0)
+		_def_valor(&"multiplicador_bloqueo", m.multiplicador_bloqueo, 0.45)
+		_def_valor(&"pose_bloqueo", m.pose_bloqueo, 0.35)
+		_def_valor(&"pose_lanzar", m.pose_lanzar, 0.55)
+		# Estos son específicos del bloqueo y los costes; la definición manda.
+		_def_siempre(&"retroceso_bloqueo", m.retroceso_bloqueo)
+		_def_siempre(&"duracion_retroceso", m.duracion_retroceso)
+		_def_siempre(&"coste_bloqueo", m.coste_bloqueo)
+		_def_siempre(&"coste_parry", m.coste_parry)
+		_def_siempre(&"coste_voltereta", m.coste_voltereta)
+		_def_valor(&"escala_heroe", m.escala_heroe, 1.0)
+		if _capas_definicion:
+			_def_siempre(&"usar_perspectiva", m.usar_perspectiva)
+		elif not usar_perspectiva:
 			usar_perspectiva = m.usar_perspectiva
-		if is_equal_approx(escala_lejos, 0.72):
-			escala_lejos = m.escala_lejos
-		if is_equal_approx(escala_cerca, 1.05):
-			escala_cerca = m.escala_cerca
-		if is_equal_approx(banda_lejos, 0.30):
-			banda_lejos = m.banda_lejos
-		if is_equal_approx(banda_cerca, 0.95):
-			banda_cerca = m.banda_cerca
-		if is_equal_approx(suavizado, 8.0):
-			suavizado = m.suavizado
+		_def_valor(&"escala_lejos", m.escala_lejos, 0.72)
+		_def_valor(&"escala_cerca", m.escala_cerca, 1.05)
+		_def_valor(&"banda_lejos", m.banda_lejos, 0.30)
+		_def_valor(&"banda_cerca", m.banda_cerca, 0.95)
+		_def_valor(&"suavizado", m.suavizado, 8.0)
 	if definicion.cuerpo:
 		# El cuerpo es identidad del personaje: la definición siempre manda, para
-		# que una escena derivada no herede el modelo del abade por accidente.
+		# que una escena derivada no herede el modelo del artzai por accidente.
 		var c := definicion.cuerpo
-		modelo_3d = c.modelo_3d
-		animaciones_3d = _animaciones_con_fallback(c.animaciones_3d)
-		pose_reposo = c.pose_reposo
-		px_por_metro = c.px_por_metro
-		resolucion = c.resolucion
-		encuadre = c.encuadre
-		elevacion = c.elevacion
-		giro = c.giro
-		if mezclas_animacion.is_empty():
+		_def_siempre(&"modelo_3d", c.modelo_3d)
+		# Los enemigos usan solo su mapping; el héroe rellena huecos con el suyo.
+		_def_siempre(&"animaciones_3d", c.animaciones_3d.duplicate(true)
+			if _capas_definicion else _animaciones_con_fallback(c.animaciones_3d))
+		_def_siempre(&"pose_reposo", c.pose_reposo)
+		_def_siempre(&"px_por_metro", c.px_por_metro)
+		_def_siempre(&"resolucion", c.resolucion)
+		_def_siempre(&"encuadre", c.encuadre)
+		_def_siempre(&"elevacion", c.elevacion)
+		_def_siempre(&"giro", c.giro)
+		if _capas_definicion:
+			_def_siempre(&"mezclas_animacion", c.mezclas_animacion)
+		elif mezclas_animacion.is_empty():
 			mezclas_animacion = c.mezclas_animacion
-		ruta_sprites = c.ruta_sprites
-	zona_cuerpo = definicion.zona_cuerpo
-	if is_equal_approx(vida_max, 100.0):
-		vida_max = definicion.vida_base
-	if is_equal_approx(magia_max, 100.0):
-		magia_max = definicion.magia_base
-	if is_equal_approx(recarga_magia, 8.0):
-		recarga_magia = definicion.recarga_magia
-	if is_equal_approx(espera_recarga, 1.2):
-		espera_recarga = definicion.espera_recarga
-	if is_equal_approx(stamina_max, 100.0):
-		stamina_max = definicion.stamina_base
-	if is_equal_approx(recarga_stamina, 25.0):
-		recarga_stamina = definicion.recarga_stamina
-	if is_equal_approx(espera_stamina, 0.8):
-		espera_stamina = definicion.espera_stamina
-	if grupo_objetivos == "enemigos":
-		grupo_objetivos = definicion.grupo_objetivos
+		_def_siempre(&"ruta_sprites", c.ruta_sprites)
+		# Tramos y contactos de golpe por clip: los de la ficha se mezclan sobre
+		# los del nodo (solo cambian los clips que la ficha declara).
+		if not c.fases_golpe.is_empty():
+			var fases := fases_golpe.duplicate(true)
+			fases.merge(c.fases_golpe, true)
+			_def_siempre(&"fases_golpe", fases)
+		if not c.impactos_golpe.is_empty():
+			var impactos := impactos_golpe.duplicate(true)
+			impactos.merge(c.impactos_golpe, true)
+			_def_siempre(&"impactos_golpe", impactos)
+	_def_siempre(&"zona_cuerpo", definicion.zona_cuerpo)
+	_def_valor(&"vida_max", definicion.vida_base, 100.0)
+	_def_valor(&"magia_max", definicion.magia_base, 100.0)
+	_def_valor(&"recarga_magia", definicion.recarga_magia, 8.0)
+	_def_valor(&"espera_recarga", definicion.espera_recarga, 1.2)
+	_def_valor(&"stamina_max", definicion.stamina_base, 100.0)
+	_def_valor(&"recarga_stamina", definicion.recarga_stamina, 25.0)
+	_def_valor(&"espera_stamina", definicion.espera_stamina, 0.8)
+	_def_valor(&"grupo_objetivos", definicion.grupo_objetivos, "enemigos")
+
+
+## ¿Este personaje usa el modo de capas (la definición manda salvo valores
+## explícitos de la escena)? El héroe conserva el modo legado; `Enemigo` lo
+## activa.
+func _usa_capas_definicion() -> bool:
+	return false
+
+
+## Valor de instancia puesto por código (antes de añadir el nodo al árbol):
+## cuenta igual que uno escrito en la escena y la definición no lo pisa.
+func sobrescribir(propiedad: StringName, valor: Variant) -> void:
+	set(propiedad, valor)
+	_sobrescritas_codigo[propiedad] = true
+	_sobrescritas[propiedad] = true
+
+
+## ¿La escena escribió este campo explícitamente? Solo tiene sentido en modo
+## capas (fuera de él siempre es false).
+func sobrescrito_en_escena(propiedad: StringName) -> bool:
+	return _capas_definicion and _sobrescritas.has(propiedad)
+
+
+## Campo gobernado por la definición con un default conocido. En capas, lo
+## pone salvo que la escena lo sobrescriba; en legado, solo si el campo sigue
+## en su valor por defecto.
+func _def_valor(propiedad: StringName, valor: Variant, defecto: Variant) -> void:
+	if _capas_definicion:
+		if not _sobrescritas.has(propiedad):
+			set(propiedad, valor)
+		return
+	var actual: Variant = get(propiedad)
+	var igual: bool = is_equal_approx(float(actual), float(defecto)) \
+		if typeof(defecto) == TYPE_FLOAT else actual == defecto
+	if igual:
+		set(propiedad, valor)
+
+
+## Campo en el que la definición manda siempre (en capas, salvo que la escena
+## lo sobrescriba explícitamente).
+func _def_siempre(propiedad: StringName, valor: Variant) -> void:
+	if _capas_definicion and _sobrescritas.has(propiedad):
+		return
+	set(propiedad, valor)
+
+
+## Recoge los campos que la escena escribe explícitamente para este nodo: los
+## de la raíz de su propia escena (`scene_file_path`, sin bajar a una escena
+## de la que herede) y los que le pone la escena que lo instancia (`owner`).
+func _leer_sobrescritas() -> void:
+	_sobrescritas.clear()
+	_sobrescritas.merge(_sobrescritas_codigo)
+	# La escena propia solo cuenta si se hizo para este script (p. ej.
+	# `warrok.tscn` con `enemigo.gd`), no si es otra escena con el script cambiado.
+	if scene_file_path != "" and _escena_con_mi_script(scene_file_path):
+		_anotar_propiedades(scene_file_path, ".")
+	if owner != null and owner != self and owner.scene_file_path != "":
+		_anotar_propiedades(owner.scene_file_path, String(owner.get_path_to(self)))
+	for ignorada in [&"script", &"definicion"]:
+		_sobrescritas.erase(ignorada)
+
+
+func _escena_con_mi_script(ruta: String) -> bool:
+	var estado := _estado_escena(ruta)
+	if estado == null or estado.get_node_count() == 0:
+		return false
+	for j in estado.get_node_property_count(0):
+		if estado.get_node_property_name(0, j) == &"script":
+			return estado.get_node_property_value(0, j) == get_script()
+	return false
+
+
+func _anotar_propiedades(ruta: String, nodo: String) -> void:
+	var estado := _estado_escena(ruta)
+	if estado == null:
+		return
+	var buscado := nodo.trim_prefix("./")
+	for i in estado.get_node_count():
+		# `SceneState` da las rutas como "." (raíz) o "./Mundo/Warrok".
+		var ruta_nodo := String(estado.get_node_path(i))
+		if ruta_nodo != "." and ruta_nodo.trim_prefix("./") != buscado:
+			continue
+		if ruta_nodo == "." and buscado != ".":
+			continue
+		for j in estado.get_node_property_count(i):
+			_sobrescritas[estado.get_node_property_name(i, j)] = true
+		return
+
+
+static func _estado_escena(ruta: String) -> SceneState:
+	if _estados_escena.has(ruta):
+		return _estados_escena[ruta]
+	var escena := load(ruta) as PackedScene
+	var estado: SceneState = escena.get_state() if escena else null
+	_estados_escena[ruta] = estado
+	return estado
 
 
 ## Mapping de animaciones del personaje con fallback al héroe. Parte del
 ## mapping del enemigo (duplicado: nunca se muta el recurso original) y rellena
-## las claves que falten o estén vacías con las de `definiciones/abade.tres`.
+## las claves que falten o estén vacías con las de `definiciones/artzai.tres`.
 ##
 ## IMPORTANTE: esto solo aporta el **nombre lógico** de la animación. El cuerpo
 ## 3D comprueba `tiene(clip)` contra el AnimationPlayer del GLB; si el modelo
@@ -494,7 +595,7 @@ func _aplicar_definicion() -> void:
 func _animaciones_con_fallback(propio: Dictionary) -> Dictionary:
 	var salida: Dictionary = propio.duplicate(true)
 	if _animaciones_heroe_cache.is_empty():
-		var ficha := load("res://definiciones/abade.tres") as DefinicionPersonaje
+		var ficha := load("res://definiciones/artzai.tres") as DefinicionPersonaje
 		if ficha and ficha.cuerpo:
 			_animaciones_heroe_cache = ficha.cuerpo.animaciones_3d.duplicate(true)
 	for clave in _animaciones_heroe_cache:

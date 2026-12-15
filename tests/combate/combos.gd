@@ -6,7 +6,7 @@ var fallos := 0
 
 
 func _initialize() -> void:
-	var heroe: Node = load("res://scenes/abade.tscn").instantiate()
+	var heroe: Node = load("res://scenes/artzai.tscn").instantiate()
 	root.add_child(heroe)
 	var enemigo: Node = load("res://scenes/warrok.tscn").instantiate()
 	enemigo.global_position = Vector2(900, 620)

@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cdioaab12ks7i"
-path="res://.godot/imported/ABADEA_idle_so.png-7f24e21ea7227cddfc96064e2c13ffc2.ctex"
+path="res://.godot/imported/ARTZAI_idle_so.png-7e29d319772e7ee47edf8a2590081031.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/ABADEA/idle/ABADEA_idle_so.png"
-dest_files=["res://.godot/imported/ABADEA_idle_so.png-7f24e21ea7227cddfc96064e2c13ffc2.ctex"]
+source_file="res://assets/characters/ARTZAI/idle/ARTZAI_idle_so.png"
+dest_files=["res://.godot/imported/ARTZAI_idle_so.png-7e29d319772e7ee47edf8a2590081031.ctex"]
 
 [params]
 

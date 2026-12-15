@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Estado del abade (autoload "Estado", escena scenes/estado.tscn): PS, magia,
+## Estado del artzai (autoload "Estado", escena scenes/estado.tscn): PS, magia,
 ## stamina y nivel. La magia se gasta al lanzar rayos; la stamina, al arrancar
 ## cada golpe del combo. Ambas se rellenan solas poco a poco si no se usan.
 ##
@@ -12,7 +12,7 @@ extends CanvasLayer
 ##
 ## Todo se ajusta en el inspector de scenes/estado.tscn. Los máximos crecen con
 ## el nivel: valor = base * crecimiento ^ (nivel - 1). Las barras se alargan
-## con el máximo, para que se note que el abade es más fuerte.
+## con el máximo, para que se note que el artzai es más fuerte.
 
 const HUDJuegoScript := preload("res://scripts/hud/hud.gd")
 const PausaScript := preload("res://scripts/paneles/pausa.gd")
@@ -24,7 +24,7 @@ signal danado(cantidad: float)
 signal recurso_insuficiente(tipo: String)
 
 @export_group("Nivel")
-## Nivel del abade. Al cambiarlo se recalculan los máximos (sin perder la proporción).
+## Nivel del artzai. Al cambiarlo se recalculan los máximos (sin perder la proporción).
 @export_range(1, 99) var nivel := 1:
 	set(v):
 		var p_ps := ps / ps_max if ps_max > 0.0 else 1.0

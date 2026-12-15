@@ -61,7 +61,7 @@ func _initialize() -> void:
 
 
 func _crear_enemigo(pos: Vector2) -> Node2D:
-	var e: Node2D = load("res://scenes/abade.tscn").instantiate()
+	var e: Node2D = load("res://scenes/artzai.tscn").instantiate()
 	e.set_script(load("res://scripts/enemigo.gd"))
 	var ficha: DefinicionPersonaje = load("res://definiciones/warrok.tres").duplicate(true)
 	var ia := DefinicionIA.new()

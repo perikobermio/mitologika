@@ -14,11 +14,11 @@ func _initialize() -> void:
 	var mundo := Node2D.new()
 	mundo.name = "MundoAturdir"
 	root.add_child(mundo)
-	heroe = load("res://scenes/abade.tscn").instantiate()
+	heroe = load("res://scenes/artzai.tscn").instantiate()
 	heroe.global_position = Vector2(380, 420)
 	mundo.add_child(heroe)
 	for i in 2:
-		var e: Node2D = load("res://scenes/warrok_enemigo.tscn").instantiate()
+		var e: Node2D = load("res://scenes/warrok.tscn").instantiate()
 		e.global_position = heroe.global_position + [Vector2(-100, 60), Vector2(100, 60)][i]
 		mundo.add_child(e)
 		enemigos.append(e)

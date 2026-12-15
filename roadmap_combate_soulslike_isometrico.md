@@ -1,7 +1,7 @@
 # Roadmap de combate Soulslike isométrico — Mitologika
 
 - **Fecha de revisión:** 2026-12-14
-- **Ámbito:** Abade, Warrok, sparring de la plaza, combate compartido y base de IA enemiga.
+- **Ámbito:** Artzai, Warrok, sparring de la plaza, combate compartido y base de IA enemiga.
 - **Proyecto:** Godot 4.7; simulación de personajes en `CharacterBody2D`, modelos 3D renderizados en `SubViewport`.
 - **Documento histórico:** `roadmap_combate_soulslike_isometrico.pdf`. Este Markdown conserva sus ocho fases como referencia, pero sustituye el plan genérico por el inventario comprobado del proyecto y una propuesta de siguientes pasos.
 - **Relación con otros documentos:** `hoja_ruta.md` es la hoja viva general; `roadmap_ia_enemiga.md` desarrolla la fase IA 8; `roadmap_optimizacion.md` cubre rendimiento. El PDF de HUD (`roadmap_hud_soulslike_isometrico.pdf`) sigue siendo su fuente específica.
@@ -25,7 +25,7 @@
 4. **Distancias coherentes con el plano de juego.** La simulación y las zonas de impacto son 2D en píxeles de pantalla; los ángulos se resuelven sobre el suelo isométrico mediante `ControladorMovimiento`. No mezclar metros del modelo con unidades lógicas.
 5. **Ventajas con contrajuego.** Parry, bloqueo, rodar, magia, área y ataques no-parryables han de tener coste, riesgo y respuesta legibles. No añadir una mecánica únicamente porque aparezca en un referente.
 6. **Datos editables sin esconder el contrato.** Tiempos y zonas viven en `DefinicionAtaque`; secuencias en `DefinicionCombo`; personaje en `DefinicionPersonaje`; perfil táctico en recursos de IA. Evitar valores duplicados entre escena, ficha y script.
-7. **Alcance actual acotado.** Hoy la prueba útil es Abade contra Warrok y el sparring. No hay evidencia de balance para armas, armaduras, arquetipos o jefes aún inexistentes.
+7. **Alcance actual acotado.** Hoy la prueba útil es Artzai contra Warrok y el sparring. No hay evidencia de balance para armas, armaduras, arquetipos o jefes aún inexistentes.
 
 ### Referencias de diseño y adaptación
 
@@ -36,9 +36,9 @@ Las referencias siguientes sirven para comparar principios, no como requisitos a
 | **Curse of the Dead Gods** | Economía de stamina concisa; esquivar y parry como decisiones con riesgo y recompensa; esquiva perfecta/parry pueden sostener el recurso. | Considerar, en una fase futura, recompensa mesurada por defensa precisa; no copiar la regeneración ni la penalización del juego. El proyecto ya cobra stamina por acciones, pero no premia el parry con stamina. |
 | **Hades** | Referente de acción rápida; sus notas oficiales documentan iteración del dash y ajustes de input buffering. La importancia de leer señales es aquí una interpretación de diseño, no una regla publicada por el estudio. | Mantener entradas responsivas sin deshacer compromisos: revisar el buffer de una sola acción y las ventanas de encadenamiento, no introducir cancelación indiscriminada. |
 | **Death’s Door** | Acción isométrica con conjunto compacto de ataques y habilidades; énfasis en aprender patrones y esquivar. Su dodge no es un patrón obligatorio de i-frames universales. | Referencia para no multiplicar botones/sistemas antes de tener más enemigos. Confirmar con playtest qué amplitud de evasión necesita la composición 2.5D. |
-| **TUNIC** | Fijado de objetivo como herramienta importante de combate isométrico; el manual enseña técnicas gradualmente. | Abade ya tiene lock-on y selección direccional. Mejorar su lectura y configuración antes de añadir automatismos de cámara o selección agresiva. |
+| **TUNIC** | Fijado de objetivo como herramienta importante de combate isométrico; el manual enseña técnicas gradualmente. | Artzai ya tiene lock-on y selección direccional. Mejorar su lectura y configuración antes de añadir automatismos de cámara o selección agresiva. |
 | **UNSIGHTED** | Telegraph rojo reconocible, parry con premio de aturdimiento y libertad de rutas/equipamiento; el control de dificultad se separa del diseño base. | La señal rojo/blanco de Warrok y el parry actual ya forman una base. Reutilizar la lógica de “señal → lectura → ventana” para telegraphs nuevos; no copiar tiempos ni nivel de complejidad. |
-| **No Rest for the Wicked** | Combate de acción isométrico con peso, animaciones y movesets particulares por arma; el juego continúa en Early Access y el estudio ajusta la dificultad. | Referencia para diferenciar futuros movesets, no para añadir equipo a Abade sin contrato de datos. Registrar versión/fecha antes de tomar sus números como ejemplo: está en desarrollo activo. |
+| **No Rest for the Wicked** | Combate de acción isométrico con peso, animaciones y movesets particulares por arma; el juego continúa en Early Access y el estudio ajusta la dificultad. | Referencia para diferenciar futuros movesets, no para añadir equipo a Artzai sin contrato de datos. Registrar versión/fecha antes de tomar sus números como ejemplo: está en desarrollo activo. |
 | **Dark Souls / Elden Ring** | Acciones comprometidas, entradas almacenadas brevemente, stamina, rodar con i-frames, bloqueo/parry y ventanas de castigo. La guía oficial de Elden Ring explica que se encolan entradas y que la animación puede impedir una esquiva inmediata. | Es coherente con la máquina de acciones y buffer actuales. Mantener el buffer corto y singular, y especificar con tests cuándo una entrada guardada se ejecuta. |
 | **Sekiro** | El conflicto se puede organizar alrededor de postura: atacar y desviar acumulan presión hasta exponer al enemigo. | No equiparar el anti-stunlock actual con postura. Si se propone posture, debe diseñarse como recurso acumulable y legible, distinto de vida, aturdimiento y ventana de inmunidad. |
 | **Bloodborne** | Rally transforma una reacción defensiva en una oportunidad breve de recuperar vida atacando. | Alternativa de diseño futura, incompatible por defecto con la fantasía de defensa cauta. Evaluarla solo con datos de dificultad y recuperación, no incorporarla como expectativa. |
@@ -47,7 +47,7 @@ Las referencias siguientes sirven para comparar principios, no como requisitos a
 
 - No tomar como meta los tiempos exactos, daño, número de i-frames, costes, poise, builds o dificultad de otro juego. Son sistemas calibrados en otro movimiento, animación, cámara y densidad de enemigos.
 - Mitologika no es simulación 3D de combate: los personajes se dibujan con modelos 3D, pero movimiento, distancias, colisiones y daño se resuelven sobre `CharacterBody2D` y `Vector2`.
-- “Más opciones” no equivale automáticamente a mejor combate. La prueba debe conservar lectura, identidad del Abade y utilidad del sparring.
+- “Más opciones” no equivale automáticamente a mejor combate. La prueba debe conservar lectura, identidad del Artzai y utilidad del sparring.
 
 ---
 
@@ -55,10 +55,10 @@ Las referencias siguientes sirven para comparar principios, no como requisitos a
 
 | Área | Estado | Evidencia principal |
 |---|---|---|
-| Arquitectura por componentes y estados | ✅ | `scripts/personaje.gd`, `scripts/componentes/maquina_estados.gd`, `scenes/abade.tscn`; `tests/maquina_estados.gd`, `tests/arbol_animacion.gd`. |
-| Movimiento isométrico, orientación y colisión | ✅ | `scripts/componentes/controlador_movimiento.gd`; `tests/movimiento_camara.gd`, `tests/orientacion.gd`, `tests/colisiones.gd`. No hay altura lógica, salto jugable o gravedad. |
-| Ataques, combos y ventana de daño | ✅ | `ControladorCombate`, `Hitbox`, `DefinicionAtaque`, `DefinicionCombo`; Abade tiene `doble_tajo_y_salto`, Warrok `golpes_de_warrok`; tests de combate/combos. |
-| Compromiso, buffer y recuperación | ✅/🟡 | Acciones comprometidas y buffer de una pulsación ✅; excepción intencional al encadenar el tercer golpe del Abade. No hay buffer de comandos completo ni ventanas configurables de cancelación. |
+| Arquitectura por componentes y estados | ✅ | `scripts/personaje.gd`, `scripts/componentes/maquina_estados.gd`, `scenes/artzai.tscn`; `tests/movimiento/maquina_estados.gd`, `tests/movimiento/arbol_animacion.gd`. |
+| Movimiento isométrico, orientación y colisión | ✅ | `scripts/componentes/controlador_movimiento.gd`; `tests/escenas/movimiento_camara.gd`, `tests/movimiento/orientacion.gd`, `tests/escenas/colisiones.gd`. No hay altura lógica, salto jugable o gravedad. |
+| Ataques, combos y ventana de daño | ✅ | `ControladorCombate`, `Hitbox`, `DefinicionAtaque`, `DefinicionCombo`; Artzai tiene `doble_tajo_y_salto`, Warrok `golpes_de_warrok`; tests de combate/combos. |
+| Compromiso, buffer y recuperación | ✅/🟡 | Acciones comprometidas y buffer de una pulsación ✅; excepción intencional al encadenar el tercer golpe del Artzai. No hay buffer de comandos completo ni ventanas configurables de cancelación. |
 | Stamina, bloqueo, parry y esquiva | ✅/🟡 | Costes, guardia direccional, ventanas de parry, i-frames durante toda la voltereta. No hay postura/guard break graduada ni subdivisión temporal de i-frames. |
 | Target lock | ✅/🟡 | Fijar, cambiar por botón/stick, marcador, barra y relevo al morir ✅; selección es por distancia o dirección de stick, no por una evaluación táctica configurable. |
 | IA de Warrok | ✅ en el árbol actual / 🟡 en alcance | Percepción, memoria, navegación, spacing, guardia, esquiva, selector por utilidad, cadenas y slots/tokens. Repertorio real solo Warrok; faltan poise, roles funcionales, jefes y varias fases de IA. |
@@ -69,7 +69,7 @@ Las referencias siguientes sirven para comparar principios, no como requisitos a
 
 ### Hallazgo de discrepancia documental
 
-- La introducción y el apartado de “lo que la IA actual no hace” de `roadmap_ia_enemiga.md` aún describen un cerebro legado que siempre usa el primer ataque y carece de coordinación. En cambio, sus pasos 4–5 de 8.3 y el árbol actual contienen `SelectorAtaque`, `PerfilAtaqueIA`, cadenas de Warrok y reserva de token; `tests/ia_seleccion_ataque.gd` y `tests/ia_combos_enemigos.gd` lo verifican. La tabla de fases 8.4–8.10 sigue pendiente. Esta lectura se limita a este roadmap nuevo; no he editado `roadmap_ia_enemiga.md` ni `hoja_ruta.md`.
+- La introducción y el apartado de “lo que la IA actual no hace” de `roadmap_ia_enemiga.md` aún describen un cerebro legado que siempre usa el primer ataque y carece de coordinación. En cambio, sus pasos 4–5 de 8.3 y el árbol actual contienen `SelectorAtaque`, `PerfilAtaqueIA`, cadenas de Warrok y reserva de token; `tests/ia/ia_seleccion_ataque.gd` y `tests/ia/ia_combos_enemigos.gd` lo verifican. La tabla de fases 8.4–8.10 sigue pendiente. Esta lectura se limita a este roadmap nuevo; no he editado `roadmap_ia_enemiga.md` ni `hoja_ruta.md`.
 - El PDF original plantea movimiento 3D, `CharacterBody3D` y una hitbox `Area3D` sugerida. El código real usa un mundo de juego 2D con `CharacterBody2D`, geometría de ataque computada contra `DefinicionZona` y cuerpos 3D presentacionales. El documento presente sigue la arquitectura implementada.
 
 ---
@@ -80,42 +80,42 @@ Las referencias siguientes sirven para comparar principios, no como requisitos a
 
 | Mecánica | Estado y contrato actual | Archivos / cobertura |
 |---|---|---|
-| Movimiento sobre plano isométrico | ✅ Entrada `Vector2`, movimiento en píxeles de pantalla y conversión suelo/pantalla con `ISO = 0.5`. El Abade conserva velocidad uniforme sobre suelo; Warrok aplica perspectiva por profundidad. | `scripts/componentes/controlador_movimiento.gd`, `scripts/personaje.gd`, `tests/movimiento_camara.gd`, `tests/ritmo_vertical.gd`. |
-| Aceleración/frenado | ✅ `tiempo_aceleracion`/`tiempo_frenado` en `DefinicionMovimiento`; la velocidad real se conserva para transiciones. | `tests/aceleracion.gd`, `tests/locomocion.gd`. |
-| Orientación libre / lock | ✅ 360° lógica; el modelo sigue el ángulo del controlador. En un ataque normal se conserva la dirección comprometida; la IA puede corregir dentro de arco/tiempo limitados. | `ControladorMovimiento`, `ControladorCombate`; `tests/orientacion.gd`, `tests/ia_compromiso_ataque.gd`. |
-| Locomoción y acciones separadas | ✅ `MaquinaEstados` mantiene locomoción y acción; interrupciones `hurt`, `aturdido`, `die` tienen prioridad. La raíz avanza componentes en orden fijo. | `maquina_estados.gd`, `personaje.gd`; `tests/maquina_estados.gd`, `tests/interrupciones.gd`. |
-| Salto y niveles de altura | ⬜ El tercer golpe de Abade puede elevar el modelo visualmente; hitbox y cuerpo lógico siguen en suelo. No hay altura lógica, gravedad o estados de caída/aterrizaje. | `hoja_ruta.md` §1.4 y `scenes/abade.tscn`; falta una decisión de diseño. |
-| Cámara al fijar | 🟡 Cámara estable, pixelada y con límites; lock-on no reencuadra específicamente al objetivo. Temblor existe como feedback puntual. | `scripts/camara.gd`; `tests/camara.gd`, `tests/movimiento_camara.gd`. |
+| Movimiento sobre plano isométrico | ✅ Entrada `Vector2`, movimiento en píxeles de pantalla y conversión suelo/pantalla con `ISO = 0.5`. El Artzai conserva velocidad uniforme sobre suelo; Warrok aplica perspectiva por profundidad. | `scripts/componentes/controlador_movimiento.gd`, `scripts/personaje.gd`, `tests/escenas/movimiento_camara.gd`, `tests/movimiento/ritmo_vertical.gd`. |
+| Aceleración/frenado | ✅ `tiempo_aceleracion`/`tiempo_frenado` en `DefinicionMovimiento`; la velocidad real se conserva para transiciones. | `tests/movimiento/aceleracion.gd`, `tests/movimiento/locomocion.gd`. |
+| Orientación libre / lock | ✅ 360° lógica; el modelo sigue el ángulo del controlador. En un ataque normal se conserva la dirección comprometida; la IA puede corregir dentro de arco/tiempo limitados. | `ControladorMovimiento`, `ControladorCombate`; `tests/movimiento/orientacion.gd`, `tests/ia/ia_compromiso_ataque.gd`. |
+| Locomoción y acciones separadas | ✅ `MaquinaEstados` mantiene locomoción y acción; interrupciones `hurt`, `aturdido`, `die` tienen prioridad. La raíz avanza componentes en orden fijo. | `maquina_estados.gd`, `personaje.gd`; `tests/movimiento/maquina_estados.gd`, `tests/combate/interrupciones.gd`. |
+| Salto y niveles de altura | ⬜ El tercer golpe de Artzai puede elevar el modelo visualmente; hitbox y cuerpo lógico siguen en suelo. No hay altura lógica, gravedad o estados de caída/aterrizaje. | `hoja_ruta.md` §1.4 y `scenes/artzai.tscn`; falta una decisión de diseño. |
+| Cámara al fijar | 🟡 Cámara estable, pixelada y con límites; lock-on no reencuadra específicamente al objetivo. Temblor existe como feedback puntual. | `scripts/camara.gd`; `tests/escenas/camara.gd`, `tests/escenas/movimiento_camara.gd`. |
 
 ### 3.2 Ataques, combos y movesets
 
 - **Datos actuales:** `DefinicionAtaque` define `id`, animación, `dano`, `coste_stamina`, `zona`, `anticipacion`, `activo`, `recuperacion`, `curva_carga`, `parryable`, `parry_inicio`, `parry_duracion`, alias legados, telegraph, propiedades de onda/efecto y seguimiento. `DefinicionCombo` agrupa ataques, escala de daño y recuperación final.
-- **Abade:** `definiciones/abade.tres` declara el combo `doble_tajo_y_salto`: primer tajo 18 de daño / 10 stamina; segundo 22 / 12; remate 30 / 25 y escala de daño 1,2. `attack3_simple` hace 26 / 12 sin la onda del remate. Las duraciones estándar son respectivamente `0,35 + 0,10 + 0,15 s`, `0,30 + 0,12 + 0,30 s`, `0,45 + 0,12 + 0,75 s` y `0,30 + 0,12 + 0,30 s`.
+- **Artzai:** `definiciones/artzai.tres` declara el combo `doble_tajo_y_salto`: primer tajo 18 de daño / 10 stamina; segundo 22 / 12; remate 30 / 25 y escala de daño 1,2. `attack3_simple` hace 26 / 12 sin la onda del remate. Las duraciones estándar son respectivamente `0,35 + 0,10 + 0,15 s`, `0,30 + 0,12 + 0,30 s`, `0,45 + 0,12 + 0,75 s` y `0,30 + 0,12 + 0,30 s`.
 - **Warrok:** los ataques definidos tienen startup/active/recovery `0,50/0,12/0,35 s`, `0,60/0,15/0,45 s` y `0,60/0,12/0,40 s`. El tercero no admite parry. La ficha de IA puede elegir perfiles y combina 1→2 o 1→2→3.
 - **Referencias de escenas:** `scenes/warrok.tscn` es el sparring estático; `scenes/warrok_enemigo.tscn`, el enemigo móvil. Las pruebas de la plaza pueden resolver `Mundo/Warrok2` o `Mundo/Warrok` según la escena cargada; `Warrok2` no es una ficha nueva de personaje.
 - **Ventana activa:** el cuerpo anuncia contacto según el tiempo del clip retimado; el controlador abre una ventana corta, muestrea la hitbox y recuerda objetivos ya alcanzados para no duplicar daño durante el barrido. El test debe cubrir duración, duplicados, paredes, zona y hurtbox.
 - **Fases:** con ventanas estándar, startup + active + recovery son segundos; `Cuerpo3D` retima la animación y sincroniza golpe con señales. Compatibilidad mantiene datos legados basados en `retardo`, `ventana_golpe` o fracciones de clip.
-- **Movesets:** hay secuencias propias de Abade y Warrok, así como animaciones de ataque diferenciadas. No hay clase/recurso de `Arma`, equipamiento que sustituya moveset, cadenas de entrada múltiples por arma ni repertorio de modelos/arquetipos. No documentar “sistema de armas” como implementado.
+- **Movesets:** hay secuencias propias de Artzai y Warrok, así como animaciones de ataque diferenciadas. No hay clase/recurso de `Arma`, equipamiento que sustituya moveset, cadenas de entrada múltiples por arma ni repertorio de modelos/arquetipos. No documentar “sistema de armas” como implementado.
 
 ### 3.3 Compromiso, cancelación y buffer
 
 - ✅ Ataques y acciones se procesan por la máquina de estados. Recibir daño, aturdimiento y muerte puede interrumpir; no hay cancel libre a voltereta/parry durante ataque.
-- ✅ `BufferEntrada` mantiene **una última pulsación** y su dirección de rodada durante `buffer_ventana` (Abade: 0,18 s). Se puede restaurar si la acción no arrancó. Incluye ataque, parry, rodada, poción y magia.
+- ✅ `BufferEntrada` mantiene **una última pulsación** y su dirección de rodada durante `buffer_ventana` (Artzai: 0,18 s). Se puede restaurar si la acción no arrancó. Incluye ataque, parry, rodada, poción y magia.
 - ✅ Una pulsación de ataque durante la rodada puede pedir una estocada posterior; no cancela la rodada.
-- ✅ Abade requiere mantener 0,35 s la tercera pulsación para el remate de poder; un click breve usa la variante corta si existe. El segundo→tercero tiene un atajo de recuperación intencional; no es cancelación general.
+- ✅ Artzai requiere mantener 0,35 s la tercera pulsación para el remate de poder; un click breve usa la variante corta si existe. El segundo→tercero tiene un atajo de recuperación intencional; no es cancelación general.
 - ✅ Las cadenas de IA esperan a que termine el ataque entero, incluida su recuperación. El objetivo debe seguir vivo, visible y en el rango/ángulo del siguiente ataque.
 - 🟡 No hay `startup_cancel`, `active_cancel`, `recovery_cancel`, lista de cancelaciones por ataque, buffer independiente por botón, ni command buffer con prioridades. No añadir sin decidir qué exige el jugador y cómo se evita que se reejecute una entrada caducada.
 
 ### 3.4 Stamina
 
 - ✅ El héroe usa el autoload `Estado` como fuente de verdad; enemigos usan estadística local. Se controla coste, máximo, recarga y espera de regeneración.
-- ✅ Costes del Abade: ataques por `DefinicionAtaque`; parry 8; bloqueo al recibir golpe 10; voltereta 25. Bloqueo con stamina insuficiente rompe la guardia y pasa daño completo; la guardia detiene la regeneración del héroe. Una acción no arranca si no puede pagar coste.
+- ✅ Costes del Artzai: ataques por `DefinicionAtaque`; parry 8; bloqueo al recibir golpe 10; voltereta 25. Bloqueo con stamina insuficiente rompe la guardia y pasa daño completo; la guardia detiene la regeneración del héroe. Una acción no arranca si no puede pagar coste.
 - 🟡 No existe el estado mecánico de **stamina vacía / agotamiento** con recuperación forzada, animación o ventana de vulnerabilidad específica. No se ha medido el balance del ciclo de regeneración frente a la duración de ataques.
 - ⬜ No hay modificadores de stamina por arma, peso, armadura, carga o equipamiento; tampoco un presupuesto de stamina compartido por cualquier nueva habilidad.
 
 ### 3.5 Bloqueo, parry y guard break
 
-- ✅ Bloqueo del Abade cubre arco frontal configurable (por defecto 180°), reduce daño (por defecto 80%), cobra stamina en impacto y puede andar a velocidad reducida. Guardia persistente mientras el botón siga presionado; correr con dirección la suelta. Un golpe trasero o falta de stamina rompe la guardia y pasa daño completo.
+- ✅ Bloqueo del Artzai cubre arco frontal configurable (por defecto 180°), reduce daño (por defecto 80%), cobra stamina en impacto y puede andar a velocidad reducida. Guardia persistente mientras el botón siga presionado; correr con dirección la suelta. Un golpe trasero o falta de stamina rompe la guardia y pasa daño completo.
 - ✅ Parry del jugador dura 0,45 s como acción, cuesta 8 y la ventana fija del defensor va de 0,06 a 0,24 s desde la pulsación. Acertar anula el golpe, aturde al atacante 2,2 s y libera respuesta; fallar deja al personaje expuesto. Mantener bloqueo vuelve a la guardia tras éxito.
 - ✅ La ventana de ataque puede declarar `parry_inicio` + `parry_duracion`, recortada al contacto; hay compatibilidad con `ventana_parry` y fallback a ventana del defensor. Por ejemplo, Warrok 1 y 2: `[0,37, 0,50]` y `[0,46, 0,60]`; Warrok 3: no parryable. `AjustesEnemigo` ofrece ventana por defecto del arquetipo y señal visual opcional.
 - ✅ Señales visuales: telegraph blanco cuando admite parry, rojo cuando no (sin tinte azul en la ventana: esa ayuda visual se eliminó). No se verificó sonido asociado.
@@ -134,12 +134,12 @@ Las referencias siguientes sirven para comparar principios, no como requisitos a
 - ✅ Fijar objetivo cercano/visible o alertado, cambiar siguiente/anterior y cambiar por flick del stick derecho; orientación instantánea al fijar; indicador en mundo; objetivo se releva si muere/desaparece.
 - 🟡 La adquisición es por cercanía ordenada; la dirección de stick selecciona por producto angular; no hay puntaje Inspector por visibilidad, amenaza, distancia útil, ángulo de pantalla, boss-priority o estabilidad de selección.
 - ✅ El modo de fijado mantiene al objetivo aunque se oculte; la detección inicial exige que esté en pantalla y visible o alertado. No pierde lock automáticamente al salir de vista.
-- 🟡 `Camara` sigue al Abade, no compone una cámara de combate alrededor de él y el target. La opción de encuadre dinámico queda pendiente.
+- 🟡 `Camara` sigue al Artzai, no compone una cámara de combate alrededor de él y el target. La opción de encuadre dinámico queda pendiente.
 
 ### 3.8 Hitboxes, hurtboxes y colisiones
 
 - ✅ `Hitbox` evalúa círculos, conos o rectángulos definidos en `DefinicionZona`; `Hurtbox` lleva una zona de cuerpo. Los ataques son geometría de datos, no `Area3D`. Evitan duplicados durante un ataque y consultan línea de visión contra `Capas.MUNDO`.
-- ✅ El cuerpo lógico usa cápsula horizontal 2:1, mundo sin alturas y máscaras `MUNDO`, `HEROE`, `ENEMIGOS`; `tests/colisiones.gd` y `tests/distancias_perspectiva.gd` fijan contratos.
+- ✅ El cuerpo lógico usa cápsula horizontal 2:1, mundo sin alturas y máscaras `MUNDO`, `HEROE`, `ENEMIGOS`; `tests/escenas/colisiones.gd` y `tests/movimiento/distancias_perspectiva.gd` fijan contratos.
 - 🟡 Rectángulos de hurtbox se aproximan con círculo envolvente; `DefinicionZona` solo contempla círculo, cono y rectángulo. No hay puntos de golpe por hueso, hitbox real de arma, hitbox por varias partes ni daño separado por altura.
 - ⬜ No hay protocolo genérico de ataques multigolpe que reinicie objetivos alcanzados por intervalo, ataques con múltiples frames/ventanas separadas, proyectiles o hitboxes persistentes reutilizables, salvo efectos concretos.
 
@@ -154,14 +154,14 @@ Las referencias siguientes sirven para comparar principios, no como requisitos a
 ### 3.10 Poise/postura y guard break acumulable
 
 - ⬜ No hay medidor de poise o postura, daño de postura, regeneración de postura, umbral de stagger, ventana de riposte, hiperarmadura funcional o ruptura escalonada de guardia.
-- 🟡 `tests/ia_poise.gd` comprueba la ventana anti-stunlock post-hit, no una barra de poise. El nombre del test no debe confundirse con mecánica de Sekiro/Elden Ring.
-- **Decisión necesaria antes de implementar:** elegir si el stat aplica a Abade, enemigos, ambos; si solo resiste interrupción, o acumula para postura-break; cómo se recupera; si bloqueo/parry consumen/cambian esa barra y qué feedback/HUD requiere. Mantener estas opciones abiertas hasta aprobación.
+- 🟡 `tests/ia/ia_poise.gd` comprueba la ventana anti-stunlock post-hit, no una barra de poise. El nombre del test no debe confundirse con mecánica de Sekiro/Elden Ring.
+- **Decisión necesaria antes de implementar:** elegir si el stat aplica a Artzai, enemigos, ambos; si solo resiste interrupción, o acumula para postura-break; cómo se recupera; si bloqueo/parry consumen/cambian esa barra y qué feedback/HUD requiere. Mantener estas opciones abiertas hasta aprobación.
 
 ### 3.11 Magia, pociones, estados, equipo y progresión
 
 | Sistema | Estado real |
 |---|---|
-| Magia de Abade | ✅ Un `DefinicionMagia` de tipo rayo: carga, coste de maná, retardo, canalización con gasto, giro/apuntado y atracción visual/daño al objetivo. Usa `ControladorRayo`; tests `invocacion`, `rayo_carga`, `rayo_dano`, `rayo_iman`. Es una implementación específica del Abade, no un framework de varias escuelas. |
+| Magia de Artzai | ✅ Un `DefinicionMagia` de tipo rayo: carga, coste de maná, retardo, canalización con gasto, giro/apuntado y atracción visual/daño al objetivo. Usa `ControladorRayo`; tests `invocacion`, `rayo_carga`, `rayo_dano`, `rayo_iman`. Es una implementación específica del Artzai, no un framework de varias escuelas. |
 | Efectos mágicos de datos | 🟡 `DefinicionMagia` expone tipo, coste, duración, efecto, alcance/daño e imán; `ControladorMagia` instancia un efecto genérico, pero no se verificó un conjunto de proyectil y área genéricos listos para juego. |
 | Poción | ✅ Acción `pocima`, clip `item`, 2 s por defecto; al terminar cura toda la vida. El sistema no tiene cantidad/uso en inventario ni cooldown de consumible. El héroe mantiene la acción al recibir daño, por lo que curarse durante una animación larga requiere un riesgo definido en playtest. |
 | Estados elementales | ⬜ No hay acumulación de veneno, fuego, sangrado, congelación, resistencia elemental o duración de estados.
@@ -208,7 +208,7 @@ Las referencias siguientes sirven para comparar principios, no como requisitos a
 
 ### Precedencia y responsabilidad
 
-- Abade: `definiciones/abade.tres` trae `DefinicionPersonaje` y subrecursos de ataques/combos; `scenes/abade.tscn` aporta overrides de modelo/inspector; `Jugador` resuelve input.
+- Artzai: `definiciones/artzai.tres` trae `DefinicionPersonaje` y subrecursos de ataques/combos; `scenes/artzai.tscn` aporta overrides de modelo/inspector; `Jugador` resuelve input.
 - Warrok: `definiciones/warrok.tres` referencia `definiciones/ia/warrok.tres`; `scenes/warrok.tscn` es el sparring (`estatico = true`, `sparring = true`), `scenes/warrok_enemigo.tscn` la variante móvil.
 - Parámetros de `AjustesEnemigo`: instancia de escena > recurso IA > defaults. Parámetros de `DefinicionAtaque` pueden ser sobreescritos en Inspector por el cuerpo/personaje para las fases de clip.
 - `ControladorCombate` no lee input. `Jugador` consume el buffer; `Enemigo` decide su objetivo/ataque; la máquina de estados autoriza la transición.
@@ -264,11 +264,11 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 
 **Sistemas/archivos:** `AGENTS.md`, `hoja_ruta.md`, `roadmap_ia_enemiga.md`, `scripts/`, `definiciones/`, `scenes/`, `tests/`.
 
-**Aceptación:** proyecto carga sin error; tests relevantes de combate/defensa/IA pasan; el estado del árbol queda distinguido del estado commiteado; revisión visual de Abade/Warrok no se reemplaza por resultado headless.
+**Aceptación:** proyecto carga sin error; tests relevantes de combate/defensa/IA pasan; el estado del árbol queda distinguido del estado commiteado; revisión visual de Artzai/Warrok no se reemplaza por resultado headless.
 
-**Tests existentes recomendados:** `tests/combate.gd`, `tests/combos.gd`, `tests/dano_combo.gd`, `tests/buffer.gd`, `tests/parry_ventana_tiempo.gd`, `tests/parry_ventana_enemigo.gd`, `tests/ia_seleccion_ataque.gd`, `tests/ia_combos_enemigos.gd`, `tests/colisiones.gd`, `godot --headless --path . --quit`.
+**Tests existentes recomendados:** `tests/combate/combate.gd`, `tests/combate/combos.gd`, `tests/combate/dano_combo.gd`, `tests/combate/buffer.gd`, `tests/combate/parry_ventana_tiempo.gd`, `tests/combate/parry_ventana_enemigo.gd`, `tests/ia/ia_seleccion_ataque.gd`, `tests/ia/ia_combos_enemigos.gd`, `tests/escenas/colisiones.gd`, `godot --headless --path . --quit`.
 
-### Fase 1 — Resolver consistencia del combate de Abade (P0)
+### Fase 1 — Resolver consistencia del combate de Artzai (P0)
 
 **Objetivo:** fijar como contrato las ventanas/animación/entrada del moveset actual antes de añadir ataques.
 
@@ -276,17 +276,17 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 |---|---|
 | Attack startup/active/recovery por `DefinicionAtaque` | ✅ |
 | Impacto sincronizado al clip/ventana activa, una resolución por objetivo y golpe | ✅ |
-| Secuencia Abade 1→2→3 + tercer golpe corto y umbral de mantener | ✅ |
+| Secuencia Artzai 1→2→3 + tercer golpe corto y umbral de mantener | ✅ |
 | Buffer de una entrada, vigencia de 0,18 s, restauración si no arranca | ✅ |
 | Documentar explícitamente la excepción de combo que adelanta el tercer golpe respecto a recovery | ✅ documentada en este roadmap y `hoja_ruta.md` |
 | Medir con playtest la diferencia entre anticipación, frames de contacto y recovery percibida | ⬜ |
 | Revisar que ajuste Inspector/ficha/clip no cause tres fuentes temporales divergentes | 🟡 |
 
-**Sistemas/archivos candidatos:** `scripts/componentes/controlador_combate.gd`, `scripts/componentes/buffer_entrada.gd`, `scripts/cuerpo_3d.gd`, `scripts/definiciones/definicion_ataque.gd`, `scripts/definiciones/definicion_combo.gd`, `definiciones/abade.tres`, `scenes/abade.tscn`.
+**Sistemas/archivos candidatos:** `scripts/componentes/controlador_combate.gd`, `scripts/componentes/buffer_entrada.gd`, `scripts/cuerpo_3d.gd`, `scripts/definiciones/definicion_ataque.gd`, `scripts/definiciones/definicion_combo.gd`, `definiciones/artzai.tres`, `scenes/artzai.tscn`.
 
 **Aceptación:** para cada golpe del combo, el test mide instante de entrada, instante de hitbox, ventana de daño, coste, recovery y transición; buffer no duplica ni ejecuta órdenes caducadas; la excepción del tercer golpe solo afecta al eslabón autorizado.
 
-**Tests existentes:** `tests/fase3_ataque.gd`, `tests/combos.gd`, `tests/dano_combo.gd`, `tests/tercer_golpe.gd`, `tests/buffer.gd`, `tests/ataques_fijos.gd`, `tests/ataque_tras_rodar.gd`, `tests/estelas_brute.gd`.
+**Tests existentes:** `tests/combate/fase3_ataque.gd`, `tests/combate/combos.gd`, `tests/combate/dano_combo.gd`, `tests/combate/tercer_golpe.gd`, `tests/combate/buffer.gd`, `tests/combate/ataques_fijos.gd`, `tests/combate/ataque_tras_rodar.gd`, `tests/combate/estelas_brute.gd`.
 
 ### Fase 2 — Completar y medir el feedback de impacto (P1)
 
@@ -303,7 +303,7 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 | Números de daño/feedback de barra para combo o enemigos | ⬜ No están en el scope visual actual |
 | Prueba de legibilidad sin color como canal único (tamaño, noche, modelos diferentes) | 🟡 |
 
-**Sistemas/archivos candidatos:** `scripts/componentes/controlador_combate.gd`, `scripts/cuerpo_3d.gd`, `scripts/efectos/destello_telegrafia.gd`, `scripts/efectos/estela_viento.gd`, `scripts/camara.gd`, `scripts/hud/`, `tests/ia_telegrafia.gd`, `tests/estelas_brute.gd`.
+**Sistemas/archivos candidatos:** `scripts/componentes/controlador_combate.gd`, `scripts/cuerpo_3d.gd`, `scripts/efectos/destello_telegrafia.gd`, `scripts/efectos/estela_viento.gd`, `scripts/camara.gd`, `scripts/hud/`, `tests/ia/ia_telegrafia.gd`, `tests/combate/estelas_brute.gd`.
 
 **Aceptación:** primero definir en una revisión de diseño si hitstop y SFX son necesarios; si se aprueban, no cambian el instante real de daño, parry, hitbox ni animación lógica; pruebas separan evento de daño de su decoración visual; una captura/manual valida claridad sobre el fondo oscuro.
 
@@ -331,7 +331,7 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 
 **Aceptación:** tests de daño bloqueado/frontal/trasero, stamina insuficiente, rotura, interrupción e inmunidad temporal; si se crea postura, probar acumulación, decaimiento, ruptura y castigo por separado; el test actual `ia_poise.gd` conserva su nombre solo por compatibilidad y no valida posture.
 
-**Tests existentes:** `tests/bloqueo.gd`, `tests/bloqueo_direccional.gd`, `tests/bloqueo_direccional_dano.gd`, `tests/stamina_defensa.gd`, `tests/stamina_guardia.gd`, `tests/ia_poise.gd`, `tests/parry.gd`, `tests/parry_bloqueo.gd`, `tests/interrupciones.gd`.
+**Tests existentes:** `tests/combate/bloqueo.gd`, `tests/combate/bloqueo_direccional.gd`, `tests/combate/bloqueo_direccional_dano.gd`, `tests/combate/stamina_defensa.gd`, `tests/combate/stamina_guardia.gd`, `tests/ia/ia_poise.gd`, `tests/combate/parry.gd`, `tests/combate/parry_bloqueo.gd`, `tests/combate/interrupciones.gd`.
 
 **Cobertura nueva propuesta (nombres por decidir):** rotura de guardia tras stamina agotada, recuperación de posture y ataque con hiperarmadura efectiva.
 
@@ -354,7 +354,7 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 
 **Aceptación:** cada ataque declara una respuesta practicable; variar una respuesta altera riesgo/beneficio sin que Warrok reaccione a `Input`; atacar fuera de visión/alcance/ángulo no causa daño; rodar temprano/tarde se demuestra con timing real; no activar poderes de perfil que no están implementados.
 
-**Tests existentes:** `tests/rodar_direccion.gd`, `tests/parry_ventana_tiempo.gd`, `tests/ia_compromiso_ataque.gd`, `tests/ia_seleccion_ataque.gd`, `tests/ia_telegrafia.gd`, `tests/ia_esquiva.gd`.
+**Tests existentes:** `tests/movimiento/rodar_direccion.gd`, `tests/combate/parry_ventana_tiempo.gd`, `tests/ia/ia_compromiso_ataque.gd`, `tests/ia/ia_seleccion_ataque.gd`, `tests/ia/ia_telegrafia.gd`, `tests/ia/ia_esquiva.gd`.
 
 ### Fase 5 — IA en grupo y arquetipos reales (P2)
 
@@ -375,13 +375,13 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 
 **Aceptación:** con varios enemigos del mismo encuentro, los que esperan conservan movimiento/lectura; se liberan tokens tras muerte, interrupción, cambio de objetivo y fin de combo; pruebas deterministas con semilla y casos móviles/estáticos; ningún “arquero/bruto/jefe” se considera listo hasta tener modelo, clips, datos y test de integración.
 
-**Tests existentes:** `tests/ia_grupo_tokens.gd`, `tests/ia_spacing.gd`, `tests/ia_navegacion.gd`, `tests/ia_desatasco.gd`, `tests/ia_leash.gd`, `tests/ia_alerta_aliados.gd`, `tests/sparring_estatico.gd`, `tests/sparring.gd`.
+**Tests existentes:** `tests/ia/ia_grupo_tokens.gd`, `tests/ia/ia_spacing.gd`, `tests/ia/ia_navegacion.gd`, `tests/ia/ia_desatasco.gd`, `tests/ia/ia_leash.gd`, `tests/ia/ia_alerta_aliados.gd`, `tests/sparring_estatico.gd`, `tests/personajes/sparring.gd`.
 
 **Tests futuros sugeridos:** roles, oleadas, timeout/recovery de tokens y stress; nombres a decidir al definir esos contratos.
 
 ### Fase 6 — Movesets, equipo y atributos (P2, dependiente de diseño de progresión)
 
-**Objetivo:** convertir el modelo único actual de Abade/Warrok en una progresión de combate si el juego lo requiere.
+**Objetivo:** convertir el modelo único actual de Artzai/Warrok en una progresión de combate si el juego lo requiere.
 
 | Punto | Estado |
 |---|---|
@@ -397,7 +397,7 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 
 **Sistemas candidatos:** `DefinicionPersonaje`, `DefinicionAtaque`, `DefinicionCombo`, `DefinicionMovimiento`, `DefinicionMagia`, `scripts/estado.gd`, HUD/paneles, tests de combate y nuevas pruebas de guardado/datos si se aprueba persistencia.
 
-**Aceptación:** comparar dos movesets del mismo Abade sin duplicar la raíz de personaje; test de referencia/escala de daño por estadística, costes, equipo ausente y cambio de arma; HUD informa recursos/atajo correctamente y no toma decisiones de combate.
+**Aceptación:** comparar dos movesets del mismo Artzai sin duplicar la raíz de personaje; test de referencia/escala de daño por estadística, costes, equipo ausente y cambio de arma; HUD informa recursos/atajo correctamente y no toma decisiones de combate.
 
 ### Fase 7 — Jefe, dificultad, accesibilidad y cierre (P3)
 
@@ -422,8 +422,8 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 ## 7. Riesgos y deuda técnica
 
 1. **Tiempos duplicados.** `DefinicionAtaque` permite startup/active/recovery y alias de datos anteriores; `Cuerpo3D` además mapea contacto/tramo del clip. Si se ajusta un valor sin conocer qué camino lo consume, el clip, la hitbox y el parry pueden divergir.
-2. **Invulnerabilidad demasiado amplia.** Abade es invulnerable durante todo `roll`; Warrok agrega anti-stunlock corto. Ambos son decisiones visibles de diseño; no inferir que sean los i-frames finales.
-3. **“Poise” mal nombrada.** `tests/ia_poise.gd` verifica anti-stunlock de Warrok. Implementar postura sin distinguir las dos cosas provocaría deuda en datos, tests, HUD y balance.
+2. **Invulnerabilidad demasiado amplia.** Artzai es invulnerable durante todo `roll`; Warrok agrega anti-stunlock corto. Ambos son decisiones visibles de diseño; no inferir que sean los i-frames finales.
+3. **“Poise” mal nombrada.** `tests/ia/ia_poise.gd` verifica anti-stunlock de Warrok. Implementar postura sin distinguir las dos cosas provocaría deuda en datos, tests, HUD y balance.
 4. **Campo de datos no ejecutado.** `hiperarmadura`, `interrumpible` u otros campos preparados pueden parecer promesas de diseño. Antes de usarlos, comprobar su lectura efectiva, su precedencia y el resultado de tests.
 5. **Recursos modificables compartidos.** Escenas y tests pueden cambiar en runtime recursos `.tres` cargados; evitar que un test o ajuste de depuración cambie silenciosamente las demás instancias.
 6. **Daño sin capas RPG.** Daño base y bloqueo son simples; una futura capa de armas/resistencias debe mantener daño estable y evitar que el HUD, efecto o IA resuelvan daño por duplicado.
@@ -440,7 +440,7 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 2. ¿La rodada debe conservar i-frames durante todo el clip o exponer `roll_iframe_inicio`/`roll_iframe_fin` por acción?
 3. ¿El jugador tendrá guard-break separado de `hurt`, y qué recompensa/castigo abre?
 4. ¿Añadir hitstop, sonidos de impacto y sonido de aviso? ¿Qué intensidad y opción de reducción pide el estilo pixel art?
-5. ¿La magia y la poción son habilidades de Abade o se proyecta una economía de recursos/inventario general?
+5. ¿La magia y la poción son habilidades de Artzai o se proyecta una economía de recursos/inventario general?
 6. ¿Hay progresión por arma/armadura? Si sí, primero aprobar contrato de datos, ranuras, persistencia y balance.
 7. ¿El target lock debe cambiar la cámara, o basta el indicador y la orientación actuales? ¿Qué sucede al salir el objetivo de pantalla?
 8. ¿La IA adopta un `DirectorEnemigos` central cuando exista un encuentro real con varios enemigos, o se conserva el sistema local actual?
@@ -453,7 +453,7 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 
 1. Mantener esta versión como mapa de requisitos; no avanzar fases sin decisión del usuario.
 2. Al cerrar el trabajo actual de IA, reconciliar la introducción/resumen de `roadmap_ia_enemiga.md` con sus pasos 4–5 ya presentes en código y tests.
-3. Ejecutar regresión de combate/defensa/IA en un árbol de trabajo limpio y capturar Abade contra Warrok desde 8 rumbos; revisar timing, ataque corto/largo, parry, rodada y bloqueo.
+3. Ejecutar regresión de combate/defensa/IA en un árbol de trabajo limpio y capturar Artzai contra Warrok desde 8 rumbos; revisar timing, ataque corto/largo, parry, rodada y bloqueo.
 4. Decidir primero si hace falta posture real. No abrir una fase de poise por el nombre del test.
 5. Priorizar feedback de impacto y solidez de tiempos antes de sistema de armas o jefe.
 6. Si se aprueban hitstop/audio o rediseño de telegraph, coordinar con `heroe`, `efectos`, `ia` y `hud`; este documento no autoriza a esos agentes a cambiar sus sistemas.
@@ -466,11 +466,11 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 
 - `AGENTS.md` — arquitectura, responsables, ejecución de tests y estado real de la escena.
 - `roadmap_combate_soulslike_isometrico.pdf` — texto extraído completo con `pdftotext -layout`.
-- `hoja_ruta.md` — progreso del PDF, arquitectura de personajes, combo de Abade y pruebas.
+- `hoja_ruta.md` — progreso del PDF, arquitectura de personajes, combo de Artzai y pruebas.
 - `roadmap_ia_enemiga.md` — fases 8.0–8.10 y detalles de navegación, ataques, coordinación y postura pendiente.
 - `roadmap_optimizacion.md` — límites de rendimiento relevantes: no cambiar tiempo de combate ni colisiones por optimización.
 - `.opencode/agents/*.md` — responsabilidades de `organizator`, `heroe`, `ia`, `hud`, `efectos`, `paneles`, `escenas`, `optimizacion` y `godot-tester`.
-- Código y datos: `scripts/personaje.gd`, `scripts/jugador.gd`, `scripts/enemigo.gd`, `scripts/componentes/`, `scripts/definiciones/`, `scripts/ia/`, `definiciones/abade.tres`, `definiciones/warrok.tres`, `definiciones/ia/warrok.tres`, `scenes/abade.tscn`, `scenes/warrok.tscn`, `scenes/warrok_enemigo.tscn`.
+- Código y datos: `scripts/personaje.gd`, `scripts/jugador.gd`, `scripts/enemigo.gd`, `scripts/componentes/`, `scripts/definiciones/`, `scripts/ia/`, `definiciones/artzai.tres`, `definiciones/warrok.tres`, `definiciones/ia/warrok.tres`, `scenes/artzai.tscn`, `scenes/warrok.tscn`, `scenes/warrok_enemigo.tscn`.
 - Tests: combate, combos, daño, buffer, parry, bloqueo, stamina, evasión, target lock, IA utilidad, cadenas, telegraph, anti-stunlock y tokens.
 - Historial visible: `git log -8 --oneline` terminaba en `d92cafb`; el árbol tenía cambios posteriores sin commit. Los cambios presentes no se consideran por ello aprobados o integrados.
 
@@ -480,10 +480,10 @@ Se ejecutaron con Godot `4.7.2.stable.official.ed1daf0bf`:
 
 | Test | Resultado |
 |---|---|
-| `tests/ia_seleccion_ataque.gd` | ✅ Salida `ia_seleccion_ataque: OK` |
-| `tests/ia_combos_enemigos.gd` | ✅ Salida `ia_combos_enemigos: OK` |
-| `tests/parry_ventana_tiempo.gd` | ✅ Salida `parry_ventana_tiempo: OK` |
-| `tests/parry_ventana_enemigo.gd` | ✅ Salida `parry_ventana_enemigo: OK` |
+| `tests/ia/ia_seleccion_ataque.gd` | ✅ Salida `ia_seleccion_ataque: OK` |
+| `tests/ia/ia_combos_enemigos.gd` | ✅ Salida `ia_combos_enemigos: OK` |
+| `tests/combate/parry_ventana_tiempo.gd` | ✅ Salida `parry_ventana_tiempo: OK` |
+| `tests/combate/parry_ventana_enemigo.gd` | ✅ Salida `parry_ventana_enemigo: OK` |
 
 Estos cuatro tests pasan también las salidas detalladas `OK:` de selector, cadenas 1→2/1→2→3, cortes y liberación de token, parry en/afuera de ventana y señal/tinte. **No se ha declarado resultado de suite completa.** Se inició una batería adicional de regresión; al cerrar esta revisión seguía en segundo plano, por lo que no se le atribuyen resultados.
 

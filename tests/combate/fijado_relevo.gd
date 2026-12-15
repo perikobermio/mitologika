@@ -20,7 +20,7 @@ func _initialize() -> void:
 		await process_frame
 
 	mundo = escena.get_node("Mundo")
-	heroe = escena.get_node("Mundo/Abade")
+	heroe = escena.get_node("Mundo/Artzai")
 	heroe.set_physics_process(false)
 	# Aislar la prueba: la plaza trae el maniquí y Warrok. El controlador se
 	# actualiza a mano para que cada caso sea determinista.
@@ -127,7 +127,7 @@ func _initialize() -> void:
 
 ## Enemigo genérico, quieto y sin IA para controlar los candidatos.
 func _crear_enemigo(pos: Vector2, sparring: bool) -> Node:
-	var e: Node = load("res://scenes/abade.tscn").instantiate()
+	var e: Node = load("res://scenes/artzai.tscn").instantiate()
 	e.set_script(load("res://scripts/enemigo.gd"))
 	e.set("sparring", sparring)
 	e.set("estatico", true)

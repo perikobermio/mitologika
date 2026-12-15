@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/escena.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/camara.gd" id="camara_s"]
 [ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/fondo.png" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/abade.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/artzai.tscn" id="3"]
 [ext_resource type="Texture2D" path="res://assets/scenes/santa_eufemia/delante.png" id="4"]
 [ext_resource type="Script" path="res://scripts/vela.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/salida.gd" id="6"]
@@ -131,7 +131,7 @@ color = Color(0.55, 0.55, 0.65, 1)
 [node name="Mundo" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="Abade" parent="Mundo" instance=ExtResource("3")]
+[node name="Artzai" parent="Mundo" instance=ExtResource("3")]
 position = Vector2(300, 640)
 scale = Vector2(1.5, 1.5)
 walk_speed = 150.0

@@ -1,5 +1,5 @@
 extends Node2D
-## Onda de aire del tercer golpe: se abre desde los pies del abade y se
+## Onda de aire del tercer golpe: se abre desde los pies del artzai y se
 ## desvanece al llegar a `radio`. El propio anillo reparte el daño cuando su
 ## frente alcanza a cada enemigo.
 ##

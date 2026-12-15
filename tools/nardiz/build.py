@@ -14,7 +14,7 @@ Capas (1344x756, mismo encuadre), en capas/:
 Como en la plaza, la calle y sus aceras siguen por detrás de las casas: sólo
 bloquean los solares (SOLARES: las zonas enlosadas cercadas por bordillos bajos
 en floor.jpeg) y la base de los objetos. Las casas son sprites con Y-sort por
-manzanas y se difuminan cuando el abade pasa por detrás. La losa es un
+manzanas y se difuminan cuando el artzai pasa por detrás. La losa es un
 diorama: su canto (la cara lateral de tierra) tampoco se pisa. La calle sale
 por arriba (noroeste) hacia la plaza.
 """
@@ -213,7 +213,7 @@ for x in range(W):
         else:                                # dibujo encima de la calle: sólo el zócalo
             faldon[max(s0, e - FALDON_MIN):e + 1, x] = True
 faldon = nd.binary_opening(faldon, iterations=1)
-# cierre: tapa muescas del contorno de los solares donde se engancharía el abade
+# cierre: tapa muescas del contorno de los solares donde se engancharía el artzai
 walk = nd.binary_closing(~bloque & ~faldon, iterations=12, border_value=1) & ~huellas
 walk &= (xx > 6) & (xx < W - 6) & (yy > 6) & (yy < H - 10)   # sin salir de cámara
 lab, n = nd.label(walk)
@@ -270,7 +270,7 @@ tapa = nd.binary_dilation(tapa, iterations=4)
 fondo = goiko.copy()
 fondo[tapa] = capas[tapa]
 # bajo las casas, el suelo; lo que no es losa (vacío) se rellena de enlosado
-# para que la ventana del abade no descubra una mancha negra
+# para que la ventana del artzai no descubra una mancha negra
 sys.path.insert(0, os.path.dirname(AQUI))
 from rellena import rellena
 suelo = rellena(floor[..., :3], vacio & edif, (495, 500), (80, 80))

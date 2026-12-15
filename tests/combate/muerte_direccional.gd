@@ -13,7 +13,7 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
-	var heroe: Node = escena.get_node("Mundo/Abade")
+	var heroe: Node = escena.get_node("Mundo/Artzai")
 	var cuerpo = heroe.get("_cuerpo")
 	var anims: Dictionary = heroe.get("animaciones_3d")
 

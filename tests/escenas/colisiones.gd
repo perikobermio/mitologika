@@ -11,8 +11,8 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
-	var heroe: Node2D = escena.get_node("Mundo/Abade")
-	var enemigo: Node2D = escena.get_node_or_null("Mundo/Warrok2")
+	var heroe: Node2D = escena.get_node("Mundo/Artzai")
+	var enemigo: Node2D = EscenaPrueba.warrok_movil(escena)
 	if enemigo == null:
 		enemigo = escena.get_node_or_null("Mundo/Enemigo")
 	enemigo.set("sparring", false)
@@ -72,7 +72,7 @@ func _initialize() -> void:
 	muro.position = Vector2(2000, 420)
 	heroe.global_position = Vector2(560, 420)
 	enemigo.global_position = Vector2(720, 420)
-	var otro: Node2D = load("res://scenes/abade.tscn").instantiate()
+	var otro: Node2D = load("res://scenes/artzai.tscn").instantiate()
 	otro.position = Vector2(640, 420)
 	otro.set("definicion", enemigo.get("definicion"))
 	escena.get_node("Mundo").add_child(otro)

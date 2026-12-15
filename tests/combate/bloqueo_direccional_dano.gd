@@ -14,7 +14,7 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
-	heroe = escena.get_node("Mundo/Abade")
+	heroe = escena.get_node("Mundo/Artzai")
 	estado = root.get_node("Estado")
 	# Atacante ficticio: solo hace falta su posición para medir el ángulo.
 	atacante = Node2D.new()

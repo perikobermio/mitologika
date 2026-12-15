@@ -18,7 +18,7 @@ def E(t, p):
 e_script = E('Script', 'res://scripts/arena.gd')
 e_fondo = E('Texture2D', D['fondo'])
 e_columna = E('Texture2D', D['columna_textura'])
-e_abade = E('PackedScene', 'res://scenes/abade.tscn')
+e_artzai = E('PackedScene', 'res://scenes/artzai.tscn')
 e_warrok = E('PackedScene', 'res://scenes/warrok_enemigo.tscn')
 
 sub = []
@@ -63,10 +63,10 @@ node('Fondo', 'Sprite2D', '.', [
 ])
 node('Mundo', 'Node2D', '.', ['y_sort_enabled = true'])
 
-ax, ay = D['abade']
-N.append('[node name="Abade" parent="Mundo" instance=ExtResource("%s")]\n'
+ax, ay = D['artzai']
+N.append('[node name="Artzai" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(%g, %g)\nusar_perspectiva = true\n'
-         % (e_abade, ax, ay))
+         % (e_artzai, ax, ay))
 wx, wy = D['warrok']
 N.append('[node name="Warrok" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(%g, %g)\n' % (e_warrok, wx, wy))

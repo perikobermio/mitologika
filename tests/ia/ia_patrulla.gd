@@ -67,7 +67,7 @@ func _mismos_offsets(a: Array, origen_a: Vector2, b: Array, origen_b: Vector2) -
 
 
 func _crear_enemigo(pos: Vector2, con_puntos: bool, semilla: int) -> Node2D:
-	var e: Node2D = load("res://scenes/abade.tscn").instantiate()
+	var e: Node2D = load("res://scenes/artzai.tscn").instantiate()
 	e.set_script(load("res://scripts/enemigo.gd"))
 	var ficha: DefinicionPersonaje = load("res://definiciones/warrok.tres").duplicate(true)
 	var ia := DefinicionIA.new()

@@ -43,7 +43,7 @@ pdftotext -layout roadmap_hud_soulslike_isometrico.pdf -
   marcador de fijado en el mundo (hay base).
 - `scripts/componentes/controlador_estadisticas.gd`: señales
   `vida_cambiada`, `magia_cambiada`, `stamina_cambiada`, `danado`.
-- `assets/ui/avatar_abade.png`: único recurso gráfico de HUD.
+- `assets/ui/avatar_artzai.png`: único recurso gráfico de HUD.
 - No existe todavía: atajos, barra de jefe, avisos de recogida/zona,
   interacción contextual, diálogos, pantalla de muerte, viñeta de daño,
   estados alterados, reglas de visibilidad contextual ni separación entre
@@ -141,9 +141,9 @@ di qué vas a hacer, qué archivos tocarás y cómo se prueba.
    - tests nuevos de HUD en `tests/` (scripts `SceneTree`) cuando sea posible:
      instanciar el HUD, emitir señales y comprobar valores, visibilidad y
      avisos. Ejemplo de ejecución:
-     `timeout 120 godot --headless --path . --script tests/hud_barras.gd`
+     `timeout 120 godot --headless --path . --script tests/hud/hud_barras.gd`
    - tests de combate/estadísticas si tocas componentes compartidos:
-     `tests/combate.gd`, `tests/parry.gd`, `tests/sparring.gd`.
+     `tests/combate/combate.gd`, `tests/combate/parry.gd`, `tests/personajes/sparring.gd`.
 5. Mantén una sección "Progreso del roadmap de HUD" en `hoja_ruta.md` con la
    fase actual, lo implementado y lo pendiente.
 6. Commit con el estilo del repo (`Fase X.Y: descripción`). Push solo si te lo

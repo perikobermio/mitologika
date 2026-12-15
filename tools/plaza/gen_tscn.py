@@ -14,7 +14,7 @@ def E(t, p):
 
 e_script = E('Script', 'res://scripts/plaza.gd')
 e_fondo = E('Texture2D', R + 'fondo.png')
-e_abade = E('PackedScene', 'res://scenes/abade.tscn')
+e_artzai = E('PackedScene', 'res://scenes/artzai.tscn')
 e_warrok = E('PackedScene', 'res://scenes/warrok.tscn')
 e_warrok_enemigo = E('PackedScene', 'res://scenes/warrok_enemigo.tscn')
 e_farola = E('Script', 'res://scripts/luz_farola.gd')
@@ -65,9 +65,9 @@ node('Fondo', 'Sprite2D', '.', ['texture = ExtResource("%s")' % e_fondo, 'center
 node('Mundo', 'Node2D', '.', ['y_sort_enabled = true'])
 # El héroe de la plaza entrena: revivir en sparring y una voltereta algo más
 # larga. Son overrides de la escena, así que el generador debe reproducirlos.
-N.append('[node name="Abade" parent="Mundo" instance=ExtResource("%s")]\n'
+N.append('[node name="Artzai" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(%d, %d)\ndistancia_voltereta = 110.0\nsparring = true\n'
-         'usar_perspectiva = true\n' % ((e_abade,) + tuple(D['llegada'])))
+         'usar_perspectiva = true\n' % ((e_artzai,) + tuple(D['llegada'])))
 # Enemigo móvil de la plaza: Warrok es la única ficha de enemigo (ficha e IA en
 # definiciones/warrok.tres y definiciones/ia/warrok.tres). Su escena
 # `scenes/warrok_enemigo.tscn` ya trae `sparring = false`, `estatico = false` y
@@ -90,7 +90,7 @@ N.append('[node name="Warrok2" parent="Mundo" instance=ExtResource("%s")]\n'
 # pisan.
 N.append('[node name="Warrok" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(480, 630)\n' % e_warrok)
-# casas (por manzanas) y quiosco se difuminan cuando el abade pasa por detrás
+# casas (por manzanas) y quiosco se difuminan cuando el artzai pasa por detrás
 for name, fn, x0, y0, w, h, strips in todos:
     ocluye = name == 'Quiosco' or name.startswith('Manzana')
     node(name, 'Node2D', 'Mundo', ['y_sort_enabled = true'], ' groups=["ocluye"]' if ocluye else '')

@@ -838,7 +838,7 @@ pase sus tests y la suite existente.
 PercepcionEnemigo, MemoriaEnemigo, MaquinaModosIA y DepuracionIA),
 `DefinicionPersonaje.ia`, `Enemigo.cerebro` actualizado antes de la lógica
 legada, `definiciones/ia/warrok.tres` asignado a `warrok.tres` y
-`tests/ia_compatibilidad.gd`. En 8.0 el modo inicial y único era `LEGADO`:
+`tests/ia/ia_compatibilidad.gd`. En 8.0 el modo inicial y único era `LEGADO`:
 `CerebroIA.actualizar()` no decidía, no movía y no atacaba. La fase 8.1 lo
 activa para los enemigos con `DefinicionIA`.
 
@@ -849,7 +849,7 @@ IA móvil, valores efectivos y esquiva direccional; Warrok no tiene guardia
 La única diferencia entre escenas es `sparring` (revivir al morir). Warrok no
 corre: `multiplicador_correr = 1.0` y la IA no pide carrera (`correr_persecucion`
 y `correr_patrulla` en `false`), así que solo usa locomoción `walk`. Lo cubren
-`tests/warrok.gd`, `tests/warrok_ia_compartida.gd` y `tests/sparring.gd`.
+`tests/personajes/warrok.gd`, `tests/warrok_ia_compartida.gd` y `tests/personajes/sparring.gd`.
 
 **Tareas**
 
@@ -861,12 +861,12 @@ y `correr_patrulla` en `false`), así que solo usa locomoción `walk`. Lo cubren
    `distancia_persecucion`, `cooldown_ataque`, `pausa_min/max`,
    `probabilidad_parar` funcionando igual.
 5. Añadir `DepuracionIA` básico (F3: modo, objetivo, distancia, acción).
-6. Crear `tests/ia_compatibilidad.gd` que compare el comportamiento actual con
+6. Crear `tests/ia/ia_compatibilidad.gd` que compare el comportamiento actual con
    el del cerebro nuevo en la plaza.
 
 **Archivos:** `scripts/ia/*`, `scripts/personaje.gd`,
 `scripts/enemigo.gd`, `scripts/definiciones/definicion_personaje.gd`,
-`definiciones/warrok.tres`, `tests/ia_compatibilidad.gd`.
+`definiciones/warrok.tres`, `tests/ia/ia_compatibilidad.gd`.
 
 **Aceptación**
 
@@ -940,7 +940,7 @@ hacia la posición real. Recibir daño y las alertas de aliados también aliment
 al estático. `atacar = false` mantiene la percepción y el giro, pero apaga los
 golpes. `_control_estatico()` e `intervalo_estatico` quedan solo como fallback
 sin IA. `tests/warrok_ia_compartida.gd` cubre la IA compartida actual y
-`tests/ia_compatibilidad.gd` fija el contrato del flag `estatico`.
+`tests/ia/ia_compatibilidad.gd` fija el contrato del flag `estatico`.
 
 **Correcciones de auditoría (2026-12-11)**
 
@@ -1025,7 +1025,7 @@ false y conserva el contrato antiguo. No ejecuta nada ni cambia de modo.
 - Una vez fijado, el objetivo se conserva al perder la alerta, salir de pantalla
   o quedar tras una pared; solo se pierde al morir/desaparecer o al soltarlo.
 - `Hitbox.golpear()` no cambia: el fijado no permite dañar a través del muro.
-- Test: `tests/fijado_alerta.gd` (PATRULLA sin visión → no; alertado por daño
+- Test: `tests/combate/fijado_alerta.gd` (PATRULLA sin visión → no; alertado por daño
   sin visión → sí; LEGADO → no; golpe a través del muro → sin daño).
 
 ---
@@ -1052,7 +1052,7 @@ Siguiente: 8.3.
 > fino, cachea el desvío y nunca devuelve la dirección bloqueada. La capa de
 > navegación se reconstruye si se pide más radio y Warrok usa
 > `radio_pies = 9` (27 px físicos a escala 3; hurtbox intacta). Test:
-> `tests/ia_desatasco.gd` (caja con y sin navmesh, radio y reconstrucción).
+> `tests/ia/ia_desatasco.gd` (caja con y sin navmesh, radio y reconstrucción).
 
 **Tareas**
 
@@ -1134,8 +1134,8 @@ telegrafía, cooldown y compromiso.
 > protección post-golpe rompe el stunlock sin volver invulnerable al enemigo.
 > Los maniquíes `estatico = true` quedan fuera de estas reacciones defensivas
 > para no alterar las mediciones de daño.
-> Tests: `tests/ia_variedad_ataques.gd`, `tests/ia_bloqueo.gd`,
-> `tests/ia_esquiva.gd`, `tests/ia_poise.gd` y `tests/warrok.gd`.
+> Tests: `tests/ia/ia_variedad_ataques.gd`, `tests/ia/ia_bloqueo.gd`,
+> `tests/ia/ia_esquiva.gd`, `tests/ia/ia_poise.gd` y `tests/personajes/warrok.gd`.
 
 > **Paso 1 hecho: compromiso del ataque.**
 >
@@ -1160,7 +1160,7 @@ telegrafía, cooldown y compromiso.
 > `ControladorMovimiento.girar()`. El cerebro elige a quién seguir con
 > `_objetivo_ataque()` (el enemigo usa su memoria).
 >
-> **Test:** `tests/ia_compromiso_ataque.gd`.
+> **Test:** `tests/ia/ia_compromiso_ataque.gd`.
 >
 > **Prueba jugando y ajuste del zarpazo:**
 > - Con los conos originales de Warrok (semiángulo de 98,6°, más de media
@@ -1205,8 +1205,8 @@ telegrafía, cooldown y compromiso.
 > - **Cámara lenta de carga:** el autoload `CamaraLenta` ralentiza brevemente
 >   el inicio de la carga de cada ataque enemigo (0,12 s reales a escala 0,35,
 >   fundido de salida 0,10 s). Se omite en headless salvo que el test la fuerce.
->   Test: `tests/ia_camara_lenta.gd`.
-> - **Test:** `tests/ia_telegrafia.gd`.
+>   Test: `tests/ia/ia_camara_lenta.gd`.
+> - **Test:** `tests/ia/ia_telegrafia.gd`.
 >
 > **Paso 3 hecho: ventanas de parry.**
 > - **Ventanas más amplias**, que terminan en el impacto (el contacto del
@@ -1218,7 +1218,7 @@ telegrafía, cooldown y compromiso.
 >   tinte del cuerpo, `Enemigo.senal_parry`, `senal_parry_visual()` y
 >   `AjustesEnemigo.senal_parry_adelanto`. La ventana se lee por tiempos y por
 >   la animación; el cuerpo mantiene su color base.
-> - **Test:** `tests/ia_parry_ventana.gd`, con el parry real del héroe en cada
+> - **Test:** `tests/ia/ia_parry_ventana.gd`, con el parry real del héroe en cada
 >   momento clave. Comprueba que:
 >   - acierta dentro y falla fuera;
 >   - la ventana dura al menos 0,12 s y acaba en el impacto;
@@ -1258,7 +1258,7 @@ telegrafía, cooldown y compromiso.
 >   exactamente el camino legado de `Enemigo._elegir_ataque()` y
 >   `ataques_pesos`. Warrok declara tres perfiles con `cooldown_global = 0` y
 >   `stamina_minima_ataque = 0` para no cambiar su ritmo ni sus tests.
-> - **Test:** `tests/ia_seleccion_ataque.gd` (curvas, filtros, puntuación,
+> - **Test:** `tests/ia/ia_seleccion_ataque.gd` (curvas, filtros, puntuación,
 >   compensación, histéresis, determinismo, muro y token de grupo). La
 >   regresión de 8.3 y del sparring sigue pasando.
 >
@@ -1301,7 +1301,7 @@ telegrafía, cooldown y compromiso.
 >   `cadena [2, 3]`, `max_consecutivos 1`, condiciones de inicio y continuación
 >   si el objetivo no bloquea ni rueda). La patada sigue sin parry y cada golpe
 >   mantiene su telegrafía y ventana de parry.
-> - **Test:** `tests/ia_combos_enemigos.gd` (pila, datos/selector, 1->2,
+> - **Test:** `tests/ia/ia_combos_enemigos.gd` (pila, datos/selector, 1->2,
 >   1->2->3, cortes por condición/rango/stamina/daño/aturdir/muerte, token de
 >   grupo y spam). Regresión de IA y héroe en verde.
 >
@@ -1339,7 +1339,7 @@ telegrafía, cooldown y compromiso.
    - Alinear `anticipacion` con la animación.
    - El golpe debe llegar dentro de la ventana de parry del héroe
      (`parry_ventana_inicio/fin`) si el jugador pulsa a tiempo.
-   - Probar con `tests/ia_parry_ventana.gd` y `parry_bloqueo`.
+   - Probar con `tests/ia/ia_parry_ventana.gd` y `parry_bloqueo`.
 5. Combos enemigos: ✅ (paso 5).
    - `DefinicionCombo` en `DefinicionPersonaje.combos`.
    - `PerfilAtaqueIA` puede encadenar índices; la pila de intenciones espera
@@ -1395,7 +1395,7 @@ telegrafía, cooldown y compromiso.
 > permanente. La IA puede además esquivar al ver al héroe en `attack` o tras
 > recibir un golpe (`esquivar_tras_golpe`), con reacción y cooldown, usando los
 > clips `dodge_*` desde el estado `roll` (i-frames y desplazamiento corto).
-> Tests: `tests/ia_poise.gd` y `tests/ia_esquiva.gd`.
+> Tests: `tests/ia/ia_poise.gd` y `tests/ia/ia_esquiva.gd`.
 
 **Tareas**
 
@@ -1446,7 +1446,7 @@ telegrafía, cooldown y compromiso.
 > token se colocan en su slot y mantienen la mirada en el objetivo. Con un solo
 > enemigo no hay slot ni restricción. Se reutiliza `separacion_aliados` del
 > plan táctico y el radio del grupo se deriva de `radio_anillo`. Tests:
-> `tests/ia_grupo_tokens.gd`.
+> `tests/ia/ia_grupo_tokens.gd`.
 
 **Tareas**
 
@@ -1535,8 +1535,8 @@ telegrafía, cooldown y compromiso.
 > campos que la escena dejó en su valor por defecto, así dos instancias del
 > mismo enemigo se afinan por separado. Los campos a 0 no sobrescriben. Las
 > fichas `definiciones/ia/warrok.tres` ya lo declara y
-> `scenes/warrok.tscn` dejó de duplicar sus valores. Tests: `tests/ia_ajustes.gd`
-> y `tests/parry_ventana_tiempo.gd` (ventana `parry_inicio`/`parry_duracion`).
+> `scenes/warrok.tscn` dejó de duplicar sus valores. Tests: `tests/ia/ia_ajustes.gd`
+> y `tests/combate/parry_ventana_tiempo.gd` (ventana `parry_inicio`/`parry_duracion`).
 
 **Tareas**
 
@@ -1701,7 +1701,7 @@ IA con 8.1–8.4 (~20 sesiones) y dejar grupos/jefes para después.
 
 ```powershell
 # Un test
-timeout 120 godot --headless --path . --script tests/ia_percepcion.gd
+timeout 120 godot --headless --path . --script tests/ia/ia_percepcion.gd
 
 # Suite de IA
 Get-ChildItem tests/ia_*.gd | ForEach-Object {

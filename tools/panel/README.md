@@ -33,8 +33,8 @@ En ese modo los `.tres` se guardan, pero no hay juego al que aplicarlos.
 
 ## Qué muestra
 
-- Barra lateral: **Personajes** (`abade`, `warrok`, `ual1`...) y **Fichas de
-  IA** (`ia/warrok`, `ia/ual1`...).
+- Barra lateral: **Personajes** (`artzai`, `warrok`...) y **Fichas de
+  IA** (`ia/warrok`...).
 - Cada archivo se abre en tarjetas por subrecurso: `Personaje`, `Ataque`,
   `Combo`, `Zona`, `Cuerpo`, `Movimiento`, `Percepción`, `Movimiento IA`,
   `Combate IA`, `Ajustes del enemigo`.

@@ -12,11 +12,12 @@ func _initialize() -> void:
 	var mundo := Node2D.new()
 	mundo.name = "MundoSparring"
 	root.add_child(mundo)
-	heroe = load("res://scenes/abade.tscn").instantiate()
+	heroe = load("res://scenes/artzai.tscn").instantiate()
 	heroe.set("sparring", true)
 	heroe.global_position = Vector2(600, 420)
 	mundo.add_child(heroe)
 	enemigo = load("res://scenes/warrok.tscn").instantiate()
+	enemigo.set("sparring", true)
 	enemigo.global_position = Vector2(900, 620)
 	mundo.add_child(enemigo)
 	for i in 5:

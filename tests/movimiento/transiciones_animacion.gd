@@ -15,8 +15,8 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
-	var heroe: Node2D = escena.get_node("Mundo/Abade")
-	var enemigo: Node2D = escena.get_node("Mundo/Warrok2")
+	var heroe: Node2D = escena.get_node("Mundo/Artzai")
+	var enemigo: Node2D = EscenaPrueba.warrok_movil(escena)
 	enemigo.set_physics_process(false)
 	enemigo.global_position = Vector2(3000, 3000)
 	heroe.global_position = Vector2(600, 420)

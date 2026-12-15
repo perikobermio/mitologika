@@ -185,10 +185,10 @@ fase toca, qué archivos tocarás, cómo se prueba y qué queda fuera.
    Y pasa la regresión de enemigo/combate:
    ```sh
    timeout 120 godot --headless --path . --script tests/sparring_estatico.gd
-   timeout 120 godot --headless --path . --script tests/combate.gd
-   timeout 120 godot --headless --path . --script tests/combos.gd
-   timeout 120 godot --headless --path . --script tests/dano_combo.gd
-   timeout 120 godot --headless --path . --script tests/fijado.gd
+   timeout 120 godot --headless --path . --script tests/combate/combate.gd
+   timeout 120 godot --headless --path . --script tests/combate/combos.gd
+   timeout 120 godot --headless --path . --script tests/combate/dano_combo.gd
+   timeout 120 godot --headless --path . --script tests/combate/fijado.gd
    ```
    Revisa las líneas `OK:`/`esperado`, no solo el código de salida.
 6. Si cambia el comportamiento documentado, actualiza `hoja_ruta.md` y el
@@ -198,11 +198,11 @@ fase toca, qué archivos tocarás, cómo se prueba y qué queda fuera.
 
 # Tests que debes crear
 
-- `tests/ia_percepcion.gd`, `ia_memoria.gd`, `ia_vision_cono.gd`, `ia_oido.gd`.
-- `tests/ia_navegacion.gd`, `ia_atasco.gd`, `ia_leash.gd`, `ia_spacing.gd`.
-- `tests/ia_seleccion_ataque.gd`, `ia_telegrafia.gd`, `ia_parry_ventana.gd`.
-- `tests/ia_poise.gd`, `ia_aturdimiento.gd`, `ia_muerte.gd`, `ia_huida.gd`.
-- `tests/ia_grupo_tokens.gd`, `ia_roles.gd`, `ia_sin_dogpile.gd`.
+- `tests/ia/ia_percepcion.gd`, `ia_memoria.gd`, `ia_vision_cono.gd`, `ia_oido.gd`.
+- `tests/ia/ia_navegacion.gd`, `ia_atasco.gd`, `ia_leash.gd`, `ia_spacing.gd`.
+- `tests/ia/ia_seleccion_ataque.gd`, `ia_telegrafia.gd`, `ia_parry_ventana.gd`.
+- `tests/ia/ia_poise.gd`, `ia_aturdimiento.gd`, `ia_muerte.gd`, `ia_huida.gd`.
+- `tests/ia/ia_grupo_tokens.gd`, `ia_roles.gd`, `ia_sin_dogpile.gd`.
 - `tests/ia_jefe_fases.gd`, `ia_jefe_transicion.gd`, `ia_jefe_barra.gd`.
 - `tests/ia_parametros.gd`, `ia_determinismo.gd`, `ia_estres.gd`.
 
@@ -235,8 +235,8 @@ y no dependas del orden de `get_nodes_in_group`.
 
 # Límites
 
-- **No** cambies al héroe (`scripts/jugador.gd`, `scenes/abade.tscn`,
-  `definiciones/abade.tres`, cámara, magia del héroe) salvo que sea
+- **No** cambies al héroe (`scripts/jugador.gd`, `scenes/artzai.tscn`,
+  `definiciones/artzai.tres`, cámara, magia del héroe) salvo que sea
   imprescindible por un cambio compartido; en ese caso avísalo y pasa sus tests.
 - **No** cambies el HUD ni el balance desde la IA; el HUD solo escucha y dibuja.
 - **No** edites a mano las escenas generadas (`plaza`, `nardiz`,

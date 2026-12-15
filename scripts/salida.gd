@@ -1,5 +1,5 @@
 extends Area2D
-## Zona de salida: al pisarla el abade, se carga otra escena y aparece en `llegada`.
+## Zona de salida: al pisarla el artzai, se carga otra escena y aparece en `llegada`.
 
 @export_file("*.tscn") var escena: String
 @export var llegada: Vector2
@@ -16,7 +16,7 @@ func _ready() -> void:
 
 
 func _al_entrar(cuerpo: Node2D) -> void:
-	if _usada or cuerpo.name != "Abade":
+	if _usada or cuerpo.name != "Artzai":
 		return
 	_usada = true
 	Viaje.ir(get_tree(), escena, llegada, mirando)

@@ -196,7 +196,7 @@ func _pegada(superior, inferior) -> bool:
 
 
 func _probar_api() -> void:
-	var def = load("res://definiciones/abade.tres")
+	var def = load("res://definiciones/artzai.tres")
 	estado.configurar(def)
 	_check(estado.ps_max > 0.0 and estado.stamina_max > 0.0,
 		"configurar() conserva la API y recalcula los máximos")

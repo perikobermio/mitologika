@@ -8,10 +8,10 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 3:
 		await process_frame
-	var abade: Node = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node("Mundo/Warrok2")
+	var artzai: Node = escena.get_node("Mundo/Artzai")
+	var enemigo: Node = EscenaPrueba.warrok_movil(escena)
 	var estado: Node = root.get_node("Estado")
-	abade.global_position = Vector2(600, 420)
+	artzai.global_position = Vector2(600, 420)
 	enemigo.global_position = Vector2(720, 500)
 	enemigo.set_physics_process(false)   # quieto para que la prueba sea estable
 	# El quiosco tapa justo esta zona; lo ocultamos sólo para revisar el rayo.
@@ -22,11 +22,11 @@ func _initialize() -> void:
 	cam.zoom = Vector2(2.0, 2.0)
 	cam.make_current()
 	await process_frame
-	abade.call("mirar", 2) # mirando al este
+	artzai.call("mirar", 2) # mirando al este
 	await process_frame
 
 	Input.action_press("rayo")
-	abade.call("_empezar_lanzamiento")
+	artzai.call("_empezar_lanzamiento")
 	var tiempos := [0.40, 0.95, 1.25, 1.60, 2.10]
 	var anterior := 0.0
 	for t in tiempos:
@@ -34,7 +34,7 @@ func _initialize() -> void:
 		anterior = t
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/opencode/iman_%03d.png" % int(t * 100))
-		var rayo: Node = abade.get("_rayo_principal")
+		var rayo: Node = artzai.get("_rayo_principal")
 		var desvio := "—"
 		var objetivo := "—"
 		var inicio := "—"

@@ -54,7 +54,7 @@ const ISO := 0.5
 ## (subir en pantalla cubre el doble de suelo que ir de lado).
 ## true: la velocidad es igual sobre el suelo (en pantalla, ir al norte o al
 ## sur se ve a la mitad de velocidad que ir al este o al oeste). El héroe
-## (`scenes/abade.tscn`) usa true para que subir/bajar no se sienta más rápido.
+## (`scenes/artzai.tscn`) usa true para que subir/bajar no se sienta más rápido.
 @export var velocidad_uniforme_suelo := false
 ## La voltereta cubre la misma distancia sobre el suelo en todas las
 ## direcciones. En pantalla, el movimiento vertical se ve a la mitad por la

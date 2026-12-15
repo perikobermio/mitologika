@@ -18,7 +18,7 @@ func _initialize() -> void:
 	mundo = Node2D.new()
 	mundo.name = "MundoFijadoAlerta"
 	root.add_child(mundo)
-	heroe = load("res://scenes/abade.tscn").instantiate()
+	heroe = load("res://scenes/artzai.tscn").instantiate()
 	mundo.add_child(heroe)
 	heroe.set_physics_process(false)
 	ia = load("res://scenes/warrok.tscn").instantiate()
@@ -153,7 +153,7 @@ func _crear_muro(centro: Vector2, tam: Vector2) -> StaticBody2D:
 ## Enemigo sin `DefinicionIA`: clon de Warrok con la IA a null. El cerebro se
 ## queda en LEGADO.
 func _crear_legado(pos: Vector2) -> Node:
-	var e: Node = load("res://scenes/abade.tscn").instantiate()
+	var e: Node = load("res://scenes/artzai.tscn").instantiate()
 	e.set_script(load("res://scripts/enemigo.gd"))
 	var ficha: DefinicionPersonaje = load(
 		"res://definiciones/warrok.tres").duplicate(true) as DefinicionPersonaje

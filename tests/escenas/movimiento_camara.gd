@@ -11,7 +11,7 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 3:
 		await process_frame
-	var heroe: Node = escena.get_node("Mundo/Abade")
+	var heroe: Node = escena.get_node("Mundo/Artzai")
 	var mov: ControladorMovimiento = heroe.get("movimiento")
 	var v := 100.0
 

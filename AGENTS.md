@@ -18,8 +18,8 @@ Juego isométrico en **Godot 4.7** con GDScript. Escena principal:
 
 ## Héroe (`heroe`)
 
-El héroe es **Abade** (`scenes/abade.tscn`, `scripts/jugador.gd`,
-`definiciones/abade.tres`). Cuando la petición trate de él —movimiento,
+El héroe es **Artzai** (`scenes/artzai.tscn`, `scripts/jugador.gd`,
+`definiciones/artzai.tres`). Cuando la petición trate de él —movimiento,
 acciones, ataques, defensa, magia, cámara, parámetros, scripts, escena o
 tests—, valora usar el agente `heroe`, que es su responsable. La decisión de
 delegar queda a criterio del agente principal según el alcance. Para una sesión
@@ -27,7 +27,7 @@ larga de trabajo sobre el héroe, se puede cambiar a ese agente como principal
 (Tab).
 
 El agente `heroe` se auto-contextualiza: si arranca sin contexto, barre y audita
-todo lo del Abade desde el código (escena, scripts, componentes, definiciones,
+todo lo del Artzai desde el código (escena, scripts, componentes, definiciones,
 shaders, cámara y tests) antes de editar. No hace falta pasarle un resumen del
 estado; sí conviene darle el objetivo concreto.
 

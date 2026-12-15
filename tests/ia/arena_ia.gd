@@ -1,12 +1,11 @@
 extends SceneTree
-## La Warrok de la arena (escena inicial) actúa con la fase IA 8.4 en la
-## escena real, con muros y columnas: el poise absorbe golpes y se rompe, la
-## patada aguanta con hiperarmadura, con poca vida huye dentro del recinto, se
-## cura y vuelve al combate sin quedarse atascada.
+## La Warrok de la arena (escena inicial) en la escena real, con muros y
+## columnas: sin poise (cada golpe la interrumpe), la patada aguanta con
+## hiperarmadura, reacciona a los golpes y con poca vida no huye ni se cura.
 
 var fallos := 0
 var escena: Node2D
-var abade: Node2D
+var artzai: Node2D
 var warrok: Node2D
 var c: CerebroIA
 
@@ -17,62 +16,57 @@ func _initialize() -> void:
 	await escena.ready
 	for i in 4:
 		await process_frame
-	abade = escena.get_node("Mundo/Abade")
+	artzai = escena.get_node("Mundo/Artzai")
 	warrok = escena.get_node("Mundo/Warrok")
-	abade.set_physics_process(false)
+	artzai.set_physics_process(false)
 	c = warrok.cerebro
-	_check(c.definicion.id == "warrok_arena", "Warrok usa la IA de la arena")
-	_probar_poise()
+	_check(c.definicion.id == "warrok", "Warrok usa su ficha de IA")
+	_probar_sin_poise()
 	_probar_hiperarmadura()
-	await _probar_huida()
+	_probar_reaccion()
+	await _probar_sin_huida()
 	print("arena_ia: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
 	quit(1 if fallos > 0 else 0)
 
 
-func _probar_poise() -> void:
+func _probar_sin_poise() -> void:
 	_reset()
-	warrok.call("recibir_golpe", 18.0, abade)
-	_check(warrok.estados.accion != "hurt" and warrok.estados.aturdido <= 0.0,
-		"poise: el primer golpe (18) no interrumpe")
-	warrok.set("_t_invulnerable", 0.0)
-	warrok.call("recibir_golpe", 30.0, abade)
-	_check(warrok.estados.aturdido > 0.0, "poise: al pasar de 45 la postura se rompe")
+	warrok.combate.empezar_ataque_def(warrok.combate.ataque_por_indice(1), 1)
+	warrok.call("recibir_golpe", 18.0, artzai)
+	_check(warrok.estados.accion == "hurt", "sin poise: un golpe corta el zarpazo")
 
 
 func _probar_hiperarmadura() -> void:
 	_reset()
-	var patada: DefinicionAtaque = warrok.combate.ataque_por_indice(3)
-	warrok.combate.empezar_ataque_def(patada, 3)
-	warrok.call("recibir_golpe", 60.0, abade)
+	warrok.combate.empezar_ataque_def(warrok.combate.ataque_por_indice(3), 3)
+	warrok.call("recibir_golpe", 60.0, artzai)
 	_check(warrok.estados.accion == "attack", "la patada no se interrumpe (hiperarmadura)")
 
 
-func _probar_huida() -> void:
+func _probar_reaccion() -> void:
+	var vistas := {}
+	for i in 30:
+		_reset()
+		warrok.call("recibir_golpe", 5.0, artzai)
+		vistas[warrok.call("reaccion_pendiente")] = true
+	_check(vistas.size() >= 3, "reacciona de varias formas a los golpes (%s)" % [vistas.keys()])
+
+
+func _probar_sin_huida() -> void:
 	_reset()
-	# Pegada al héroe: tiene que alejarse antes de poder curarse.
-	warrok.global_position = abade.global_position + Vector2(110, 0)
-	c.configurar(warrok)
-	_cocer()
-	warrok.vida = warrok.vida_max * 0.2
+	warrok.vida = warrok.vida_max * 0.15
 	var vida0: float = warrok.vida
-	var dist_max := 0.0
 	var huyo := false
 	var t := 0.0
-	while t < 12.0:
+	while t < 2.0:
 		await physics_frame
 		t += 1.0 / 60.0
 		if c.modos.modo == MaquinaModosIA.HUIR:
 			huyo = true
-			dist_max = maxf(dist_max, warrok.global_position.distance_to(abade.global_position))
-		elif huyo:
-			break
-		elif t < 0.3:
+		if t < 0.3:
 			_cocer()
-	_check(huyo, "con poca vida huye dentro de la arena")
-	_check(dist_max >= 240.0, "se aleja hasta poder curarse (%.0f px)" % dist_max)
-	_check(warrok.vida > vida0, "se cura (%.0f -> %.0f)" % [vida0, warrok.vida])
-	_check(c.modos.modo != MaquinaModosIA.HUIR,
-		"la huida termina (%s, %.1f s)" % [c.modos.modo, t])
+	_check(not huyo, "con poca vida no huye")
+	_check(warrok.vida <= vida0, "no se cura")
 
 
 func _reset() -> void:
@@ -89,10 +83,10 @@ func _reset() -> void:
 func _cocer() -> void:
 	c.modos.cambiar(MaquinaModosIA.COMBATE)
 	c.percepcion.visto = true
-	c.percepcion.objetivo = abade
+	c.percepcion.objetivo = artzai
 	c.percepcion.consciencia = 1.0
-	c.memoria.objetivo = abade
-	c.memoria.recordar(abade.global_position)
+	c.memoria.objetivo = artzai
+	c.memoria.recordar(artzai.global_position)
 
 
 func _check(condicion: bool, mensaje: String) -> void:

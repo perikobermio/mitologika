@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bjw5j0ky2epd7" path="res://scripts/plaza.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://bc5ndfbn8g6bw" path="res://assets/scenes/plaza/fondo.png" id="2"]
-[ext_resource type="PackedScene" uid="uid://vf6mkohyspac" path="res://scenes/abade.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://vf6mkohyspac" path="res://scenes/artzai.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/warrok.tscn" id="4"]
 [ext_resource type="Script" uid="uid://caax7ugbhue0j" path="res://scripts/luz_farola.gd" id="6"]
 [ext_resource type="Script" uid="uid://xq2i2bvnlesl" path="res://scripts/salida.gd" id="7"]
@@ -229,7 +229,7 @@ centered = false
 [node name="Mundo" type="Node2D" parent="." unique_id=1257918315]
 y_sort_enabled = true
 
-[node name="Abade" parent="Mundo" unique_id=1489804746 instance=ExtResource("3")]
+[node name="Artzai" parent="Mundo" unique_id=1489804746 instance=ExtResource("3")]
 position = Vector2(359, 401)
 distancia_voltereta = 110.0
 sparring = true
@@ -5277,18 +5277,7 @@ region_rect = Rect2(198, 0, 4, 218)
 
 [node name="Warrok" parent="Mundo" unique_id=1548075216 instance=ExtResource("4")]
 position = Vector2(462, 584)
-ps_max = 100.0
-danio = 12.0
-distancia_ataque = 110.0
-distancia_persecucion = 300.0
-cooldown_ataque = 2.6
-parry_inicio = 0.0
-parry_duracion = 0.0
-intervalo_estatico = 3.0
-pausa_min = 0.8
-pausa_max = 2.8
-probabilidad_parar = 0.25
-depurar_ia = false
+sparring = true
 
 [node name="Muros" type="StaticBody2D" parent="." unique_id=5583997]
 

@@ -14,16 +14,18 @@ func _initialize() -> void:
 	var mundo := Node2D.new()
 	mundo.name = "MundoPoise"
 	root.add_child(mundo)
-	heroe = load("res://scenes/abade.tscn").instantiate()
+	heroe = load("res://scenes/artzai.tscn").instantiate()
 	heroe.global_position = Vector2(600, 400)
 	mundo.add_child(heroe)
 	heroe.set_physics_process(false)
-	enemigo = load("res://scenes/warrok_enemigo.tscn").instantiate()
+	enemigo = load("res://scenes/warrok.tscn").instantiate()
 	enemigo.global_position = Vector2(600, 500)
 	mundo.add_child(enemigo)
 	for i in 6:
 		await process_frame
 	combate = enemigo.cerebro.def_combate
+	_check(combate != null and is_zero_approx(combate.poise), "Warrok no tiene poise en su ficha")
+	WarrokNeutro.aplicar(enemigo)
 	_check(combate != null, "la IA trae parámetros de combate")
 	if combate == null:
 		_finalizar()
@@ -83,7 +85,6 @@ func _probar_ventana() -> void:
 func _probar_poise() -> void:
 	_check(is_zero_approx(DefinicionCombateIA.new().poise),
 		"por defecto los enemigos no tienen poise")
-	_check(is_zero_approx(combate.poise), "Warrok no declara poise")
 	var poise0 := combate.poise
 	combate.poise = 25.0
 	combate.poise_aturdimiento = 1.2

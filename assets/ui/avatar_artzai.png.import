@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbijhw20goqpg"
-path="res://.godot/imported/avatar_abade.png-7a9ac319ed1fe5c415a5bc300306d6a8.ctex"
+path="res://.godot/imported/avatar_artzai.png-d57139ad6db1e24d8f15406faadb5928.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/avatar_abade.png"
-dest_files=["res://.godot/imported/avatar_abade.png-7a9ac319ed1fe5c415a5bc300306d6a8.ctex"]
+source_file="res://assets/ui/avatar_artzai.png"
+dest_files=["res://.godot/imported/avatar_artzai.png-d57139ad6db1e24d8f15406faadb5928.ctex"]
 
 [params]
 

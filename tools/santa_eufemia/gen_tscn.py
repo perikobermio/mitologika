@@ -9,7 +9,7 @@ def E(t, p):
     ext.append((t, p)); return '%d' % len(ext)
 e_script = E('Script', 'res://scripts/escena.gd')
 e_fondo = E('Texture2D', R + 'fondo.png')
-e_abade = E('PackedScene', 'res://scenes/abade.tscn')
+e_artzai = E('PackedScene', 'res://scenes/artzai.tscn')
 e_delante = E('Texture2D', R + 'delante.png')
 e_vela = E('Script', 'res://scripts/vela.gd')
 e_salida = E('Script', 'res://scripts/salida.gd')
@@ -53,7 +53,7 @@ node('Camara', 'Camera2D', '.', ['position = Vector2(672, 378)'])
 node('Fondo', 'Sprite2D', '.', ['texture = ExtResource("%s")' % e_fondo, 'centered = false'])
 node('Penumbra', 'CanvasModulate', '.', ['color = Color(0.55, 0.55, 0.65, 1)'])
 node('Mundo', 'Node2D', '.', ['y_sort_enabled = true'])
-N.append('[node name="Abade" parent="Mundo" instance=ExtResource("%s")]\nposition = Vector2(300, 640)\nscale = Vector2(1.5, 1.5)\nwalk_speed = 150.0\n' % e_abade)
+N.append('[node name="Artzai" parent="Mundo" instance=ExtResource("%s")]\nposition = Vector2(300, 640)\nscale = Vector2(1.5, 1.5)\nwalk_speed = 150.0\n' % e_artzai)
 for name, fn, x0, y0, w, h, strips in D['sprites']:
     node(name, 'Node2D', 'Mundo', ['y_sort_enabled = true'])
     for cx, base in strips:

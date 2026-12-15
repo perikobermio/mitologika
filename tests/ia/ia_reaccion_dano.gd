@@ -13,13 +13,14 @@ var d: DefinicionCombateIA
 
 
 func _initialize() -> void:
+	WarrokNeutro.ficha()
 	var mundo := Node2D.new()
 	mundo.name = "MundoReaccion"
 	root.add_child(mundo)
-	heroe = load("res://scenes/abade.tscn").instantiate()
+	heroe = load("res://scenes/artzai.tscn").instantiate()
 	heroe.global_position = Vector2(380, 420)
 	mundo.add_child(heroe)
-	enemigo = load("res://scenes/warrok_enemigo.tscn").instantiate()
+	enemigo = load("res://scenes/warrok.tscn").instantiate()
 	enemigo.global_position = Vector2(380, 520)
 	mundo.add_child(enemigo)
 	for i in 6:

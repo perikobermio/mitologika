@@ -7,7 +7,7 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
-	var heroe: Node = escena.get_node("Mundo/Abade")
+	var heroe: Node = escena.get_node("Mundo/Artzai")
 	var manzana: Node = escena.get_node("Mundo/Manzana1")
 	var tira: Sprite2D = manzana.get_node("T60_0")
 	var mat: ShaderMaterial = manzana.material

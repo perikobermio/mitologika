@@ -37,7 +37,13 @@ enum Estela { AUTO, MODELO, VIENTO, NINGUNA }
 ## contacto real del arma (`golpe_ataque`), en vez del ataque por temporizador
 ## del enemigo legado. Lo activan el héroe y el sparring desde su ficha.
 @export var usar_fases_ataque := false
+## Tramo de barrido del arma por clip lógico [inicio, fin] (fracción del clip).
+## Se mezcla sobre `Personaje.fases_golpe`: solo cambian los clips declarados.
+@export var fases_golpe := {}
+## Momento de contacto por clip lógico (fracción del clip). Se mezcla sobre
+## `Personaje.impactos_golpe`.
+@export var impactos_golpe := {}
 
 @export_group("Sprites 2D")
 ## Plantilla de ruta: se formatea con (animación, animación, dirección).
-@export var ruta_sprites := "res://assets/characters/ABADEA/%s/ABADEA_%s_%s"
+@export var ruta_sprites := "res://assets/characters/ARTZAI/%s/ARTZAI_%s_%s"

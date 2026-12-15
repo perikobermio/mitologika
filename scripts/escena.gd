@@ -1,33 +1,33 @@
 extends Node2D
-## Base de las escenas jugables: coloca al abade si viene de otra escena y
+## Base de las escenas jugables: coloca al artzai si viene de otra escena y
 ## difumina lo que lo tapa (nodos del grupo "ocluye"): abre en ello una
-## ventana transparente alrededor del abade (scripts/ventana.gdshader).
+## ventana transparente alrededor del artzai (scripts/ventana.gdshader).
 ##
 ## La ventana se aplica al edificio entero, no tira a tira, y solo empieza a
-## abrirse cuando el abade está claramente detrás de su base: así no se
+## abrirse cuando el artzai está claramente detrás de su base: así no se
 ## transparentan edificios que quedan por detrás del héroe.
 
 const VENTANA := preload("res://scripts/ventana.gdshader")
-## Radio de la ventana (a escala 1 del abade).
+## Radio de la ventana (a escala 1 del artzai).
 const RADIO := Vector2(56, 72)
 const VELOCIDAD := 6.0
-## Caja del abade respecto a sus pies (origen).
-const CAJA_ABADE := Rect2(-12, -46, 24, 44)
+## Caja del artzai respecto a sus pies (origen).
+const CAJA_ARTZAI := Rect2(-12, -46, 24, 44)
 
-## Multiplica la opacidad de las sombras que proyectan las luces sobre el abade.
+## Multiplica la opacidad de las sombras que proyectan las luces sobre el artzai.
 @export var intensidad_sombras := 1.0
-## Píxeles (a escala 1) que el abade debe estar por detrás de la base del
+## Píxeles (a escala 1) que el artzai debe estar por detrás de la base del
 ## edificio antes de abrir la ventana. Evita transparencias prematuras.
 @export var margen_oclusion := 12.0
 
-@onready var _abade: Node2D = $Mundo/Abade
+@onready var _artzai: Node2D = $Mundo/Artzai
 var _imagenes := {}
 
 
 func _ready() -> void:
 	if Viaje.llegada != Vector2.INF:
-		_abade.global_position = Viaje.llegada
-		_abade.mirar(Viaje.mirando)
+		_artzai.global_position = Viaje.llegada
+		_artzai.mirar(Viaje.mirando)
 		Viaje.llegada = Vector2.INF
 	for nodo in get_tree().get_nodes_in_group("ocluye"):
 		if nodo.material != null:
@@ -42,10 +42,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var f := 1.0
-	var factor = _abade.get("factor_perspectiva")
+	var factor = _artzai.get("factor_perspectiva")
 	if factor != null:
 		f = clampf(float(factor), 0.1, 3.0)
-	var caja := Rect2(_abade.global_position + CAJA_ABADE.position * f, CAJA_ABADE.size * f)
+	var caja := Rect2(_artzai.global_position + CAJA_ARTZAI.position * f, CAJA_ARTZAI.size * f)
 	var margen := margen_oclusion * f
 	for nodo in get_tree().get_nodes_in_group("ocluye"):
 		var detras := false
@@ -67,10 +67,10 @@ func _process(delta: float) -> void:
 		mat.set_shader_parameter("radio", RADIO * f)
 
 
-## ¿El sprite se dibuja delante del abade y tiene píxeles opacos encima de él?
-## El margen exige que el abade esté claramente por detrás de la base.
+## ¿El sprite se dibuja delante del artzai y tiene píxeles opacos encima de él?
+## El margen exige que el artzai esté claramente por detrás de la base.
 func _tapa(spr: Sprite2D, caja: Rect2, margen: float) -> bool:
-	if _abade.global_position.y + margen >= spr.global_position.y:
+	if _artzai.global_position.y + margen >= spr.global_position.y:
 		return false
 	var xf := spr.get_global_transform()
 	if not (xf * spr.get_rect()).intersects(caja):

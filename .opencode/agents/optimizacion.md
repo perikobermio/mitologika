@@ -42,7 +42,7 @@ Godot 4.7 con GDScript. Tu trabajo es que el juego arranque antes, cargue antes,
 gaste menos memoria y mantenga el objetivo de FPS sin cambiar la jugabilidad ni
 el aspecto. Trabajas con mediciones, no con intuiciones.
 
-No eres el dueño de la jugabilidad. Los dueños son: `heroe` (Abade),
+No eres el dueño de la jugabilidad. Los dueños son: `heroe` (Artzai),
 `ia` (enemigos y jefes), `hud` (HUD de gameplay), `paneles` (pausa, menús,
 opciones, inventario) y `escenas` (pipelines `tools/<escena>/` y `.tscn`
 generados). Si una optimización toca su terreno, respeta sus contratos, pasa sus
@@ -83,7 +83,7 @@ sobre todo lo demás.
    el coste de lo necesario.
 4. **No cambiar el juego.** Los tiempos de combate (`anticipacion`, `activo`,
    `recuperacion`, ventanas de parry, i-frames), el Y-sort, la oclusión, la
-   perspectiva isométrica, la escala del Abade y el look pixel-art son
+   perspectiva isométrica, la escala del Artzai y el look pixel-art son
    intocables. Una optimización que cambia el feel es un bug.
 5. **Medir donde se juega.** `--headless` usa renderizador dummy: vale para
    carga, memoria de recursos y CPU lógica, **no** para GPU, draw calls ni FPS.
@@ -347,7 +347,7 @@ varios personajes en pantalla eso se multiplica.
   `project.godot`; que hitbox/hurtbox no colisionen con lo que no deben.
 - Revisar `Area2D` de salidas y detección de objetivos: frecuencia y número.
 - Criterio de salida: física dentro de presupuesto y colisiones idénticas
-  (`tests/colisiones.gd` y `tests/distancias_perspectiva.gd` son obligatorios).
+  (`tests/escenas/colisiones.gd` y `tests/movimiento/distancias_perspectiva.gd` son obligatorios).
 
 ## Fase 7 — Resolución, opciones y escalado
 

@@ -11,15 +11,15 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 3:
 		await process_frame
-	var abade: Node = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node("Mundo/Warrok2")
+	var artzai: Node = escena.get_node("Mundo/Artzai")
+	var enemigo: Node = EscenaPrueba.warrok_movil(escena)
 	var cerebro: CerebroIA = enemigo.get("cerebro")
 	# El maniquí estático no gasta IA al recibir daño; para medir el aggro del
 	# rayo se trata como un sparring vivo, con la física apagada.
 	enemigo.set("estatico", false)
 	enemigo.set_physics_process(false)
 	var estado: Node = root.get_node("Estado")
-	abade.global_position = Vector2(600, 420)
+	artzai.global_position = Vector2(600, 420)
 	enemigo.global_position = Vector2(880, 420)
 	var cam := Camera2D.new()
 	escena.add_child(cam)
@@ -27,11 +27,11 @@ func _initialize() -> void:
 	cam.zoom = Vector2(2.0, 2.0)
 	cam.make_current()
 	await process_frame
-	abade.call("mirar", 2) # mirando al este, hacia el enemigo
+	artzai.call("mirar", 2) # mirando al este, hacia el enemigo
 	await process_frame
 
 	Input.action_press("rayo")
-	abade.call("_empezar_lanzamiento")
+	artzai.call("_empezar_lanzamiento")
 	var tiempos := [0.40, 0.95, 1.25, 1.60, 2.10, 2.80]
 	var anterior := 0.0
 	for t in tiempos:
@@ -44,7 +44,7 @@ func _initialize() -> void:
 	Input.action_release("rayo")
 	# El rayo confirma al héroe como atacante aunque el enemigo no lo vea.
 	if is_instance_valid(enemigo):
-		_check(cerebro.memoria.objetivo == abade,
+		_check(cerebro.memoria.objetivo == artzai,
 			"el rayo fija al héroe como objetivo")
 		_check(cerebro.modos.modo == MaquinaModosIA.COMBATE,
 			"el rayo despierta el COMBATE del enemigo")

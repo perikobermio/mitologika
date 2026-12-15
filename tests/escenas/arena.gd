@@ -1,10 +1,10 @@
 extends SceneTree
 ## Arena de práctica (escena inicial del juego): comprueba que es un recinto
-## cerrado con 4 columnas, Abade y Warrok móvil (sparring: revive) separados y
+## cerrado con 4 columnas, Artzai y Warrok móvil (sparring: revive) separados y
 ## despejados, que la cámara calcula sus límites desde el Fondo liso de
-## 1344x756 y que esta Warrok usa su ficha `warrok_arena` con todo lo de la
-## fase IA 8.4 activado (poise, reacciones, hiperarmadura en la patada, huida,
-## curación y refuerzos), sin tocar la ficha común `warrok`.
+## 1344x756 y que esta Warrok es una instancia limpia de `warrok.tscn`: hereda
+## solo de su definición (reacciones, hiperarmadura en la patada y refuerzos; sin poise ni huida) y la instancia
+## únicamente escribe posición y `sparring`.
 
 var _fallos := 0
 
@@ -30,18 +30,18 @@ func _initialize() -> void:
 	# la orientación inicial que deja puesta arena.gd._ready().
 	await escena.ready
 	var mundo: Node2D = escena.get_node_or_null("Mundo")
-	var abade: Node2D = escena.get_node_or_null("Mundo/Abade")
+	var artzai: Node2D = escena.get_node_or_null("Mundo/Artzai")
 	var warrok: Node2D = escena.get_node_or_null("Mundo/Warrok")
 	var muros: StaticBody2D = escena.get_node_or_null("Muros")
 	var fondo: Sprite2D = escena.get_node_or_null("Fondo")
 	_comprobar("Mundo con Y-sort", mundo != null and mundo.y_sort_enabled)
-	_comprobar("Abade presente en Mundo", abade != null)
+	_comprobar("Artzai presente en Mundo", artzai != null)
 	_comprobar("Warrok presente en Mundo", warrok != null)
 	_comprobar("Muros en Capas.MUNDO", muros != null and muros.collision_layer == Capas.MUNDO)
 	_comprobar("Fondo isométrico de 1344x756",
 		fondo != null and fondo.texture != null
 		and fondo.texture.get_size() == Vector2(1344, 756) and not fondo.centered)
-	if abade == null or warrok == null or muros == null or mundo == null:
+	if artzai == null or warrok == null or muros == null or mundo == null:
 		quit(1)
 		return
 
@@ -54,10 +54,10 @@ func _initialize() -> void:
 	_comprobar("es la escena inicial del juego",
 		ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/arena.tscn")
 	_comprobar_ficha_8_4(warrok)
-	_comprobar("Warrok mira al Abade al arrancar", dir_inicial == 6,
+	_comprobar("Warrok mira al Artzai al arrancar", dir_inicial == 6,
 		"dir=%d (esperado 6, oeste)" % dir_inicial)
 	# Congelar el movimiento para medir las posiciones de partida tal cual.
-	abade.set_physics_process(false)
+	artzai.set_physics_process(false)
 	warrok.set_physics_process(false)
 
 	var columnas: Array[Node2D] = []
@@ -91,11 +91,11 @@ func _initialize() -> void:
 	await physics_frame
 	await process_frame
 
-	var dist := abade.global_position.distance_to(warrok.global_position)
+	var dist := artzai.global_position.distance_to(warrok.global_position)
 	_comprobar("separados a distancia de combate", dist >= 250.0,
 		"distancia=%.1f" % dist)
-	_comprobar("pies de Abade y Warrok despejados de muros y columnas",
-		_pies_libres(abade) and _pies_libres(warrok))
+	_comprobar("pies de Artzai y Warrok despejados de muros y columnas",
+		_pies_libres(artzai) and _pies_libres(warrok))
 
 	var cam := Camara.de(escena)
 	_comprobar("Camara activa con límites de 1344x756",
@@ -110,31 +110,46 @@ func _initialize() -> void:
 
 func _comprobar_ficha_8_4(warrok: Node2D) -> void:
 	var def: DefinicionPersonaje = warrok.get("definicion")
-	_comprobar("Warrok usa la ficha de la arena",
-		def != null and def.resource_path == "res://definiciones/warrok_arena.tres")
+	_comprobar("Warrok no hereda de la escena del héroe",
+		warrok.scene_file_path == "res://scenes/warrok.tscn"
+		and not _hereda_de(warrok.scene_file_path, "artzai"))
+	_comprobar("walk_speed 140 y paso 0,7 de la definición",
+		is_equal_approx(warrok.walk_speed, 140.0)
+		and is_equal_approx(warrok.velocidad_anim_caminar, 0.7))
+	_comprobar("Warrok usa su definición",
+		def != null and def.resource_path == "res://definiciones/warrok.tres")
+	_comprobar("ficha de IA warrok", warrok.cerebro.definicion.id == "warrok")
 	var c: DefinicionCombateIA = warrok.cerebro.def_combate
-	_comprobar("IA de la arena: warrok_arena", warrok.cerebro.definicion.id == "warrok_arena")
-	_comprobar("poise activo", c.poise > 0.0, "poise=%.0f" % c.poise)
+	_comprobar("sin poise", is_zero_approx(c.poise))
 	_comprobar("reacciones al daño activas",
 		c.reaccion_contraatacar > 0.0 and c.reaccion_bloquear > 0.0
 		and c.reaccion_retroceder > 0.0 and c.esquivar_tras_golpe > 0.0)
 	var suma := c.esquivar_tras_golpe + c.reaccion_contraatacar \
 		+ c.reaccion_bloquear + c.reaccion_retroceder
 	_comprobar("las reacciones suman como mucho 1", suma <= 1.0, "suma=%.2f" % suma)
-	_comprobar("huye y se cura", c.huir_salud > 0.0 and c.curar_usos > 0)
+	_comprobar("ni huye ni se cura", is_zero_approx(c.huir_salud) and c.curar_usos == 0)
 	_comprobar("pide refuerzos", c.pedir_refuerzos)
 	var patada: DefinicionAtaque = warrok.combate.ataque_por_indice(3)
 	_comprobar("la patada tiene hiperarmadura", patada != null and patada.hiperarmadura)
-	_comprobar("zarpazo y puñetazo sin hiperarmadura",
-		not warrok.combate.ataque_por_indice(1).hiperarmadura
-		and not warrok.combate.ataque_por_indice(2).hiperarmadura)
-	# La ficha común sigue con todo apagado.
-	var comun: DefinicionPersonaje = load("res://definiciones/warrok.tres")
-	var cc: DefinicionCombateIA = comun.ia.combate
-	_comprobar("la ficha común de Warrok no cambia",
-		is_zero_approx(cc.poise) and is_zero_approx(cc.huir_salud)
-		and cc.curar_usos == 0 and not cc.pedir_refuerzos
-		and not comun.combos[0].ataques[2].hiperarmadura)
+	# Valores de personaje: salen de la definición, no de la escena base.
+	var m := def.movimiento
+	_comprobar("walk_speed de la definición", is_equal_approx(warrok.walk_speed, m.walk_speed),
+		"%.0f" % warrok.walk_speed)
+	_comprobar("multiplicador_correr de la definición",
+		is_equal_approx(warrok.multiplicador_correr, m.multiplicador_correr))
+	_comprobar("vida de la definición", is_equal_approx(warrok.vida_max, def.vida_base))
+	_comprobar("escala de la ficha de IA",
+		is_equal_approx(warrok.escala_heroe, def.ia.ajustes.escala))
+	_comprobar("la instancia solo sobrescribe posición y sparring",
+		warrok.sobrescrito_en_escena(&"sparring")
+		and not warrok.sobrescrito_en_escena(&"walk_speed")
+		and not warrok.sobrescrito_en_escena(&"ps_max"))
+
+
+func _hereda_de(ruta: String, nombre: String) -> bool:
+	var estado := (load(ruta) as PackedScene).get_state()
+	var base := estado.get_node_instance(0)
+	return base != null and nombre in base.resource_path
 
 
 func _pies_libres(nodo: Node2D) -> bool:

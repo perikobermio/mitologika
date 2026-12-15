@@ -5,7 +5,7 @@ extends ComponentePersonaje
 ## Versión genérica: lanza la DefinicionMagia indicada, paga su coste, pone su
 ## animación e instancia su efecto, y termina tras su duración mínima. Un
 ## personaje con magias propias usa una subclase (ControladorRayo para el
-## rayo del abade) sin tocar el resto del combate.
+## rayo del artzai) sin tocar el resto del combate.
 
 ## Hay una magia en curso (bloquea el resto de acciones).
 var activa := false

@@ -85,7 +85,7 @@ Orden del barrido:
    - `shaders/viento.gdshader`
    - `shaders/estela.gdshader`
    - `shaders/aura.gdshader`
-   - `shaders/abadea.gdshader` (solo lectura si el efecto depende de él)
+   - `shaders/artzai.gdshader` (solo lectura si el efecto depende de él)
    - `scripts/ventana.gdshader` (oclusión de escena; no es tuyo, pero afecta
      al orden de dibujado y a la transparencia).
 3. **Quién los crea y cuándo**
@@ -126,9 +126,9 @@ Cierra el arranque con una línea base:
 
 ```sh
 timeout 60 godot --headless --path . --quit
-timeout 120 godot --headless --path . --script tests/onda_combo.gd
-timeout 120 godot --headless --path . --script tests/estelas_brute.gd
-timeout 120 godot --headless --path . --script tests/rayo_iman.gd
+timeout 120 godot --headless --path . --script tests/combate/onda_combo.gd
+timeout 120 godot --headless --path . --script tests/combate/estelas_brute.gd
+timeout 120 godot --headless --path . --script tests/combate/rayo_iman.gd
 ```
 
 Si algo ya falla antes de tu cambio, dilo antes de tocar código. Nunca
@@ -398,23 +398,23 @@ tests y criterio de aceptación. Si una fase se aplaza, anótalo en el roadmap.
 
 ## Tests existentes que no puedes romper
 
-- `tests/onda_combo.gd`: la onda del remate daña a 100 px, no a 200 px y
+- `tests/combate/onda_combo.gd`: la onda del remate daña a 100 px, no a 200 px y
   suma con el golpe a 50 px; además fija objetivo y despierta la IA.
 - `tests/sparring_onda.gd`: la onda del sparring daña al grupo `heroe`.
-- `tests/tercer_golpe.gd`: el tercer golpe corto no crea onda.
-- `tests/estelas_brute.gd`: material `viento.gdshader`, alfa y anchura de la
+- `tests/combate/tercer_golpe.gd`: el tercer golpe corto no crea onda.
+- `tests/combate/estelas_brute.gd`: material `viento.gdshader`, alfa y anchura de la
   cinta, malla con suficientes vértices, sin estela en el backswing, visible
   durante el golpe y apagada en el reposo.
-- `tests/rayo_carga.gd`, `tests/rayo_dano.gd`, `tests/rayo_iman.gd`: carga,
+- `tests/combate/rayo_carga.gd`, `tests/combate/rayo_dano.gd`, `tests/combate/rayo_iman.gd`: carga,
   daño, imán y parámetros del shader (`desvio`, `objetivo`, `curva_inicio`,
   `fin_rayo`).
-- `tests/invocacion.gd`: invocación y aura.
-- `tests/interrupciones.gd`: el rayo se corta y se limpia al recibir daño,
+- `tests/combate/invocacion.gd`: invocación y aura.
+- `tests/combate/interrupciones.gd`: el rayo se corta y se limpia al recibir daño,
   morir, aturdir o cambiar de acción.
-- `tests/camara.gd`, `tests/movimiento_camara.gd`: temblor y cámara.
-- `tests/oclusion.gd`: la ventana de oclusión no se rompe.
-- `tests/combate.gd`, `tests/combos.gd`, `tests/sparring.gd`,
-  `tests/warrok.gd`: regresión de combate y personajes.
+- `tests/escenas/camara.gd`, `tests/escenas/movimiento_camara.gd`: temblor y cámara.
+- `tests/escenas/oclusion.gd`: la ventana de oclusión no se rompe.
+- `tests/combate/combate.gd`, `tests/combate/combos.gd`, `tests/personajes/sparring.gd`,
+  `tests/personajes/warrok.gd`: regresión de combate y personajes.
 
 ## Tests nuevos que debes crear
 
@@ -455,13 +455,13 @@ timeout 60 godot --headless --path . --quit
 Regresión si tocas código compartido:
 
 ```sh
-timeout 120 godot --headless --path . --script tests/combate.gd
-timeout 120 godot --headless --path . --script tests/combos.gd
-timeout 120 godot --headless --path . --script tests/sparring.gd
+timeout 120 godot --headless --path . --script tests/combate/combate.gd
+timeout 120 godot --headless --path . --script tests/combate/combos.gd
+timeout 120 godot --headless --path . --script tests/personajes/sparring.gd
 timeout 120 godot --headless --path . --script tests/sparring_onda.gd
-timeout 120 godot --headless --path . --script tests/rayo_dano.gd
-timeout 120 godot --headless --path . --script tests/interrupciones.gd
-timeout 120 godot --headless --path . --script tests/warrok.gd
+timeout 120 godot --headless --path . --script tests/combate/rayo_dano.gd
+timeout 120 godot --headless --path . --script tests/combate/interrupciones.gd
+timeout 120 godot --headless --path . --script tests/personajes/warrok.gd
 ```
 
 Revisa las líneas `OK:` y los valores `esperado`, no solo el código de salida.

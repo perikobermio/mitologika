@@ -14,7 +14,7 @@ Capas (1344x756, mismo encuadre), en capas/:
 Las calles siguen por detrás de las casas (floor.jpeg las trae enteras): sólo
 los solares (el azul oscuro) y la base de los objetos bloquean el paso. Las casas
 son sprites con Y-sort agrupados por manzana (un solar = una manzana) y se
-difuminan cuando el abade pasa por detrás. Cada columna de 6 px de una casa se
+difuminan cuando el artzai pasa por detrás. Cada columna de 6 px de una casa se
 parte en tramos verticales; la base de cada tramo es donde la casa toca el suelo
 visible. El quiosco y los objetos sueltos van igual, con colisión en su base.
 """
@@ -206,7 +206,7 @@ for x in range(W):
         else:                                # dibujo encima de la calle: sólo el zócalo
             faldon[max(s0, e - FALDON_MIN):e + 1, x] = True
 faldon = nd.binary_opening(faldon, iterations=1)
-# cierre: tapa muescas del contorno de los solares donde se engancharía el abade
+# cierre: tapa muescas del contorno de los solares donde se engancharía el artzai
 walk = nd.binary_closing(~vacio & ~faldon, iterations=12, border_value=1) & ~huellas
 walk &= (xx > 6) & (xx < W - 6) & (yy > 6) & (yy < H - 10)   # sin salir de cámara
 lab, n = nd.label(walk)

@@ -14,15 +14,15 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
-	heroe = escena.get_node("Mundo/Abade")
-	e1 = escena.get_node("Mundo/Warrok2")
+	heroe = escena.get_node("Mundo/Artzai")
+	e1 = EscenaPrueba.warrok_movil(escena)
 	e1.set("sparring", false)
 	e1.set("estatico", true)
 	e1.set("atacar", false)
 	e1.set_physics_process(false)
 	e1.global_position = Vector2(800, 420)
 
-	e2 = load("res://scenes/abade.tscn").instantiate()
+	e2 = load("res://scenes/artzai.tscn").instantiate()
 	e2.set_script(load("res://scripts/enemigo.gd"))
 	e2.set("sparring", true)
 	e2.set("atacar", false)

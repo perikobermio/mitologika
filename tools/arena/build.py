@@ -47,8 +47,8 @@ def sobreponer_debug(fondo, paredes, columnas, meta):
         tx0, ty0 = c['x'] - ax, c['y'] - ay
         d.rectangle([tx0, ty0, tx0 + tw - 1, ty0 + th - 1],
                     outline=(35, 160, 80, 255), width=1)
-    # Abade en verde y Warrok en naranja, con su radio de pies aproximado.
-    ax0, ay0 = L.ABADE
+    # Artzai en verde y Warrok en naranja, con su radio de pies aproximado.
+    ax0, ay0 = L.ARTZAI
     d.ellipse([ax0 - 8, ay0 - 8, ax0 + 8, ay0 + 8], fill=(30, 170, 70, 220))
     wx0, wy0 = L.WARROK
     d.ellipse([wx0 - 27, wy0 - 27, wx0 + 27, wy0 + 27], fill=(240, 140, 30, 160),
@@ -87,7 +87,7 @@ def main():
         'columna_huella': [L.COL_W, L.COL_H],
         'columnas': columnas,
         'paredes': paredes,
-        'abade': list(L.ABADE),
+        'artzai': list(L.ARTZAI),
         'warrok': list(L.WARROK),
     }
     with open(os.path.join(BUILD, 'scene.json'), 'w', encoding='utf-8') as f:

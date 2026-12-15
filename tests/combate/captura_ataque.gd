@@ -8,19 +8,19 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 3:
 		await process_frame
-	var abade: Node = escena.get_node("Mundo/Abade")
-	escena.get_node("Mundo/Warrok2").set_physics_process(false)
-	abade.global_position = Vector2(600, 420)
+	var artzai: Node = escena.get_node("Mundo/Artzai")
+	EscenaPrueba.warrok_movil(escena).set_physics_process(false)
+	artzai.global_position = Vector2(600, 420)
 	var cam := Camera2D.new()
 	escena.add_child(cam)
-	cam.position = abade.global_position
+	cam.position = artzai.global_position
 	cam.zoom = Vector2(2.4, 2.4)
 	cam.make_current()
 	await process_frame
 
-	var cuerpo: Node = abade.get_node("Visual/Cuerpo3D")
+	var cuerpo: Node = artzai.get_node("Visual/Cuerpo3D")
 	var arbol: AnimationTree = cuerpo.get("_arbol")
-	abade.call("_empezar_accion", "attack")
+	artzai.call("_empezar_accion", "attack")
 	await process_frame
 	cuerpo.set_process(false)
 

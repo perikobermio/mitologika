@@ -94,8 +94,12 @@ bloqueo_cooldown = 4.5
 bloqueo_distancia = 170.0
 probabilidad_esquiva = 1.0
 reaccion_esquiva = 0.18
-esquivar_tras_golpe = 0.6
+esquivar_tras_golpe = 0.4
 invulnerabilidad_post_golpe = 0.3
+reaccion_contraatacar = 0.2
+reaccion_bloquear = 0.15
+reaccion_retroceder = 0.15
+pedir_refuerzos = true
 
 [sub_resource type="Resource" id="Resource_movimiento"]
 script = ExtResource("3_mov")

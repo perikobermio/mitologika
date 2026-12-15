@@ -160,7 +160,7 @@ radio = 9.0
 
 [resource]
 script = ExtResource("7_si28i")
-nombre = "abade"
+nombre = "artzai"
 grupo_propio = "heroe"
 movimiento = SubResource("Resource_t25dc")
 cuerpo = SubResource("Resource_m2qhj")

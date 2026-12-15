@@ -62,8 +62,6 @@ func _comprobar_ficha(def: DefinicionPersonaje) -> void:
 	_check(def.movimiento != null and is_zero_approx(def.movimiento.reduccion_bloqueo)
 		and is_zero_approx(def.movimiento.coste_bloqueo),
 		"Warrok no tiene reducción ni coste de guardia")
-	_check(def.movimiento != null and is_equal_approx(def.movimiento.multiplicador_correr, 1.0),
-		"Warrok no corre: multiplicador_correr = 1.0")
 	_check(def.zona_cuerpo != null and def.zona_cuerpo.radio > def.movimiento.radio_pies,
 		"la hurtbox del torso es mayor que los pies")
 
@@ -146,14 +144,16 @@ func _comprobar_combo(def: DefinicionPersonaje) -> void:
 func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 	_check(enemigo is CharacterBody2D, "la escena monta un CharacterBody2D")
 	_check(enemigo.get("definicion") == def, "la escena usa la ficha warrok")
-	_check(enemigo.get("sparring"), "es sparring")
+	_check(not enemigo.get("sparring"),
+		"la escena base no es sparring (lo decide cada instancia)")
 	_check(not bool(enemigo.get("estatico")), "comparte la IA móvil, no es estático")
 	_check(enemigo.get("atacar"), "ataca cuando percibe")
 	_check(enemigo.get("usar_perspectiva"), "usa perspectiva isométrica")
 	_check(is_equal_approx(float(enemigo.get("escala_heroe")), 3.0),
 		"escala_heroe = 3.0")
-	_check(is_equal_approx(float(enemigo.get("multiplicador_correr")), 1.0),
-		"multiplicador_correr = 1.0 (solo camina)")
+	_check(is_equal_approx(float(enemigo.get("multiplicador_correr")),
+		def.movimiento.multiplicador_correr),
+		"multiplicador_correr sale de la definición (no de artzai.tscn)")
 	_check(float(enemigo.get("distancia_ataque")) >= 100.0, "alcance de combate declarado")
 	_check(float(enemigo.get("cooldown_ataque")) > 0.0, "cooldown de ataque declarado")
 	_check(enemigo.is_in_group("enemigos"), "termina en el grupo enemigos")
@@ -254,8 +254,8 @@ func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 ## sin `sparring` (no revive). Es la escena que usa el segundo Warrok de una
 ## escena jugable (la colocación la decide el pipeline).
 func _comprobar_escena_enemigo(def: DefinicionPersonaje) -> void:
-	var escena := load("res://scenes/warrok_enemigo.tscn") as PackedScene
-	_check(escena != null, "carga scenes/warrok_enemigo.tscn")
+	var escena := load("res://scenes/warrok.tscn") as PackedScene
+	_check(escena != null, "carga scenes/warrok.tscn")
 	if escena == null:
 		return
 	var enemigo := escena.instantiate()

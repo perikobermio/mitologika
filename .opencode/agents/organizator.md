@@ -181,7 +181,7 @@ los tests cuando sea relevante.
 - No reviertas cambios ajenos. Integra tu documentación sin pisar la de otros.
 - Respeta los roles de `AGENTS.md`: `heroe`, `escenas`, `hud`, `paneles`, `ia`,
   `efectos`, `optimizacion`, `godot-tester`.
-- Usa nombres reales del proyecto (`Warrok`, `Abade`, `hoja_ruta.md`,
+- Usa nombres reales del proyecto (`Warrok`, `Artzai`, `hoja_ruta.md`,
   `warrok.glb`, etc.) y la terminología existente.
 - Enlaces y fuentes: compruébalos antes de incluirlos; si no están accesibles,
   indícalo.

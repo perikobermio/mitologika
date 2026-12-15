@@ -8,13 +8,13 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 3:
 		await process_frame
-	var abade: Node = escena.get_node("Mundo/Abade")
-	escena.get_node("Mundo/Warrok2").set_physics_process(false)
-	var staff: Node3D = abade.find_child("staff", true, false)
-	var estela: Node3D = abade.find_child("Estela", true, false)
+	var artzai: Node = escena.get_node("Mundo/Artzai")
+	EscenaPrueba.warrok_movil(escena).set_physics_process(false)
+	var staff: Node3D = artzai.find_child("staff", true, false)
+	var estela: Node3D = artzai.find_child("Estela", true, false)
 	if staff == null:
 		print("modelo sin baston (Brute): se omite el retorno del baston")
-	abade.call("_empezar_accion", "attack")
+	artzai.call("_empezar_accion", "attack")
 	await create_timer(0.18).timeout
 	print("durante estela ", estela.visible if estela else false)
 	await create_timer(0.50).timeout

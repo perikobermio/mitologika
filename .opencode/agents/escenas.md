@@ -83,7 +83,7 @@ bloqueado en azul.
 Monta la escena:
 
 - `Fondo` (`Sprite2D`), opcional `Camara`, `CanvasModulate` (noche/penumbra).
-- `Mundo` (`Node2D`, `y_sort_enabled = true`) con el Abade instanciado.
+- `Mundo` (`Node2D`, `y_sort_enabled = true`) con el Artzai instanciado.
 - Edificios y objetos como `Node2D` con tiras `Sprite2D` (`region_enabled`) y
   `groups=["ocluye"]` para que `escena.gd` los difumine al pasar detrás.
 - `Muros` (`StaticBody2D`) con un `CollisionShape2D` + `RectangleShape2D` por
@@ -95,14 +95,14 @@ Monta la escena:
 
 # Integración en el juego
 
-- `scripts/escena.gd` es la base: coloca al Abade en `Viaje.llegada` y difumina
+- `scripts/escena.gd` es la base: coloca al Artzai en `Viaje.llegada` y difumina
   el grupo `ocluye`. `scripts/plaza.gd` añade farolas inestables.
 - `scripts/salida.gd` + `scripts/viaje.gd`: cada salida debe llevar a una escena
   existente con un `llegada` transitable y `mirando` coherente; y la escena
   destino debe tener la salida inversa.
 - Capas de física: `scripts/capas.gd` y `project.godot`. `Muros` usa
   `Capas.MUNDO`; las salidas, `Capas.ZONAS`.
-- Escala: el Abade mide 46 px; Santa Eufemia lo instancia a `scale = 1.5` y
+- Escala: el Artzai mide 46 px; Santa Eufemia lo instancia a `scale = 1.5` y
   `walk_speed = 150`. Mantén la coherencia con el resto de escenas.
 - Añade `tools/<escena>/build/` a `.gitignore`.
 - Si la escena cambia el mapa de escenarios, actualiza `hoja_ruta.md`.
@@ -119,7 +119,7 @@ Antes de generar, confirma:
 4. Salidas: posición aproximada, escena destino, punto de llegada y dirección
    de mirada (0 N, 1 NE, 2 E, 3 SE, 4 S, 5 SO, 6 O, 7 NO).
 5. Luces: tipo y posición, si no se detectan solas.
-6. Qué debe difuminarse al pasar el Abade por detrás.
+6. Qué debe difuminarse al pasar el Artzai por detrás.
 
 Si falta algo imprescindible, no lo inventes: pide los datos y detente.
 
@@ -132,9 +132,9 @@ Si falta algo imprescindible, no lo inventes: pide los datos y detente.
 3. Instancia la escena nueva en un test o carga la principal con
    `godot --headless` y confirma que no hay errores de recursos.
 4. Pasa los tests de colisiones y perspectiva si el cambio los afecta:
-   `timeout 120 godot --headless --path . --script tests/colisiones.gd`
-   `timeout 120 godot --headless --path . --script tests/distancias_perspectiva.gd`
-   `timeout 120 godot --headless --path . --script tests/oclusion.gd`
+   `timeout 120 godot --headless --path . --script tests/escenas/colisiones.gd`
+   `timeout 120 godot --headless --path . --script tests/movimiento/distancias_perspectiva.gd`
+   `timeout 120 godot --headless --path . --script tests/escenas/oclusion.gd`
 5. Recorre a pie la escena en el editor o con una captura antes de darla por
    terminada: bordes, esquinas, puertas y bases de objetos.
 

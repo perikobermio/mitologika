@@ -1,5 +1,5 @@
 class_name Viaje
-## Recuerda dónde debe aparecer el abade al cambiar de escena.
+## Recuerda dónde debe aparecer el artzai al cambiar de escena.
 
 static var llegada := Vector2.INF
 static var mirando := 4

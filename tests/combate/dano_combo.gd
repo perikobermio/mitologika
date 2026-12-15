@@ -12,11 +12,13 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
-	heroe = escena.get_node("Mundo/Abade")
+	heroe = escena.get_node("Mundo/Artzai")
 	# Maniquí de daño del combo: el sparring estático (sin i-frames post-golpe,
 	# que en el Warrok móvil bloquearían el segundo y el tercer golpe).
 	enemigo = escena.get_node("Mundo/Warrok")
-	var movil: Node = escena.get_node_or_null("Mundo/Warrok2")
+	# La plaza ya no trae un maniquí estático: se fuerza para medir daño.
+	enemigo.set("estatico", true)
+	var movil: Node = EscenaPrueba.warrok_movil(escena)
 	if movil == null:
 		movil = escena.get_node_or_null("Mundo/Enemigo")
 	if movil:

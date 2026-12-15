@@ -20,8 +20,8 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
-	heroe = escena.get_node("Mundo/Abade")
-	enemigo = escena.get_node_or_null("Mundo/Warrok2")
+	heroe = escena.get_node("Mundo/Artzai")
+	enemigo = EscenaPrueba.warrok_movil(escena)
 	if enemigo == null:
 		enemigo = escena.get_node_or_null("Mundo/Enemigo")
 	enemigo.set_physics_process(false)

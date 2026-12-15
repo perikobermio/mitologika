@@ -62,6 +62,7 @@ anticipacion = 0.6
 activo = 0.12
 recuperacion = 0.4
 parryable = false
+hiperarmadura = true
 ventana_parry = 0.07
 parry_inicio = 0.53
 parry_duracion = 0.07
@@ -103,13 +104,23 @@ animaciones_3d = {
 pose_reposo = 0.0
 estela = 3
 usar_fases_ataque = true
+fases_golpe = {
+"attack": [0.2, 0.62],
+"attack2": [0.37, 0.69],
+"attack3": [0.17, 0.71]
+}
+impactos_golpe = {
+"attack": 0.45,
+"attack2": 0.543,
+"attack3": 0.452
+}
 ruta_sprites = ""
 
 [sub_resource type="Resource" id="movimiento_warrok"]
 script = ExtResource("5_movimiento")
-walk_speed = 120.0
+walk_speed = 140.0
 multiplicador_correr = 4.0
-velocidad_anim_caminar = 2.5
+velocidad_anim_caminar = 0.7
 velocidad_anim_correr = 1.5
 velocidad_anim_ataque = 2.0
 velocidad_anim_esquivar = 2.0

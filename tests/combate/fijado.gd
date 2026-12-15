@@ -7,8 +7,8 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
-	var heroe: Node = escena.get_node("Mundo/Abade")
-	var enemigo: Node = escena.get_node_or_null("Mundo/Warrok2")
+	var heroe: Node = escena.get_node("Mundo/Artzai")
+	var enemigo: Node = EscenaPrueba.warrok_movil(escena)
 	if enemigo == null:
 		enemigo = escena.get_node_or_null("Mundo/Enemigo")
 	var estado: Node = root.get_node("Estado")
@@ -56,7 +56,7 @@ func _initialize() -> void:
 	print("golpe fijado: vida=", enemigo.get("vida"), " (esperado < 100)")
 
 	# Segundo enemigo visible para probar R3.
-	var e2: Node = load("res://scenes/abade.tscn").instantiate()
+	var e2: Node = load("res://scenes/artzai.tscn").instantiate()
 	e2.set_script(load("res://scripts/enemigo.gd"))
 	e2.set("sparring", true)
 	e2.set_physics_process(false)

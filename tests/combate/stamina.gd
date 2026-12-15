@@ -15,7 +15,7 @@ func _initialize() -> void:
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
-	heroe = escena.get_node("Mundo/Abade")
+	heroe = escena.get_node("Mundo/Artzai")
 	estado = root.get_node("Estado")
 	heroe.set("sparring", false)
 	heroe.global_position = Vector2(600, 420)
@@ -164,7 +164,7 @@ func _probar_duracion_fija() -> void:
 ## Warrok es la única ficha de enemigo y sus golpes no declaran coste de
 ## stamina: ataca igual aunque su stamina sea 0.
 func _probar_enemigo_sin_cambios() -> void:
-	var enemigo: Node = load("res://scenes/warrok_enemigo.tscn").instantiate()
+	var enemigo: Node = load("res://scenes/warrok.tscn").instantiate()
 	enemigo.set_physics_process(false)
 	enemigo.global_position = Vector2(3000, 3000)
 	root.add_child(enemigo)

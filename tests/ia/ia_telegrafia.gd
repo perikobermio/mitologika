@@ -19,7 +19,7 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	var mundo := escena.get_node("Mundo")
-	var heroe: Node2D = mundo.get_node("Abade")
+	var heroe: Node2D = mundo.get_node("Artzai")
 	var w: Node2D = mundo.get_node("Warrok")
 	for n in mundo.get_children():
 		if n != heroe and n != w and n is CharacterBody2D:

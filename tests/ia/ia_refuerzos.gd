@@ -16,7 +16,7 @@ func _initialize() -> void:
 	mundo = Node2D.new()
 	mundo.name = "MundoRefuerzos"
 	root.add_child(mundo)
-	heroe = load("res://scenes/abade.tscn").instantiate()
+	heroe = load("res://scenes/artzai.tscn").instantiate()
 	heroe.global_position = Vector2(380, 420)
 	mundo.add_child(heroe)
 	# Más allá de la alerta normal (420 px) pero dentro de los refuerzos (600).
@@ -30,7 +30,8 @@ func _initialize() -> void:
 		e.cerebro.configurar(e)
 	var d: DefinicionCombateIA = cerca.cerebro.def_combate
 	_check(not DefinicionCombateIA.new().pedir_refuerzos, "por defecto no pide refuerzos")
-	_check(not d.pedir_refuerzos, "Warrok no pide refuerzos")
+	_check(d.pedir_refuerzos, "Warrok pide refuerzos en su ficha")
+	d.pedir_refuerzos = false
 
 	await _matar(Vector2(380, 520))
 	_check(cerca.cerebro.modos.modo == MaquinaModosIA.PATRULLA,
@@ -53,7 +54,7 @@ func _initialize() -> void:
 
 
 func _enemigo(pos: Vector2) -> Node2D:
-	var e: Node2D = load("res://scenes/warrok_enemigo.tscn").instantiate()
+	var e: Node2D = load("res://scenes/warrok.tscn").instantiate()
 	e.global_position = pos
 	mundo.add_child(e)
 	return e

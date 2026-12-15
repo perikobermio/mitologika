@@ -1,7 +1,7 @@
 extends Node2D
-## Sombras del abade proyectadas por las luces cercanas (farolas, velas).
+## Sombras del artzai proyectadas por las luces cercanas (farolas, velas).
 ##
-## Cada sombra es una copia del fotograma actual del abade, en negro
+## Cada sombra es una copia del fotograma actual del artzai, en negro
 ## semitransparente, tumbada sobre el suelo desde sus pies y en sentido
 ## contrario a la luz. Cerca de la luz es corta y marcada; al alejarse se
 ## alarga y se va atenuando poco a poco hasta desaparecer. Con dos luces
@@ -16,7 +16,7 @@ const OPACIDAD := 0.6
 const SECUNDARIA := 0.5
 ## Alcance de la sombra respecto al radio visible de la luz (se atenúa hasta ahí).
 const ALCANCE := 1.8
-## Longitud respecto a la altura del abade: bajo la luz y al límite del alcance.
+## Longitud respecto a la altura del artzai: bajo la luz y al límite del alcance.
 const LARGO_MIN := 0.4
 const LARGO_MAX := 1.6
 const ANCHO := 0.85

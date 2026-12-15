@@ -1,8 +1,8 @@
 shader_type canvas_item;
-// Ventana alrededor del abade: lo que lo tapa se vuelve transparente sólo
+// Ventana alrededor del artzai: lo que lo tapa se vuelve transparente sólo
 // cerca de él, así no se descubre todo lo que hay detrás de la casa entera.
 
-uniform vec2 centro;                 // centro del abade, en coordenadas del mundo
+uniform vec2 centro;                 // centro del artzai, en coordenadas del mundo
 uniform vec2 radio = vec2(56.0, 72.0);
 uniform float fuerza = 0.0;          // 0: opaco; 1: ventana del todo abierta
 uniform float alfa_min = 0.25;

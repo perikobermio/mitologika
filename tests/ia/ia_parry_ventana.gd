@@ -22,7 +22,7 @@ func _initialize() -> void:
 		await process_frame
 	estado = root.get_node("Estado")
 	var mundo := escena.get_node("Mundo")
-	heroe = mundo.get_node("Abade")
+	heroe = mundo.get_node("Artzai")
 	warrok = mundo.get_node("Warrok")
 	for n in mundo.get_children():
 		if n != heroe and n != warrok and n is CharacterBody2D:

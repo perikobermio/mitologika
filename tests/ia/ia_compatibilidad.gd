@@ -13,16 +13,19 @@ var mundo: Node2D
 
 
 func _initialize() -> void:
+	WarrokNeutro.ficha()
 	mundo = Node2D.new()
 	mundo.name = "MundoCompatibilidad"
 	root.add_child(mundo)
 
-	var heroe: Node = load("res://scenes/abade.tscn").instantiate()
+	var heroe: Node = load("res://scenes/artzai.tscn").instantiate()
 	heroe.global_position = Vector2(600, 420)
 	heroe.set_physics_process(false)
 	mundo.add_child(heroe)
 
 	var enemigo: Node2D = load("res://scenes/warrok.tscn").instantiate()
+	# `warrok.tscn` ya no es sparring por sí misma: lo decide cada instancia.
+	enemigo.set("sparring", true)
 	enemigo.global_position = Vector2(900, 620)
 	mundo.add_child(enemigo)
 	for i in 6:
@@ -129,7 +132,7 @@ func _initialize() -> void:
 	var ficha_legado: DefinicionPersonaje = load(
 		"res://definiciones/warrok.tres").duplicate(true) as DefinicionPersonaje
 	ficha_legado.ia = null
-	var generico: Node2D = load("res://scenes/abade.tscn").instantiate()
+	var generico: Node2D = load("res://scenes/artzai.tscn").instantiate()
 	generico.set_script(load("res://scripts/enemigo.gd"))
 	generico.set("definicion", ficha_legado)
 	generico.set("sparring", false)
@@ -196,7 +199,7 @@ func _initialize() -> void:
 
 	# ------------------------------------------------- Daño y alertas ----
 	# Un testigo con IA cerca: el golpe al estático debe despertarlo y alertarlo.
-	var testigo: Node2D = load("res://scenes/abade.tscn").instantiate()
+	var testigo: Node2D = load("res://scenes/artzai.tscn").instantiate()
 	testigo.set_script(load("res://scripts/enemigo.gd"))
 	testigo.set("definicion", load("res://definiciones/warrok.tres"))
 	testigo.set("sparring", false)
