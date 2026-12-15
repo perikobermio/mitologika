@@ -1,0 +1,1305 @@
+Diseño de un sistema de combate isométrico tipo Souls
+Para tu juego isométrico en Godot, teniendo en cuenta que buscas una estética pixel art refinada, personajes con muchos movimientos y animaciones fluidas, plantearía el combate como una mezcla de Dark Souls, No Rest for the Wicked, Tunic y Death's Door, con especial atención al peso de los ataques, la precisión y la respuesta de los controles.
+
+El objetivo no sería simplemente conseguir que el personaje ataque y esquive, sino construir un sistema en el que cada acción tenga una intención, un riesgo y una consecuencia.
+
+Un buen combate tipo Souls se sostiene sobre cinco pilares:
+- Compromiso: atacar tiene consecuencias. No puedes cancelar cualquier movimiento en cualquier momento.
+- Legibilidad: el jugador puede anticipar lo que va a suceder.
+- Precisión: las colisiones y los tiempos son coherentes.
+- Gestión de recursos: resistencia, vida, magia y postura.
+- Sensación de impacto: animaciones, sonido, partículas, retroceso y respuesta del enemigo.
+Voy a plantearlo tanto desde el diseño del videojuego como desde su implementación técnica.
+1. Acciones disponibles del personaje
+Estas serían las acciones que contemplaría en el diseño completo:
+Acción	Función
+Ataque ligero	Rápido y de bajo consumo
+Ataque pesado	Lento, potente y con mayor daño de postura
+Ataque cargado	Aumenta su potencia manteniendo pulsado
+Ataque en carrera	Acorta distancias
+Ataque tras esquiva	Contraataque rápido
+Ataque en retroceso	Atacar mientras se recupera distancia
+Ataque en salto	Ataque aéreo, si existe salto
+Ataque de oportunidad	Castigar una apertura
+Ataque crítico	Ejecutar a un enemigo vulnerable
+Combo	Encadenar diferentes ataques
+Bloqueo	Absorber o reducir daño
+Bloqueo perfecto	Bloquear en el momento preciso
+Parry	Desviar un ataque y generar una apertura
+Riposte	Contraataque crítico después de un parry
+Backstab	Ataque crítico por la espalda
+Esquiva	Evitar daño y cambiar de posición
+Paso rápido	Esquiva corta sin rodar
+Sprint	Desplazamiento rápido
+Lanzamiento de magia	Ataques mágicos
+Habilidad de arma	Movimiento especial
+Uso de objeto	Curación, consumibles, potenciadores
+Cambio de arma	Cambiar el estilo de combate
+Fijación de objetivo	Orientarse hacia un enemigo
+Recepción de daño	Reacción ante un impacto
+Tambaleo	Interrupción temporal
+Derribo	Caída al suelo
+Levantamiento	Recuperación tras derribo
+Muerte	Fin del combate
+No todas tienen que estar disponibles desde el principio. Lo importante es que la arquitectura permita incorporarlas sin rehacer todo el sistema.
+2. Anatomía de un ataque
+Este es probablemente el concepto más importante de todo el combate.
+
+En los juegos de acción, un ataque no es simplemente una animación que provoca daño. Está dividido en diferentes fases.
+Startup, Active y Recovery
+TIEMPO ──────────────────────────────────────►
+
+      STARTUP        ACTIVE        RECOVERY
+    ┌───────────┬────────────┬─────────────────┐
+    │Preparación│   Impacto  │  Recuperación   │
+    └───────────┴────────────┴─────────────────┘
+         200 ms       100 ms        350 ms
+
+Startup (preparación)
+El personaje prepara el golpe. Todavía no hace daño.
+
+Por ejemplo, lleva la espada hacia atrás antes de atacar.
+
+Esta fase permite que el enemigo o el jugador interpreten lo que está ocurriendo.
+Active (impacto)
+Es el periodo durante el cual el arma puede hacer daño.
+
+Aquí se activa la detección de impactos.
+Recovery (recuperación)
+El personaje termina el movimiento y recupera su posición.
+
+Durante esta fase puede quedar expuesto a un contraataque.
+
+El equilibrio entre estas tres fases determina gran parte de la personalidad de un arma.
+Arma	Startup	Active	Recovery
+Daga	100 ms	80 ms	180 ms
+Espada corta	180 ms	100 ms	250 ms
+Katana	200 ms	120 ms	300 ms
+Espadón	450 ms	180 ms	600 ms
+Martillo pesado	650 ms	150 ms	750 ms
+Estos valores son orientativos para un prototipo, no datos extraídos de Dark Souls.
+Ventanas adicionales de un ataque
+Un ataque más completo tendría varias ventanas temporales superpuestas.
+Tiempo (ms)     0    100   200   300   400   500   600
+
+Preparación     ███████████
+Daño                        ██████
+Recuperación                      █████████████████
+Giro permitido  ███████
+Movimiento           ███████████
+Input buffer                     ██████████████████
+Ventana combo                          ████████████
+Cancelar esquiva                             ██████
+
+Cada ventana controla un aspecto distinto del ataque:
+- Cuándo puede causar daño.
+- Cuándo puede girar el personaje.
+- Cuándo puede desplazarse.
+- Cuándo puede introducirse el siguiente ataque.
+- Cuándo puede encadenarse un combo.
+- Cuándo puede cancelarse mediante una esquiva.
+- Cuándo vuelve a estar completamente libre.
+Esto permite diseñar ataques extremadamente precisos.
+3. Combos
+Hay diferentes maneras de implementar combos. Para un Souls isométrico evitaría los combos excesivamente largos de juegos como Devil May Cry y apostaría por cadenas cortas, contundentes y tácticas.
+3.1. Combos lineales
+El sistema más sencillo.
+Ataque ligero 1
+       │
+       ▼
+Ataque ligero 2
+       │
+       ▼
+Ataque ligero 3
+       │
+       ▼
+Recuperación
+
+Cada ataque tiene una animación, daño, desplazamiento y consumo de resistencia diferentes.
+Ataque	Daño	Resistencia	Duración	Daño de postura
+Ligero 1	25	12	500 ms	10
+Ligero 2	30	14	550 ms	12
+Ligero 3	45	20	800 ms	25
+El último ataque puede ser más potente, pero también dejar al personaje más expuesto.
+3.2. Combos ramificados
+Este es el sistema que utilizaría en tu juego.
+                  Ligero 1
+                 /        \
+           Ligero 2      Pesado 2
+           /      \          │
+     Ligero 3   Pesado 3   Finisher
+
+El jugador puede cambiar el combo dependiendo del botón que pulse.
+Combinación	Resultado
+Ligero + Ligero + Ligero	Combo rápido
+Ligero + Ligero + Pesado	Remate potente
+Ligero + Pesado	Golpe rompeguardias
+Pesado + Ligero	Recuperación ofensiva
+Pesado mantenido	Ataque cargado
+Esquiva + Ligero	Ataque de contraataque
+Sprint + Ligero	Ataque de aproximación
+Parry + Ligero	Riposte
+Esto proporciona variedad sin necesitar decenas de botones.
+3.3. Input Buffer
+Imprescindible para que el combate se sienta fluido.
+
+Imagina que un ataque dura 600 ms y el jugador pulsa el botón del siguiente ataque cuando todavía han transcurrido 480 ms.
+
+Sin input buffer, el juego podría ignorar esa pulsación.
+
+Con input buffer, el juego almacena temporalmente la intención del jugador y la ejecuta cuando el personaje puede hacerlo.
+Ataque 1 ───────────────────┐
+                            │
+          Pulsación         │
+               ↓            │
+               └─ BUFFER ───┴──► Ataque 2
+
+Empezaría con una duración de buffer de entre 100 y 180 ms.
+
+Evitaría almacenar demasiadas acciones. Si el jugador pulsa cinco veces atacar, no debería quedarse atrapado ejecutando cinco ataques.
+3.4. Animation Cancelling
+Consiste en permitir interrumpir una animación con otra acción.
+Fase	¿Cancelar mediante esquiva?
+Inicio de preparación	Opcional
+Final de preparación	No
+Impacto	No
+Inicio de recuperación	No
+Final de recuperación	Sí
+En un Souls es importante que exista compromiso con el ataque. Sin embargo, bloquear absolutamente todas las cancelaciones puede provocar que el personaje se sienta torpe.
+
+Buscaría un equilibrio entre fluidez y compromiso.
+4. Esquivas (Dodge System)
+La esquiva tiene varios componentes independientes:
+- Animación.
+- Desplazamiento.
+- Consumo de resistencia.
+- Fotogramas de invulnerabilidad.
+- Recuperación.
+- Dirección.
+- Posibilidad de contraatacar.
+4.1. I-frames (Invincibility Frames)
+Son los fotogramas durante los cuales el personaje es invulnerable a determinados ataques.
+ESQUIVA DE 600 ms
+
+0        100           350             600
+│─────────│█████████████│────────────────│
+ Vulnerable Invulnerable     Vulnerable
+
+No toda la esquiva tiene por qué ser invulnerable.
+
+El jugador debe aprender a esquivar en el momento correcto, no simplemente alejarse del enemigo.
+4.2. Tipos de esquiva
+Tipo	Distancia	Velocidad	Resistencia
+Paso lateral	Corta	Muy alta	Baja
+Rodar	Media	Alta	Media
+Salto hacia atrás	Corta	Alta	Baja
+Dash mágico	Larga	Muy alta	Alta
+Rodar pesado	Media	Baja	Alta
+Podrías relacionar el tipo de esquiva con el peso del equipamiento.
+Carga equipada	Tipo de esquiva
+0–30 %	Rápida
+30–70 %	Normal
+70–100 %	Pesada
+Más del 100 %	Sin esquiva
+4.3. Dirección de la esquiva
+En un juego isométrico permitiría esquivar en 360 grados.
+- Con dirección pulsada: esquiva hacia esa dirección.
+- Sin dirección y con objetivo fijado: paso hacia atrás.
+- Sin dirección y sin objetivo fijado: esquiva hacia atrás respecto a la orientación del personaje.
+Aunque tu personaje tenga una representación visual de ocho direcciones, su lógica de movimiento puede funcionar en 360 grados.
+4.4. Esquiva perfecta
+Una mecánica opcional que recompensa esquivar justo antes de recibir un impacto.
+
+Podría proporcionar recuperación de resistencia, un efecto visual especial o una ventana de contraataque.
+
+No añadiría todos estos beneficios simultáneamente, porque podría convertirse en una estrategia demasiado dominante.
+5. Bloqueo, parry y contraataques
+Son tres sistemas relacionados, pero diferentes.
+5.1. Bloqueo (Guard)
+El personaje mantiene el arma o escudo en posición defensiva.
+
+Al recibir un ataque se calculan dos cosas:
+- Daño que atraviesa el bloqueo.
+- Resistencia consumida al bloquear.
+Por ejemplo:
+Daño enemigo:              100
+Absorción del escudo:       90 %
+Daño recibido:              10
+
+Daño de resistencia:        35
+Estabilidad del escudo:     60 %
+Resistencia perdida:        14
+
+Una posible fórmula sería:
+\[
+Daño_{final}=Daño_{ataque}(1-Absorción)
+\]
+\[
+Coste_{bloqueo}=Impacto(1-Estabilidad)
+\]
+Cada escudo puede tener diferentes valores de absorción física, mágica, fuego, etc.
+5.2. Ángulo de bloqueo
+El personaje no debería poder bloquear ataques que provienen de cualquier dirección.
+Dirección del impacto	Resultado
+Frontal	Bloqueo
+Diagonal frontal	Bloqueo
+Lateral	Depende del ángulo
+Espalda	Daño completo
+En Godot puedes utilizar el producto escalar (dot) de dos vectores para determinar si el enemigo se encuentra dentro del arco defensivo.
+5.3. Guard Break
+Cuando el personaje bloquea un ataque sin suficiente resistencia, se rompe su guardia.
+Bloqueo
+   ↓
+Resistencia insuficiente
+   ↓
+Guard Break
+   ↓
+Personaje vulnerable
+   ↓
+Posible ataque crítico
+
+El jugador no debería poder mantener el escudo levantado indefinidamente sin consecuencias.
+5.4. Parry
+El parry es una acción defensiva de alto riesgo y alta recompensa.
+
+También tiene tres fases.
+      STARTUP       PARRY WINDOW       RECOVERY
+    ┌──────────┬─────────────────┬─────────────────┐
+    │  100 ms  │      120 ms     │      450 ms     │
+    └──────────┴─────────────────┴─────────────────┘
+
+Si el ataque enemigo impacta durante la ventana activa y es susceptible de ser desviado, se produce un parry exitoso.
+
+Si falla, el jugador queda expuesto.
+Instrumento	Preparación	Ventana activa	Recuperación
+Escudo pequeño	80 ms	160 ms	400 ms
+Escudo mediano	120 ms	110 ms	500 ms
+Daga	100 ms	120 ms	400 ms
+Espada	150 ms	90 ms	500 ms
+Valores iniciales de diseño.
+5.5. Riposte
+Es el ataque crítico que se ejecuta después de desestabilizar a un enemigo.
+
+Para implementarlo necesitarás sincronizar ambos personajes.
+Parry exitoso
+      ↓
+Enemigo vulnerable
+      ↓
+Jugador pulsa ataque
+      ↓
+Alineación de ambos personajes
+      ↓
+Animaciones sincronizadas
+      ↓
+Daño crítico
+      ↓
+Recuperación
+
+El enemigo debería tener un punto de anclaje donde colocar al atacante para que las animaciones coincidan.
+
+Este mismo sistema se puede reutilizar para ejecuciones y backstabs.
+5.6. Ataques imbloqueables
+Algunos ataques enemigos pueden tener propiedades especiales.
+Tipo de ataque	Bloqueable	Parry	Esquivable
+Espadazo	Sí	Sí	Sí
+Golpe pesado	Sí	Depende	Sí
+Agarre	No	No	Sí
+Explosión	Depende	No	Depende
+Barrido de jefe	Sí	Depende	Sí
+Ataque mágico	Depende	Depende	Sí
+Estas propiedades deberían configurarse individualmente para cada ataque.
+6. Telegraphing: anticipación de los ataques
+En los Souls se utiliza mucho el concepto de telegraphing. Es la información que recibe el jugador antes de que ocurra un ataque.
+
+Un enemigo no debería golpear instantáneamente sin que exista alguna señal previa, salvo excepciones deliberadas.
+Telegraph	Ejemplo
+Animación corporal	Levantar una espada
+Sonido	Rugido antes de cargar
+Partículas	Arma que empieza a arder
+Iluminación	Destello antes de un ataque especial
+Suelo	Área que va a recibir una explosión
+Postura	Enemigo que se agacha antes de saltar
+Movimiento	Enemigo que retrocede antes de embestir
+Voz	Grito antes de lanzar magia
+En tu juego isométrico esto es especialmente importante porque los personajes ocuparán menos espacio en pantalla que en un Souls en tercera persona.
+
+Exageraría ligeramente las siluetas y las poses de preparación.
+Ataques retardados
+Un enemigo puede levantar el arma, mantenerla durante un instante y atacar después.
+Ataque normal:
+
+Preparación ──► Golpe
+
+Ataque retardado:
+
+Preparación ──► Espera ──► Golpe
+
+Esto castiga al jugador que esquiva por reflejo al detectar cualquier movimiento, en lugar de interpretar correctamente el ataque.
+
+No abusaría de esta mecánica. Los enemigos deben resultar difíciles, pero también predecibles una vez aprendidos.
+7. Hitboxes, Hurtboxes y colisiones
+Aquí entramos en una parte fundamental de la implementación en Godot.
+
+No utilizaría una única colisión para todo.
+Tipo de colisión	Función
+Body Collider	Colisión física del personaje
+Hurtbox	Zona donde puede recibir daño
+Hitbox	Zona que provoca daño
+Guard Area	Zona de bloqueo
+Interaction Area	Interacción con objetos
+Detection Area	Detección de enemigos
+Target Area	Fijación de objetivo
+Grab Area	Agarrar a otro personaje
+7.1. Hitbox del arma
+La hitbox debe acompañar al arma durante su movimiento.
+
+Si utilizas personajes 3D, puedes vincularla al hueso correspondiente mediante un BoneAttachment3D.
+CharacterBody3D
+ ├── CollisionShape3D
+ ├── CharacterModel
+ │    └── Skeleton3D
+ │         └── BoneAttachment3D (mano)
+ │              └── Sword
+ │                   └── Hitbox
+ └── Hurtbox
+
+En Godot utilizaría Area3D para las zonas de impacto y recepción de daño, separadas de las colisiones físicas.
+7.2. Weapon Tracing
+Una hitbox convencional puede tener problemas cuando el arma se mueve muy rápido y atraviesa al enemigo entre dos actualizaciones de física.
+
+Una solución más robusta es detectar el recorrido del arma entre su posición anterior y su posición actual.
+
+Esto se conoce como weapon tracing o swept collision.
+Posición anterior del arma
+        │
+        │  Área recorrida
+        └───────────────────► Posición actual
+
+Puedes implementarlo mediante consultas físicas, raycasts o shape casts.
+
+Para una espada, por ejemplo, podrías utilizar puntos de seguimiento en la base, centro y punta de la hoja.
+7.3. Evitar impactos duplicados
+Un ataque permanece activo durante varios fotogramas. No quieres que cada fotograma provoque daño al mismo enemigo.
+
+Cada ataque debería guardar un registro de los enemigos que ya ha golpeado.
+var hit_targets: Array = []
+
+func hit_target(target):
+    if target in hit_targets:
+        return
+
+    hit_targets.append(target)
+    target.receive_hit(attack_data)
+
+Al comenzar otro ataque se limpia el registro.
+
+Los ataques multigolpe serían una excepción configurada expresamente.
+8. Resistencia (Stamina)
+La resistencia controla el ritmo del combate.
+
+Si el jugador pudiera atacar, esquivar y bloquear continuamente, desaparecería gran parte del componente táctico.
+Acción	Coste de resistencia inicial
+Ataque ligero	12
+Ataque pesado	25
+Ataque cargado	35
+Esquiva	18
+Parry	10
+Sprint	8 por segundo
+Bloqueo	Variable
+Ataque crítico	0–15
+Partiendo de una resistencia máxima de 100.
+Regeneración
+La regeneración también necesita reglas.
+Acción
+  ↓
+Consumo de resistencia
+  ↓
+Retraso de regeneración
+  ↓
+Regeneración progresiva
+
+Como punto de partida:
+Parámetro	Valor
+Resistencia máxima	100
+Regeneración	25/s
+Retraso después de atacar	500 ms
+Retraso después de esquivar	400 ms
+Regeneración bloqueando	5/s
+También debes decidir si permites comenzar un ataque cuando el jugador tiene algo de resistencia, aunque no sea suficiente para pagar su coste completo.
+
+Ambos modelos son válidos, pero producen sensaciones diferentes.
+9. Postura, Poise y Stagger
+Estos conceptos permiten que el combate tenga profundidad más allá de quitar puntos de vida.
+Vida (HP)
+Determina cuánto daño puede recibir un personaje antes de morir.
+Postura (Posture)
+Determina cuánto castigo puede soportar antes de quedar desestabilizado.
+Poise
+Determina su capacidad para resistir interrupciones mientras realiza una acción.
+Stagger
+Es la reacción de tambaleo provocada por un impacto.
+Hyper Armor
+Es una resistencia adicional a las interrupciones durante determinadas fases de una animación.
+
+Imagina que un enemigo está realizando un ataque con un martillo enorme. Un golpe de daga no debería necesariamente interrumpirlo.
+Arma	Daño de vida	Daño de postura
+Daga	20	5
+Espada	35	15
+Hacha	45	25
+Espadón	65	40
+Martillo	60	60
+Cuando la postura llega a su límite, el enemigo puede quedar vulnerable a un crítico.
+Postura máxima: 100
+
+Golpe 1: 25
+Golpe 2: 25
+Golpe 3: 30
+Golpe 4: 25
+
+Resultado: ruptura de postura
+
+La postura podría recuperarse lentamente si el enemigo deja de recibir ataques.
+
+Esto permite diseñar armas con estilos realmente diferentes. Un martillo puede no ser el arma que más daño hace a la vida, pero sí la mejor para romper defensas.
+10. Sistema de daño
+No limitaría el ataque a un único valor de daño.
+
+Cada ataque podría contener diferentes tipos de daño.
+Tipo	Ejemplo
+Cortante	Espadas
+Perforante	Lanzas
+Contundente	Martillos
+Fuego	Armas incendiarias
+Hielo	Magia de congelación
+Rayo	Magia eléctrica
+Arcano	Hechizos
+Veneno	Dagas envenenadas
+Sagrado	Armas especiales
+Oscuridad	Maldiciones
+Un ataque podría tener simultáneamente:
+Daño cortante:       40
+Daño de fuego:       15
+Daño de postura:     25
+Acumulación sangrado: 10
+
+El enemigo tendría resistencias independientes.
+Efectos de estado
+Estado	Efecto
+Veneno	Daño progresivo
+Sangrado	Daño al alcanzar un umbral
+Quemadura	Daño durante un periodo
+Congelación	Ralentización o vulnerabilidad
+Electricidad	Efecto sobre postura o acciones
+Maldición	Penalización temporal
+Aturdimiento	Incapacidad de actuar
+Debilidad	Reducción de estadísticas
+Utilizaría barras de acumulación para determinados estados.
+Acumulación de sangrado
+
+Golpe 1:  ███░░░░░░░
+Golpe 2:  ██████░░░░
+Golpe 3:  ██████████ → Sangrado
+
+11. Game Feel: sensación de combate
+Esta parte puede transformar un combate mediocre en uno excelente sin modificar las estadísticas.
+11.1. Hitstop
+Una pausa extremadamente breve en la animación de los personajes al producirse un impacto.
+Impacto	Hitstop orientativo
+Daga	20 ms
+Espada	40 ms
+Hacha	60 ms
+Martillo	80 ms
+Crítico	100 ms
+Hace que el arma parezca encontrar resistencia al golpear.
+
+Preferiría aplicar el hitstop a los personajes implicados en lugar de congelar indiscriminadamente todo el juego.
+11.2. Hit Reaction
+El enemigo debe reaccionar de manera diferente dependiendo de la potencia y dirección del golpe.
+Impacto	Reacción
+Débil	Movimiento corporal ligero
+Medio	Retroceso
+Fuerte	Tambaleo
+Muy fuerte	Derribo
+Frontal	Movimiento hacia atrás
+Lateral	Giro corporal
+Trasero	Movimiento hacia delante
+11.3. Knockback
+Desplazamiento provocado por un impacto.
+
+Debe ser independiente del daño.
+
+Un escudo puede empujar mucho sin hacer demasiado daño. Una daga puede hacer mucho daño sin apenas desplazar al enemigo.
+11.4. Camera Shake
+Movimientos breves de cámara.
+
+Los reservaría principalmente para golpes pesados, explosiones, ataques críticos y rupturas de postura.
+
+En una cámara isométrica utilizaría intensidades moderadas y ofrecería la posibilidad de desactivarlos.
+11.5. VFX y SFX
+Efecto	Función
+Weapon Trail	Mostrar el recorrido del arma
+Chispas	Choque entre armas
+Polvo	Movimiento y esquivas
+Sangre	Confirmación visual del impacto
+Destello	Parry exitoso
+Onda expansiva	Golpe pesado
+Sonido de corte	Diferenciar tipos de ataque
+Sonido metálico	Bloqueo
+Sonido grave	Impacto contundente
+Vibración del mando	Confirmación física
+En tu caso, generaría los efectos de combate independientemente de las animaciones del personaje. Así podrás reutilizarlos entre armas, personajes y enemigos, y modificar su aspecto sin tener que volver a generar los modelos o sprites.
+12. Movimiento durante el combate
+No todos los ataques deberían ejecutarse con el personaje completamente estático.
+
+Un ataque de espada puede avanzar ligeramente. Una estocada puede recorrer un metro. Un martillazo puede dejar al personaje clavado en el suelo.
+Root Motion frente a movimiento programado
+Característica	Root Motion	Movimiento programado
+Origen	Animación	Código
+Naturalidad	Alta con buenas animaciones	Depende de la implementación
+Control	Más complejo	Alto
+Ajustar distancias	Más laborioso	Sencillo
+Colisiones	Requiere integración	Más directo
+Prototipado	Más exigente	Rápido
+Para tu juego empezaría con animaciones in-place y desplazamientos controlados por código, utilizando curvas para definir la velocidad durante cada ataque.
+
+Más adelante puedes incorporar Root Motion donde realmente aporte calidad.
+Curvas de desplazamiento
+Velocidad
+
+  ▲
+  │         ╭──╮
+  │        ╭╯  ╰╮
+  │       ╭╯    ╰╮
+  │───────╯      ╰────────
+  └────────────────────────► Tiempo
+
+Esto permite que el personaje acelere al lanzar un golpe y desacelere al finalizarlo, evitando movimientos artificiales a velocidad constante.
+Attack Tracking
+Determina cuánto puede corregir su dirección el personaje durante un ataque.
+Fase	Giro permitido
+Preparación inicial	Alto
+Preparación final	Limitado
+Impacto	Ninguno o mínimo
+Recuperación	Progresivo
+Esto evita que un enemigo gire mágicamente 180 grados en mitad de un espadazo para alcanzar al jugador.
+13. Lock-on: fijación de objetivos
+En un Souls isométrico permitiría dos modos de combate.
+Característica	Combate libre	Lock-on
+Orientación	Dirección de ataque	Hacia el enemigo
+Movimiento	Libre	Desplazamiento alrededor del objetivo
+Esquiva	Direccional	Direccional
+Ataque	Según apuntado	Hacia el objetivo
+Cambio de enemigo	Automático o manual	Manual
+Selección del objetivo
+El sistema puede valorar:
+- Distancia al jugador.
+- Ángulo respecto a la dirección de apuntado.
+- Visibilidad.
+- Si está dentro de la pantalla.
+- Si es un enemigo vivo.
+- Si es el objetivo actual.
+Una puntuación simplificada podría ser:
+\[
+Puntuación=Distancia \cdot 0.4+Ángulo \cdot 0.6
+\]
+Con ambas variables normalizadas entre 0 y 1, se seleccionaría el candidato con menor puntuación.
+
+En isométrico también es importante evitar que el personaje ataque a un enemigo situado detrás de él cuando el jugador claramente está apuntando hacia otro.
+Separar orientación y movimiento
+Esta distinción es fundamental.
+Dirección de movimiento ≠ Dirección de ataque
+
+El personaje puede caminar hacia la izquierda mientras mira y bloquea hacia la derecha.
+
+Esto resulta mucho más natural si utilizas un personaje 3D con animaciones de desplazamiento lateral y hacia atrás.
+14. Inteligencia artificial de los enemigos
+Los enemigos deberían utilizar, en la medida de lo posible, el mismo sistema de combate que el jugador.
+
+No crearía un sistema de ataques completamente distinto para ellos.
+Estados básicos
+                 IDLE
+                   │
+                   ▼
+                PATROL
+                   │
+            Detecta jugador
+                   │
+                   ▼
+                 CHASE
+                   │
+                   ▼
+                 COMBAT
+               /   │    \
+          ATTACK  GUARD  DODGE
+               \   │    /
+                RECOVERY
+                   │
+                   ▼
+                 COMBAT
+
+Además existirían estados de daño, tambaleo, derribo, huida y muerte.
+Distancias de combate
+Distancia	Comportamiento
+Muy lejana	Ignorar o perseguir
+Lejana	Acercarse o ataque a distancia
+Media	Embestida, salto o aproximación
+Corta	Ataques cuerpo a cuerpo
+Demasiado corta	Retroceder o empujar
+Utility AI
+Para enemigos más interesantes utilizaría un sistema de puntuaciones que determine qué acción conviene realizar.
+Acción	Puntuación actual
+Ataque ligero	60
+Ataque pesado	35
+Bloquear	20
+Esquivar	10
+Retroceder	15
+Ataque especial	80
+Las puntuaciones pueden depender de la distancia, vida, resistencia, acciones recientes, posición y estado del jugador.
+
+No haría que todos los enemigos seleccionasen siempre la acción óptima. Introduciría variación, errores y diferentes personalidades.
+Arquetipos de enemigos
+Enemigo	Comportamiento
+Soldado	Equilibrado
+Berserker	Agresivo y poco defensivo
+Caballero	Bloquea y contraataca
+Asesino	Esquiva y busca la espalda
+Lancero	Mantiene distancia
+Arquero	Evita el cuerpo a cuerpo
+Mago	Controla zonas
+Bestia	Embestidas y saltos
+Tanque	Mucha postura y ataques lentos
+Jefe	Patrones y fases especiales
+Attack Tokens
+Uno de los problemas del combate isométrico aparece cuando cinco enemigos atacan simultáneamente al jugador.
+
+Puedes implementar un coordinador de combate que distribuya permisos de ataque.
+5 enemigos alrededor del jugador
+
+Enemigo A → Permiso para atacar
+Enemigo B → Permiso para atacar
+Enemigo C → Rodeando
+Enemigo D → Buscando posición
+Enemigo E → Preparándose
+
+Esto no significa que solo puedan atacar de uno en uno. El número de permisos simultáneos puede variar según la dificultad y el encuentro.
+
+Permite crear combates grupales intensos sin que se conviertan en un caos ilegible.
+15. Diseño de jefes
+Un jefe puede utilizar exactamente la misma arquitectura de combate, pero con ataques y reglas adicionales.
+Mecánica	Ejemplo
+Fases	Cambio al llegar al 50 % de vida
+Ataques encadenados	Secuencia de tres golpes
+Ataques retardados	Preparación prolongada
+Ataques de área	Explosión circular
+Embestidas	Desplazamiento rápido
+Invocaciones	Aparición de enemigos
+Cambio de arma	Nuevo repertorio
+Ruptura de postura	Ventana de daño crítico
+Puntos débiles	Partes específicas del cuerpo
+Control del escenario	Zonas temporalmente peligrosas
+Enrage	Aumento de agresividad
+Un buen jefe debería enseñar progresivamente al jugador sus patrones.
+FASE 1
+    Ataque A
+    Ataque B
+    Ataque C
+
+FASE 2
+    Ataque A + B
+    Ataque C modificado
+    Ataque D
+
+FASE 3
+    Combinaciones nuevas
+    Menores tiempos de recuperación
+
+No aumentaría la dificultad únicamente multiplicando la vida y el daño.
+16. Arquitectura del sistema en Godot
+Esta es la parte que más cuidaría antes de empezar a programar.
+
+No introduciría todo el combate dentro de player.gd.
+
+Crearía componentes reutilizables tanto para el jugador como para los enemigos.
+Character
+│
+├── MovementComponent
+├── InputComponent / AIComponent
+├── CombatComponent
+├── StateMachine
+├── HealthComponent
+├── StaminaComponent
+├── PostureComponent
+├── StatsComponent
+├── EquipmentComponent
+├── StatusEffectComponent
+├── TargetingComponent
+├── HitboxComponent
+├── HurtboxComponent
+├── AnimationController
+├── AudioComponent
+└── VFXComponent
+
+Componente	Responsabilidad
+Movement	Movimiento y desplazamientos
+Combat	Ataques y resolución de acciones
+StateMachine	Control de estados
+Health	Vida y muerte
+Stamina	Consumo y regeneración
+Posture	Estabilidad y ruptura
+Stats	Estadísticas
+Equipment	Armas, armaduras y escudos
+StatusEffect	Estados alterados
+Targeting	Selección de objetivos
+Animation	Reproducción y mezcla
+Hitbox	Generación de impactos
+Hurtbox	Recepción de impactos
+Audio	Sonidos
+VFX	Efectos visuales
+El jugador y los enemigos compartirían prácticamente todos estos componentes. Lo que cambia principalmente es quién decide las acciones: el jugador mediante input o el enemigo mediante IA.
+17. Máquina de estados (FSM)
+Una máquina de estados permite controlar qué puede hacer el personaje en cada momento.
+CharacterState
+│
+├── Locomotion
+│   ├── Idle
+│   ├── Walk
+│   └── Run
+│
+├── Combat
+│   ├── Attack
+│   ├── ChargeAttack
+│   ├── Block
+│   ├── Parry
+│   ├── Riposte
+│   └── Cast
+│
+├── Evasion
+│   ├── Dodge
+│   └── Backstep
+│
+├── Reaction
+│   ├── Hit
+│   ├── Stagger
+│   ├── Knockdown
+│   └── GetUp
+│
+├── UseItem
+└── Dead
+
+Cada estado puede tener permisos diferentes.
+Estado	Mover	Atacar	Esquivar	Girar
+Idle	Sí	Sí	Sí	Sí
+Walk	Sí	Sí	Sí	Sí
+Attack Startup	Limitado	No	Depende	Limitado
+Attack Active	Limitado	No	No	No
+Attack Recovery	Limitado	Combo	Depende	Limitado
+Block	Limitado	Depende	Sí	Sí
+Parry	No	No	No	Limitado
+Dodge	Programado	No	No	No
+Stagger	No	No	No	No
+Dead	No	No	No	No
+En lugar de llenar el código de variables como is_attacking, is_dodging, is_blocking, etc., utilizaría estados y permisos explícitos.
+
+Esto evita una gran cantidad de errores.
+18. Ataques definidos mediante Resources
+Este sería uno de los pilares de mi implementación.
+
+No programaría individualmente cada ataque.
+
+Crearía un recurso de Godot que contenga todos los datos de un movimiento.
+class_name AttackData
+extends Resource
+
+@export var attack_id: String
+@export var animation_name: StringName
+
+@export_group("Damage")
+@export var damage: float = 25.0
+@export var posture_damage: float = 10.0
+@export var stamina_damage: float = 15.0
+@export var knockback: float = 0.5
+
+@export_group("Cost")
+@export var stamina_cost: float = 12.0
+@export var mana_cost: float = 0.0
+
+@export_group("Timing")
+@export var startup: float = 0.2
+@export var active: float = 0.1
+@export var recovery: float = 0.3
+
+@export_group("Properties")
+@export var blockable: bool = true
+@export var parryable: bool = true
+@export var hyper_armor: float = 0.0
+
+@export_group("Movement")
+@export var movement_distance: float = 0.5
+@export var movement_curve: Curve
+
+@export_group("Feedback")
+@export var hitstop: float = 0.04
+@export var camera_shake: float = 0.1
+
+@export_group("Combo")
+@export var next_light: AttackData
+@export var next_heavy: AttackData
+
+Podrías tener una estructura de archivos así:
+resources/
+├── weapons/
+│   ├── sword.tres
+│   ├── axe.tres
+│   └── hammer.tres
+│
+└── attacks/
+    ├── sword/
+    │   ├── light_01.tres
+    │   ├── light_02.tres
+    │   ├── light_03.tres
+    │   ├── heavy_01.tres
+    │   ├── charged.tres
+    │   └── dodge_attack.tres
+    │
+    └── hammer/
+        ├── light_01.tres
+        └── heavy_01.tres
+
+La ventaja es que podrías crear nuevas armas y ataques desde el inspector de Godot sin modificar el código del sistema de combate.
+19. Resolución de un impacto
+Centralizaría la resolución del daño en un sistema común.
+El arma detecta un objetivo
+             │
+             ▼
+¿Ya ha golpeado a ese objetivo?
+             │
+             ▼
+¿El objetivo es invulnerable?
+             │
+             ▼
+¿Ha realizado un parry válido?
+             │
+             ▼
+¿Está bloqueando correctamente?
+             │
+             ▼
+Calcular daño y resistencias
+             │
+             ▼
+Aplicar daño de postura
+             │
+             ▼
+Determinar reacción
+             │
+             ▼
+Aplicar estados alterados
+             │
+             ▼
+Reproducir VFX, SFX y hitstop
+             │
+             ▼
+Registrar evento de combate
+
+El resultado del impacto podría ser un objeto HitResult que contenga toda la información necesaria.
+class_name HitResult
+extends RefCounted
+
+var damage: float
+var posture_damage: float
+
+var blocked: bool
+var parried: bool
+var dodged: bool
+var critical: bool
+var guard_broken: bool
+var staggered: bool
+var killed: bool
+
+Así, el sistema de sonido, animaciones, partículas y telemetría puede reaccionar al resultado sin tener que recalcularlo.
+20. Animaciones necesarias
+Teniendo en cuenta tu intención de trabajar con Blender y personajes 3D, prepararía una biblioteca de animaciones reutilizables mediante un esqueleto común.
+Locomoción
+Animación	Cantidad
+Idle normal	1
+Idle de combate	1
+Caminar hacia delante	1
+Caminar hacia atrás	1
+Desplazamiento lateral izquierdo	1
+Desplazamiento lateral derecho	1
+Correr	1
+Inicio de carrera	1
+Frenado	1
+Giros	2
+Total	11
+Combate por familia de armas
+Animación	Cantidad
+Ataques ligeros	3
+Ataques pesados	2
+Preparación de ataque cargado	1
+Ataque cargado	1
+Ataque en carrera	1
+Ataque tras esquiva	1
+Ataque crítico	1
+Backstab	1
+Habilidad especial	1
+Total	12
+Defensa
+Animación	Cantidad
+Levantar guardia	1
+Mantener guardia	1
+Bajar guardia	1
+Recibir impacto bloqueando	2
+Parry	1
+Ruptura de guardia	1
+Esquivas direccionales	4
+Paso hacia atrás	1
+Total	12
+Reacciones y acciones adicionales
+Animación	Cantidad
+Daño frontal, lateral y trasero	4
+Tambaleo	2
+Derribo	2
+Levantamiento	2
+Muerte	2
+Curación	1
+Lanzar magia	3
+Interactuar	1
+Equipar y desequipar	2
+Total	19
+Estaríamos hablando de unas 54 animaciones iniciales para un personaje relativamente completo con una familia de armas, aunque muchas podrían reutilizarse.
+AnimationTree
+En Godot utilizaría:
+Herramienta	Uso
+AnimationPlayer	Animaciones y eventos
+AnimationTree	Mezclas y transiciones
+AnimationNodeStateMachine	Estados visuales
+BlendSpace1D	Mezcla entre caminar y correr
+BlendSpace2D	Movimiento multidireccional
+BoneAttachment3D	Armas y accesorios
+Filtros de huesos	Animar partes independientes del cuerpo
+La máquina de estados de combate debería controlar la lógica. El AnimationTree debería representar visualmente esa lógica, no sustituirla.
+21. Animation Events
+Las animaciones necesitan comunicar determinados eventos al sistema.
+
+Por ejemplo, en una animación de espada:
+0.00 s → Comienza ataque
+0.10 s → Sonido de preparación
+0.20 s → Activar Weapon Trail
+0.22 s → Activar hitbox
+0.34 s → Desactivar hitbox
+0.36 s → Desactivar Weapon Trail
+0.45 s → Abrir ventana de combo
+0.55 s → Permitir esquiva
+0.65 s → Finalizar ataque
+
+En Godot puedes utilizar pistas de llamada a métodos del AnimationPlayer para lanzar determinados eventos.
+
+Para las ventanas críticas de combate preferiría mantener una línea temporal lógica procesada durante las actualizaciones de física y sincronizada con la animación.
+
+Esto evita que las reglas del combate dependan exclusivamente de la reproducción visual.
+22. Telemetría y herramientas de depuración
+La telemetría es especialmente útil para equilibrar un sistema de combate. Permite saber qué está sucediendo realmente, en lugar de depender únicamente de las sensaciones durante las pruebas.
+22.1. Eventos que registraría
+Evento	Información
+AttackStarted	Arma, ataque, tiempo
+AttackHit	Daño, objetivo, posición
+AttackMissed	Ataque y distancia
+DodgeStarted	Dirección y resistencia
+DodgeSuccessful	Ataque evitado
+ParryAttempt	Momento de ejecución
+ParrySuccessful	Ataque desviado
+Block	Daño absorbido
+GuardBreak	Resistencia disponible
+ComboCompleted	Secuencia utilizada
+DamageReceived	Origen y tipo
+Death	Causa de muerte
+EnemyKilled	Enemigo, arma y duración
+InputBuffered	Acción almacenada
+InputRejected	Motivo del rechazo
+Stagger	Daño de postura recibido
+22.2. Métricas de equilibrio
+Métrica	Qué permite descubrir
+DPS	Daño por segundo
+TTK	Tiempo necesario para matar
+TTD	Tiempo hasta morir
+Hit Rate	Porcentaje de ataques acertados
+Parry Success Rate	Porcentaje de parrys exitosos
+Dodge Success Rate	Eficacia de las esquivas
+Damage Taken	Daño recibido
+Stamina Efficiency	Daño por resistencia consumida
+Weapon Usage	Popularidad de cada arma
+Combo Usage	Combos realmente utilizados
+Death Rate	Dificultad de los encuentros
+Input Latency	Tiempo entre pulsación y respuesta
+Recovery Punishment	Castigos recibidos durante recuperación
+Por ejemplo, después de varias pruebas podrías obtener:
+Arma	DPS efectivo	Acierto	Daño por resistencia
+Espada	48	82 %	2,8
+Daga	42	91 %	3,5
+Espadón	55	65 %	2,1
+Martillo	38	60 %	1,9
+El martillo podría parecer inferior, pero si rompe la postura mucho más rápido, puede seguir siendo perfectamente competitivo.
+22.3. Combat Debug Overlay
+Crearía una interfaz de depuración que puedas activar pulsando una tecla, por ejemplo F3.
+┌─────────────────────────────────────┐
+│ COMBAT DEBUG                        │
+│                                     │
+│ State: ATTACK_RECOVERY              │
+│ Attack: sword_light_02              │
+│ Attack time: 0.482 / 0.650          │
+│                                     │
+│ HP:       85 / 100                  │
+│ Stamina:  42 / 100                  │
+│ Posture:  25 / 100                  │
+│                                     │
+│ Hitbox active:      FALSE           │
+│ Invulnerable:       FALSE           │
+│ Can dodge:          TRUE            │
+│ Combo window:       OPEN            │
+│ Buffered input:     LIGHT_ATTACK    │
+│                                     │
+│ Last hit:           35 DMG          │
+│ Target distance:    1.42 m          │
+│ Physics FPS:        60              │
+└─────────────────────────────────────┘
+
+También mostraría visualmente en el escenario:
+Elemento	Color de depuración
+Hitbox	Rojo
+Hurtbox	Verde
+Colisión física	Azul
+Área de detección	Amarillo
+Arco de bloqueo	Cian
+Trayectoria del arma	Naranja
+Objetivo fijado	Blanco
+Zona peligrosa	Magenta
+Esto te ahorrará muchísimo tiempo al desarrollar.
+22.4. Frame Data Viewer
+Los juegos de lucha utilizan mucho el concepto de frame data. También es muy útil para diseñar un Souls.
+
+Con una frecuencia de referencia de 60 actualizaciones por segundo:
+Ataque	Startup	Active	Recovery	Total
+Espada ligera 1	10	6	14	30
+Espada ligera 2	12	7	14	33
+Espada pesada	24	10	26	60
+Parry	6	8	26	40
+Esquiva	5	15	16	36
+Un ataque de 30 fotogramas equivale a medio segundo a 60 FPS.
+
+Utilizaría segundos como unidad interna y fotogramas como representación en las herramientas de diseño.
+23. Magia y habilidades especiales
+La magia debería compartir gran parte del sistema de ataques físicos.
+
+También tendría preparación, fase activa, recuperación, costes y ventanas de cancelación.
+Tipo	Comportamiento
+Proyectil	Viaja hasta impactar
+Hitscan	Impacto prácticamente inmediato
+Área	Afecta a una zona
+Canalización	Requiere mantener la acción
+Trampa	Se activa posteriormente
+Aura	Efecto alrededor del personaje
+Invocación	Crea una entidad
+Buff	Mejora estadísticas
+Debuff	Debilita al enemigo
+Curación	Recupera vida
+Teletransporte	Cambia la posición
+Una bola de fuego, por ejemplo, sería una escena independiente instanciada durante un evento del ataque.
+Personaje prepara magia
+          ↓
+Animación de lanzamiento
+          ↓
+Evento: SpawnProjectile
+          ↓
+Proyectil independiente
+          ↓
+Impacto
+          ↓
+Combat Resolver
+          ↓
+Daño + efectos
+
+Esto permite que una espada, una flecha, una explosión y una bola de fuego utilicen el mismo sistema de resolución de impactos.
+24. Particularidades del combate isométrico
+Un combate que funciona perfectamente en tercera persona no tiene por qué funcionar igual de bien en isométrico.
+
+Prestaría especial atención a los siguientes aspectos.
+Problema	Solución
+Personaje oculto detrás de objetos	Transparencia u ocultación selectiva
+Enemigo difícil de distinguir	Contorno o contraste visual
+Ataques poco visibles	Poses exageradas y trails
+Dificultad para medir distancias	Sombras de contacto y referencias en suelo
+Ataques a distinta altura	Colisiones tridimensionales coherentes
+Enemigos fuera de pantalla	Indicadores o límites de agresión
+Selección incorrecta de objetivo	Asistencia angular
+Movimiento diagonal extraño	Conversión de input a coordenadas de cámara
+Demasiados efectos	Jerarquía visual y límites de partículas
+Personajes superpuestos	Colisiones físicas y separación
+También evitaría que un enemigo oculto detrás de una pared pueda realizar ataques que el jugador no tiene ninguna posibilidad de anticipar.
+¿2D o 3D para tu juego?
+Para el tipo de combate que quieres desarrollar, me inclinaría por esta combinación:
+Elemento	Tecnología
+Personaje	Modelo 3D con rigging
+Enemigos	Modelos 3D
+Armas	Modelos 3D independientes
+Cámara	Ortográfica isométrica
+Animaciones	Blender
+Colisiones	3D
+Movimiento	Plano XZ
+Escenario	3D, 2.5D o combinación
+Efectos	Partículas 3D y sprites
+Estética pixel art	Renderizado a baja resolución y shaders
+Interfaz	2D
+Con una cámara ortográfica, modelos estilizados y un tratamiento adecuado del renderizado puedes aproximarte a la estética pixel art que buscas, sin renunciar a la libertad de animación de los modelos 3D.
+
+Además, no tendrías que generar ocho versiones de cada ataque para las ocho orientaciones.
+
+Con 54 animaciones, ocho direcciones y doce fotogramas por animación, un enfoque basado exclusivamente en sprites podría requerir:
+\[
+54 \times 8 \times 12 = 5.184\ fotogramas
+\]
+Y eso sería únicamente para un personaje y un conjunto de movimientos.
+25. Sistemas avanzados que añadiría posteriormente
+Sistema	Utilidad
+IK de pies	Adaptación a desniveles
+IK de manos	Ajuste de agarre de armas
+Motion Warping	Ajustar animaciones a distancias concretas
+Procedural Leaning	Inclinación corporal al desplazarse
+Additive Animations	Superponer pequeñas reacciones
+Aim Offset	Orientación independiente del torso
+Footstep Events	Sonidos según superficie
+Weapon Trails	Estelas dinámicas
+Ragdoll	Muertes físicas
+Partial Ragdoll	Reacciones físicas parciales
+Object Pooling	Reutilizar proyectiles y partículas
+Environmental Damage	Fuego, trampas y peligros
+Friendly Fire	Daño entre personajes
+Weapon Clash	Choques entre armas
+Armor System	Resistencias y peso
+Combat Replay	Reproducción de eventos registrados
+Combat Sandbox	Escenario de pruebas
+Difficulty Scaling	Ajustes de dificultad
+Animation Retargeting	Reutilizar animaciones entre modelos
+No son requisitos para empezar, pero conviene que la arquitectura no impida incorporarlos más adelante.
+26. Orden de desarrollo que seguiría
+No empezaría creando todas las animaciones, armas, enemigos y habilidades. Primero construiría una pequeña arena de combate donde validar los sistemas fundamentales.
+Fase	Desarrollo
+1	Movimiento isométrico
+2	Orientación independiente
+3	Cámara ortográfica
+4	Máquina de estados
+5	Ataque ligero
+6	Hitboxes y hurtboxes
+7	Vida y daño
+8	Enemigo de pruebas
+9	Reacciones al impacto
+10	Resistencia
+11	Esquiva e invulnerabilidad
+12	Input buffer
+13	Combos
+14	Ataques pesados
+15	Bloqueo
+16	Parry
+17	Postura y stagger
+18	Riposte
+19	Lock-on
+20	IA de combate
+21	Hitstop, sonido y partículas
+22	Telemetría
+23	Sistema de armas
+24	Magia y proyectiles
+25	Combate contra varios enemigos
+26	Primer jefe
+27	Pulido de animaciones
+28	Equilibrado
+Aunque la telemetría completa aparece más adelante, incorporaría las herramientas básicas de depuración desde las primeras fases.
+27. Mi propuesta concreta para tu primer prototipo
+Crearía una escena llamada CombatLab.tscn.
+
+Una arena sencilla, sin decoración, con un suelo, varios obstáculos y personajes poligonales básicos.
+
+Personaje jugable:
+Característica	Valor inicial
+Vida	100
+Resistencia	100
+Postura	100
+Arma	Espada
+Combo ligero	3 golpes
+Ataque pesado	1
+Ataque cargado	1
+Ataque tras esquiva	1
+Bloqueo	Sí
+Parry	Sí
+Riposte	Sí
+Esquiva	360 grados
+Lock-on	Sí
+Enemigos de pruebas:
+Enemigo	Qué permite probar
+Muñeco inmóvil	Daño, hitboxes y combos
+Soldado básico	Esquivas y parrys
+Caballero con escudo	Bloqueo y ruptura de guardia
+Berserker pesado	Postura e interrupciones
+Arquero	Proyectiles y distancia
+Grupo de soldados	Lock-on y coordinación
+Minijefe	Patrones y ventanas de ataque
+Hasta que combatir contra estos enemigos utilizando personajes poligonales sin texturas no resulte divertido, no invertiría demasiado tiempo en el apartado artístico.
+28. Glosario de conceptos que deberías conocer
+Concepto	Significado
+Startup	Preparación de una acción
+Active Frames	Periodo activo de impacto
+Recovery	Recuperación
+I-frames	Fotogramas de invulnerabilidad
+Input Buffer	Almacenamiento temporal de acciones
+Input Queue	Cola de acciones pendientes
+Hitbox	Zona que provoca daño
+Hurtbox	Zona que recibe daño
+Hitstop	Pausa breve al impactar
+Hitstun	Incapacidad temporal tras un impacto
+Stagger	Tambaleo
+Knockback	Desplazamiento por impacto
+Knockdown	Derribo
+Poise	Resistencia a interrupciones
+Posture	Estabilidad del personaje
+Hyper Armor	Resistencia adicional durante una acción
+Guard Break	Ruptura de guardia
+Parry	Desvío de ataque
+Riposte	Contraataque crítico
+Backstab	Crítico por la espalda
+Telegraphing	Anticipación de un ataque
+Attack Tracking	Corrección de dirección durante el ataque
+Animation Cancelling	Interrupción permitida de una animación
+Root Motion	Movimiento procedente de la animación
+In-place Animation	Animación sin desplazamiento global
+Motion Warping	Ajuste espacial de una animación
+Weapon Tracing	Detección del recorrido de un arma
+Lock-on	Fijación de objetivo
+Strafing	Desplazamiento lateral manteniendo orientación
+Frame Data	Información temporal de los movimientos
+Finisher	Ataque de remate
+FSM	Máquina de estados finitos
+Utility AI	IA basada en puntuación de acciones
+Attack Tokens	Coordinación de ataques enemigos
+Game Feel	Sensación de respuesta del juego
+Combat Resolver	Sistema de resolución de impactos
+Data-driven Design	Diseño basado en datos configurables
+Telemetry	Registro y análisis de eventos
+Conclusión
+Para tu proyecto, construiría toda la arquitectura alrededor de siete grandes sistemas:
+                  COMBATE
+                     │
+    ┌────────────────┼────────────────┐
+    │                │                │
+  ESTADOS         ATAQUES         MOVIMIENTO
+    │                │                │
+    ├────────────────┼────────────────┤
+    │                │                │
+ COLISIONES       RECURSOS        ANIMACIONES
+                     │
+                 FEEDBACK
+
+La decisión técnica más importante que tomaría es separar completamente los datos de los ataques, la lógica del combate y las animaciones.
+
+De esta manera, cuando quieras añadir una nueva espada, un enemigo, un hechizo o un combo, no tendrás que reconstruir el sistema. Simplemente crearás nuevos recursos, animaciones y configuraciones.
+
+He asumido que será un juego principalmente para un jugador, con combate en tiempo real, cámara isométrica y personajes 3D. Los tiempos, daños y costes propuestos son valores de partida para experimentar, no parámetros verificados de juegos comerciales.
+
+Con esa arquitectura puedes empezar con un personaje poligonal que únicamente camine y ataque, y terminar teniendo un sistema de combate muy sofisticado sin cambiar sus fundamentos.
