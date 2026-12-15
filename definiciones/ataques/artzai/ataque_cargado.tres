@@ -26,4 +26,4 @@ carga_ventana_inicio = 0.85
 carga_ventana_escala = 0.1
 carga_dano_max = 2.0
 carga_cancelable = true
-estela = false
+estela = true

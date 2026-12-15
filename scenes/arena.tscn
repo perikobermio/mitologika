@@ -64,8 +64,8 @@ offset = Vector2(-52, -140)
 
 [node name="Warrok" parent="Mundo" unique_id=393256748 instance=ExtResource("5_7ft05")]
 position = Vector2(780, 374)
-sparring = true
 estatico = true
+sparring = true
 
 [node name="Muros" type="StaticBody2D" parent="." unique_id=1440719476]
 collision_mask = 0

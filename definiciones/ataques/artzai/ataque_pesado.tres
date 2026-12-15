@@ -21,4 +21,3 @@ recuperacion = 0.6
 curva_carga = 1.8
 dano = 35.0
 zona = SubResource("Resource_zona")
-estela = false

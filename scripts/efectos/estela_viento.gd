@@ -26,6 +26,8 @@ const ARCOS := {
 	"standing_melee_run_jump_attack": [-10.0, 180.0],
 	# Tercer golpe corto: golpe descendente de arriba abajo.
 	"attack3_simple": [-10.0, 180.0],
+	# Ataque cargado del héroe: revés amplio con giro que barre al frente.
+	"standing_melee_attack_backhand": [-110.0, 55.0],
 }
 ## Radios interior/exterior del abanico de respaldo (metros).
 const RADIO_INT := 0.95

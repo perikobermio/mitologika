@@ -488,6 +488,76 @@ hornear_mixamo(ASSETS + "/Running Turn 180.fbx", "run_turn_180", quitar_raiz_xz=
 # Variante sin armas, por si se prefiere para andar; no se mapea de momento.
 hornear_mixamo(ASSETS + "/Unarmed Walk Forward.fbx", "walk_unarmed", quitar_raiz_xz=True)
 
+# --- Set completo de Brute (assets/moves/Brute) -------------------------------
+# Todos los clips que aún no estaban horneados. El nombre lógico es el del FBX
+# en snake_case; los clips sueltos de un mismo FBX llevan sufijo (_1 para
+# "Ver. 1(1)"). Todos con `quitar_raiz_xz=True`: el desplazamiento lo pone el
+# controlador, también en los giros de 90° y los saltos (se conserva la altura
+# en Y de la cadera). No se les asigna aún estado ni ataque en el héroe.
+hornear_mixamo(MOVES_BRUTE + "/Standing Disarm Over Shoulder.fbx",
+               "standing_disarm_over_shoulder", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Disarm Underarm.fbx",
+               "standing_disarm_underarm", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Idle Looking Ver. 1.fbx",
+               "standing_idle_looking_ver_1", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Idle Looking Ver. 2.fbx",
+               "standing_idle_looking_ver_2", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Jump.fbx", "standing_jump",
+               quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Melee Attack 360 High.fbx",
+               "standing_melee_attack_360_high", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Melee Attack 360 Low.fbx",
+               "standing_melee_attack_360_low", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Melee Attack Horizontal.fbx",
+               "standing_melee_attack_horizontal", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Melee Attack Kick Ver. 2.fbx",
+               "standing_melee_attack_kick_ver_2", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Melee Combo Attack Ver. 1(1).fbx",
+               "standing_melee_combo_attack_ver_1_1", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Melee Combo Attack Ver. 1.fbx",
+               "standing_melee_combo_attack_ver_1", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Melee Combo Attack Ver. 2.fbx",
+               "standing_melee_combo_attack_ver_2", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Taunt Chest Thump.fbx",
+               "standing_taunt_chest_thump", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Turn Left 90.fbx",
+               "standing_turn_left_90", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Turn Right 90.fbx",
+               "standing_turn_right_90", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Walk Left.fbx",
+               "standing_walk_left", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Standing Walk Right.fbx",
+               "standing_walk_right", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Unarmed Equip Over Shoulder.fbx",
+               "unarmed_equip_over_shoulder", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Unarmed Equip Underarm.fbx",
+               "unarmed_equip_underarm", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Unarmed Idle Looking Ver. 1.fbx",
+               "unarmed_idle_looking_ver_1", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Unarmed Idle Looking Ver. 2.fbx",
+               "unarmed_idle_looking_ver_2", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Unarmed Jump Running.fbx",
+               "unarmed_jump_running", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Unarmed Jump.fbx", "unarmed_jump",
+               quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Unarmed Turn Left 90.fbx",
+               "unarmed_turn_left_90", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Unarmed Turn Right 90.fbx",
+               "unarmed_turn_right_90", quitar_raiz_xz=True)
+hornear_mixamo(MOVES_BRUTE + "/Unarmed Walk Back.fbx",
+               "unarmed_walk_back", quitar_raiz_xz=True)
+
+# --- Mixamo adicional de assets/source compatible con el rig de Brute --------
+# Comparten el esqueleto mixamorig:* (65 o 67 huesos; faltan ojos, pelo y
+# Weapon, que se quedan en su pose de reposo como en el resto de FBX Mixamo).
+hornear_mixamo(ASSETS + "/Closing.fbx", "closing", quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Dodging.fbx", "dodging", quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Hit To Body.fbx", "hit_to_body", quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Injured Stumble Idle.fbx", "injured_stumble_idle",
+               quitar_raiz_xz=True)
+hornear_mixamo(ASSETS + "/Standing 2H Magic Attack 01.fbx",
+               "standing_2h_magic_attack_01", quitar_raiz_xz=True)
+
 # Pastor: castear y castear andando.
 hornear_puppet("pastor_cast_magic", "cast", aplanar_pies=True)
 hornear_puppet("pastor_walk_cast", "cast_walk", aplanar_pies=True)
