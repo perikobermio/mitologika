@@ -131,10 +131,11 @@ func _esta_moviendose() -> bool:
 ## colocarse de cara sea parte del combate.
 ## Si el modelo trae reacción de bloqueo (`block_react`), se reproduce una vez y
 ## la guardia espera a que acabe antes de volver a su clip.
-func amortiguar(cantidad: float, atacante: Node) -> float:
+## Un ataque con `bloqueable = false` trata la guardia como si no cubriera.
+func amortiguar(cantidad: float, atacante: Node, ataque: DefinicionAtaque = null) -> float:
 	var p = personaje
 	if p.estados.accion == "block":
-		if not cubre(atacante):
+		if not cubre(atacante) or (ataque != null and not ataque.bloqueable):
 			_romper_guardia()
 			return cantidad
 		if not p.estadisticas.pagar_stamina(p.coste_bloqueo):

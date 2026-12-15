@@ -351,6 +351,87 @@ La fase 8 se desarrolla en detalle en `roadmap_ia_enemiga.md`: expande los punto
 
 Además se ha añadido un punto fuera del roadmap: el sparring estático de la plaza.
 
+## Progreso del documento «combate souls»
+
+Seguimiento de `combate souls.pdf` (documento de diseño, 28 secciones), punto a punto y en su orden. Se aplica sobre la arquitectura actual: mundo 2D con CharacterBody2D, cuerpo 3D en SubViewport y zonas de golpe por datos (sin Area3D ni colisiones 3D, por decisión del proyecto). Las animaciones nuevas las hace el usuario en Blender; el código solo las prepara.
+
+Estados: ✅ hecho · 🟡 parcial · ❌ falta · — referencia (no se implementa). La columna «Estado inicial» es la revisión del 2026-12-15, antes de empezar; cada punto se verifica a fondo al llegar a él.
+
+**Rama `new_combat` (2026-12-15):** el combate del héroe se rehace desde cero. Estado de partida:
+- Escena principal: `arena.tscn`, con el héroe y un Warrok de sparring (`sparring = true`, `estatico = true`): conserva su IA (percibe, elige y ataca), pero no se desplaza.
+- El héroe (`scripts/jugador.gd`) solo anda (sin correr ni agacharse) y fija objetivo (Tab/L3, R/R3 y stick derecho). Se quitaron el ataque antiguo, la guardia, el parry, la voltereta, la poción y el rayo; su componente de magia en `artzai.tscn` pasa a ser el `ControladorMagia` genérico. Las animaciones siguen en `artzai.tres`, pero no se usan.
+- Los componentes compartidos (`ControladorCombate`, `ControladorDefensa`...) siguen ahí porque los usan los enemigos.
+- Se borraron los tests de las acciones quitadas.
+
+La columna «Estado inicial» describe `main`; en esta rama, todo lo del héroe parte de ❌ y cada acción vuelve a entrar al llegar a su punto.
+
+**Datos de los ataques: clip + ataque.** Dos tipos de archivo, para que muchos ataques puedan compartir animación:
+- `DefinicionClip` (`definiciones/clips/<personaje>/`): uno por animación. Guarda el nombre lógico del clip y sus marcas en fracciones del clip (inicio del barrido, contacto, fin del barrido y tramo de la estela). Se ajusta una vez, al traer la animación de Blender.
+- `DefinicionAtaque` (`definiciones/ataques/<personaje>/`): uno por ataque. Apunta a su clip y guarda lo demás:
+  - Identidad: id y nombre.
+  - Anatomía: preparación, impacto y recuperación (segundos), velocidad (divide las tres) y curva de la preparación.
+  - Daño: daño y zona.
+  - Propiedades: bloqueable y parryable.
+  - Coste: stamina.
+  - Efectos: estela sí/no, onda y efecto propio.
+
+Los ataques sin clip (los enemigos) siguen usando `animacion` y las marcas del personaje.
+
+**Cómo se añade un ataque al héroe:** crear (o reutilizar) el `DefinicionClip` de su animación, crear el `.tres` del ataque apuntando a él, meterlo en `artzai.tres → ataques` y asignarle una entrada en `Jugador.ENTRADAS_ATAQUE`.
+
+Se editan en el inspector (se guardan en el `.tres`) o en vivo con el panel F3 (no se guardan). El F3 muestra la tabla de ataques en segundos y en fotogramas a 60 fps.
+
+**Siguiente:** completar el punto 2 con las demás ventanas del ataque (giro, movimiento, buffer, combo y cancelar con esquiva), o pasar al punto 3, según decida el usuario.
+
+| Sección | Punto | Estado inicial | Estado |
+|---|---|---|---|
+| 1 | Acciones disponibles | 🟡 hay ligero/combo, estocada tras voltereta, bloqueo, parry, voltereta, magia, poción, fijado, daño, aturdido y muerte; faltan pesado, cargado propio, carrera, retroceso, crítico, riposte, backstab, paso rápido, habilidad y cambio de arma, derribo y levantarse | — (se cierra al final) |
+| 2 | Anatomía de un ataque | 🟡 startup/active/recovery en segundos; las ventanas de giro, movimiento, buffer, combo y cancelar con esquiva no son datos del ataque | 🟡 ataque ligero del héroe con X (`ataque_ligero.tres`, clip `attack`, sin efectos): preparación 0,35 s, impacto 0,10 s y recuperación 0,15 s, más velocidad; las marcas van en el clip compartido `clips/artzai/attack.tres`. Ataque pesado con círculo (`ataque_pesado.tres`, clip `attack3`, sin efectos): preparación 0,55 s, impacto 0,15 s, recuperación 0,60 s, daño 35 y alcance 80. Faltan las ventanas de giro, movimiento, buffer, combo y cancelación |
+| 3.1 | Combos lineales | ✅ combo de 3 con daño, coste y recuperación por golpe | |
+| 3.2 | Combos ramificados (ligero/pesado) | ❌ no hay ataque pesado ni ramas | |
+| 3.3 | Input buffer | ✅ 0,18 s, una sola acción guardada | |
+| 3.4 | Animation cancelling | ❌ sin cancelación (decisión de la fase 4.3); el PDF pide cancelar con esquiva al final de la recuperación | |
+| 4.1 | I-frames con ventana | 🟡 invulnerable toda la voltereta | |
+| 4.2 | Tipos de esquiva / peso del equipo | ❌ solo voltereta | |
+| 4.3 | Dirección de la esquiva | 🟡 con dirección, sí; sin dirección mantiene la mirada (el PDF pide hacia atrás) | |
+| 4.4 | Esquiva perfecta | ❌ | |
+| 5.1 | Bloqueo (absorción y estabilidad) | 🟡 reducción y coste fijos del defensor, no según el impacto | |
+| 5.2 | Ángulo de bloqueo | ✅ `arco_bloqueo` | |
+| 5.3 | Guard break | 🟡 la guardia se rompe, pero sin estado vulnerable ni crítico | |
+| 5.4 | Parry por fases | 🟡 ventana de parry por ataque; faltan fases de preparación y recuperación del defensor | |
+| 5.5 | Riposte | ❌ | |
+| 5.6 | Ataques imbloqueables | 🟡 `parryable` por ataque; faltan bloqueable y esquivable | |
+| 6 | Telegraphing | 🟡 destello y cámara lenta; faltan ataques retardados y aviso en el suelo | |
+| 7 | Hitbox / hurtbox / áreas | ✅ por datos en 2D (sin Area3D por decisión) | |
+| 7.1 | Hitbox que sigue al arma | ❌ zona fija relativa a los pies | |
+| 7.2 | Weapon tracing | ❌ | |
+| 7.3 | Impactos duplicados / multigolpe | 🟡 un impacto por objetivo; no hay multigolpe configurable | |
+| 8 | Resistencia (stamina) | 🟡 costes y recarga con una sola espera; faltan esperas por acción y recarga reducida al bloquear | |
+| 9 | Postura, poise, stagger, hiperarmadura | 🟡 poise del enemigo (acumula daño de vida) e hiperarmadura; faltan daño de postura por ataque, postura del héroe y ruptura con crítico | |
+| 10 | Tipos de daño y efectos de estado | ❌ | |
+| 11.1 | Hitstop | ❌ | |
+| 11.2 | Hit reaction | 🟡 reacción lateral y muerte según la dirección; falta graduar por potencia | |
+| 11.3 | Knockback independiente del daño | ❌ solo el retroceso del bloqueo | |
+| 11.4 | Camera shake | 🟡 temblor en onda y parry; falta por ataque y opción para desactivarlo | |
+| 11.5 | VFX y SFX | 🟡 estela, onda y destello; faltan chispas, sangre, polvo y sonidos | |
+| 12 | Movimiento durante el combate | 🟡 seguimiento del golpe (solo IA); faltan curvas de desplazamiento por ataque y seguimiento del héroe | |
+| 13 | Lock-on | ✅ fases 7.1–7.6 (revisar la fórmula de puntuación) | |
+| 14 | IA de enemigos | 🟡 IA 8.1–8.4 hechas; falta 8.5 (grupos/tokens completos) en adelante | |
+| 15 | Diseño de jefes | ❌ | |
+| 16 | Arquitectura de componentes | 🟡 componentes hechos; faltan postura, equipo, efectos de estado, audio y VFX | |
+| 17 | Máquina de estados con permisos | 🟡 tabla de transiciones; faltan permisos por fase del ataque y estados riposte, carga, paso atrás, derribo y levantarse | |
+| 18 | Ataques como Resources | 🟡 `DefinicionAtaque`; faltan daño de postura y stamina, knockback, coste de maná, bloqueable, curva de movimiento, hitstop, temblor y siguiente ligero/pesado | 🟡 parámetros agrupados como en el PDF; repertorio `DefinicionPersonaje.ataques` y `empezar_ataque_id`; añadidos velocidad, bloqueable y estela por ataque; datos de animación separados en `DefinicionClip`. Faltan daño de postura y stamina, knockback, maná, curva de movimiento, hitstop, temblor y siguiente ligero/pesado |
+| 19 | Resolución de impactos (`HitResult`) | ❌ lógica repartida en `recibir_golpe`, sin resultado común | |
+| 20 | Animaciones necesarias | — las hace el usuario en Blender; se preparan los nombres lógicos | |
+| 21 | Animation events | 🟡 línea temporal lógica en física; faltan eventos declarados por ataque (estela, sonido, combo) | |
+| 22 | Telemetría y depuración | 🟡 panel F3 de ajustes; faltan eventos, métricas, overlay de combate, dibujar zonas y visor de frame data | |
+| 23 | Magia y habilidades | 🟡 magia y rayo existen; falta que compartan el sistema de ataques y resolución | |
+| 24 | Particularidades isométricas | 🟡 revisar punto por punto | |
+| 25 | Sistemas avanzados | — posteriores | |
+| 26 | Orden de desarrollo | — referencia | |
+| 27 | Prototipo CombatLab | 🟡 arena y sparring; faltan los demás enemigos de prueba | |
+| 28 | Glosario | — referencia | |
+
 ## Arquitectura de personajes (implementada)
 
 Cada personaje es una definición de datos más una raíz que coordina componentes (punto 2 del roadmap de combate), no un script monolítico:

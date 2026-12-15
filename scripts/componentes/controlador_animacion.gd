@@ -431,8 +431,9 @@ func _crear_cuerpo_3d() -> void:
 			if ataque:
 				cuerpo.velocidades[ataque.animacion] = \
 					ataque.velocidad_animacion * p.multiplicador_velocidad_ataque
-				if ataque.estela_fin > ataque.estela_inicio and ataque.estela_fin > 0.0:
-					rangos_estela[ataque.animacion] = [ataque.estela_inicio, ataque.estela_fin]
+				var rango := ataque.rango_estela()
+				if not rango.is_empty():
+					rangos_estela[ataque.animacion] = rango
 	else:
 		cuerpo.velocidades["attack"] = p.velocidad_anim_ataque * p.multiplicador_velocidad_ataque
 		cuerpo.velocidades["attack2"] = p.velocidad_anim_ataque * 0.8 * p.multiplicador_velocidad_ataque

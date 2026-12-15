@@ -1,37 +1,85 @@
 class_name DefinicionAtaque
 extends Resource
-## Ataque de un personaje. Cada entrada del combo declara su animación, daño,
-## hitbox, tiempos y efectos. El sistema común de Personaje lo ejecuta sin
-## saber de qué personaje se trata.
+## Ataque de un personaje (punto 18 de «combate souls.pdf»: ataques como
+## Resources). Cada ataque declara su animación, sus fases, su daño, su hitbox
+## y sus propiedades; el sistema común de Personaje lo ejecuta sin saber de qué
+## personaje se trata. Para crear un ataque nuevo basta con un .tres de este
+## tipo (p. ej. `definiciones/ataques/artzai/ataque_ligero.tres`).
+##
+## Los primeros grupos son los parámetros comunes a todos los ataques. Los
+## grupos del final (Efectos, Parry, Selección IA, Compromiso, Telegrafía y los
+## alias legados) los usan sobre todo los enemigos.
 
-## Identificador interno (para depuración y efectos).
+@export_group("Identidad")
+## Identificador interno: con él se pide el ataque (`empezar_ataque_id`).
 @export var id := "ataque"
-## Nombre lógico de la animación ("attack", "attack2", "attack3"...).
-@export var animacion := "attack"
-## Daño que reparte a cada objetivo alcanzado.
-@export var dano := 25.0
-## Stamina que cuesta arrancar este golpe. 0 = gratis (enemigos y ataques
-## heredados). Se paga una sola vez al empezar el golpe, nunca al encadenar en
-## falso ni al terminar la animación.
-@export var coste_stamina := 0.0
-## Forma de la hitbox del ataque, relativa a los pies del atacante.
-@export var zona: DefinicionZona
-## Ventanas estándar del ataque, en segundos (modelo startup/active/recovery
-## del roadmap). Si `anticipacion` o `activo` son mayores que 0, mandan sobre
-## las fracciones del clip y la animación se retima para encajar.
-## Tiempo desde que empieza el ataque hasta que el arma contacta.
+## Nombre para mostrar (paneles y depuración).
+@export var nombre := ""
+## Animación del ataque con sus marcas (contacto, barrido, estela). Varios
+## ataques pueden compartir el mismo clip. Si hay clip, manda sobre
+## `animacion`.
+@export var clip: DefinicionClip
+## Nombre lógico de la animación ("attack", "attack2"...) para los ataques sin
+## `clip` (los enemigos). Con clip, devuelve el del clip.
+@export var animacion := "attack":
+	get:
+		return clip.animacion if clip != null and clip.animacion != "" else animacion
+
+@export_group("Anatomía (preparación / impacto / recuperación)")
+## Fases del ataque en segundos (punto 2 de «combate souls.pdf»). Si
+## `anticipacion` o `activo` son mayores que 0, mandan sobre las fracciones
+## del clip y la animación se estira o encoge para encajar en ellas.
+## PREPARACIÓN (startup): desde que empieza el ataque hasta que el arma
+## contacta. Todavía no hace daño.
 @export var anticipacion := 0.0
-## Duración de la ventana de daño (la hitbox solo hiere durante este tramo).
+## IMPACTO (active): ventana de daño. La hitbox solo hiere durante este tramo.
 @export var activo := 0.0
-## Tiempo de compromiso posterior al impacto, no cancelable.
+## RECUPERACIÓN (recovery): compromiso tras el impacto, no cancelable.
 @export var recuperacion := 0.0
-## Curva visual de la anticipación: >1 ralentiza el comienzo y acelera el final
+## VELOCIDAD del ataque entero: divide las tres fases. 1 = los tiempos de
+## arriba; 1,25 = un 25 % más rápido, con las mismas proporciones.
+@export_range(0.1, 4.0, 0.05) var velocidad := 1.0
+## Curva visual de la preparación: >1 ralentiza el comienzo y acelera el final
 ## sin mover el instante de contacto. 1 = lineal. Solo afecta a la animación.
 @export_range(0.25, 4.0, 0.05) var curva_carga := 1.0
-@export_group("Parry")
+
+@export_group("Daño")
+## Daño que reparte a cada objetivo alcanzado.
+@export var dano := 25.0
+## Forma de la hitbox del ataque, relativa a los pies del atacante.
+@export var zona: DefinicionZona
+
+@export_group("Propiedades")
+## Si es false, la guardia no lo amortigua: el daño pasa entero y la guardia
+## se rompe (agarres, golpes imbloqueables).
+@export var bloqueable := true
 ## Si es false (golpes de poder), este ataque no se puede parar: el parry falla
 ## y el daño pasa. El bloqueo normal sigue funcionando.
 @export var parryable := true
+
+@export_group("Coste")
+## Stamina que cuesta arrancar este golpe. 0 = gratis. Se paga una sola vez al
+## empezar el golpe, nunca al encadenar en falso ni al terminar la animación.
+@export var coste_stamina := 0.0
+
+@export_group("Efectos")
+## Estela de viento del arma durante el impacto. Dónde se dibuja lo dice el
+## clip (`DefinicionClip.estela_inicio/fin`).
+@export var estela := true
+## Tramo de la estela para ataques sin `clip`, en fracciones 0..1. 0 =
+## automático (el efecto detecta el barrido real del arma).
+@export_range(0.0, 1.0, 0.01) var estela_inicio := 0.0
+@export_range(0.0, 1.0, 0.01) var estela_fin := 0.0
+## Efecto visual opcional que se instancia en el impacto.
+@export var efecto: PackedScene
+## Onda expansiva al impactar (para remates).
+@export var onda := false
+@export var onda_dano := 20.0
+## Radio de la onda como múltiplo del alcance de la hitbox.
+@export var onda_radio_mult := 2.0
+@export var onda_duracion := 0.9
+
+@export_group("Parry")
 ## Ventana de parry de este ataque, en segundos antes del impacto: una pulsación
 ## cuenta si llega como mucho este tiempo antes de que el golpe conecte. La
 ## ventana termina en el contacto, así que un valor menor la abre más tarde.
@@ -49,28 +97,17 @@ extends Resource
 @export_range(0.0, 3.0, 0.01) var parry_inicio := 0.0
 ## Segundos que la ventana permanece abierta. Se recorta al impacto.
 @export_range(0.0, 2.0, 0.01) var parry_duracion := 0.0
-@export_group("")
+
+@export_group("Legado")
 ## ALIAS LEGADO de `anticipacion` (segundos). Se usa si `anticipacion` es 0.
 @export var retardo := 0.0
 ## ALIAS LEGADO de `activo` (segundos). Se usa si `activo` es 0.
 @export var ventana_golpe := 0.0
 ## ALIAS LEGADO de duración total base; solo para ataques sin ventanas.
 @export var duracion := 0.0
-## Multiplicador de velocidad de la animación del modelo.
+## Velocidad del clip para ataques SIN ventanas (modo fracciones). Con
+## preparación/impacto en segundos no se usa: manda `velocidad`.
 @export var velocidad_animacion := 1.0
-## Tramo del clip para la estela de viento, en fracciones 0..1. 0 = automático
-## (el efecto detecta el barrido real del arma). Permite afinar por ataque sin
-## tocar el código del efecto; p. ej. el segundo ataque de Brute.
-@export_range(0.0, 1.0, 0.01) var estela_inicio := 0.0
-@export_range(0.0, 1.0, 0.01) var estela_fin := 0.0
-## Efecto visual opcional que se instancia en el impacto.
-@export var efecto: PackedScene
-## Onda expansiva al impactar (para remates).
-@export var onda := false
-@export var onda_dano := 20.0
-## Radio de la onda como múltiplo del alcance de la hitbox.
-@export var onda_radio_mult := 2.0
-@export var onda_duracion := 0.9
 
 @export_group("Selección IA")
 ## Tipo de ataque. La IA lo usa para ponderar y el panel para agrupar.
@@ -141,7 +178,7 @@ func aviso_telegrafia() -> String:
 ## Duración total fija del ataque: startup + active + recovery.
 ## El combo no corta esta duración al encadenar; el siguiente golpe espera.
 func duracion_total() -> float:
-	return anticipacion_efectiva() + activo_efectivo() + maxf(recuperacion, 0.0)
+	return anticipacion_efectiva() + activo_efectivo() + recuperacion_efectiva()
 
 
 ## ¿El ataque usa las ventanas estándar en segundos? Si no, se calculan desde
@@ -150,14 +187,40 @@ func usa_ventanas() -> bool:
 	return anticipacion > 0.0 or activo > 0.0
 
 
-## Anticipación efectiva: la estándar o el alias legado `retardo`.
+## Preparación efectiva: la estándar o el alias legado `retardo`, dividida por
+## la `velocidad` del ataque.
 func anticipacion_efectiva() -> float:
-	return anticipacion if anticipacion > 0.0 else retardo
+	return (anticipacion if anticipacion > 0.0 else retardo) / _velocidad()
 
 
-## Ventana activa efectiva: la estándar o el alias legado `ventana_golpe`.
+## Impacto efectivo: el estándar o el alias legado `ventana_golpe`, dividido
+## por la `velocidad` del ataque.
 func activo_efectivo() -> float:
-	return activo if activo > 0.0 else ventana_golpe
+	return (activo if activo > 0.0 else ventana_golpe) / _velocidad()
+
+
+## Recuperación efectiva, dividida por la `velocidad` del ataque.
+func recuperacion_efectiva() -> float:
+	return maxf(recuperacion, 0.0) / _velocidad()
+
+
+## Tramo de la estela `[inicio, fin]` del clip (o del propio ataque sin clip).
+## Vacío = automático.
+func rango_estela() -> Array:
+	var ini := clip.estela_inicio if clip != null else estela_inicio
+	var fin := clip.estela_fin if clip != null else estela_fin
+	if fin > ini and fin > 0.0:
+		return [ini, fin]
+	return []
+
+
+## Nombre para mostrar: `nombre` o, si está vacío, el id.
+func nombre_visible() -> String:
+	return nombre if nombre != "" else id
+
+
+func _velocidad() -> float:
+	return maxf(velocidad, 0.01)
 
 
 ## Ventana de parry resuelta en segundos desde el inicio del ataque:

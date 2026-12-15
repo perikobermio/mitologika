@@ -44,11 +44,15 @@ func _probar_hiperarmadura() -> void:
 
 
 func _probar_reaccion() -> void:
+	# El sparring estático no elige reacción al daño; la ficha sí la tiene, y es
+	# lo que se prueba aquí.
+	warrok.set("estatico", false)
 	var vistas := {}
 	for i in 30:
 		_reset()
 		warrok.call("recibir_golpe", 5.0, artzai)
 		vistas[warrok.call("reaccion_pendiente")] = true
+	warrok.set("estatico", true)
 	_check(vistas.size() >= 3, "reacciona de varias formas a los golpes (%s)" % [vistas.keys()])
 
 

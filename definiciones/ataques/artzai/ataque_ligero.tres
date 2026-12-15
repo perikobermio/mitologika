@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DefinicionAtaque" format=3]
+
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_ataque.gd" id="1_ataque"]
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_zona.gd" id="2_zona"]
+[ext_resource type="Resource" path="res://definiciones/clips/artzai/attack.tres" id="3_clip"]
+
+[sub_resource type="Resource" id="Resource_zona"]
+script = ExtResource("2_zona")
+forma = 1
+radio = 70.0
+angulo = 1.7213645995715827
+
+[resource]
+script = ExtResource("1_ataque")
+id = "ataque_ligero"
+nombre = "Ataque ligero"
+clip = ExtResource("3_clip")
+anticipacion = 0.35
+activo = 0.1
+recuperacion = 0.15
+dano = 18.0
+zona = SubResource("Resource_zona")
+estela = false

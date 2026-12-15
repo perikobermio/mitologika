@@ -11,7 +11,7 @@
 [ext_resource type="Script" uid="uid://xnanusfyxbii" path="res://scripts/componentes/controlador_defensa.gd" id="c4"]
 [ext_resource type="Script" uid="uid://bdb82qs2ujjh8" path="res://scripts/componentes/controlador_objetivo.gd" id="c5"]
 [ext_resource type="Script" uid="uid://ch72unckuesob" path="res://scripts/componentes/controlador_estadisticas.gd" id="c6"]
-[ext_resource type="Script" uid="uid://x4ggv5bcbl45" path="res://scripts/componentes/controlador_rayo.gd" id="c7"]
+[ext_resource type="Script" uid="uid://crv68wncxnjip" path="res://scripts/componentes/controlador_magia.gd" id="c7"]
 [ext_resource type="Script" uid="uid://c3k5aqhc3xy2q" path="res://scripts/componentes/hitbox.gd" id="c8"]
 [ext_resource type="Script" uid="uid://b8gjn2kub8ypt" path="res://scripts/componentes/hurtbox.gd" id="c9"]
 [ext_resource type="Script" uid="uid://c1o3ip8js3mlb" path="res://scripts/componentes/detector_objetivos.gd" id="c10"]
@@ -40,8 +40,6 @@ radius = 5.0
 [node name="Artzai" type="CharacterBody2D" unique_id=2078751002]
 motion_mode = 1
 script = ExtResource("1")
-duracion_min_rayo = 1.0
-retardo_rayo = 0.9
 modelo_3d = ExtResource("4")
 animaciones_3d = {
 "attack": "attack",

@@ -946,7 +946,7 @@ func recibir_golpe(cantidad: float, atacante: Node = null,
 	# del héroe se decide en su _al_recibir_dano.
 	if estados.accion != "block" and not _resiste_golpe:
 		_cancelar_acciones(false)
-	estadisticas.recibir_dano(defensa.amortiguar(cantidad, atacante))
+	estadisticas.recibir_dano(defensa.amortiguar(cantidad, atacante, ataque))
 	# Si el cerebro no reaccionó al daño (p. ej. el enemigo, que no tiene
 	# reacción propia), corta igualmente la acción comprometida.
 	if not _resiste_golpe \

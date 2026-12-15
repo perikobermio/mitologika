@@ -139,7 +139,7 @@ var _estela_actual: MeshInstance3D
 ## Tramo del clip [inicio, fin] que cubre la estela de cada ataque, para que
 ## `progreso` avance al ritmo real del hacha.
 var _estela_rangos := {}
-## Overrides por ataque definidos en `DefinicionAtaque` (estela_inicio/fin).
+## Overrides por animación: `DefinicionClip.estela_inicio/fin` (o los del ataque sin clip).
 ## La clave es el nombre lógico del ataque ("attack", "attack2"...).
 var rangos_estela := {}
 ## Trayectoria 3D de la punta del hacha por ataque, en espacio del modelo.
@@ -186,6 +186,9 @@ var fraccion_carga := 0.5
 ## Curva visual de la carga: >1 ralentiza el comienzo y acelera antes del
 ## contacto sin mover el instante del impacto.
 var curva_carga := 1.0
+## El ataque en curso muestra su estela de viento. Lo fija el combate desde
+## `DefinicionAtaque.estela` al empezar cada golpe.
+var estela_activa := true
 ## Multiplicador de la carga por ataque. El primer golpe puede arrancar antes.
 var carga_ataque := {
 	"attack": 0.5,
@@ -475,7 +478,10 @@ func _usar_estela(nombre: String) -> void:
 	var nodo: MeshInstance3D = null
 	_estela_trayectoria_actual = false
 	_estela_linger = 0.0
-	if animacion_forzada == "estocada":
+	if not estela_activa:
+		# El ataque pide no tener estela (`DefinicionAtaque.estela = false`).
+		pass
+	elif animacion_forzada == "estocada":
 		nodo = _estela_estocada
 	elif nombre == "attack" and _estela != null and _nombre_animacion(nombre) == "attack":
 		# La estela original es del barrido hecho a mano. El clip retargeteado

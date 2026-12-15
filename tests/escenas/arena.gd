@@ -48,8 +48,11 @@ func _initialize() -> void:
 	# Orientación inicial antes de que la IA mueva a Warrok.
 	var mov = warrok.get("movimiento")
 	var dir_inicial: int = mov.dir if mov != null else -1
-	_comprobar("Warrok es el enemigo móvil con IA",
-		warrok.get("estatico") == false and warrok.get("atacar") == true
+	# Rama new_combat: la arena tiene un Warrok de sparring que conserva su IA
+	# (percibe, elige y ataca) pero no se desplaza.
+	_comprobar("Warrok es el sparring estático con IA",
+		warrok.get("sparring") == true and warrok.get("estatico") == true
+		and warrok.get("atacar") == true
 		and warrok.cerebro != null and not warrok.cerebro.usando_legado())
 	_comprobar("es la escena inicial del juego",
 		ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/arena.tscn")

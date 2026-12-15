@@ -36,6 +36,10 @@ extends Resource
 @export var zona_cuerpo: DefinicionZona
 
 @export_group("Habilidades")
+## Repertorio de ataques sueltos (un .tres de DefinicionAtaque cada uno). Para
+## añadir un ataque: crear su .tres con sus fases, animación y daño, meterlo
+## aquí y asignarle una entrada en el cerebro (el héroe: `Jugador.ENTRADAS_ATAQUE`).
+@export var ataques: Array[DefinicionAtaque] = []
 ## Combos con identidad propia (DefinicionCombo). Cada uno agrupa sus propios
 ## ataques y parámetros. Si hay varios, `combo_inicial` elige el de por defecto.
 @export var combos: Array = []
@@ -56,6 +60,14 @@ func combo_por_id(id: String) -> DefinicionCombo:
 	return null
 
 
+## Ataque del repertorio por id (null si no existe).
+func ataque_por_id(id: String) -> DefinicionAtaque:
+	for a in ataques:
+		if a != null and a.id == id:
+			return a
+	return null
+
+
 ## Combo que se usa por defecto: el de `combo_inicial` o el primero.
 func combo_por_defecto() -> DefinicionCombo:
 	if combos.is_empty():
@@ -71,6 +83,9 @@ func combo_por_defecto() -> DefinicionCombo:
 ## Lo usa el cuerpo 3D para registrar las velocidades de cada animación.
 func todos_los_ataques() -> Array:
 	var lista: Array = []
+	for a in ataques:
+		if a != null:
+			lista.append(a)
 	for c in combos:
 		if c is DefinicionCombo:
 			var combo := c as DefinicionCombo
@@ -86,14 +101,16 @@ func todos_los_ataques() -> Array:
 	return lista
 
 
-## Ataque 1..n del combo por defecto (null si no existe).
+## Ataque 1..n del combo por defecto (null si no existe). Sin combos, la lista
+## legada `combo` y, si tampoco, el repertorio `ataques` en su orden.
 func ataque(indice: int) -> DefinicionAtaque:
 	var c := combo_por_defecto()
 	if c:
 		return c.ataque(indice)
-	if indice < 1 or indice > combo.size():
+	var lista: Array = combo if not combo.is_empty() else ataques
+	if indice < 1 or indice > lista.size():
 		return null
-	return combo[indice - 1] as DefinicionAtaque
+	return lista[indice - 1] as DefinicionAtaque
 
 
 ## Ataques que la IA puede elegir, con su índice dentro del combo por defecto o

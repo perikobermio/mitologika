@@ -104,6 +104,20 @@ func empezar_combo(id := "") -> bool:
 	return empezar_ataque(1)
 
 
+## Lanza un ataque suelto del repertorio (`DefinicionPersonaje.ataques`) por su
+## id, sin combo: un golpe con sus fases y vuelta a neutral. Devuelve false si
+## no existe o no puede arrancar.
+func empezar_ataque_id(id: String) -> bool:
+	var d: DefinicionPersonaje = personaje.definicion
+	if d == null:
+		return false
+	var def := d.ataque_por_id(id)
+	if def == null:
+		return false
+	combo_def = null
+	return empezar_ataque_def(def, 1)
+
+
 ## Total de golpes del combo activo.
 func total_combo() -> int:
 	var c := combo_actual()
@@ -212,6 +226,7 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 		# Los ajustes del inspector mandan también sobre el modelo en vivo.
 		cuerpo.fases_golpe = p.fases_golpe
 		cuerpo.impactos_golpe = p.impactos_golpe
+		_aplicar_marcas_clip(cuerpo, def)
 		cuerpo.fraccion_carga = p.fraccion_carga
 		cuerpo.retardo_impacto = def.retardo
 		# Ventanas estándar (segundos). Si el ataque no las trae, se calculan
@@ -220,8 +235,9 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 		cuerpo.anticipacion = def.anticipacion_efectiva()
 		var activo_def := def.activo_efectivo()
 		cuerpo.activo = activo_def if activo_def > 0.0 else p.ventana_golpe
-		cuerpo.recuperacion = def.recuperacion
+		cuerpo.recuperacion = def.recuperacion_efectiva()
 		cuerpo.curva_carga = def.curva_carga
+		cuerpo.estela_activa = def.estela
 	p.hitbox.reiniciar_golpe()
 	if def.usa_ventanas():
 		duracion_ventana = def.activo_efectivo()
@@ -231,6 +247,23 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 		duracion_ventana = def.ventana_golpe if def.ventana_golpe > 0.0 else p.ventana_golpe
 	p.animacion.poner(def.animacion)
 	return true
+
+
+## Marcas del clip del ataque (`DefinicionClip`: inicio del barrido, contacto
+## y fin): pisan las del personaje solo para esa animación. Se copian los
+## diccionarios para no tocar los del personaje, que comparten otros ataques.
+## Sin clip, mandan las marcas del personaje (`fases_golpe`, `impactos_golpe`).
+func _aplicar_marcas_clip(cuerpo: Node, def: DefinicionAtaque) -> void:
+	if def.clip == null:
+		return
+	var nombre: String = cuerpo.animacion_forzada if cuerpo.animacion_forzada != "" \
+		else def.animacion
+	var fases: Dictionary = cuerpo.fases_golpe.duplicate(true)
+	fases[nombre] = def.clip.tramo_golpe()
+	cuerpo.fases_golpe = fases
+	var impactos: Dictionary = cuerpo.impactos_golpe.duplicate(true)
+	impactos[nombre] = def.clip.contacto
+	cuerpo.impactos_golpe = impactos
 
 
 ## Regla de orientación durante el ataque: si el golpe deja andar (hook

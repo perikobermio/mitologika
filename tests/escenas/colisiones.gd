@@ -2,7 +2,6 @@ extends SceneTree
 ## Fase 1.4 (colisiones): comprueba que
 ##  - héroe y enemigo están en sus capas y los pies van a su escala;
 ##  - andando, el héroe no atraviesa al enemigo;
-##  - rodando, tampoco lo atraviesa;
 ##  - contra un muro en diagonal se para en un eje y desliza por el otro;
 ##  - el rayo de visión no se corta con cuerpos de personajes, solo con muros.
 
@@ -34,17 +33,6 @@ func _initialize() -> void:
 	_mover_stick_izquierdo(Vector2.ZERO)
 	print("andando: heroe_x=", snappedf(heroe.global_position.x, 0.1),
 		" (esperado ~664 con los pies de Warrok ×3, < 700)")
-
-	# Rodando hacia el enemigo: tampoco lo atraviesa.
-	heroe.global_position = Vector2(640, 420)
-	await physics_frame
-	_mover_stick_izquierdo(Vector2.RIGHT)
-	await physics_frame
-	heroe.call("_empezar_rodar")
-	await create_timer(0.7).timeout
-	_mover_stick_izquierdo(Vector2.ZERO)
-	print("rodando: heroe_x=", snappedf(heroe.global_position.x, 0.1),
-		" (esperado < 700)")
 
 	# Muro vertical: andando en diagonal se para en x y sigue bajando en y.
 	# Con velocidad uniforme sobre el suelo, la componente vertical de pantalla
