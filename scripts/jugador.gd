@@ -105,6 +105,12 @@ const FASES_ATAQUE := [
 	{"clave": "velocidad", "nombre": "velocidad", "paso": 0.05, "max": 4.0, "unidad": "×"},
 	{"clave": "dano", "nombre": "daño", "paso": 1.0, "max": 999.0, "unidad": "", "dec": 0},
 ]
+## Parámetros de carga que se editan desde el panel (solo ataques cargables).
+const FASES_CARGA := [
+	{"clave": "carga_retencion", "nombre": "punto de carga", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": ""},
+	{"clave": "carga_max", "nombre": "carga completa", "paso": 0.05, "min": 0.05, "max": 5.0, "unidad": "s"},
+	{"clave": "carga_dano_max", "nombre": "daño máx.", "paso": 0.05, "min": 1.0, "max": 5.0, "unidad": "×"},
+]
 ## Fotogramas por segundo de referencia para la columna de frame data.
 const FPS_REFERENCIA := 60.0
 
@@ -360,6 +366,14 @@ func _montar_filas_debug() -> void:
 				"paso": fase.paso, "min": 0.0 if fase.clave != "velocidad" else 0.1,
 				"max": fase.max, "dec": int(fase.get("dec", 2)), "unidad": fase.unidad,
 			})
+		if a.cargable:
+			for fase in FASES_CARGA:
+				_debug_filas.append({
+					"clave": fase.clave, "ataque": a,
+					"nombre": "%s · %s" % [a.id, fase.nombre],
+					"paso": fase.paso, "min": fase.min, "max": fase.max,
+					"dec": 2, "unidad": fase.unidad,
+				})
 	for fila in _debug_filas:
 		fila["original"] = _valor_fila(fila)
 

@@ -313,6 +313,8 @@ func seguir_ataque() -> void:
 	var p = personaje
 	t_ataque += p.get_physics_process_delta_time()
 	_seguir_carga()
+	if ataque_def == null:
+		return   # carga cancelada este frame
 	_seguir_objetivo()
 	_anunciar_golpe()
 	if ventana_activa:
@@ -356,18 +358,42 @@ func seguir_ataque() -> void:
 
 # ------------------------------------------------------ Ataque cargado ----
 
-## Carga del ataque en curso: al llegar a la pose de carga el reloj se detiene
-## y acumula carga mientras el cerebro la mantenga (`_mantiene_carga`). Al
-## soltar, o al llegar a `carga_max`, el golpe sigue con el daño multiplicado.
+## Carga del ataque en curso: la preparación avanza hasta la pose de carga (la
+## precarga) y ahí el reloj se detiene y acumula carga, hasta `carga_max`,
+## mientras el cerebro la mantenga (`_mantiene_carga`).
+## - Soltar antes de la pose: cancela el ataque (`carga_cancelable`).
+## - Soltar en la pose: el golpe sigue con el daño multiplicado.
+## - Carga completa: golpe automático solo con `carga_soltar_al_max`.
 func _seguir_carga() -> void:
 	if not cargando or ataque_def == null:
 		return
 	var retencion := ataque_def.tiempo_retencion()
-	if t_ataque >= retencion:
+	var en_pose := t_ataque >= retencion
+	if en_pose:
 		t_ataque = retencion
-		t_carga += personaje.get_physics_process_delta_time()
-	if not personaje._mantiene_carga() or t_carga >= ataque_def.carga_max:
+		t_carga = minf(t_carga + personaje.get_physics_process_delta_time(),
+			ataque_def.carga_max)
+	if not personaje._mantiene_carga():
+		if not en_pose and ataque_def.carga_cancelable:
+			cancelar_carga()
+		else:
+			soltar_carga()
+		return
+	if ataque_def.carga_soltar_al_max and t_carga >= ataque_def.carga_max:
 		soltar_carga()
+
+
+## Cancela el ataque cargado antes de completar la precarga: sin golpe y de
+## vuelta a neutral.
+func cancelar_carga() -> void:
+	reiniciar()
+	personaje.estados.accion = ""
+	personaje.animacion.poner("idle")
+
+
+## ¿Ha completado la precarga (está congelado en la pose de carga)?
+func en_pose_carga() -> bool:
+	return cargando and ataque_def != null and t_ataque >= ataque_def.tiempo_retencion()
 
 
 ## Suelta la carga: el reloj del ataque sigue y el daño queda fijado.

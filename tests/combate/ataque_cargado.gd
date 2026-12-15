@@ -2,9 +2,11 @@ extends SceneTree
 ## Ataque cargado del héroe (rama `new_combat`): mantener círculo más de
 ## `Jugador.UMBRAL_CARGA` arranca `ataque_cargado` (clip `attack3`):
 ##  - un toque de círculo sigue siendo el pesado;
-##  - mantenido, la preparación se detiene en la pose de carga y no hay daño;
-##  - con la carga completa el golpe sale solo con `carga_dano_max` × daño;
-##  - soltando nada más empezar, el golpe sale con el daño base.
+##  - soltar antes de completar la precarga cancela el ataque, sin daño;
+##  - completada, se queda congelado en la pose de carga sin hacer daño;
+##  - con la carga completa sigue congelado hasta soltar, y golpea con
+##    `carga_dano_max` × daño;
+##  - soltando nada más completar la precarga, golpea cerca del daño base.
 
 var fallos := 0
 var heroe: Node
@@ -49,19 +51,34 @@ func _initialize() -> void:
 		"un toque de círculo es el pesado")
 	await _esperar_libre()
 
-	# --- Carga completa: se mantiene hasta que el golpe sale solo.
+	var hasta_pose := Jugador.UMBRAL_CARGA + def.tiempo_retencion()
+
+	# --- Soltar antes de completar la precarga: se cancela, sin golpe.
 	_vida(500.0)
 	Input.action_press("ataque_pesado")
 	await create_timer(0.3).timeout
 	_check(combate.ataque_def == def and combate.cargando,
 		"mantener círculo arranca el ataque cargado")
-	await create_timer(def.tiempo_retencion() + 0.4).timeout
+	Input.action_release("ataque_pesado")
+	await physics_frame
+	await physics_frame
+	_check(heroe.get("estados").accion == "" and combate.ataque_def == null,
+		"soltar antes de la precarga cancela el ataque")
+	await create_timer(def.duracion_total()).timeout
+	_check(is_equal_approx(_vida(), 500.0), "el ataque cancelado no hace daño")
+	await _esperar_libre()
+
+	# --- Carga completa: congelado con el daño máximo hasta soltar.
+	_vida(500.0)
+	Input.action_press("ataque_pesado")
+	await create_timer(hasta_pose + 0.3).timeout
 	var cuerpo = heroe.get("_cuerpo")
-	_check(combate.cargando and combate.t_carga > 0.2 and is_equal_approx(_vida(), 500.0),
-		"mantenido, retiene la pose y carga sin hacer daño (%.2f s)" % combate.t_carga)
+	_check(combate.en_pose_carga() and combate.t_carga > 0.15 and is_equal_approx(_vida(), 500.0),
+		"completada la precarga, queda congelado cargando sin daño (%.2f s)" % combate.t_carga)
 	_check(float(cuerpo.get("pausa_ataque")) >= 0.0, "el clip queda detenido en la pose de carga")
-	await create_timer(def.carga_max).timeout
-	_check(not combate.cargando, "con la carga completa el golpe sale solo")
+	await create_timer(def.carga_max + 0.3).timeout
+	_check(combate.cargando and is_equal_approx(combate.t_carga, def.carga_max),
+		"con la carga completa sigue congelado hasta soltar (%.2f s)" % combate.t_carga)
 	Input.action_release("ataque_pesado")
 	await create_timer(def.anticipacion_efectiva() - def.tiempo_retencion()
 		+ def.activo_efectivo() + 0.1).timeout
@@ -70,14 +87,16 @@ func _initialize() -> void:
 		"carga completa: %.1f de daño (esperado %.1f)" % [500.0 - _vida(), esperado])
 	await _esperar_libre()
 
-	# --- Soltar nada más empezar: daño base.
+	# --- Soltar nada más completar la precarga: cerca del daño base.
 	_vida(500.0)
 	Input.action_press("ataque_pesado")
-	await create_timer(0.25).timeout
+	await create_timer(hasta_pose + 0.06).timeout
+	_check(combate.en_pose_carga(), "la precarga se completa a los %.2f s" % hasta_pose)
 	Input.action_release("ataque_pesado")
 	await create_timer(def.duracion_total()).timeout
-	_check(is_equal_approx(500.0 - _vida(), def.dano),
-		"sin carga: %.1f de daño (esperado %.1f)" % [500.0 - _vida(), def.dano])
+	var hecho := 500.0 - _vida()
+	_check(hecho >= def.dano and hecho < def.dano * 1.25,
+		"recién cargado: %.1f de daño (base %.1f)" % [hecho, def.dano])
 	await _esperar_libre()
 	_check(heroe.get("estados").accion == "", "al acabar vuelve a estar libre")
 	quit(1 if fallos > 0 else 0)

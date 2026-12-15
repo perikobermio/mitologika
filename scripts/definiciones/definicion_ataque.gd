@@ -58,16 +58,23 @@ extends Resource
 @export var parryable := true
 
 @export_group("Carga")
-## Ataque cargado: mientras se mantiene el botón, la preparación se detiene en
-## `carga_retencion` y acumula carga; al soltar (o al llegar a `carga_max`)
-## sigue hasta el impacto con el daño multiplicado según la carga.
+## Ataque cargado: mientras se mantiene el botón, la preparación avanza hasta
+## `carga_retencion` (la precarga) y ahí se queda congelada acumulando carga.
+## Al soltar sigue hasta el impacto con el daño multiplicado según la carga.
 @export var cargable := false
 ## Punto de la preparación (0..1) en el que se retiene la pose mientras carga.
 @export_range(0.0, 1.0, 0.01) var carga_retencion := 0.8
-## Segundos mantenidos para la carga completa. Al llegar, el golpe sale solo.
+## Segundos congelado hasta la carga completa (daño máximo).
 @export_range(0.05, 5.0, 0.05) var carga_max := 1.0
-## Multiplicador del daño con la carga completa (lineal desde 1 sin cargar).
+## Multiplicador del daño con la carga completa (lineal desde 1 al llegar a
+## la pose).
 @export_range(1.0, 5.0, 0.05) var carga_dano_max := 2.0
+## Soltar antes de completar la precarga cancela el ataque (sin golpe). Si es
+## false, el golpe sale igualmente con el daño base.
+@export var carga_cancelable := true
+## Con la carga completa el golpe sale solo. Si es false, se queda congelado
+## (con el daño máximo) hasta que se suelte.
+@export var carga_soltar_al_max := false
 
 @export_group("Coste")
 ## Stamina que cuesta arrancar este golpe. 0 = gratis. Se paga una sola vez al
