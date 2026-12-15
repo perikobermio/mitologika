@@ -19,8 +19,10 @@ class_name Jugador
 ## la sincronización con el HUD global (autoload Estado).
 ##
 ## Controles: WASD, flechas o stick izquierdo para andar. X (cruz) o Espacio
-## lanza el ataque ligero; círculo o F, el pesado. Tab/L3 fija el objetivo, R/R3 pasa al siguiente y
-## un flick del stick derecho cambia de objetivo hacia esa dirección.
+## lanza el ataque ligero. Círculo o F: un toque lanza el pesado; mantenido
+## más de `UMBRAL_CARGA` empieza el ataque cargado, que golpea al soltar.
+## Tab/L3 fija el objetivo, R/R3 pasa al siguiente y un flick del stick
+## derecho cambia de objetivo hacia esa dirección.
 
 ## Botones del mando (nombres de PlayStation): X (cruz) ataque ligero, círculo
 ## ataque pesado, L3 fija y R3 pasa de objetivo.
@@ -34,8 +36,17 @@ const MANDO_BOTONES := {
 const TECLAS := {"atacar": KEY_SPACE, "ataque_pesado": KEY_F,
 	"fijar": KEY_TAB, "fijar_siguiente": KEY_R}
 ## Qué ataque del repertorio (`DefinicionPersonaje.ataques`, por id) lanza
-## cada acción de entrada. Un ataque nuevo se añade con una línea aquí.
-const ENTRADAS_ATAQUE := {"atacar": "ataque_ligero", "ataque_pesado": "ataque_pesado"}
+## cada acción de entrada. Un ataque nuevo se añade con una línea aquí:
+## - `toque`: el ataque de una pulsación. Sin `mantener` sale al pulsar.
+## - `mantener`: ataque cargado de esa misma entrada. Con él, el `toque` sale
+##   al soltar antes de `UMBRAL_CARGA`; si se mantiene más, arranca el cargado
+##   (que carga mientras siga pulsado).
+const ENTRADAS_ATAQUE := {
+	"atacar": {"toque": "ataque_ligero"},
+	"ataque_pesado": {"toque": "ataque_pesado", "mantener": "ataque_cargado"},
+}
+## Segundos mantenidos para que una entrada con `mantener` pase a cargar.
+const UMBRAL_CARGA := 0.2
 ## Movimiento del mando: solo el stick izquierdo.
 const MANDO_MOVIMIENTO := {
 	"mando_izquierda": [JOY_AXIS_LEFT_X, -1.0],
@@ -45,6 +56,12 @@ const MANDO_MOVIMIENTO := {
 }
 ## Zona muerta de los sticks analógicos.
 const ZONA_MUERTA_STICK := 0.2
+## Entrada con ataque cargado pulsada y aún sin decidir (toque o carga), y
+## segundos que lleva pulsada. "" = ninguna.
+var _entrada_pendiente := ""
+var _t_entrada := 0.0
+## Entrada que mantiene la carga del ataque en curso.
+var _entrada_carga := ""
 ## Tiempo acumulado desde la última interacción. Al llegar a
 ## `espera_idle_inicial` arranca el idle ambiental.
 var _t_reposo := 0.0
@@ -120,10 +137,11 @@ func _physics_process(delta: float) -> void:
 		objetivo.siguiente()
 	_cambiar_objetivo_con_stick(delta)
 	objetivo.actualizar()
-	# Cualquier acción (hoy solo las reacciones al daño) o la muerte cortan el
-	# idle ambiental y reinician el contador.
+	# Cualquier acción o la muerte cortan el idle ambiental y reinician el
+	# contador. Una entrada a medio decidir se pierde si algo la interrumpe.
 	if estados.accion != "" or estados.muerto:
 		_reiniciar_reposo()
+		_entrada_pendiente = ""
 	super._physics_process(delta)
 
 
@@ -186,18 +204,51 @@ func _fijar(enemigo: Node2D) -> void:
 ## Personaje libre: lanza el ataque de la entrada pulsada; si no, anda. Sin
 ## buffer todavía (punto 3.3): una pulsación durante el ataque se pierde.
 func _actualizar_control(delta: float) -> void:
-	for entrada in ENTRADAS_ATAQUE:
-		if Input.is_action_just_pressed(entrada) \
-				and combate.empezar_ataque_id(ENTRADAS_ATAQUE[entrada]):
-			_reiniciar_reposo()
-			animacion.detener_reposo()
-			return
+	if _leer_ataques(delta):
+		_reiniciar_reposo()
+		animacion.detener_reposo()
+		return
 	var input := _leer_movimiento()
 	movimiento.mover(input, false, 1.0)
 	estados.poner_locomocion(movimiento.locomocion())
 	var quieto := input.length() < 0.1 and estados.accion == "" \
 		and movimiento.locomocion() == "idle" and not objetivo.fijado
 	_seguir_idle_ambiental(delta, quieto)
+
+
+## Decide el ataque de este frame según `ENTRADAS_ATAQUE`. Devuelve true si
+## arrancó alguno.
+func _leer_ataques(delta: float) -> bool:
+	# Entrada con carga pendiente: al soltar pronto, el toque; si se mantiene
+	# hasta el umbral, el ataque cargado.
+	if _entrada_pendiente != "":
+		var datos: Dictionary = ENTRADAS_ATAQUE[_entrada_pendiente]
+		var entrada := _entrada_pendiente
+		if not Input.is_action_pressed(entrada):
+			_entrada_pendiente = ""
+			return combate.empezar_ataque_id(datos.get("toque", ""))
+		_t_entrada += delta
+		if _t_entrada < UMBRAL_CARGA:
+			return false
+		_entrada_pendiente = ""
+		_entrada_carga = entrada
+		return combate.empezar_ataque_id(datos.get("mantener", ""))
+	for entrada in ENTRADAS_ATAQUE:
+		if not Input.is_action_just_pressed(entrada):
+			continue
+		var datos: Dictionary = ENTRADAS_ATAQUE[entrada]
+		if datos.has("mantener"):
+			_entrada_pendiente = entrada
+			_t_entrada = 0.0
+			return false
+		if combate.empezar_ataque_id(datos.get("toque", "")):
+			return true
+	return false
+
+
+## El ataque cargado sigue cargando mientras se mantenga su entrada.
+func _mantiene_carga() -> bool:
+	return _entrada_carga != "" and Input.is_action_pressed(_entrada_carga)
 
 
 ## Lleva el idle ambiental: a los `espera_idle_inicial` segundos quieto entra
@@ -423,6 +474,9 @@ func _actualizar_debug() -> void:
 			fase = "impacto"
 		else:
 			fase = "recuperación"
+		if combate.cargando or combate.t_carga > 0.0:
+			fase += " · carga %.2f s (×%.2f)" % [combate.t_carga,
+				d.multiplicador_carga(combate.t_carga)]
 		fase = "%s · %s %.2f / %.2f s" % [d.id, fase, tt, d.duracion_total()]
 	texto += "\nataque=%s\naccion=%s  loco=%s  mira=%.2f  vel=%s\nrechazos=%d %s\nraw=%s  input=%s" % [
 		fase, estados.accion, estados.locomocion, movimiento.mira, velocity,

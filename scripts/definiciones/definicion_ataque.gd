@@ -57,6 +57,18 @@ extends Resource
 ## y el daño pasa. El bloqueo normal sigue funcionando.
 @export var parryable := true
 
+@export_group("Carga")
+## Ataque cargado: mientras se mantiene el botón, la preparación se detiene en
+## `carga_retencion` y acumula carga; al soltar (o al llegar a `carga_max`)
+## sigue hasta el impacto con el daño multiplicado según la carga.
+@export var cargable := false
+## Punto de la preparación (0..1) en el que se retiene la pose mientras carga.
+@export_range(0.0, 1.0, 0.01) var carga_retencion := 0.8
+## Segundos mantenidos para la carga completa. Al llegar, el golpe sale solo.
+@export_range(0.05, 5.0, 0.05) var carga_max := 1.0
+## Multiplicador del daño con la carga completa (lineal desde 1 sin cargar).
+@export_range(1.0, 5.0, 0.05) var carga_dano_max := 2.0
+
 @export_group("Coste")
 ## Stamina que cuesta arrancar este golpe. 0 = gratis. Se paga una sola vez al
 ## empezar el golpe, nunca al encadenar en falso ni al terminar la animación.
@@ -217,6 +229,17 @@ func rango_estela() -> Array:
 ## Nombre para mostrar: `nombre` o, si está vacío, el id.
 func nombre_visible() -> String:
 	return nombre if nombre != "" else id
+
+
+## Segundo del ataque en el que se retiene la pose de carga.
+func tiempo_retencion() -> float:
+	return anticipacion_efectiva() * clampf(carga_retencion, 0.0, 1.0)
+
+
+## Multiplicador de daño para `t_carga` segundos de carga.
+func multiplicador_carga(t_carga: float) -> float:
+	var r := clampf(t_carga / maxf(carga_max, 0.001), 0.0, 1.0)
+	return lerpf(1.0, maxf(carga_dano_max, 1.0), r)
 
 
 func _velocidad() -> float:

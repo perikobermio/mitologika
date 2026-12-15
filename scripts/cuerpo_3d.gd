@@ -189,6 +189,9 @@ var curva_carga := 1.0
 ## El ataque en curso muestra su estela de viento. Lo fija el combate desde
 ## `DefinicionAtaque.estela` al empezar cada golpe.
 var estela_activa := true
+## Segundo del ataque en el que su reloj se detiene (pose del ataque cargado).
+## -1 = sin pausa. Lo fija el combate al empezar a cargar y lo quita al soltar.
+var pausa_ataque := -1.0
 ## Multiplicador de la carga por ataque. El primer golpe puede arrancar antes.
 var carga_ataque := {
 	"attack": 0.5,
@@ -859,6 +862,9 @@ func _actualizar(delta: float) -> void:
 		_aplicar_escala()
 	if _ataque_nombre != "" and _ap:
 		_t_ataque += delta
+		# Ataque cargado: el reloj se queda en la pose de carga mientras dure.
+		if pausa_ataque >= 0.0 and _t_ataque > pausa_ataque:
+			_t_ataque = pausa_ataque
 		var datos := _ataque_datos
 		var carga := float(datos.get("carga", 0.0))
 		var golpe := float(datos.get("golpe", 0.001))

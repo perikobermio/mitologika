@@ -373,6 +373,7 @@ La columna «Estado inicial» describe `main`; en esta rama, todo lo del héroe 
   - Daño: daño y zona.
   - Propiedades: bloqueable y parryable.
   - Coste: stamina.
+  - Carga: cargable, punto de retención de la preparación, segundos hasta la carga completa y multiplicador de daño máximo.
   - Efectos: estela sí/no, onda y efecto propio.
 
 Los ataques sin clip (los enemigos) siguen usando `animacion` y las marcas del personaje.
@@ -386,7 +387,7 @@ Se editan en el inspector (se guardan en el `.tres`) o en vivo con el panel F3 (
 | Sección | Punto | Estado inicial | Estado |
 |---|---|---|---|
 | 1 | Acciones disponibles | 🟡 hay ligero/combo, estocada tras voltereta, bloqueo, parry, voltereta, magia, poción, fijado, daño, aturdido y muerte; faltan pesado, cargado propio, carrera, retroceso, crítico, riposte, backstab, paso rápido, habilidad y cambio de arma, derribo y levantarse | — (se cierra al final) |
-| 2 | Anatomía de un ataque | 🟡 startup/active/recovery en segundos; las ventanas de giro, movimiento, buffer, combo y cancelar con esquiva no son datos del ataque | 🟡 ataque ligero del héroe con X (`ataque_ligero.tres`, clip `attack`, sin efectos): preparación 0,35 s, impacto 0,10 s y recuperación 0,15 s, más velocidad; las marcas van en el clip compartido `clips/artzai/attack.tres`. Ataque pesado con círculo (`ataque_pesado.tres`, clip `attack3`, sin efectos): preparación 0,55 s, impacto 0,15 s, recuperación 0,60 s, daño 35 y alcance 80. Faltan las ventanas de giro, movimiento, buffer, combo y cancelación |
+| 2 | Anatomía de un ataque | 🟡 startup/active/recovery en segundos; las ventanas de giro, movimiento, buffer, combo y cancelar con esquiva no son datos del ataque | 🟡 ataque ligero del héroe con X (`ataque_ligero.tres`, clip `attack`, sin efectos): preparación 0,35 s, impacto 0,10 s y recuperación 0,15 s, más velocidad; las marcas van en el clip compartido `clips/artzai/attack.tres`. Ataque pesado con un toque de círculo (`ataque_pesado.tres`, clip `attack2`, sin efectos; sale al soltar): preparación 0,55 s, impacto 0,15 s, recuperación 0,60 s, daño 35 y alcance 80. Ataque cargado manteniendo círculo más de 0,2 s (`ataque_cargado.tres`, clip `attack3`, sin efectos): la preparación (0,60 s) se detiene al 80 % mientras se mantiene; al soltar o con 1 s de carga golpea con daño 40 × hasta 2 (80), impacto 0,15 s, recuperación 0,70 s y alcance 85. Faltan las ventanas de giro, movimiento, buffer, combo y cancelación |
 | 3.1 | Combos lineales | ✅ combo de 3 con daño, coste y recuperación por golpe | |
 | 3.2 | Combos ramificados (ligero/pesado) | ❌ no hay ataque pesado ni ramas | |
 | 3.3 | Input buffer | ✅ 0,18 s, una sola acción guardada | |

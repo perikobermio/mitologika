@@ -765,6 +765,12 @@ func _salida_bloqueo_directa() -> bool:
 	return false
 
 
+## ¿Sigue manteniendo la carga del ataque cargado? La base no: un ataque
+## cargable de la IA sale sin cargar. El Jugador mira el botón.
+func _mantiene_carga() -> bool:
+	return false
+
+
 ## ¿Sigue manteniendo la magia? (carga y duración del rayo).
 func _mantiene_magia() -> bool:
 	return false

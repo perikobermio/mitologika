@@ -16,6 +16,10 @@ const DESTELLO := preload("res://scripts/efectos/destello_telegrafia.gd")
 signal telegrafia(ataque: DefinicionAtaque, parryable: bool)
 const DERRAPE := preload("res://scripts/derrape.gd")
 
+## Ataque cargado en curso (`DefinicionAtaque.cargable`): la preparación está
+## retenida o a punto de retenerse, y `t_carga` lleva los segundos cargados.
+var cargando := false
+var t_carga := 0.0
 ## Golpe del combo en curso (1..n; 0 = ninguno) y su definición.
 var ataque_actual := 0
 var ataque_def: DefinicionAtaque
@@ -214,6 +218,8 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 			camara.call("pedir", def.camara_lenta_duracion, def.camara_lenta_escala)
 	var combo := combo_actual()
 	multiplicador_forzado = 1.0 if combo and combo.es_ataque_corto(def) else -1.0
+	cargando = def.cargable
+	t_carga = 0.0
 	t_ataque = 0.0
 	golpe_dado = false
 	ventana_activa = false
@@ -238,6 +244,7 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 		cuerpo.recuperacion = def.recuperacion_efectiva()
 		cuerpo.curva_carga = def.curva_carga
 		cuerpo.estela_activa = def.estela
+		cuerpo.pausa_ataque = def.tiempo_retencion() if def.cargable else -1.0
 	p.hitbox.reiniciar_golpe()
 	if def.usa_ventanas():
 		duracion_ventana = def.activo_efectivo()
@@ -305,6 +312,7 @@ func encolar_si_se_pide() -> void:
 func seguir_ataque() -> void:
 	var p = personaje
 	t_ataque += p.get_physics_process_delta_time()
+	_seguir_carga()
 	_seguir_objetivo()
 	_anunciar_golpe()
 	if ventana_activa:
@@ -344,6 +352,40 @@ func seguir_ataque() -> void:
 	# Solo si el golpe permite moverse (hoy ninguno lo hace) se desplaza.
 	if p.estados.permite_mover():
 		p.movimiento.andar_comprometido(p._leer_movimiento(), p.walk_speed)
+
+
+# ------------------------------------------------------ Ataque cargado ----
+
+## Carga del ataque en curso: al llegar a la pose de carga el reloj se detiene
+## y acumula carga mientras el cerebro la mantenga (`_mantiene_carga`). Al
+## soltar, o al llegar a `carga_max`, el golpe sigue con el daño multiplicado.
+func _seguir_carga() -> void:
+	if not cargando or ataque_def == null:
+		return
+	var retencion := ataque_def.tiempo_retencion()
+	if t_ataque >= retencion:
+		t_ataque = retencion
+		t_carga += personaje.get_physics_process_delta_time()
+	if not personaje._mantiene_carga() or t_carga >= ataque_def.carga_max:
+		soltar_carga()
+
+
+## Suelta la carga: el reloj del ataque sigue y el daño queda fijado.
+func soltar_carga() -> void:
+	if not cargando:
+		return
+	cargando = false
+	multiplicador_forzado = ataque_def.multiplicador_carga(t_carga)
+	var cuerpo: Node = personaje.animacion.cuerpo
+	if cuerpo:
+		cuerpo.pausa_ataque = -1.0
+
+
+## Fracción de carga acumulada (0..1) del ataque en curso.
+func fraccion_carga() -> float:
+	if ataque_def == null or not ataque_def.cargable:
+		return 0.0
+	return clampf(t_carga / maxf(ataque_def.carga_max, 0.001), 0.0, 1.0)
 
 
 # ------------------------------------------------ Compromiso del golpe ----
@@ -681,9 +723,12 @@ func reiniciar() -> void:
 	recuperacion = 0.0
 	ataque_tras_rodar = false
 	ataque_rodar_activo = false
+	cargando = false
+	t_carga = 0.0
 	personaje.hitbox.reiniciar_golpe()
 	var cuerpo = personaje.animacion.cuerpo
 	if cuerpo:
+		cuerpo.pausa_ataque = -1.0
 		cuerpo.reposo_forzado = ""
 		cuerpo.animacion_forzada = ""
 		cuerpo.duracion_ataque = personaje.duracion_ataque

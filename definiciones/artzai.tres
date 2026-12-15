@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_qcat1"]
 [ext_resource type="Resource" path="res://definiciones/ataques/artzai/ataque_ligero.tres" id="9_ligero"]
 [ext_resource type="Resource" path="res://definiciones/ataques/artzai/ataque_pesado.tres" id="10_pesado"]
+[ext_resource type="Resource" path="res://definiciones/ataques/artzai/ataque_cargado.tres" id="11_cargado"]
 
 [sub_resource type="Resource" id="Resource_m2qhj"]
 script = ExtResource("4_65kqm")
@@ -86,5 +87,5 @@ grupo_propio = "heroe"
 movimiento = SubResource("Resource_t25dc")
 cuerpo = SubResource("Resource_m2qhj")
 zona_cuerpo = SubResource("Resource_dd0mo")
-ataques = Array[ExtResource("1_qcat1")]([ExtResource("9_ligero"), ExtResource("10_pesado")])
+ataques = Array[ExtResource("1_qcat1")]([ExtResource("9_ligero"), ExtResource("10_pesado"), ExtResource("11_cargado")])
 magias = [SubResource("Resource_a5dys")]

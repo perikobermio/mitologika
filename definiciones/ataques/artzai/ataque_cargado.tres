@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="DefinicionAtaque" format=3]
+
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_ataque.gd" id="1_ataque"]
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_zona.gd" id="2_zona"]
+[ext_resource type="Resource" path="res://definiciones/clips/artzai/attack3.tres" id="3_clip"]
+
+[sub_resource type="Resource" id="Resource_zona"]
+script = ExtResource("2_zona")
+forma = 1
+radio = 85.0
+angulo = 1.7213645995715827
+
+[resource]
+script = ExtResource("1_ataque")
+id = "ataque_cargado"
+nombre = "Ataque cargado"
+clip = ExtResource("3_clip")
+anticipacion = 0.6
+activo = 0.15
+recuperacion = 0.7
+curva_carga = 1.8
+dano = 40.0
+zona = SubResource("Resource_zona")
+cargable = true
+carga_retencion = 0.8
+carga_max = 1.0
+carga_dano_max = 2.0
+estela = false

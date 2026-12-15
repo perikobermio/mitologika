@@ -1,6 +1,7 @@
 extends SceneTree
-## Ataque pesado del héroe (rama `new_combat`): círculo lanza `ataque_pesado`
-## (`definiciones/ataques/artzai/ataque_pesado.tres`, clip `attack3`):
+## Ataque pesado del héroe (rama `new_combat`): un toque de círculo lanza
+## `ataque_pesado` al soltar (`definiciones/ataques/artzai/ataque_pesado.tres`,
+## clip `attack2`):
 ##  - es más lento y hace más daño que el ligero;
 ##  - durante la preparación no hay daño; al acabarla, el golpe entra una vez;
 ##  - el contacto del clip cae al acabar la preparación;
@@ -37,7 +38,7 @@ func _initialize() -> void:
 	if def == null:
 		quit(1)
 		return
-	_check(def.animacion == "attack3", "el pesado usa el clip attack3")
+	_check(def.animacion == "attack2", "el pesado usa el clip attack2")
 	_check(def.duracion_total() > ligero.duracion_total()
 		and def.anticipacion_efectiva() > ligero.anticipacion_efectiva(),
 		"el pesado es más lento que el ligero")
@@ -50,8 +51,9 @@ func _initialize() -> void:
 	await physics_frame
 	await physics_frame
 	Input.action_release("ataque_pesado")
+	await physics_frame
 	_check(heroe.get("estados").accion == "attack" and combate.ataque_def == def,
-		"círculo arranca el ataque pesado")
+		"un toque de círculo arranca el ataque pesado al soltar")
 	var cuerpo = heroe.get("_cuerpo")
 	_check(absf(float(cuerpo.impacto_actual()) - prep) < 0.02,
 		"el contacto del clip cae al acabar la preparación (%.2f s)" % prep)
