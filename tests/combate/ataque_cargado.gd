@@ -1,6 +1,7 @@
 extends SceneTree
 ## Ataque cargado del héroe (rama `new_combat`): mantener círculo más de
-## `Jugador.UMBRAL_CARGA` arranca `ataque_cargado` (clip `attack3`):
+## `Jugador.UMBRAL_CARGA` arranca `ataque_cargado`
+## (clip `standing_melee_attack_backhand`):
 ##  - un toque de círculo sigue siendo el pesado;
 ##  - soltar antes de completar la precarga cancela el ataque, sin daño;
 ##  - completada, se queda congelado en la pose de carga sin hacer daño;
@@ -38,7 +39,13 @@ func _initialize() -> void:
 	if def == null:
 		quit(1)
 		return
-	_check(def.animacion == "attack3", "el cargado usa el clip attack3")
+	_check(def.clip != null and def.clip.resource_path.ends_with(
+		"clips/artzai/standing_melee_attack_backhand.tres"),
+		"el cargado usa standing_melee_attack_backhand.tres")
+	_check(def.animacion == "standing_melee_attack_backhand",
+		"el cargado usa el clip standing_melee_attack_backhand")
+	_check(heroe.get("animacion").puede("standing_melee_attack_backhand"),
+		"el GLB de Artzai trae el track standing_melee_attack_backhand")
 	_check(not def.estela and not def.onda and def.efecto == null, "el cargado no tiene efectos")
 
 	# --- Toque: pesado, no cargado.
@@ -59,6 +66,8 @@ func _initialize() -> void:
 	await create_timer(0.3).timeout
 	_check(combate.ataque_def == def and combate.cargando,
 		"mantener círculo arranca el ataque cargado")
+	_check(heroe.get("_cuerpo").get("_estela_actual") == null,
+		"el cargado no enciende la estela")
 	Input.action_release("ataque_pesado")
 	await physics_frame
 	await physics_frame

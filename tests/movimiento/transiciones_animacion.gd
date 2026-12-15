@@ -40,9 +40,9 @@ func _initialize() -> void:
 	_cambiar("idle")
 	_imprimir("walk>idle", 0.2)
 
-	_cambiar("attack")
+	_cambiar("standing_melee_combo_attack_ver_3_1")
 	_cambiar("idle")
-	_imprimir("attack>idle", 0.25)
+	_imprimir("standing_melee_combo_attack_ver_3_1>idle", 0.25)
 
 	_cambiar("block")
 	_cambiar("defense_walk")
@@ -70,9 +70,9 @@ func _initialize() -> void:
 	print("\n--- las acciones no heredan la fase")
 	_cambiar("walk")
 	_fase("walk", 0.5)
-	_cambiar("attack")
+	_cambiar("standing_melee_combo_attack_ver_3_1")
 	var fase_ataque: float = cuerpo.call("_fase_actual")
-	print("walk->attack: fase=", snappedf(fase_ataque, 0.01), " (esperado 0)")
+	print("walk->standing_melee_combo_attack_ver_3_1: fase=", snappedf(fase_ataque, 0.01), " (esperado 0)")
 
 	print("\n--- sobrescritura por personaje")
 	cuerpo.mezclas["walk>run"] = 0.07

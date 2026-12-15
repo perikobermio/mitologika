@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1_clip")
-animacion = "attack3"
-barrido_inicio = 0.33
-contacto = 0.37
-barrido_fin = 0.43
-estela_inicio = 0.318
-estela_fin = 0.386
+animacion = "standing_melee_attack_backhand"
+barrido_inicio = 0.3
+contacto = 0.39
+barrido_fin = 0.44
+estela_inicio = 0.3
+estela_fin = 0.44

@@ -185,6 +185,11 @@ var agachado := false
 	"attack3": [0.33, 0.43],
 	"attack3_simple": [0.34, 0.43],
 	"estocada": [0.25, 0.35],
+	# Clips de ataque de Brute con su nombre normalizado (ver clips/artzai).
+	"standing_melee_combo_attack_ver_3_1": [0.30, 0.44],
+	"standing_melee_combo_attack_ver_3_2": [0.31, 0.62],
+	"standing_melee_run_jump_attack": [0.33, 0.43],
+	"standing_melee_attack_backhand": [0.30, 0.44],
 }
 ## Momento del impacto dentro del tramo de golpe, por clip lógico (fracción del
 ## clip). Es el instante en el que el arma alcanza al enemigo.
@@ -195,6 +200,11 @@ var agachado := false
 	"attack3": 0.37,
 	"attack3_simple": 0.39,
 	"estocada": 0.30,
+	# Clips de ataque de Brute con su nombre normalizado (ver clips/artzai).
+	"standing_melee_combo_attack_ver_3_1": 0.40,
+	"standing_melee_combo_attack_ver_3_2": 0.46,
+	"standing_melee_run_jump_attack": 0.37,
+	"standing_melee_attack_backhand": 0.39,
 }
 
 @export_group("Estadísticas")

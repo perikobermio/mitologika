@@ -11,8 +11,9 @@ extends Resource
 ##
 ## Un clip nuevo se crea con un .tres de este tipo en `definiciones/clips/<personaje>/`.
 
-## Nombre lógico de la animación ("attack", "attack2"...). Tiene que existir en
-## `animaciones_3d` de la definición del cuerpo del personaje.
+## Nombre lógico de la animación (para Artzai, el nombre normalizado en
+## snake_case de su FBX, p. ej. "standing_melee_attack_backhand"). Tiene que
+## existir en `animaciones_3d` de la definición del cuerpo del personaje.
 @export var animacion := "attack"
 
 @export_group("Marcas del golpe")

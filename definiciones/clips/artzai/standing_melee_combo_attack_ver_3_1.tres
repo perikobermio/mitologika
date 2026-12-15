@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_clip")
-animacion = "attack"
+animacion = "standing_melee_combo_attack_ver_3_1"
 barrido_inicio = 0.3
 contacto = 0.4
 barrido_fin = 0.44

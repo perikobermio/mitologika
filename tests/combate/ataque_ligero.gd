@@ -2,7 +2,8 @@ extends SceneTree
 ## Punto 2 de «combate souls.pdf» (anatomía de un ataque) en la rama
 ## `new_combat`: el héroe lanza el ataque ligero con X y sus tiempos salen de
 ## su ficha (`definiciones/ataques/artzai/ataque_ligero.tres`):
-##  - X arranca `ataque_ligero` con la animación `attack`, sin estela;
+##  - X arranca `ataque_ligero` con la animación
+##    `standing_melee_combo_attack_ver_3_1`, sin estela;
 ##  - durante la preparación no hay daño; al acabarla, el golpe entra una vez;
 ##  - el cuerpo 3D coloca el contacto del clip en el fin de la preparación;
 ##  - al acabar la recuperación el héroe vuelve a quedar libre;
@@ -38,9 +39,11 @@ func _initialize() -> void:
 	var combate: ControladorCombate = heroe.get("combate")
 	var def: DefinicionAtaque = heroe.definicion.ataque_por_id("ataque_ligero")
 	_check(def != null, "el repertorio del héroe tiene ataque_ligero")
-	_check(def.clip != null and def.clip.resource_path.ends_with("clips/artzai/attack.tres"),
-		"ataque_ligero usa el clip compartido attack.tres")
-	_check(def.animacion == "attack", "la animación sale del clip (attack)")
+	_check(def.clip != null and def.clip.resource_path.ends_with(
+		"clips/artzai/standing_melee_combo_attack_ver_3_1.tres"),
+		"ataque_ligero usa el clip compartido standing_melee_combo_attack_ver_3_1.tres")
+	_check(def.animacion == "standing_melee_combo_attack_ver_3_1",
+		"la animación sale del clip (standing_melee_combo_attack_ver_3_1)")
 	var prep := def.anticipacion_efectiva()
 	var total := def.duracion_total()
 
@@ -51,8 +54,9 @@ func _initialize() -> void:
 	_check(combate.ataque_def == def, "el ataque en curso es ataque_ligero")
 	var cuerpo = heroe.get("_cuerpo")
 	_check(cuerpo.get("_estela_actual") == null, "el ataque ligero no tiene estela")
-	_check(is_equal_approx(float(cuerpo.impactos_golpe.get("attack", -1.0)), def.clip.contacto)
-		and cuerpo.fases_golpe.get("attack") == def.clip.tramo_golpe(),
+	var clave := def.animacion
+	_check(is_equal_approx(float(cuerpo.impactos_golpe.get(clave, -1.0)), def.clip.contacto)
+		and cuerpo.fases_golpe.get(clave) == def.clip.tramo_golpe(),
 		"las marcas del clip llegan al cuerpo 3D")
 	_check(absf(float(cuerpo.impacto_actual()) - prep) < 0.02,
 		"el contacto del clip cae al acabar la preparación (%.2f s)" % prep)

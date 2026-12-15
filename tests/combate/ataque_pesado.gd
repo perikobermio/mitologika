@@ -1,7 +1,7 @@
 extends SceneTree
 ## Ataque pesado del héroe (rama `new_combat`): un toque de círculo lanza
 ## `ataque_pesado` al soltar (`definiciones/ataques/artzai/ataque_pesado.tres`,
-## clip `attack2`):
+## clip `standing_melee_combo_attack_ver_3_2`):
 ##  - es más lento y hace más daño que el ligero;
 ##  - durante la preparación no hay daño; al acabarla, el golpe entra una vez;
 ##  - el contacto del clip cae al acabar la preparación;
@@ -38,7 +38,11 @@ func _initialize() -> void:
 	if def == null:
 		quit(1)
 		return
-	_check(def.animacion == "attack2", "el pesado usa el clip attack2")
+	_check(def.clip != null and def.clip.resource_path.ends_with(
+		"clips/artzai/standing_melee_combo_attack_ver_3_2.tres"),
+		"el pesado usa standing_melee_combo_attack_ver_3_2.tres")
+	_check(def.animacion == "standing_melee_combo_attack_ver_3_2",
+		"el pesado usa el clip standing_melee_combo_attack_ver_3_2")
 	_check(def.duracion_total() > ligero.duracion_total()
 		and def.anticipacion_efectiva() > ligero.anticipacion_efectiva(),
 		"el pesado es más lento que el ligero")

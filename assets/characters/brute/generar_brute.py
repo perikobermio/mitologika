@@ -380,26 +380,40 @@ def hornear_puppet(accion, nombre, aplanar_pies=True):
 # --------------------------------------------------------------- animaciones ----
 # Mixamo: idle, combo de tres golpes, bloqueo, daño, roll, poción, estocada.
 #
+# Los clips de ataque llevan el nombre normalizado en snake_case de su
+# animación de origen (FBX de Mixamo), igual que los recursos de
+# `definiciones/clips/artzai/`:
 # El primer y el segundo golpe salen del MISMO ataque doble (Combo Ver. 3):
-#   - attack  = frames 3..40 (primer golpe + llegada al segundo)
-#   - attack2 = frames 40..83 (segundo golpe + vuelta a idle)
-# El frame 40 se comparte en los dos clips, así que la pose de salida de
-# `attack` y la de entrada de `attack2` son idénticas y el encadenado no salta.
-# `attack3` es el remate con salto (Run Jump Attack): salto y golpe descendente.
+#   - standing_melee_combo_attack_ver_3_1 = frames 3..40 (primer golpe + llegada al segundo)
+#   - standing_melee_combo_attack_ver_3_2 = frames 40..83 (segundo golpe + vuelta a idle)
+# El frame 40 se comparte en los dos clips, así que la pose de salida del
+# primero y la de entrada del segundo son idénticas y el encadenado no salta.
+# `standing_melee_run_jump_attack` es el remate con salto (Run Jump Attack):
+# salto y golpe descendente.
 hornear_mixamo(MOVES_BRUTE + "/Standing Idle.fbx", "idle")
 # Idle ambiental: variante Unarmed que el cerebro mantiene en bucle tras unos
 # segundos quieto y corta con cualquier interacción (ver
 # Jugador._actualizar_control). Es un clip distinto del `idle` base para que
 # el reposo largo se note sin recurrir a las variantes de "mirar alrededor".
 hornear_mixamo(MOVES_BRUTE + "/Unarmed Idle.fbx", "idle_unarmed")
-hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx", "attack",
+hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx",
+               "standing_melee_combo_attack_ver_3_1",
                src_ini=3, src_fin=40, quitar_raiz_xz=True)
-hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx", "attack2",
+hornear_mixamo(ASSETS + "/Standing Melee Combo Attack Ver. 3.fbx",
+               "standing_melee_combo_attack_ver_3_2",
                src_ini=40, src_fin=83, quitar_raiz_xz=True)
-hornear_mixamo(ASSETS + "/Standing Melee Run Jump Attack.fbx", "attack3",
+hornear_mixamo(ASSETS + "/Standing Melee Run Jump Attack.fbx",
+               "standing_melee_run_jump_attack",
                src_ini=22, src_fin=110, quitar_raiz_xz=True)
 # Tercer golpe corto: golpe descendente simple, sin salto ni onda.
 hornear_mixamo(ASSETS + "/Standing Melee Attack Downward.fbx", "attack3_simple",
+               quitar_raiz_xz=True)
+# Revés amplio (backhand): arma el hacha detrás de los hombros (pose de carga
+# en el frame 24), barre de frente y gira hasta volver a la guardia. Se corta
+# en el frame 81 (2,67 s) para no arrastrar el reposo final; lo usa el ataque
+# cargado del héroe (`definiciones/ataques/artzai/ataque_cargado.tres`).
+hornear_mixamo(MOVES_BRUTE + "/Standing Melee Attack Backhand.fbx",
+               "standing_melee_attack_backhand", src_fin=81,
                quitar_raiz_xz=True)
 hornear_mixamo(ASSETS + "/Standing Melee Attack Kick Ver. 1.fbx", "estocada",
                quitar_raiz_xz=True)

@@ -1,23 +1,20 @@
 [gd_resource type="Resource" script_class="DefinicionPersonaje" format=3 uid="uid://c4ejj2eqishyc"]
 
+[ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_qcat1"]
 [ext_resource type="Script" uid="uid://cbywfi54lj73m" path="res://scripts/definiciones/definicion_zona.gd" id="2_llrsg"]
 [ext_resource type="PackedScene" uid="uid://cxaxwgwmc81t0" path="res://assets/characters/brute/brute.glb" id="3_gfvh2"]
 [ext_resource type="Script" uid="uid://b3uc7pkcymm2k" path="res://scripts/definiciones/definicion_cuerpo.gd" id="4_65kqm"]
 [ext_resource type="Script" uid="uid://dxo0xu4a0xmmt" path="res://scripts/definiciones/definicion_magia.gd" id="5_alvlr"]
 [ext_resource type="Script" uid="uid://bdxpmpcx0kj4k" path="res://scripts/definiciones/definicion_movimiento.gd" id="6_qvgl1"]
 [ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="7_si28i"]
-[ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_qcat1"]
-[ext_resource type="Resource" path="res://definiciones/ataques/artzai/ataque_ligero.tres" id="9_ligero"]
-[ext_resource type="Resource" path="res://definiciones/ataques/artzai/ataque_pesado.tres" id="10_pesado"]
-[ext_resource type="Resource" path="res://definiciones/ataques/artzai/ataque_cargado.tres" id="11_cargado"]
+[ext_resource type="Resource" uid="uid://gcqhgdl77say" path="res://definiciones/ataques/artzai/ataque_ligero.tres" id="9_ligero"]
+[ext_resource type="Resource" uid="uid://csrjashj38mrt" path="res://definiciones/ataques/artzai/ataque_pesado.tres" id="10_pesado"]
+[ext_resource type="Resource" uid="uid://bo2v3rvwy7ey5" path="res://definiciones/ataques/artzai/ataque_cargado.tres" id="11_cargado"]
 
 [sub_resource type="Resource" id="Resource_m2qhj"]
 script = ExtResource("4_65kqm")
 modelo_3d = ExtResource("3_gfvh2")
 animaciones_3d = {
-"attack": "attack",
-"attack2": "attack2",
-"attack3": "attack3",
 "attack3_simple": "attack3_simple",
 "block": "block",
 "block_react": "block_react",
@@ -51,6 +48,10 @@ animaciones_3d = {
 "run_left": "run_left",
 "run_right": "run_right",
 "run_turn_180": "run_turn_180",
+"standing_melee_attack_backhand": "standing_melee_attack_backhand",
+"standing_melee_combo_attack_ver_3_1": "standing_melee_combo_attack_ver_3_1",
+"standing_melee_combo_attack_ver_3_2": "standing_melee_combo_attack_ver_3_2",
+"standing_melee_run_jump_attack": "standing_melee_run_jump_attack",
 "walk": "walk",
 "walk_back": "walk_back",
 "walk_left": "walk_left",

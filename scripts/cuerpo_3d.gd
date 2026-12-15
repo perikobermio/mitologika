@@ -67,6 +67,10 @@ var mezclas := {
 	"*": 0.08,
 	"idle": 0.2, "walk": 0.15, "walk_back": 0.15, "walk_left": 0.15, "walk_right": 0.15, "crouch_walk": 0.15, "crouch_walk_back": 0.15, "crouch_walk_left": 0.15, "crouch_walk_right": 0.15, "defense_walk": 0.15, "defense_walk_back": 0.15, "defense_walk_left": 0.15, "defense_walk_right": 0.15, "run": 0.15, "run_back": 0.15, "run_fijado": 0.15, "run_back_fijado": 0.15, "cast_walk": 0.15,
 	"attack": 0.05, "attack2": 0.05, "attack3": 0.05,
+	"standing_melee_combo_attack_ver_3_1": 0.05,
+	"standing_melee_combo_attack_ver_3_2": 0.05,
+	"standing_melee_run_jump_attack": 0.05,
+	"standing_melee_attack_backhand": 0.05,
 	# Transiciones por pareja (origen>destino). Mandan sobre la clave del
 	# destino. Las de locomoción se sincronizan de fase en `poner()`.
 	"idle>walk": 0.2, "walk>idle": 0.2,
@@ -95,8 +99,14 @@ var mezclas := {
 	"idle>idle_unarmed": 0.25, "idle_unarmed>idle": 0.25,
 	"block>levantarse": 0.1, "levantarse>idle": 0.15,
 	"attack>idle": 0.15, "attack2>idle": 0.15, "attack3>idle": 0.15,
+	"standing_melee_combo_attack_ver_3_1>idle": 0.15,
+	"standing_melee_combo_attack_ver_3_2>idle": 0.15,
+	"standing_melee_run_jump_attack>idle": 0.15,
+	"standing_melee_attack_backhand>idle": 0.15,
 	"estocada>idle": 0.15,
 	"attack>attack2": 0.05, "attack2>attack3": 0.05,
+	"standing_melee_combo_attack_ver_3_1>standing_melee_combo_attack_ver_3_2": 0.05,
+	"standing_melee_combo_attack_ver_3_2>standing_melee_run_jump_attack": 0.05,
 	"attack2>attack3_simple": 0.05, "attack3_simple>idle": 0.1,
 	"roll>idle": 0.1, "roll>walk": 0.1,
 	"hurt>idle": 0.1, "block>idle": 0.15, "levantarse": 0.1,
@@ -180,6 +190,11 @@ var fases_golpe := {
 	"attack3": [0.33, 0.43],
 	"attack3_simple": [0.34, 0.43],
 	"estocada": [0.25, 0.35],
+	# Clips de ataque de Brute con su nombre normalizado (ver clips/artzai).
+	"standing_melee_combo_attack_ver_3_1": [0.30, 0.44],
+	"standing_melee_combo_attack_ver_3_2": [0.31, 0.62],
+	"standing_melee_run_jump_attack": [0.33, 0.43],
+	"standing_melee_attack_backhand": [0.30, 0.44],
 }
 ## Fracción del tiempo que no es golpe dedicada a la carga (el resto, al reposo).
 var fraccion_carga := 0.5
@@ -218,6 +233,11 @@ var impactos_golpe := {
 	"attack3": 0.37,
 	"attack3_simple": 0.39,
 	"estocada": 0.30,
+	# Clips de ataque de Brute con su nombre normalizado (ver clips/artzai).
+	"standing_melee_combo_attack_ver_3_1": 0.40,
+	"standing_melee_combo_attack_ver_3_2": 0.46,
+	"standing_melee_run_jump_attack": 0.37,
+	"standing_melee_attack_backhand": 0.39,
 }
 ## Centro del abanico vertical (hombro derecho del modelo) y radios. El abanico
 ## se dibuja en el plano de la pantalla, así que su radio es el que se ve.

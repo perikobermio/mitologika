@@ -20,6 +20,10 @@ const ARCOS := {
 	"attack": [-105.0, 55.0],
 	"attack2": [100.0, -80.0],
 	"attack3": [-10.0, 180.0],
+	# Mismos arcos para los clips de Brute con su nombre normalizado.
+	"standing_melee_combo_attack_ver_3_1": [-105.0, 55.0],
+	"standing_melee_combo_attack_ver_3_2": [100.0, -80.0],
+	"standing_melee_run_jump_attack": [-10.0, 180.0],
 	# Tercer golpe corto: golpe descendente de arriba abajo.
 	"attack3_simple": [-10.0, 180.0],
 }

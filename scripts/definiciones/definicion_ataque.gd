@@ -19,8 +19,9 @@ extends Resource
 ## ataques pueden compartir el mismo clip. Si hay clip, manda sobre
 ## `animacion`.
 @export var clip: DefinicionClip
-## Nombre lógico de la animación ("attack", "attack2"...) para los ataques sin
-## `clip` (los enemigos). Con clip, devuelve el del clip.
+## Nombre lógico de la animación para los ataques sin `clip` (los enemigos).
+## Con clip, devuelve el del clip (en Artzai, el nombre normalizado del FBX,
+## p. ej. "standing_melee_attack_backhand").
 @export var animacion := "attack":
 	get:
 		return clip.animacion if clip != null and clip.animacion != "" else animacion
