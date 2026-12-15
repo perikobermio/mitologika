@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_clip")
 animacion = "attack2"
-barrido_inicio = 0.33
-contacto = 0.37
-barrido_fin = 0.43
-estela_inicio = 0.318
-estela_fin = 0.386
+barrido_inicio = 0.31
+contacto = 0.46
+barrido_fin = 0.62
+estela_inicio = 0.1
+estela_fin = 0.51
