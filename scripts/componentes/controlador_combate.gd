@@ -16,8 +16,9 @@ const DESTELLO := preload("res://scripts/efectos/destello_telegrafia.gd")
 signal telegrafia(ataque: DefinicionAtaque, parryable: bool)
 const DERRAPE := preload("res://scripts/derrape.gd")
 
-## Ataque cargado en curso (`DefinicionAtaque.cargable`): la preparación está
-## retenida o a punto de retenerse, y `t_carga` lleva los segundos cargados.
+## Ataque cargado en curso (`DefinicionAtaque.cargable`): la ventana de cámara
+## lenta está abierta o a punto de abrirse, y `t_carga` lleva los segundos
+## transcurridos dentro de ella (de 1× a `carga_dano_max`).
 var cargando := false
 var t_carga := 0.0
 ## Golpe del combo en curso (1..n; 0 = ninguno) y su definición.
@@ -244,7 +245,10 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 		cuerpo.recuperacion = def.recuperacion_efectiva()
 		cuerpo.curva_carga = def.curva_carga
 		cuerpo.estela_activa = def.estela
-		cuerpo.pausa_ataque = def.tiempo_retencion() if def.cargable else -1.0
+		cuerpo.usar_ventana_carga = def.cargable and def.anticipacion_efectiva() > 0.0 \
+			and def.carga_ventana_duracion > 0.0
+		cuerpo.carga_ventana_inicio = def.carga_ventana_inicio if def.cargable else 0.0
+		cuerpo.carga_ventana_duracion = def.carga_ventana_duracion if def.cargable else 0.0
 	p.hitbox.reiniciar_golpe()
 	if def.usa_ventanas():
 		duracion_ventana = def.activo_efectivo()
@@ -358,29 +362,31 @@ func seguir_ataque() -> void:
 
 # ------------------------------------------------------ Ataque cargado ----
 
-## Carga del ataque en curso: la preparación avanza hasta la pose de carga (la
-## precarga) y ahí el reloj se detiene y acumula carga, hasta `carga_max`,
-## mientras el cerebro la mantenga (`_mantiene_carga`).
-## - Soltar antes de la pose: cancela el ataque (`carga_cancelable`).
-## - Soltar en la pose: el golpe sigue con el daño multiplicado.
-## - Carga completa: golpe automático solo con `carga_soltar_al_max`.
+## Carga del ataque en curso: la preparación avanza a velocidad normal hasta
+## `inicio_ventana_carga()` y ahí se abre una ventana de cámara lenta local de
+## `carga_ventana_duracion` segundos reales en la que la animación sigue
+## avanzando ralentizada y el multiplicador sube de 1× a `carga_dano_max`.
+## - Soltar antes de la ventana: cancela sin daño (`carga_cancelable`).
+## - Soltar dentro de la ventana: el golpe sale con el multiplicador del punto
+##   en que se suelta y la animación vuelve a velocidad normal hasta el contacto.
+## - Mantener hasta el final: el golpe se libera solo con daño máximo.
 func _seguir_carga() -> void:
 	if not cargando or ataque_def == null:
 		return
-	var retencion := ataque_def.tiempo_retencion()
-	var en_pose := t_ataque >= retencion
-	if en_pose:
-		t_ataque = retencion
-		t_carga = minf(t_carga + personaje.get_physics_process_delta_time(),
-			ataque_def.carga_max)
+	var inicio := ataque_def.inicio_ventana_carga()
+	var duracion := maxf(ataque_def.carga_ventana_duracion, 0.001)
+	var en_ventana := t_ataque >= inicio
+	if en_ventana:
+		t_carga = clampf(t_ataque - inicio, 0.0, duracion)
 	if not personaje._mantiene_carga():
-		if not en_pose and ataque_def.carga_cancelable:
+		if not en_ventana and ataque_def.carga_cancelable:
 			cancelar_carga()
 		else:
-			soltar_carga()
+			soltar_carga(false)
 		return
-	if ataque_def.carga_soltar_al_max and t_carga >= ataque_def.carga_max:
-		soltar_carga()
+	if en_ventana and t_carga >= duracion:
+		# Al acabar la ventana el ataque sale automáticamente con el máximo.
+		soltar_carga(true)
 
 
 ## Cancela el ataque cargado antes de completar la precarga: sin golpe y de
@@ -391,27 +397,33 @@ func cancelar_carga() -> void:
 	personaje.animacion.poner("idle")
 
 
-## ¿Ha completado la precarga (está congelado en la pose de carga)?
-func en_pose_carga() -> bool:
-	return cargando and ataque_def != null and t_ataque >= ataque_def.tiempo_retencion()
+## ¿El ataque cargado en curso está dentro de la ventana de cámara lenta?
+func en_ventana_carga() -> bool:
+	return cargando and ataque_def != null \
+		and t_ataque >= ataque_def.inicio_ventana_carga()
 
 
 ## Suelta la carga: el reloj del ataque sigue y el daño queda fijado.
-func soltar_carga() -> void:
+## `al_max` = liberación automática al terminar la ventana (daño máximo).
+func soltar_carga(al_max := false) -> void:
 	if not cargando:
 		return
 	cargando = false
+	if al_max:
+		t_carga = ataque_def.carga_ventana_duracion
+	else:
+		t_carga = clampf(t_carga, 0.0, ataque_def.carga_ventana_duracion)
 	multiplicador_forzado = ataque_def.multiplicador_carga(t_carga)
 	var cuerpo: Node = personaje.animacion.cuerpo
-	if cuerpo:
-		cuerpo.pausa_ataque = -1.0
+	if cuerpo and cuerpo.has_method("soltar_carga_ataque"):
+		cuerpo.call("soltar_carga_ataque", al_max)
 
 
-## Fracción de carga acumulada (0..1) del ataque en curso.
+## Fracción de carga acumulada (0..1) dentro de la ventana del ataque en curso.
 func fraccion_carga() -> float:
 	if ataque_def == null or not ataque_def.cargable:
 		return 0.0
-	return clampf(t_carga / maxf(ataque_def.carga_max, 0.001), 0.0, 1.0)
+	return clampf(t_carga / maxf(ataque_def.carga_ventana_duracion, 0.001), 0.0, 1.0)
 
 
 # ------------------------------------------------ Compromiso del golpe ----
@@ -578,6 +590,12 @@ func seguir_recuperacion() -> void:
 func al_golpear() -> void:
 	if golpe_dado:
 		return
+	# Si el cuerpo alcanzó el contacto con la ventana de carga aún abierta
+	# (orden de _process/_physics_process), fija el máximo antes de dañar.
+	if cargando and ataque_def != null:
+		t_carga = ataque_def.carga_ventana_duracion
+		cargando = false
+		multiplicador_forzado = ataque_def.multiplicador_carga(t_carga)
 	golpe_dado = true
 	abrir_ventana()
 	golpear()
@@ -754,7 +772,8 @@ func reiniciar() -> void:
 	personaje.hitbox.reiniciar_golpe()
 	var cuerpo = personaje.animacion.cuerpo
 	if cuerpo:
-		cuerpo.pausa_ataque = -1.0
+		if cuerpo.has_method("reiniciar_ventana_carga"):
+			cuerpo.call("reiniciar_ventana_carga")
 		cuerpo.reposo_forzado = ""
 		cuerpo.animacion_forzada = ""
 		cuerpo.duracion_ataque = personaje.duracion_ataque

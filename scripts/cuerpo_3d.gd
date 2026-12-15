@@ -204,9 +204,12 @@ var curva_carga := 1.0
 ## El ataque en curso muestra su estela de viento. Lo fija el combate desde
 ## `DefinicionAtaque.estela` al empezar cada golpe.
 var estela_activa := true
-## Segundo del ataque en el que su reloj se detiene (pose del ataque cargado).
-## -1 = sin pausa. Lo fija el combate al empezar a cargar y lo quita al soltar.
-var pausa_ataque := -1.0
+## Ventana de cámara lenta del ataque cargado: fracción de la preparación
+## donde entra y duración real en segundos. La fija el combate al empezar el
+## golpe; durante la ventana la animación avanza ralentizada (no se congela).
+var usar_ventana_carga := false
+var carga_ventana_inicio := 0.0
+var carga_ventana_duracion := 0.0
 ## Multiplicador de la carga por ataque. El primer golpe puede arrancar antes.
 var carga_ataque := {
 	"attack": 0.5,
@@ -268,6 +271,14 @@ var _ataque_datos := {}
 var _t_ataque := 0.0
 var _golpe_avisado := false
 var _fin_golpe_avisado := false
+## Estado interno de la ventana de cámara lenta del ataque en curso.
+## `_ventana_salida_t < 0` mientras se mantiene la ventana; al soltar dentro
+## se guarda el instante y la fracción normalizada equivalente para volver a
+## velocidad normal desde la posición actual hasta el contacto.
+var _ventana_carga_activa := false
+var _ventana_t_inicio := 0.0
+var _ventana_salida_t := -1.0
+var _ventana_salida_u := 1.0
 
 
 func _ready() -> void:
@@ -601,6 +612,40 @@ func _datos_de_ataque(nombre: String) -> Dictionary:
 	}
 
 
+## Tiempo (segundos desde el inicio del ataque) en que el arma contacta.
+## Con ventana de carga abierta es el final de la ventana; si se soltó dentro,
+## el instante en que la animación vuelve a velocidad normal alcanza el
+## contacto. El resto de ataques devuelve el impacto de `_ataque_datos`.
+func _tiempo_impacto_ataque() -> float:
+	var d := _ataque_datos
+	if d.is_empty():
+		return 0.0
+	if _ventana_carga_activa:
+		if _ventana_salida_t >= 0.0:
+			var a := maxf(float(d.get("carga", 0.0)), 0.0)
+			return _ventana_salida_t + a * (1.0 - _ventana_salida_u)
+		if _ventana_t_inicio > 0.0 or float(d.get("contacto", 0.0)) > 0.0:
+			return _ventana_t_inicio + maxf(carga_ventana_duracion, 0.001)
+	return float(d.get("impacto", 0.0))
+
+
+## Tiempo en que termina la fase de golpe (impacto + tramo activo).
+func _tiempo_fin_golpe_ataque() -> float:
+	var golpe := maxf(float(_ataque_datos.get("golpe", 0.001)), 0.001)
+	return _tiempo_impacto_ataque() + golpe
+
+
+## Tiempo total del ataque en curso, incluida la ventana de cámara lenta si la
+## hay y no se soltó antes.
+func _tiempo_total_ataque() -> float:
+	var d := _ataque_datos
+	if d.is_empty():
+		return 0.0
+	if _ventana_carga_activa:
+		return _tiempo_fin_golpe_ataque() + maxf(float(d.get("seguimiento", 0.0)), 0.0)
+	return float(d.get("total", duracion_ataque))
+
+
 ## Posición de la animación (segundos) para un instante del ataque.
 ## La carga acelera hacia el golpe, el seguimiento remata y el reposo se frena.
 func _posicion_ataque(t: float) -> float:
@@ -617,6 +662,38 @@ func _posicion_ataque(t: float) -> float:
 	var fin := float(d["fin"]) * largo
 	var explicito := bool(d.get("explicito", false))
 	var contacto := float(d.get("contacto", d["ini"])) * largo
+	if _ventana_carga_activa and explicito:
+		var a := maxf(carga, 0.0)
+		var k := maxf(curva_carga, 0.01)
+		var d_ventana := maxf(carga_ventana_duracion, 0.001)
+		var w := clampf(carga_ventana_inicio, 0.0, 1.0)
+		var t_win := _ventana_t_inicio
+		var f_entrada := contacto * pow(w, k)
+		var t_impacto := _tiempo_impacto_ataque()
+		var t_fin := _tiempo_fin_golpe_ataque()
+		if t <= t_win:
+			if a <= 0.0:
+				return contacto
+			return lerpf(0.0, contacto, pow(clampf(t / a, 0.0, 1.0), k))
+		if _ventana_salida_t >= 0.0:
+			if t <= _ventana_salida_t:
+				var s := clampf((t - t_win) / d_ventana, 0.0, 1.0)
+				return lerpf(f_entrada, contacto, s)
+			if t <= t_impacto:
+				var u := clampf(_ventana_salida_u + (t - _ventana_salida_t) / maxf(a, 0.001),
+					0.0, 1.0)
+				return contacto * pow(u, k)
+		elif t <= t_win + d_ventana:
+			var s := clampf((t - t_win) / d_ventana, 0.0, 1.0)
+			return lerpf(f_entrada, contacto, s)
+		if t <= t_fin:
+			var u := clampf((t - t_impacto) / maxf(golpe, 0.001), 0.0, 1.0)
+			return lerpf(contacto, fin, u)
+		var rec := maxf(float(d.get("seguimiento", 0.0)), 0.0)
+		if rec <= 0.0:
+			return largo
+		var u_rec := clampf((t - t_fin) / rec, 0.0, 1.0)
+		return lerpf(fin, largo, u_rec)
 	if t <= carga:
 		if carga <= 0.0:
 			return contacto if explicito else ini
@@ -649,9 +726,66 @@ func _empezar_reloj_ataque(nombre: String, origen := "") -> void:
 	_t_ataque = 0.0
 	_golpe_avisado = false
 	_fin_golpe_avisado = false
+	_ventana_carga_activa = false
+	_ventana_salida_t = -1.0
+	_ventana_salida_u = 1.0
+	_ventana_t_inicio = 0.0
+	if usar_ventana_carga and bool(_ataque_datos.get("explicito", false)):
+		var a := maxf(float(_ataque_datos.get("carga", 0.0)), 0.0)
+		_ventana_t_inicio = a * clampf(carga_ventana_inicio, 0.0, 1.0)
+		_ventana_carga_activa = a > 0.0 and carga_ventana_duracion > 0.0
 	_usar_estela(nombre)
 	# La posición la marca el reloj cada frame (escala 0 + seek).
 	_ir(ArbolAnimacion.entrada_de(_nombre_animacion(nombre)), _mezcla(nombre, origen), 0.0, 0.0)
+
+
+## Reinicia el estado de la ventana de cámara lenta (al cortar o reiniciar el
+## ataque). No toca el reloj general del ataque.
+func reiniciar_ventana_carga() -> void:
+	_ventana_carga_activa = false
+	_ventana_salida_t = -1.0
+	_ventana_salida_u = 1.0
+	_ventana_t_inicio = 0.0
+
+
+## Suelta la ventana de cámara lenta del ataque cargado:
+## - `al_max`: se mantuvo hasta el final; no cambia el mapeo (el contacto cae
+##   igualmente al final de la ventana).
+## - soltar antes de la ventana: el ataque sigue a velocidad normal.
+## - soltar dentro: se calcula la fracción normalizada equivalente a la
+##   posición actual y se continúa a velocidad normal hasta el contacto, sin
+##   congelar ni cancelar.
+func soltar_carga_ataque(al_max := false) -> void:
+	if not _ventana_carga_activa or al_max:
+		return
+	var d := _ataque_datos
+	if d.is_empty():
+		return
+	var a := maxf(float(d.get("carga", 0.0)), 0.0)
+	var d_ventana := maxf(carga_ventana_duracion, 0.001)
+	var t := _t_ataque
+	if t < _ventana_t_inicio:
+		# Soltó antes de entrar: el golpe sigue sin ventana de cámara lenta.
+		_ventana_carga_activa = false
+		_ventana_salida_t = -1.0
+		return
+	if t >= _ventana_t_inicio + d_ventana:
+		return
+	if a <= 0.0 or not bool(d.get("explicito", false)):
+		_ventana_carga_activa = false
+		return
+	var k := maxf(curva_carga, 0.01)
+	var contacto := float(d.get("contacto", d.get("ini", 0.0))) * float(d.get("len", 1.0))
+	if contacto <= 0.0:
+		_ventana_carga_activa = false
+		return
+	var w := clampf(carga_ventana_inicio, 0.0, 1.0)
+	var f_entrada := contacto * pow(w, k)
+	var s := clampf((t - _ventana_t_inicio) / d_ventana, 0.0, 1.0)
+	var f_rel := lerpf(f_entrada, contacto, s)
+	var u_eq := pow(clampf(f_rel / contacto, 0.0, 1.0), 1.0 / k)
+	_ventana_salida_t = t
+	_ventana_salida_u = clampf(u_eq, w, 1.0)
 
 
 ## Nombre real de la animación del modelo para un golpe lógico.
@@ -669,6 +803,7 @@ func _terminar_reloj_ataque() -> void:
 	_ataque_nombre = ""
 	_ataque_datos = {}
 	_t_ataque = 0.0
+	reiniciar_ventana_carga()
 	_anim = ""
 	if _estela_actual and _estela_mat:
 		_estela_mat.set_shader_parameter("intensidad", 0.0)
@@ -882,22 +1017,15 @@ func _actualizar(delta: float) -> void:
 		_aplicar_escala()
 	if _ataque_nombre != "" and _ap:
 		_t_ataque += delta
-		# Ataque cargado: el reloj se queda en la pose de carga mientras dure.
-		if pausa_ataque >= 0.0 and _t_ataque > pausa_ataque:
-			_t_ataque = pausa_ataque
-		var datos := _ataque_datos
-		var carga := float(datos.get("carga", 0.0))
-		var golpe := float(datos.get("golpe", 0.001))
-		var fin_golpe := carga + golpe
-		if not _golpe_avisado and _t_ataque >= float(datos.get("impacto", 0.0)):
+		if not _golpe_avisado and _t_ataque >= _tiempo_impacto_ataque():
 			_golpe_avisado = true
 			golpe_ataque.emit()
-		if not _fin_golpe_avisado and _t_ataque >= fin_golpe:
+		if not _fin_golpe_avisado and _t_ataque >= _tiempo_fin_golpe_ataque():
 			_fin_golpe_avisado = true
 			fin_golpe_ataque.emit()
 			# Puede haberse encadenado otro ataque: su reloj manda desde ya.
 			return
-		if _t_ataque >= float(datos.get("total", duracion_ataque)):
+		if _t_ataque >= _tiempo_total_ataque():
 			_terminar_reloj_ataque()
 		else:
 			_buscar(_posicion_ataque(_t_ataque))
@@ -907,10 +1035,10 @@ func _actualizar(delta: float) -> void:
 		if _estela_trayectoria_actual and _estela_rangos.has(_ataque_nombre):
 			_revelar_estela_trayectoria(delta)
 		else:
-			var carga := float(_ataque_datos.get("carga", 0.0))
-			var fin_golpe := carga + float(_ataque_datos.get("golpe", 0.001))
+			var t_impacto := _tiempo_impacto_ataque()
+			var fin_golpe := _tiempo_fin_golpe_ataque()
 			if _t_ataque <= fin_golpe:
-				var p_tiempo := clampf((_t_ataque - carga) / maxf(float(_ataque_datos.get("golpe", 0.001)), 0.001), 0.0, 1.0)
+				var p_tiempo := clampf((_t_ataque - t_impacto) / maxf(float(_ataque_datos.get("golpe", 0.001)), 0.001), 0.0, 1.0)
 				var fuera := smoothstep(0.0, 0.05, p_tiempo)
 				_estela_mat.set_shader_parameter("progreso", p_tiempo)
 				_estela_mat.set_shader_parameter("intensidad", fuera)
@@ -991,7 +1119,9 @@ func animacion_actual() -> String:
 ## retiming del clip ya aplicado. Lo usa la ventana de parry para alinearse con
 ## el contacto real del hacha y no con la anticipación nominal. 0 = sin ataque.
 func impacto_actual() -> float:
-	return float(_ataque_datos.get("impacto", 0.0))
+	if _ataque_datos.is_empty():
+		return 0.0
+	return _tiempo_impacto_ataque()
 
 
 ## Ritmo de reproducción extra (1 = normal). La locomoción lo ajusta a la
@@ -1209,6 +1339,7 @@ func poner(nombre: String, dir: int, al_instante := false) -> void:
 	_ataque_nombre = ""
 	_ataque_datos = {}
 	_t_ataque = 0.0
+	reiniciar_ventana_carga()
 	if es_ataque:
 		# Ataque sin fases (enemigos): estela sobre la animación natural.
 		_usar_estela(nombre)

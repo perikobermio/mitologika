@@ -59,23 +59,22 @@ extends Resource
 @export var parryable := true
 
 @export_group("Carga")
-## Ataque cargado: mientras se mantiene el botón, la preparación avanza hasta
-## `carga_retencion` (la precarga) y ahí se queda congelada acumulando carga.
-## Al soltar sigue hasta el impacto con el daño multiplicado según la carga.
+## Ataque cargado: mientras se mantiene el botón, la preparación avanza a
+## velocidad normal hasta entrar en una ventana de cámara lenta local de la
+## animación. Dentro de la ventana la animación sigue avanzando ralentizada
+## (no se congela) y el daño escala con el tiempo transcurrido.
 @export var cargable := false
-## Punto de la preparación (0..1) en el que se retiene la pose mientras carga.
-@export_range(0.0, 1.0, 0.01) var carga_retencion := 0.8
-## Segundos congelado hasta la carga completa (daño máximo).
-@export_range(0.05, 5.0, 0.05) var carga_max := 1.0
-## Multiplicador del daño con la carga completa (lineal desde 1 al llegar a
-## la pose).
+## Fracción de la preparación efectiva (0..1) donde empieza la ventana de
+## cámara lenta. Sustituye al antiguo punto de congelación.
+@export_range(0.0, 1.0, 0.01) var carga_ventana_inicio := 0.85
+## Duración real en segundos de la ventana de cámara lenta y tiempo que tarda
+## el multiplicador de daño en pasar de 1× a `carga_dano_max`.
+@export_range(0.05, 5.0, 0.05) var carga_ventana_duracion := 1.2
+## Multiplicador del daño máximo al completar la ventana (lineal desde 1×).
 @export_range(1.0, 5.0, 0.05) var carga_dano_max := 2.0
-## Soltar antes de completar la precarga cancela el ataque (sin golpe). Si es
+## Soltar antes de entrar en la ventana cancela el ataque (sin golpe). Si es
 ## false, el golpe sale igualmente con el daño base.
 @export var carga_cancelable := true
-## Con la carga completa el golpe sale solo. Si es false, se queda congelado
-## (con el daño máximo) hasta que se suelte.
-@export var carga_soltar_al_max := false
 
 @export_group("Coste")
 ## Stamina que cuesta arrancar este golpe. 0 = gratis. Se paga una sola vez al
@@ -239,14 +238,16 @@ func nombre_visible() -> String:
 	return nombre if nombre != "" else id
 
 
-## Segundo del ataque en el que se retiene la pose de carga.
-func tiempo_retencion() -> float:
-	return anticipacion_efectiva() * clampf(carga_retencion, 0.0, 1.0)
+## Segundo del ataque (desde su inicio) en el que empieza la ventana de cámara
+## lenta del ataque cargado: `anticipacion_efectiva * carga_ventana_inicio`.
+func inicio_ventana_carga() -> float:
+	return anticipacion_efectiva() * clampf(carga_ventana_inicio, 0.0, 1.0)
 
 
-## Multiplicador de daño para `t_carga` segundos de carga.
+## Multiplicador de daño para `t_carga` segundos dentro de la ventana: sube
+## linealmente de 1× a `carga_dano_max` en `carga_ventana_duracion`.
 func multiplicador_carga(t_carga: float) -> float:
-	var r := clampf(t_carga / maxf(carga_max, 0.001), 0.0, 1.0)
+	var r := clampf(t_carga / maxf(carga_ventana_duracion, 0.001), 0.0, 1.0)
 	return lerpf(1.0, maxf(carga_dano_max, 1.0), r)
 
 

@@ -107,8 +107,8 @@ const FASES_ATAQUE := [
 ]
 ## Parámetros de carga que se editan desde el panel (solo ataques cargables).
 const FASES_CARGA := [
-	{"clave": "carga_retencion", "nombre": "punto de carga", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": ""},
-	{"clave": "carga_max", "nombre": "carga completa", "paso": 0.05, "min": 0.05, "max": 5.0, "unidad": "s"},
+	{"clave": "carga_ventana_inicio", "nombre": "inicio ventana", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": ""},
+	{"clave": "carga_ventana_duracion", "nombre": "ventana cámara lenta", "paso": 0.05, "min": 0.05, "max": 5.0, "unidad": "s"},
 	{"clave": "carga_dano_max", "nombre": "daño máx.", "paso": 0.05, "min": 1.0, "max": 5.0, "unidad": "×"},
 ]
 ## Fotogramas por segundo de referencia para la columna de frame data.
@@ -489,8 +489,9 @@ func _actualizar_debug() -> void:
 		else:
 			fase = "recuperación"
 		if combate.cargando or combate.t_carga > 0.0:
-			fase += " · carga %.2f s (×%.2f)" % [combate.t_carga,
-				d.multiplicador_carga(combate.t_carga)]
+			var etiqueta := "ventana" if combate.en_ventana_carga() else "precarga"
+			fase += " · %s %.2f/%.2f s (×%.2f)" % [etiqueta, combate.t_carga,
+				d.carga_ventana_duracion, d.multiplicador_carga(combate.t_carga)]
 		fase = "%s · %s %.2f / %.2f s" % [d.id, fase, tt, d.duracion_total()]
 	texto += "\nataque=%s\naccion=%s  loco=%s  mira=%.2f  vel=%s\nrechazos=%d %s\nraw=%s  input=%s" % [
 		fase, estados.accion, estados.locomocion, movimiento.mira, velocity,

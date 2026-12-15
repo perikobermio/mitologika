@@ -1,18 +1,23 @@
 extends SceneTree
 ## Ataque cargado del héroe (rama `new_combat`): mantener círculo más de
 ## `Jugador.UMBRAL_CARGA` arranca `ataque_cargado`
-## (clip `standing_melee_attack_backhand`):
+## (clip `standing_melee_attack_backhand`) y su preparación entra en una
+## ventana de cámara lenta local:
 ##  - un toque de círculo sigue siendo el pesado;
-##  - soltar antes de completar la precarga cancela el ataque, sin daño;
-##  - completada, se queda congelado en la pose de carga sin hacer daño;
-##  - con la carga completa sigue congelado hasta soltar, y golpea con
-##    `carga_dano_max` × daño;
-##  - soltando nada más completar la precarga, golpea cerca del daño base.
+##  - soltar antes de la ventana cancela el ataque, sin daño;
+##  - dentro de la ventana la animación avanza ralentizada (no congelada),
+##    el multiplicador sube de 1× a `carga_dano_max` y aún no hay daño;
+##  - soltar dentro de la ventana golpea una vez con el multiplicador del punto
+##    de salida y la animación vuelve a velocidad normal hasta el contacto;
+##  - mantener hasta el final de la ventana libera el ataque automáticamente
+##    con `carga_dano_max` sin soltar el botón;
+##  - al acabar vuelve a estar libre y respeta los parámetros de la ficha.
 
 var fallos := 0
 var heroe: Node
 var enemigo: Node
 var combate: ControladorCombate
+var cuerpo: Node
 
 
 func _initialize() -> void:
@@ -34,6 +39,7 @@ func _initialize() -> void:
 	heroe.get("movimiento").encarar(PI * 0.5)   # mirando al este
 	await create_timer(0.3).timeout
 	combate = heroe.get("combate")
+	cuerpo = heroe.get("_cuerpo")
 	var def: DefinicionAtaque = heroe.definicion.ataque_por_id("ataque_cargado")
 	_check(def != null and def.cargable, "el repertorio tiene ataque_cargado (cargable)")
 	if def == null:
@@ -47,6 +53,17 @@ func _initialize() -> void:
 	_check(heroe.get("animacion").puede("standing_melee_attack_backhand"),
 		"el GLB de Artzai trae el track standing_melee_attack_backhand")
 	_check(not def.estela and not def.onda and def.efecto == null, "el cargado no tiene efectos")
+	_check(is_equal_approx(def.carga_ventana_inicio, 0.85)
+		and is_equal_approx(def.carga_ventana_duracion, 1.2)
+		and is_equal_approx(def.carga_dano_max, 2.0),
+		"parámetros de carga de la ficha (inicio 0.85, ventana 1.2 s, daño ×2)")
+	_check(is_equal_approx(def.inicio_ventana_carga(),
+		def.anticipacion_efectiva() * def.carga_ventana_inicio),
+		"el inicio de la ventana es anticipación × carga_ventana_inicio")
+	_check(is_equal_approx(def.multiplicador_carga(0.0), 1.0)
+		and is_equal_approx(def.multiplicador_carga(def.carga_ventana_duracion),
+			def.carga_dano_max),
+		"el multiplicador va lineal de 1× a carga_dano_max en la ventana")
 
 	# --- Toque: pesado, no cargado.
 	Input.action_press("ataque_pesado")
@@ -58,57 +75,141 @@ func _initialize() -> void:
 		"un toque de círculo es el pesado")
 	await _esperar_libre()
 
-	var hasta_pose := Jugador.UMBRAL_CARGA + def.tiempo_retencion()
+	var inicio_ventana := def.inicio_ventana_carga()
 
-	# --- Soltar antes de completar la precarga: se cancela, sin golpe.
+	# --- Soltar antes de entrar en la ventana: se cancela, sin golpe.
 	_vida(500.0)
 	Input.action_press("ataque_pesado")
 	await create_timer(0.3).timeout
 	_check(combate.ataque_def == def and combate.cargando,
 		"mantener círculo arranca el ataque cargado")
-	_check(heroe.get("_cuerpo").get("_estela_actual") == null,
-		"el cargado no enciende la estela")
+	_check(not combate.en_ventana_carga(), "a los 0,3 s aún no ha entrado en la ventana")
+	_check(cuerpo.get("_estela_actual") == null, "el cargado no enciende la estela")
 	Input.action_release("ataque_pesado")
 	await physics_frame
 	await physics_frame
 	_check(heroe.get("estados").accion == "" and combate.ataque_def == null,
-		"soltar antes de la precarga cancela el ataque")
+		"soltar antes de la ventana cancela el ataque")
 	await create_timer(def.duracion_total()).timeout
 	_check(is_equal_approx(_vida(), 500.0), "el ataque cancelado no hace daño")
 	await _esperar_libre()
 
-	# --- Carga completa: congelado con el daño máximo hasta soltar.
+	# --- Dentro de la ventana: cámara lenta (avanza, no se congela), sin daño.
 	_vida(500.0)
 	Input.action_press("ataque_pesado")
-	await create_timer(hasta_pose + 0.3).timeout
-	var cuerpo = heroe.get("_cuerpo")
-	_check(combate.en_pose_carga() and combate.t_carga > 0.15 and is_equal_approx(_vida(), 500.0),
-		"completada la precarga, queda congelado cargando sin daño (%.2f s)" % combate.t_carga)
-	_check(float(cuerpo.get("pausa_ataque")) >= 0.0, "el clip queda detenido en la pose de carga")
-	await create_timer(def.carga_max + 0.3).timeout
-	_check(combate.cargando and is_equal_approx(combate.t_carga, def.carga_max),
-		"con la carga completa sigue congelado hasta soltar (%.2f s)" % combate.t_carga)
+	var en_ventana := await _esperar_condicion(
+		func(): return combate.en_ventana_carga(), 2.0)
+	_check(en_ventana and combate.cargando,
+		"la ventana de cámara lenta arranca a los %.2f s de ataque" % inicio_ventana)
+	var pos_a := float(cuerpo.call("_posicion"))
+	await create_timer(0.2).timeout
+	_check(combate.en_ventana_carga() and combate.cargando and is_equal_approx(_vida(), 500.0),
+		"dentro de la ventana sigue cargando y aún no hay daño (t_carga %.2f s)" % combate.t_carga)
+	var pos_b := float(cuerpo.call("_posicion"))
+	await create_timer(0.25).timeout
+	var pos_c := float(cuerpo.call("_posicion"))
+	var avance := pos_c - pos_b
+	_check(pos_b > pos_a and pos_c > pos_b,
+		"la animación avanza durante la ventana (no se congela: %.3f -> %.3f -> %.3f)"
+			% [pos_a, pos_b, pos_c])
+	_check(avance > 0.005 and avance < 0.15,
+		"avanza ralentizada (%.3f s de clip en 0,25 s reales)" % avance)
+	_check(not combate.golpe_dado and is_equal_approx(_vida(), 500.0),
+		"durante la ventana todavía no se ha aplicado daño")
+
+	# --- Soltar dentro de la ventana: multiplicador intermedio, un solo golpe.
+	var t_carga_salida := combate.t_carga
 	Input.action_release("ataque_pesado")
-	await create_timer(def.anticipacion_efectiva() - def.tiempo_retencion()
-		+ def.activo_efectivo() + 0.1).timeout
+	await physics_frame
+	await physics_frame
+	var mult := combate.multiplicador_forzado
+	_check(not combate.cargando, "soltar dentro de la ventana cierra la carga")
+	_check(mult > 1.1 and mult < def.carga_dano_max,
+		"multiplicador intermedio al soltar (×%.2f en t_carga %.2f s)" % [mult, t_carga_salida])
+	var golpeo := await _esperar_condicion(func(): return combate.golpe_dado, 1.0)
+	_check(golpeo, "el ataque sale igualmente al soltar dentro de la ventana")
+	var hecho := 500.0 - _vida()
+	_check(is_equal_approx(hecho, def.dano * mult),
+		"daño con multiplicador intermedio: %.1f (esperado %.1f)"
+			% [hecho, def.dano * mult])
+	_check(hecho > def.dano and hecho < def.dano * def.carga_dano_max,
+		"el daño queda entre el base y el máximo")
+	await create_timer(0.4).timeout
+	_check(is_equal_approx(500.0 - _vida(), hecho),
+		"el daño se aplica una sola vez (%.1f)" % (500.0 - _vida()))
+	await _esperar_libre()
+	_check(heroe.get("estados").accion == "",
+		"al acabar la recuperación vuelve a estar libre (accion=%s)"
+			% heroe.get("estados").accion)
+
+	# --- Mantener hasta el final de la ventana: liberación automática al máximo.
+	_vida(500.0)
+	Input.action_press("ataque_pesado")
+	en_ventana = await _esperar_condicion(func(): return combate.en_ventana_carga(), 2.0)
+	var t0 := Time.get_ticks_msec()
+	var auto := await _esperar_condicion(func(): return not combate.cargando, 2.0)
+	var transcurrido := (Time.get_ticks_msec() - t0) / 1000.0
+	_check(en_ventana and auto, "manteniendo el botón, al final de la ventana se libera solo")
+	_check(Input.is_action_pressed("ataque_pesado"),
+		"la liberación automática ocurre sin soltar el botón")
+	_check(absf(transcurrido - def.carga_ventana_duracion) < 0.2,
+		"la ventana dura carga_ventana_duracion (%.2f s, esperado %.2f s)"
+			% [transcurrido, def.carga_ventana_duracion])
+	_check(is_equal_approx(combate.t_carga, def.carga_ventana_duracion)
+		and is_equal_approx(combate.multiplicador_forzado, def.carga_dano_max),
+		"el multiplicador máximo queda fijado al cerrar la ventana (×%.2f)"
+			% combate.multiplicador_forzado)
+	golpeo = await _esperar_condicion(func(): return combate.golpe_dado, 0.5)
+	_check(golpeo, "el golpe entra al liberarse automáticamente")
 	var esperado := def.dano * def.carga_dano_max
 	_check(is_equal_approx(500.0 - _vida(), esperado),
 		"carga completa: %.1f de daño (esperado %.1f)" % [500.0 - _vida(), esperado])
+	Input.action_release("ataque_pesado")
+	await create_timer(0.3).timeout
+	_check(is_equal_approx(500.0 - _vida(), esperado),
+		"el golpe automático se aplica una sola vez (%.1f)" % (500.0 - _vida()))
 	await _esperar_libre()
+	_check(heroe.get("estados").accion == "",
+		"al acabar el cargado vuelve a estar libre (accion=%s)"
+			% heroe.get("estados").accion)
 
-	# --- Soltar nada más completar la precarga: cerca del daño base.
+	# --- La ficha manda: cambiar inicio, duración y daño máximo cambia el ataque.
+	var inicio_orig := def.carga_ventana_inicio
+	var duracion_orig := def.carga_ventana_duracion
+	var max_orig := def.carga_dano_max
+	def.carga_ventana_inicio = 0.5
+	def.carga_ventana_duracion = 0.4
+	def.carga_dano_max = 3.0
+	_check(is_equal_approx(def.inicio_ventana_carga(), def.anticipacion_efectiva() * 0.5)
+		and is_equal_approx(def.multiplicador_carga(0.2), 2.0),
+		"los parámetros de la ficha se recalculan en vivo")
 	_vida(500.0)
 	Input.action_press("ataque_pesado")
-	await create_timer(hasta_pose + 0.06).timeout
-	_check(combate.en_pose_carga(), "la precarga se completa a los %.2f s" % hasta_pose)
+	en_ventana = await _esperar_condicion(func(): return combate.en_ventana_carga(), 2.0)
+	t0 = Time.get_ticks_msec()
+	auto = await _esperar_condicion(func(): return not combate.cargando, 1.5)
+	transcurrido = (Time.get_ticks_msec() - t0) / 1000.0
+	golpeo = await _esperar_condicion(func(): return combate.golpe_dado, 0.5)
 	Input.action_release("ataque_pesado")
-	await create_timer(def.duracion_total()).timeout
-	var hecho := 500.0 - _vida()
-	_check(hecho >= def.dano and hecho < def.dano * 1.25,
-		"recién cargado: %.1f de daño (base %.1f)" % [hecho, def.dano])
+	_check(en_ventana and auto and golpeo
+		and absf(transcurrido - 0.4) < 0.2
+		and is_equal_approx(500.0 - _vida(), def.dano * 3.0),
+		"respeta inicio/duración/daño máx. editados (%.2f s, %.1f de daño)"
+			% [transcurrido, 500.0 - _vida()])
 	await _esperar_libre()
-	_check(heroe.get("estados").accion == "", "al acabar vuelve a estar libre")
+	def.carga_ventana_inicio = inicio_orig
+	def.carga_ventana_duracion = duracion_orig
+	def.carga_dano_max = max_orig
 	quit(1 if fallos > 0 else 0)
+
+
+## Espera a que se cumpla una condición, con límite en segundos reales.
+func _esperar_condicion(cond: Callable, limite: float) -> bool:
+	var t := 0.0
+	while not bool(cond.call()) and t < limite:
+		await create_timer(0.01).timeout
+		t += 0.01
+	return bool(cond.call())
 
 
 ## Vida del enemigo; con valor, la fija antes de medir.
@@ -121,7 +222,7 @@ func _vida(valor := -1.0) -> float:
 
 func _esperar_libre() -> void:
 	var t := 0.0
-	while heroe.get("estados").accion != "" and t < 4.0:
+	while heroe.get("estados").accion != "" and t < 5.0:
 		await create_timer(0.05).timeout
 		t += 0.05
 	await create_timer(0.1).timeout
