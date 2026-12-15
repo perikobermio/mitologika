@@ -246,9 +246,9 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 		cuerpo.curva_carga = def.curva_carga
 		cuerpo.estela_activa = def.estela
 		cuerpo.usar_ventana_carga = def.cargable and def.anticipacion_efectiva() > 0.0 \
-			and def.carga_ventana_duracion > 0.0
+			and def.duracion_ventana_carga() > 0.0
 		cuerpo.carga_ventana_inicio = def.carga_ventana_inicio if def.cargable else 0.0
-		cuerpo.carga_ventana_duracion = def.carga_ventana_duracion if def.cargable else 0.0
+		cuerpo.duracion_ventana_carga = def.duracion_ventana_carga() if def.cargable else 0.0
 	p.hitbox.reiniciar_golpe()
 	if def.usa_ventanas():
 		duracion_ventana = def.activo_efectivo()
@@ -363,9 +363,10 @@ func seguir_ataque() -> void:
 # ------------------------------------------------------ Ataque cargado ----
 
 ## Carga del ataque en curso: la preparación avanza a velocidad normal hasta
-## `inicio_ventana_carga()` y ahí se abre una ventana de cámara lenta local de
-## `carga_ventana_duracion` segundos reales en la que la animación sigue
-## avanzando ralentizada y el multiplicador sube de 1× a `carga_dano_max`.
+## `inicio_ventana_carga()` y ahí se abre una ventana de cámara lenta local
+## cuya duración es `duracion_ventana_carga()` (el resto de la preparación a
+## `carga_ventana_escala`); la animación sigue avanzando ralentizada y el
+## multiplicador sube de 1× a `carga_dano_max`.
 ## - Soltar antes de la ventana: cancela sin daño (`carga_cancelable`).
 ## - Soltar dentro de la ventana: el golpe sale con el multiplicador del punto
 ##   en que se suelta y la animación vuelve a velocidad normal hasta el contacto.
@@ -374,7 +375,7 @@ func _seguir_carga() -> void:
 	if not cargando or ataque_def == null:
 		return
 	var inicio := ataque_def.inicio_ventana_carga()
-	var duracion := maxf(ataque_def.carga_ventana_duracion, 0.001)
+	var duracion := maxf(ataque_def.duracion_ventana_carga(), 0.001)
 	var en_ventana := t_ataque >= inicio
 	if en_ventana:
 		t_carga = clampf(t_ataque - inicio, 0.0, duracion)
@@ -409,10 +410,11 @@ func soltar_carga(al_max := false) -> void:
 	if not cargando:
 		return
 	cargando = false
+	var duracion := ataque_def.duracion_ventana_carga()
 	if al_max:
-		t_carga = ataque_def.carga_ventana_duracion
+		t_carga = duracion
 	else:
-		t_carga = clampf(t_carga, 0.0, ataque_def.carga_ventana_duracion)
+		t_carga = clampf(t_carga, 0.0, duracion)
 	multiplicador_forzado = ataque_def.multiplicador_carga(t_carga)
 	var cuerpo: Node = personaje.animacion.cuerpo
 	if cuerpo and cuerpo.has_method("soltar_carga_ataque"):
@@ -423,7 +425,7 @@ func soltar_carga(al_max := false) -> void:
 func fraccion_carga() -> float:
 	if ataque_def == null or not ataque_def.cargable:
 		return 0.0
-	return clampf(t_carga / maxf(ataque_def.carga_ventana_duracion, 0.001), 0.0, 1.0)
+	return clampf(t_carga / maxf(ataque_def.duracion_ventana_carga(), 0.001), 0.0, 1.0)
 
 
 # ------------------------------------------------ Compromiso del golpe ----
@@ -593,7 +595,7 @@ func al_golpear() -> void:
 	# Si el cuerpo alcanzó el contacto con la ventana de carga aún abierta
 	# (orden de _process/_physics_process), fija el máximo antes de dañar.
 	if cargando and ataque_def != null:
-		t_carga = ataque_def.carga_ventana_duracion
+		t_carga = ataque_def.duracion_ventana_carga()
 		cargando = false
 		multiplicador_forzado = ataque_def.multiplicador_carga(t_carga)
 	golpe_dado = true

@@ -209,7 +209,9 @@ var estela_activa := true
 ## golpe; durante la ventana la animación avanza ralentizada (no se congela).
 var usar_ventana_carga := false
 var carga_ventana_inicio := 0.0
-var carga_ventana_duracion := 0.0
+## Duración real derivada de `DefinicionAtaque.duracion_ventana_carga()`; la
+## fija el combate al empezar el golpe (no es un parámetro independiente).
+var duracion_ventana_carga := 0.0
 ## Multiplicador de la carga por ataque. El primer golpe puede arrancar antes.
 var carga_ataque := {
 	"attack": 0.5,
@@ -625,7 +627,7 @@ func _tiempo_impacto_ataque() -> float:
 			var a := maxf(float(d.get("carga", 0.0)), 0.0)
 			return _ventana_salida_t + a * (1.0 - _ventana_salida_u)
 		if _ventana_t_inicio > 0.0 or float(d.get("contacto", 0.0)) > 0.0:
-			return _ventana_t_inicio + maxf(carga_ventana_duracion, 0.001)
+			return _ventana_t_inicio + maxf(duracion_ventana_carga, 0.001)
 	return float(d.get("impacto", 0.0))
 
 
@@ -665,7 +667,7 @@ func _posicion_ataque(t: float) -> float:
 	if _ventana_carga_activa and explicito:
 		var a := maxf(carga, 0.0)
 		var k := maxf(curva_carga, 0.01)
-		var d_ventana := maxf(carga_ventana_duracion, 0.001)
+		var d_ventana := maxf(duracion_ventana_carga, 0.001)
 		var w := clampf(carga_ventana_inicio, 0.0, 1.0)
 		var t_win := _ventana_t_inicio
 		var f_entrada := contacto * pow(w, k)
@@ -733,7 +735,7 @@ func _empezar_reloj_ataque(nombre: String, origen := "") -> void:
 	if usar_ventana_carga and bool(_ataque_datos.get("explicito", false)):
 		var a := maxf(float(_ataque_datos.get("carga", 0.0)), 0.0)
 		_ventana_t_inicio = a * clampf(carga_ventana_inicio, 0.0, 1.0)
-		_ventana_carga_activa = a > 0.0 and carga_ventana_duracion > 0.0
+		_ventana_carga_activa = a > 0.0 and duracion_ventana_carga > 0.0
 	_usar_estela(nombre)
 	# La posición la marca el reloj cada frame (escala 0 + seek).
 	_ir(ArbolAnimacion.entrada_de(_nombre_animacion(nombre)), _mezcla(nombre, origen), 0.0, 0.0)
@@ -762,7 +764,7 @@ func soltar_carga_ataque(al_max := false) -> void:
 	if d.is_empty():
 		return
 	var a := maxf(float(d.get("carga", 0.0)), 0.0)
-	var d_ventana := maxf(carga_ventana_duracion, 0.001)
+	var d_ventana := maxf(duracion_ventana_carga, 0.001)
 	var t := _t_ataque
 	if t < _ventana_t_inicio:
 		# Soltó antes de entrar: el golpe sigue sin ventana de cámara lenta.

@@ -67,9 +67,11 @@ extends Resource
 ## Fracción de la preparación efectiva (0..1) donde empieza la ventana de
 ## cámara lenta. Sustituye al antiguo punto de congelación.
 @export_range(0.0, 1.0, 0.01) var carga_ventana_inicio := 0.85
-## Duración real en segundos de la ventana de cámara lenta y tiempo que tarda
-## el multiplicador de daño en pasar de 1× a `carga_dano_max`.
-@export_range(0.05, 5.0, 0.05) var carga_ventana_duracion := 1.2
+## Escala de velocidad de la animación dentro de la ventana de cámara lenta:
+## 1.0 = velocidad normal; valores menores = más lenta (0.1 = 10 % de velocidad,
+## 10× más lenta). La duración real de la ventana se deriva de esta escala:
+## `(anticipacion_efectiva - inicio) / carga_ventana_escala`.
+@export_range(0.01, 1.0, 0.01) var carga_ventana_escala := 0.1
 ## Multiplicador del daño máximo al completar la ventana (lineal desde 1×).
 @export_range(1.0, 5.0, 0.05) var carga_dano_max := 2.0
 ## Soltar antes de entrar en la ventana cancela el ataque (sin golpe). Si es
@@ -244,10 +246,19 @@ func inicio_ventana_carga() -> float:
 	return anticipacion_efectiva() * clampf(carga_ventana_inicio, 0.0, 1.0)
 
 
+## Duración real de la ventana de cámara lenta: el tramo de preparación que
+## queda desde el inicio de la ventana hasta el contacto se reproduce a
+## `carga_ventana_escala` (1.0 = velocidad normal; 0.1 = 10× más lenta).
+## Se protege contra escalas <= 0 usando el mínimo exportado (0.01).
+func duracion_ventana_carga() -> float:
+	var resto := maxf(anticipacion_efectiva() - inicio_ventana_carga(), 0.0)
+	return resto / maxf(carga_ventana_escala, 0.01)
+
+
 ## Multiplicador de daño para `t_carga` segundos dentro de la ventana: sube
-## linealmente de 1× a `carga_dano_max` en `carga_ventana_duracion`.
+## linealmente de 1× a `carga_dano_max` en `duracion_ventana_carga()`.
 func multiplicador_carga(t_carga: float) -> float:
-	var r := clampf(t_carga / maxf(carga_ventana_duracion, 0.001), 0.0, 1.0)
+	var r := clampf(t_carga / maxf(duracion_ventana_carga(), 0.001), 0.0, 1.0)
 	return lerpf(1.0, maxf(carga_dano_max, 1.0), r)
 
 
