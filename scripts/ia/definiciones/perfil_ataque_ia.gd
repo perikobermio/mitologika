@@ -71,7 +71,8 @@ extends Resource
 @export var telegrafia_color := Color(1.0, 0.9, 0.7)
 @export var telegrafia_sonido: AudioStream
 @export var interrumpible := true
-@export var hiperarmadura := false
+# La hiperarmadura vive en `DefinicionAtaque.hiperarmadura` (es del golpe, no
+# del perfil de selección).
 ## No se puede bloquear ni parar; se anuncia con más margen.
 @export var es_agarre := false
 ## Requiere línea de visión y (cuando exista el director) token de rango.

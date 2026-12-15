@@ -42,6 +42,10 @@ var _t_combate := 0.0
 var _ultima_pos := Vector2.INF
 ## Aviso de un solo uso para que `Enemigo` reinicie sus cooldowns al llegar.
 var _volvio_a_casa := false
+## Recursos por encuentro (8.4): huidas y curaciones que le quedan. Se recargan
+## al configurar (revivir) y al volver a casa.
+var huidas_restantes := 0
+var curas_restantes := 0
 
 
 ## Lee la ficha de IA del personaje y crea los componentes. Si no hay ficha,
@@ -83,6 +87,7 @@ func configurar(p: Personaje) -> void:
 	coordinacion.configurar(p, def_combate)
 	_t_combate = 0.0
 	_volvio_a_casa = false
+	recargar_recursos()
 	# Con ficha de IA el enemigo empieza patrullando. Sin ficha se queda en el
 	# cerebro antiguo para no cambiar el comportamiento de una ficha sin IA.
 	modos.modo = MaquinaModosIA.PATRULLA if definicion else MaquinaModosIA.LEGADO
@@ -137,7 +142,8 @@ func _detectar_teleporte() -> void:
 ## durar una persecución aunque el héroe no se aleje del hogar.
 func _acumular_combate(delta: float) -> void:
 	if modos.modo in [
-			MaquinaModosIA.COMBATE, MaquinaModosIA.INVESTIGAR, MaquinaModosIA.SOSPECHA]:
+			MaquinaModosIA.COMBATE, MaquinaModosIA.INVESTIGAR, MaquinaModosIA.SOSPECHA,
+			MaquinaModosIA.HUIR]:
 		_t_combate += maxf(delta, 0.0)
 	else:
 		_t_combate = 0.0
@@ -184,6 +190,13 @@ func _transicionar() -> void:
 	if modo != MaquinaModosIA.DORMIDO and _debe_volver():
 		_entrar_volver()
 		return
+	# La huida manda sobre la vista: ver al objetivo no la corta.
+	if modo == MaquinaModosIA.HUIR:
+		_seguir_huida()
+		return
+	if modo == MaquinaModosIA.COMBATE and _debe_huir():
+		_entrar_huida()
+		return
 
 	# Un objetivo muerto o liberado deja de ser válido.
 	if memoria.objetivo != null:
@@ -209,7 +222,7 @@ func _transicionar() -> void:
 		return
 	if modo == MaquinaModosIA.INVESTIGAR:
 		if memoria.presupuesto_busqueda <= 0.0:
-			_entrar_patrulla()
+			_terminar_investigacion()
 		return
 	if modo == MaquinaModosIA.SOSPECHA:
 		# Reacción humana: no se lanza a investigar en el mismo frame del ruido.
@@ -254,7 +267,8 @@ func _entrar_volver() -> void:
 ## reiniciar `cooldown_ataque` y el ritmo estático. No mueve al personaje.
 func _llegar_a_casa() -> void:
 	if def_movimiento.curar_al_volver and personaje:
-		personaje.estadisticas.curar_todo(false)
+		personaje.estadisticas.curar_todo(true)
+	recargar_recursos()
 	percepcion.consciencia = 0.0
 	memoria.olvidar()
 	memoria.terminar_busqueda()
@@ -291,6 +305,71 @@ func _entrar_investigar() -> void:
 	modos.cambiar(MaquinaModosIA.INVESTIGAR)
 
 
+## Fin de la búsqueda sin encontrar a nadie (objetivo muerto, desaparecido o
+## perdido). Si quedó lejos de su zona, vuelve a casa (y se cura allí si la
+## ficha lo permite); si no, retoma la patrulla en el sitio.
+func _terminar_investigacion() -> void:
+	var margen := def_movimiento.patrulla_radio + def_movimiento.radio_llegada * 2.0
+	if personaje and personaje.global_position.distance_to(hogar) > margen:
+		_entrar_volver()
+		return
+	_entrar_patrulla()
+
+
+# ---------------------------------------------------------------- Huida ----
+
+## Recarga huidas y curaciones del encuentro desde la ficha de combate.
+func recargar_recursos() -> void:
+	huidas_restantes = maxi(def_combate.huidas_max, 0) if def_combate else 0
+	curas_restantes = maxi(def_combate.curar_usos, 0) if def_combate else 0
+
+
+## Fracción de vida actual (0..1).
+func fraccion_vida() -> float:
+	if personaje == null or personaje.vida_max <= 0.0:
+		return 1.0
+	return clampf(personaje.vida / personaje.vida_max, 0.0, 1.0)
+
+
+## ¿Toca huir? Solo con `huir_salud` > 0, huidas disponibles, un objetivo vivo
+## y la vida por debajo del umbral. Un estático nunca huye.
+func _debe_huir() -> bool:
+	if def_combate == null or def_combate.huir_salud <= 0.0 or huidas_restantes <= 0:
+		return false
+	if personaje == null or bool(personaje.get("estatico")):
+		return false
+	if _esta_muerto(memoria.objetivo):
+		return false
+	return fraccion_vida() < def_combate.huir_salud
+
+
+func _entrar_huida() -> void:
+	huidas_restantes -= 1
+	if navegacion:
+		navegacion.reiniciar_atasco()
+	modos.cambiar(MaquinaModosIA.HUIR)
+
+
+## La huida siempre termina: al curarse por encima del umbral, al agotar
+## `huir_duracion` o si el objetivo muere/desaparece.
+func _seguir_huida() -> void:
+	if _esta_muerto(memoria.objetivo):
+		memoria.olvidar()
+		_entrar_investigar()
+		return
+	var curado := fraccion_vida() >= def_combate.huir_salud
+	if curado or modos.t_modo >= maxf(def_combate.huir_duracion, 0.0):
+		modos.cambiar(MaquinaModosIA.COMBATE)
+
+
+## Consume una curación (la ejecuta `Enemigo` tras `curar_tiempo` quieto).
+func consumir_cura() -> bool:
+	if curas_restantes <= 0:
+		return false
+	curas_restantes -= 1
+	return true
+
+
 func _entrar_patrulla() -> void:
 	# Al volver a patrullar se descarta el rastro investigado: si no, un
 	# `tiene_rastro` viejo haría que el enemigo reinvestigara esa posición
@@ -315,6 +394,9 @@ func recibir_dano(_cantidad: float, atacante: Node) -> void:
 	percepcion.consciencia = maxf(percepcion.consciencia, _def().aggro_por_dano)
 	memoria.objetivo = atacante
 	memoria.recordar((atacante as Node2D).global_position)
+	# Huyendo, un golpe no lo devuelve al combate: sigue alejándose.
+	if modos.modo == MaquinaModosIA.HUIR:
+		return
 	_t_combate = 0.0
 	if navegacion:
 		navegacion.reiniciar_atasco()
@@ -347,6 +429,37 @@ func recibir_alerta(pos: Vector2, objetivo: Node2D, fuerza: float, fuente: Node)
 		memoria.estimar(pos, "alerta")
 	if modos.modo != MaquinaModosIA.COMBATE:
 		modos.cambiar(MaquinaModosIA.SOSPECHA)
+
+
+## Llamada de refuerzos de un aliado que ha muerto en `pos` a manos de
+## `objetivo`. Quien no está ya peleando acude a investigar el sitio y hereda
+## al asesino (si la percepción lo permite); al verlo entra en combate. No
+## recibe la posición real del objetivo, solo el lugar de la muerte.
+func recibir_refuerzo(pos: Vector2, objetivo: Node2D, fuente: Node) -> void:
+	if personaje == null or modos == null or modos.modo == MaquinaModosIA.LEGADO:
+		return
+	if fuente == personaje or personaje.estados == null or personaje.estados.muerto:
+		return
+	if modos.modo in [MaquinaModosIA.COMBATE, MaquinaModosIA.HUIR]:
+		return
+	var def := _def()
+	percepcion.consciencia = maxf(percepcion.consciencia, def.alerta_umbral - 0.001)
+	if def.heredar_objetivo and is_instance_valid(objetivo) and not _esta_muerto(objetivo):
+		memoria.heredar(objetivo, pos, def.aggro_por_aliado)
+	else:
+		memoria.estimar(pos, "refuerzo")
+	memoria.iniciar_busqueda(def.memoria_segundos)
+	_t_combate = 0.0
+	modos.cambiar(MaquinaModosIA.INVESTIGAR)
+
+
+## Al morir: suelta el token y vacía la pila de intenciones. La percepción y
+## la memoria se quedan como estaban; el sparring las limpia al revivir.
+func al_morir() -> void:
+	if pila:
+		pila.limpiar()
+	if coordinacion:
+		coordinacion.liberar_token()
 
 
 ## Avisa a los enemigos dentro del radio con la última posición conocida.

@@ -517,7 +517,7 @@ func _al_recibir_dano(_cantidad: float) -> void:
 		# Bebiendo: sigue indefenso y bebiendo aunque reciba daño. Si muere,
 		# no llega a curarse.
 		pass
-	elif estados.accion == "block":
+	elif estados.accion == "block" or _resiste_golpe:
 		pass
 	else:
 		_reaccion_hurt(_hurt_direccion)

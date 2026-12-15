@@ -312,9 +312,9 @@ Así podrás mejorar los efectos, añadir nuevos ataques y cambiar su apariencia
 
 Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 
-**Último punto implementado: fases 5 (defensa y parry), 6 (esquiva) y 7 (target lock), más las fases IA 8.1 (percepción y memoria) y IA 8.2 (navegación y movimiento táctico), y los pasos 1–5 de IA 8.3 (compromiso del ataque, telegrafía, ventanas de parry, selector de ataque por utilidad y combos de Warrok con pila de intenciones).**
+**Último punto implementado: fases 5 (defensa y parry), 6 (esquiva) y 7 (target lock), más las fases IA 8.1 (percepción y memoria) y IA 8.2 (navegación y movimiento táctico), los pasos 1–5 de IA 8.3 (compromiso del ataque, telegrafía, ventanas de parry, selector de ataque por utilidad y combos de Warrok con pila de intenciones) y la fase IA 8.4 (reacciones al daño, poise, hiperarmadura por ataque, aturdimiento, muerte, huida y curación, pérdida de objetivo y refuerzos).**
 **Combo del héroe: `doble_tajo_y_salto` («Doble Tajo y Salto»), ya como entidad `DefinicionCombo`. El combo Ver. 1 se probó y se descartó; el tercer golpe exige una pulsación prolongada. La invocación vuelve al cast del pastor.**
-**Siguiente: fase IA 8.4 (reacciones, aturdimiento, muerte y huida); los repertorios por arquetipo esperan a que haya modelos nuevos.** Hechos los pasos 1 (compromiso del ataque), 2 (telegrafía: destello blanco/rojo sobre la cabeza y cámara lenta breve al arrancar la carga), 3 (ventanas de parry de 0,13–0,14 s, sin tinte azul), 4 (`SelectorAtaque` por utilidad con `CurvaRespuesta`/`PerfilAtaqueIA`, filtros duros y selección ponderada determinista) y 5 (`IntencionIA`/`PilaIntenciones`, `PerfilAtaqueIA.cadena`/`condiciones_continuar`, combos 1→2 y 1→2→3 de Warrok, reserva de token durante el combo y cortes por daño/muerte/interrupción). La fase 4.3 queda cerrada: sin cancelación libre; el segundo golpe corta su recuperación solo para encadenar el tercero y el buffer valida la entrada.
+**Siguiente: fase IA 8.5 (coordinación de grupos: director, roles, anillos cerca/lejos, oleadas); los repertorios por arquetipo esperan a que haya modelos nuevos.** IA 8.4 hecha con todo desactivado por defecto (sin poise, sin huida ni curación, sin refuerzos, sin reacciones nuevas); la hiperarmadura es un booleano de cada `DefinicionAtaque`. Hechos los pasos 1 (compromiso del ataque), 2 (telegrafía: destello blanco/rojo sobre la cabeza y cámara lenta breve al arrancar la carga), 3 (ventanas de parry de 0,13–0,14 s, sin tinte azul), 4 (`SelectorAtaque` por utilidad con `CurvaRespuesta`/`PerfilAtaqueIA`, filtros duros y selección ponderada determinista) y 5 (`IntencionIA`/`PilaIntenciones`, `PerfilAtaqueIA.cadena`/`condiciones_continuar`, combos 1→2 y 1→2→3 de Warrok, reserva de token durante el combo y cortes por daño/muerte/interrupción). La fase 4.3 queda cerrada: sin cancelación libre; el segundo golpe corta su recuperación solo para encadenar el tercero y el buffer valida la entrada.
 
 | Fase | Punto | Estado |
 |---|---|---|
@@ -343,7 +343,7 @@ Seguimiento de `roadmap_combate_soulslike_isometrico.pdf`, punto a punto.
 | 5. Defensa y parry | 5.1–5.5 | ✅ direccional, persistente, parry y stamina |
 | 6. Esquiva | 6.1–6.5 | ✅ dirección, i-frames y stamina |
 | 7. Target Lock | 7.1–7.6 | ✅ fijado, cambio, stick derecho y cámara |
-| 8. IA enemiga | 8.1–8.6 | en curso (IA 8.1 ✅; IA 8.2 ✅; IA 8.3 paso 1 compromiso ✅; paso 2 telegrafía ✅; paso 3 ventanas de parry ✅; paso 4 selector por utilidad ✅; paso 5 combos de Warrok ✅; siguiente: 8.4 reacciones/muerte/huida y repertorios cuando haya modelos) |
+| 8. IA enemiga | 8.1–8.6 | en curso (IA 8.1 ✅; IA 8.2 ✅; IA 8.3 paso 1 compromiso ✅; paso 2 telegrafía ✅; paso 3 ventanas de parry ✅; paso 4 selector por utilidad ✅; paso 5 combos de Warrok ✅; IA 8.4 reacciones/poise/muerte/huida/refuerzos ✅; siguiente: 8.5 grupos y repertorios cuando haya modelos) |
 
 En las fases 3 a 8 parte del comportamiento ya existía antes del roadmap (combo de tres golpes, parry, voltereta, fijado, IA básica). Cada punto se revisará y se marcará al llegar a él. La fase 3 se revisó punto por punto y se corrigieron los defectos de la sección «Fase 3».
 
@@ -1098,8 +1098,50 @@ selección de ataques con utilidad y la telegrafía son de 8.3.
   reserva durante todo el combo y se libera al terminar, cortar, morir o ser
   interrumpido; el cooldown global/propio se renueva al cerrar el combo y el de
   ficha se fija una vez al conjunto. Test: `tests/ia_combos_enemigos.gd`.
-- **Siguiente:** fase 8.4 (reacciones, aturdimiento, muerte y huida);
-  repertorios por arquetipo cuando haya modelos nuevos.
+
+### Fase IA 8.4 — Reacciones, aturdimiento, muerte y huida ✅
+
+Decisiones del usuario: por defecto los enemigos no tienen poise, ni huyen ni
+se curan; la hiperarmadura es un booleano de cada ataque. Todo lo nuevo está
+apagado por defecto y Warrok no cambia de comportamiento.
+
+- **Hiperarmadura:** `DefinicionAtaque.hiperarmadura`. `Personaje.recibir_golpe`
+  pregunta `_resiste_interrupcion()`: con hiperarmadura el daño entra pero no
+  hay `hurt` ni cancelación (héroe y enemigos). Se quitó el campo sin uso de
+  `PerfilAtaqueIA`.
+- **Poise** (`DefinicionCombateIA.poise`, 0 = sin poise): los golpes suman sin
+  interrumpir; al llegar al umbral la postura se rompe y aturde
+  `poise_aturdimiento`; se vacía tras `poise_reinicio` s sin golpes.
+- **Reacción al daño:** `reaccion_contraatacar/bloquear/retroceder` (más la
+  esquiva existente `esquivar_tras_golpe`), un sorteo por golpe, con
+  `reaccion_dano_retardo` y caducidad. Contraatacar ignora el cooldown pero
+  respeta el turno de grupo.
+- **Aturdimiento:** el aturdido (parry o postura) suelta el turno de ataque
+  (`CoordinacionGrupoIA._disponible`), olvida reacciones y guardia.
+- **Muerte:** `_al_morir_ia()` corta el combo, suelta token y reserva, vacía la
+  pila, emite `murio` y pide refuerzos; vale también para el sparring, que al
+  revivir recarga todo.
+- **Huida y curación:** modo `HUIR` (`huir_salud`, `huir_distancia`,
+  `huir_duracion`, `huidas_max`, `curar_usos`, `curar_cantidad`,
+  `curar_distancia`, `curar_tiempo`). Se cura quieto con destello verde (sin
+  clip) solo a `curar_distancia` o más; la huida acaba al curarse o al agotar
+  el tiempo, y un golpe no la corta.
+- **Pérdida de objetivo:** al acabar la investigación lejos de casa entra en
+  `VOLVER` (y se cura al llegar); cerca de casa, patrulla.
+- **Refuerzos:** `pedir_refuerzos` / `radio_refuerzos`: los aliados acuden a
+  investigar el sitio de la muerte y heredan al asesino.
+- **Tests:** `ia_poise` (ampliado), `ia_hiperarmadura`, `ia_reaccion_dano`,
+  `ia_aturdimiento`, `ia_muerte`, `ia_revivir`, `ia_huida`, `ia_refuerzos`,
+  `ia_perdida_objetivo`.
+- **Arena (escena inicial del juego):** `run/main_scene` apunta a
+  `scenes/arena.tscn`. Su Warrok usa fichas propias (`definiciones/warrok_arena.tres`
+  e `ia/warrok_arena.tres`) con todo lo de 8.4 activado: poise 45 (aturde
+  1,5 s), reacciones rodar 0,4 / contraatacar 0,2 / bloquear 0,15 / retroceder
+  0,15, patada con hiperarmadura, huye por debajo del 30 % de vida con 2
+  curaciones del 35 % y pide refuerzos. La ficha común `warrok` sigue con todo
+  apagado. Tests: `arena` (actualizado) y `arena_ia`.
+- **Siguiente:** fase 8.5 (coordinación de grupos); repertorios por arquetipo
+  cuando haya modelos nuevos.
 
 El mundo sigue siendo 2D (`CharacterBody2D`, colisiones 2D, Y-sort) con el cuerpo 3D renderizado en un SubViewport; el roadmap habla de `CharacterBody3D`/`Area3D`, pero se mantiene el mundo 2D para no romper escenarios ni colisiones. Las hitbox/hurtbox se resuelven por datos en lugar de con Area.
 

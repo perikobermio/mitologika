@@ -220,6 +220,10 @@ func _recalcular() -> void:
 		# pueden atacar (la cobertura angular sigue activa).
 		_tiene_token = true
 		return
+	# Aturdido o huyendo no puede atacar: no ocupa turno y el cupo pasa a otro.
+	if not _disponible(personaje):
+		_tiene_token = false
+		return
 	var clave := _clave_reserva_actual()
 	var reservados: Array = _reservados_validos(clave) if clave != "" else []
 	var mi_id := personaje.get_instance_id() if personaje else 0
@@ -237,6 +241,8 @@ func _recalcular() -> void:
 		if miembro == null or not is_instance_valid(miembro):
 			continue
 		if reservados.has(miembro.get_instance_id()):
+			continue
+		if not _disponible(miembro):
 			continue
 		candidatos.append(miembro)
 	var n_libres := candidatos.size()
@@ -294,6 +300,20 @@ static func _reservados_validos(clave: String) -> Array:
 	else:
 		_reservas[clave] = validos
 	return validos
+
+
+## ¿Puede optar al turno de ataque? Vivo, sin aturdir y sin huir.
+func _disponible(nodo: Node) -> bool:
+	if _esta_muerto(nodo):
+		return false
+	var estados = nodo.get("estados")
+	if estados != null and estados.aturdido > 0.0:
+		return false
+	var cerebro = nodo.get("cerebro")
+	if cerebro != null and cerebro.modos != null \
+			and cerebro.modos.modo == MaquinaModosIA.HUIR:
+		return false
+	return true
 
 
 func _esta_muerto(nodo: Node) -> bool:

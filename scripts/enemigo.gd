@@ -79,6 +79,25 @@ var _t_invulnerable := 0.0
 var _t_reaccion_esquiva := -1.0
 var _cooldown_esquiva := 0.0
 var _esquiva_tras_golpe_pendiente := false
+## Reacción al daño pendiente (8.4): "contraatacar", "bloquear", "retroceder" o
+## "" (nada). Rodar usa `_esquiva_tras_golpe_pendiente`. Se ejecuta al quedar
+## libre tras `reaccion_dano_retardo` y caduca a los `reaccion_dano_caducidad`.
+var _reaccion_pendiente := ""
+var _t_reaccion_dano := 0.0
+var _t_caducidad_reaccion := 0.0
+## Retroceso de reacción en curso (s restantes).
+var _t_retroceso := 0.0
+## Poise: daño acumulado sin interrumpir y reloj hasta vaciarlo.
+var _poise_acumulado := 0.0
+var _t_poise := 0.0
+## El último golpe recibido no interrumpió (hiperarmadura o poise) y el que
+## rompió la postura (aturde tras el daño).
+var _ultimo_resistido := false
+var _postura_rota := false
+## Curación durante la huida: segundos quieto acumulados.
+var _t_curacion := 0.0
+## Último atacante que le quitó vida (para los refuerzos al morir).
+var _ultimo_atacante: Node2D
 ## RNG propio de las decisiones de combate (variedad de ataques, cooldown,
 ## retardo y bloqueo). Se siembra con la semilla de la ficha para que los
 ## tests sean deterministas e independiente del RNG de patrulla.
@@ -273,6 +292,10 @@ func _physics_process(delta: float) -> void:
 	# La guardia de la IA se cuenta siempre, también mientras el personaje está
 	# ejecutando la acción `block` (en ese tramo no se llama a `_combatir`).
 	_actualizar_bloqueo_ia(delta)
+	if _t_poise > 0.0:
+		_t_poise = maxf(_t_poise - delta, 0.0)
+		if _t_poise <= 0.0:
+			_poise_acumulado = 0.0
 	if cerebro and not estados.muerto:
 		cerebro.actualizar(delta)
 	super._physics_process(delta)
@@ -309,6 +332,7 @@ func _actualizar_control(delta: float) -> void:
 		_t_reaccion_esquiva = -1.0
 		_cooldown_esquiva = 0.0
 		_esquiva_tras_golpe_pendiente = false
+		_limpiar_reacciones()
 		_descartar_plan_combo("volver", false)
 		_cooldowns_ataque.clear()
 		_en_apertura = true
@@ -338,6 +362,8 @@ func _actualizar_control(delta: float) -> void:
 			_investigar(delta)
 		MaquinaModosIA.COMBATE:
 			_combatir(delta)
+		MaquinaModosIA.HUIR:
+			_huir(delta)
 		_:
 			_control_legado(delta)
 
@@ -425,6 +451,13 @@ func _combatir(delta: float) -> void:
 		# recibir un golpe), decide con retardo y cooldown. La ejecuta
 		# `ControladorDefensa` con i-frames y desplazamiento corto.
 		if _decidir_esquiva(delta, objetivo):
+			return
+		# Reacción al daño pendiente (bloquear, retroceder o contraatacar).
+		if _atender_reaccion_dano(delta):
+			return
+		if _t_retroceso > 0.0 and not estatico:
+			_t_retroceso = maxf(_t_retroceso - delta, 0.0)
+			_retroceder(destino, delta)
 			return
 		# Sin token, se coloca en su slot angular alrededor del objetivo en
 		# lugar de amontonarse o atacar a la vez. Con un solo enemigo siempre
@@ -1272,7 +1305,7 @@ func _control_estatico() -> void:
 ## acción ya los resuelve `Personaje.recibir_golpe()`; aquí solo queda el caso
 ## neutral, así que no hay doble reacción ni doble muerte.
 func _al_recibir_dano(_cantidad: float) -> void:
-	if sparring and vida > 0.0 and estados.accion == "":
+	if sparring and vida > 0.0 and estados.accion == "" and not _resiste_golpe:
 		_reaccion_hurt()
 
 
@@ -1496,11 +1529,19 @@ func recibir_golpe(cantidad: float, atacante: Node = null,
 	if _t_invulnerable > 0.0:
 		return
 	var vida_antes := vida
+	_ultimo_resistido = false
+	_postura_rota = false
 	super.recibir_golpe(cantidad, atacante, ataque)
+	var danado := vida < vida_antes
+	if danado and atacante is Node2D and is_instance_valid(atacante):
+		_ultimo_atacante = atacante
 	if vida <= 0.0:
 		_interrumpir_combo("muerte")
-	elif vida < vida_antes:
+	elif danado and not _ultimo_resistido:
 		_interrumpir_combo("dano")
+	if danado:
+		# Un golpe corta la curación en curso de la huida.
+		_t_curacion = 0.0
 	_parpadear()
 	# Recibir daño confirma al atacante como objetivo y avisa a los aliados.
 	# También en el sparring estático: la IA decide el modo y el personaje sigue
@@ -1508,12 +1549,14 @@ func recibir_golpe(cantidad: float, atacante: Node = null,
 	if cerebro:
 		cerebro.recibir_dano(cantidad, atacante)
 	var d := _def_combate()
-	if d != null and not estatico and vida > 0.0 and vida < vida_antes:
+	if d != null and not estatico and vida > 0.0 and danado:
 		_t_invulnerable = maxf(d.invulnerabilidad_post_golpe, 0.0)
-		if d.esquivar_tras_golpe > 0.0 \
-				and _rng_combate.randf() < d.esquivar_tras_golpe:
-			_esquiva_tras_golpe_pendiente = true
-			_t_reaccion_esquiva = maxf(d.reaccion_esquiva, 0.0)
+		# Con hiperarmadura o poise aguantando no hay reacción: sigue a lo suyo.
+		if not _ultimo_resistido and not _postura_rota:
+			_elegir_reaccion_dano(d)
+	# Postura rota: aturdido tras el parpadeo (el tinte amarillo manda).
+	if _postura_rota and vida > 0.0 and d != null:
+		aturdir(maxf(d.poise_aturdimiento, 0.0))
 	if vida <= 0.0:
 		if sparring:
 			_morir_sparring()
@@ -1544,6 +1587,8 @@ func _al_revivir() -> void:
 	_t_reaccion_esquiva = -1.0
 	_cooldown_esquiva = 0.0
 	_esquiva_tras_golpe_pendiente = false
+	_limpiar_reacciones()
+	_ultimo_atacante = null
 	_ultimo_ataque = 0
 	_cooldowns_ataque.clear()
 	_en_apertura = true
@@ -1586,6 +1631,9 @@ func _parpadear() -> void:
 func aturdir(tiempo: float) -> void:
 	super.aturdir(tiempo)
 	_interrumpir_combo("aturdir")
+	# Aturdido no reacciona ni se cubre: pierde lo que tuviera pendiente.
+	_limpiar_reacciones()
+	_bloqueando = false
 	mostrar_hud()
 	if _tw_flash and _tw_flash.is_valid():
 		_tw_flash.kill()
@@ -1594,11 +1642,51 @@ func aturdir(tiempo: float) -> void:
 	_tw_flash.tween_property(animacion.visual, "modulate", Color.WHITE, maxf(tiempo, 0.45))
 
 
+## Muerte del sparring: igual que la del enemigo para la IA (suelta token,
+## vacía intenciones, avisa y pide refuerzos), pero revive al cabo de un rato.
+func _morir_sparring() -> void:
+	if estados.muerto or estados.reviviendo:
+		return
+	_al_morir_ia()
+	super._morir_sparring()
+
+
+## Parte común de la muerte para la IA: corta el combo y suelta su token,
+## vacía la pila, olvida reacciones, emite `murio` (el futuro director de 8.5
+## lo escuchará) y, si el arquetipo lo permite, llama a los refuerzos.
+func _al_morir_ia() -> void:
+	_interrumpir_combo("muerte")
+	_limpiar_reacciones()
+	_bloqueando = false
+	if cerebro:
+		cerebro.al_morir()
+	murio.emit()
+	_pedir_refuerzos()
+
+
+func _pedir_refuerzos() -> void:
+	var d := _def_combate()
+	if d == null or not d.pedir_refuerzos or not is_inside_tree():
+		return
+	var asesino: Node2D = _ultimo_atacante if is_instance_valid(_ultimo_atacante) else null
+	var grupo := "enemigos"
+	if definicion and definicion.grupo_propio != "":
+		grupo = definicion.grupo_propio
+	for e in get_tree().get_nodes_in_group(grupo):
+		if e == self or not (e is Node2D) or not is_instance_valid(e):
+			continue
+		if global_position.distance_to((e as Node2D).global_position) > d.radio_refuerzos:
+			continue
+		var c = e.get("cerebro")
+		if c != null and c.has_method("recibir_refuerzo"):
+			c.recibir_refuerzo(global_position, asesino, self)
+
+
 func _morir() -> void:
 	if _muerto_enemigo:
 		return
 	_muerto_enemigo = true
-	_interrumpir_combo("muerte")
+	_al_morir_ia()
 	estados.morir()
 	animacion.poner("die")
 	_desactivar_pies(true)
@@ -1615,6 +1703,182 @@ func _morir() -> void:
 	await tw.finished
 	if is_instance_valid(self):
 		queue_free()
+
+
+# --------------------------------------------------- Reacciones (8.4) ----
+
+## Hiperarmadura del golpe en curso o poise del arquetipo. Con poise, cada
+## golpe suma su daño; mientras no llegue a `poise` el golpe no interrumpe.
+## Al llegar, la postura se rompe: el golpe sí interrumpe y aturde.
+func _resiste_interrupcion(cantidad: float) -> bool:
+	if super(cantidad):
+		_ultimo_resistido = true
+		return true
+	var d := _def_combate()
+	if d == null or d.poise <= 0.0:
+		return false
+	_t_poise = maxf(d.poise_reinicio, 0.0)
+	_poise_acumulado += maxf(cantidad, 0.0)
+	if _poise_acumulado >= d.poise:
+		_poise_acumulado = 0.0
+		_postura_rota = true
+		return false
+	_ultimo_resistido = true
+	return true
+
+
+## Poise acumulado (depuración y tests).
+func poise_acumulado() -> float:
+	return _poise_acumulado
+
+
+## Reacción pendiente (depuración y tests).
+func reaccion_pendiente() -> String:
+	if _esquiva_tras_golpe_pendiente:
+		return "rodar"
+	return _reaccion_pendiente
+
+
+## Sortea la reacción a un golpe con las probabilidades de la ficha. Rodar va
+## primero para conservar la secuencia del RNG de `esquivar_tras_golpe`.
+func _elegir_reaccion_dano(d: DefinicionCombateIA) -> void:
+	_reaccion_pendiente = ""
+	var p_rodar := clampf(d.esquivar_tras_golpe, 0.0, 1.0)
+	var opciones := [
+		["contraatacar", clampf(d.reaccion_contraatacar, 0.0, 1.0)],
+		["bloquear", clampf(d.reaccion_bloquear, 0.0, 1.0)],
+		["retroceder", clampf(d.reaccion_retroceder, 0.0, 1.0)],
+	]
+	var total := p_rodar
+	for o in opciones:
+		total += float(o[1])
+	if total <= 0.0:
+		return
+	var r := _rng_combate.randf()
+	if r < p_rodar:
+		_esquiva_tras_golpe_pendiente = true
+		_t_reaccion_esquiva = maxf(d.reaccion_esquiva, 0.0)
+		return
+	r -= p_rodar
+	for o in opciones:
+		if r < float(o[1]):
+			_reaccion_pendiente = String(o[0])
+			_t_reaccion_dano = maxf(d.reaccion_dano_retardo, 0.0)
+			_t_caducidad_reaccion = maxf(d.reaccion_dano_caducidad, 0.05)
+			return
+		r -= float(o[1])
+
+
+## Ejecuta la reacción pendiente cuando toca. Devuelve true si ocupa el frame.
+## Contraatacar respeta el token de grupo: sin token espera hasta caducar.
+func _atender_reaccion_dano(delta: float) -> bool:
+	if _reaccion_pendiente == "":
+		return false
+	_t_caducidad_reaccion -= delta
+	if _t_caducidad_reaccion <= 0.0 or estatico:
+		_reaccion_pendiente = ""
+		return false
+	if _t_reaccion_dano > 0.0:
+		_t_reaccion_dano = maxf(_t_reaccion_dano - delta, 0.0)
+		if _t_reaccion_dano > 0.0:
+			return false
+	var d := _def_combate()
+	match _reaccion_pendiente:
+		"bloquear":
+			_reaccion_pendiente = ""
+			if animacion.puede("block") and estados.puede("block"):
+				return _empezar_bloqueo()
+		"retroceder":
+			_reaccion_pendiente = ""
+			_t_retroceso = maxf(d.reaccion_retroceso_duracion, 0.0) if d else 0.6
+		"contraatacar":
+			if cerebro.coordinacion and not cerebro.coordinacion.tiene_token():
+				return false
+			_reaccion_pendiente = ""
+			# Sin esperar al cooldown ni al retardo: el bloque de ataque de
+			# `_combatir` lo lanza en este mismo frame si hay golpe válido.
+			_cooldown = 0.0
+			_retardo_ataque = 0.0
+		_:
+			_reaccion_pendiente = ""
+	return false
+
+
+## Anda hacia atrás alejándose del objetivo sin dejar de mirarlo.
+func _retroceder(objetivo_pos: Vector2, _delta: float) -> void:
+	var dir := -movimiento.direccion_hacia(objetivo_pos)
+	if dir.length() < 0.01:
+		_quieto()
+		return
+	dir = dir.normalized()
+	if cerebro and cerebro.navegacion:
+		dir = cerebro.navegacion.evitar(dir)
+	movimiento.mover(dir, false)
+	_mirar_hacia(objetivo_pos)
+	_entrada_animacion = dir
+	estados.poner_locomocion(movimiento.locomocion())
+
+
+func _limpiar_reacciones() -> void:
+	_reaccion_pendiente = ""
+	_t_reaccion_dano = 0.0
+	_t_caducidad_reaccion = 0.0
+	_t_retroceso = 0.0
+	_esquiva_tras_golpe_pendiente = false
+	_t_reaccion_esquiva = -1.0
+	_poise_acumulado = 0.0
+	_t_poise = 0.0
+	_t_curacion = 0.0
+
+
+# ------------------------------------------------------------- Huida (8.4) ----
+
+## Modo HUIR: se aleja del objetivo corriendo hasta `huir_distancia`. Si le
+## quedan curaciones y está a salvo (a `curar_distancia` o más), se queda quieto
+## `curar_tiempo` y recupera `curar_cantidad`. El cerebro cierra la huida.
+func _huir(delta: float) -> void:
+	var d := _def_combate()
+	var obj := cerebro.memoria.objetivo
+	if estatico or d == null or _esta_muerto(obj):
+		_quieto()
+		return
+	var ve: bool = cerebro.percepcion.visto and cerebro.percepcion.objetivo == obj
+	var pos_obj := (obj as Node2D).global_position if ve else cerebro.memoria.ultima_pos
+	var dist := global_position.distance_to(pos_obj)
+	# A salvo = lejos del objetivo (o de su última posición si no lo ve): no
+	# basta con perderlo de vista, que al darse la vuelta pasa enseguida.
+	if cerebro.curas_restantes > 0 and vida < vida_max \
+			and dist >= d.curar_distancia:
+		_quieto()
+		if ve:
+			_mirar_hacia(pos_obj)
+		_t_curacion += delta
+		if _t_curacion >= maxf(d.curar_tiempo, 0.0):
+			_t_curacion = 0.0
+			if cerebro.consumir_cura():
+				_curar(d.curar_cantidad * vida_max)
+		return
+	_t_curacion = 0.0
+	if dist >= d.huir_distancia:
+		_quieto()
+		if ve:
+			_mirar_hacia(pos_obj)
+		return
+	var lejos := pos_obj.direction_to(global_position)
+	if lejos.length() < 0.01:
+		lejos = Vector2.RIGHT
+	_mover_hacia(global_position + lejos * 120.0, true, delta)
+
+
+## Recupera vida con un destello verde (sin clip propio: no hay animación de
+## curación en los modelos).
+func _curar(cantidad: float) -> void:
+	_ps = minf(vida + maxf(cantidad, 0.0), vida_max)
+	if _tw_flash and _tw_flash.is_valid():
+		_tw_flash.kill()
+	animacion.visual.modulate = Color(0.45, 1.0, 0.5, 1.0)
+	_tw_flash = create_tween()
+	_tw_flash.tween_property(animacion.visual, "modulate", Color.WHITE, 0.5)
 
 
 # ----------------------------------------------------------------- HUD ----

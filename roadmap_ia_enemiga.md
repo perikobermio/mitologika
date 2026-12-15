@@ -1314,8 +1314,8 @@ telegrafía, cooldown y compromiso.
 > 4. Selector por utilidad ✅
 > 5. Combos de Warrok ✅
 >
-> Siguiente: repertorios por arquetipo cuando haya modelos nuevos y, en
-> paralelo, la fase 8.4 (reacciones, aturdimiento, muerte y huida).
+> Siguiente: repertorios por arquetipo cuando haya modelos nuevos. La fase
+> 8.4 (reacciones, aturdimiento, muerte y huida) ya está hecha.
 
 **Tareas**
 
@@ -1374,6 +1374,20 @@ telegrafía, cooldown y compromiso.
 ### Fase IA 8.4 — Reacciones, aturdimiento, muerte y huida (`8.5`)
 
 **Objetivo:** que el enemigo reaccione al combate y tenga un final legible.
+
+> **Implementado (fase IA 8.4 ✅):** todo apagado por defecto, por decisión
+> del usuario (sin poise, sin huida ni curación, sin refuerzos, sin
+> reacciones nuevas). La hiperarmadura es un booleano de cada ataque
+> (`DefinicionAtaque.hiperarmadura`), válido para el héroe y los enemigos.
+> Parámetros en `DefinicionCombateIA`: grupos «Reacción al daño», «Poise»,
+> «Huida y curación» y «Refuerzos». Modo nuevo `MaquinaModosIA.HUIR`. El
+> aturdido o el que huye no opta al turno de ataque; al morir se suelta token
+> y reserva, se vacía la pila, se emite `murio` y se piden refuerzos si la
+> ficha lo permite. La curación no tiene clip (destello verde) y solo ocurre a
+> `curar_distancia` o más del objetivo o de su última posición conocida. Al
+> acabar una búsqueda lejos de casa entra en `VOLVER`. Tests: `ia_poise`,
+> `ia_hiperarmadura`, `ia_reaccion_dano`, `ia_aturdimiento`, `ia_muerte`,
+> `ia_revivir`, `ia_huida`, `ia_refuerzos`, `ia_perdida_objetivo`.
 
 > **Implementado ya (antistunlock y esquiva):** `invulnerabilidad_post_golpe`
 > abre una ventana corta (0,25–0,4 s) tras cada impacto real; el segundo golpe

@@ -303,6 +303,9 @@ var _hurt_direccion := 0.0
 ## Hubo un atacante con posición válida en el último golpe: permite elegir la
 ## muerte direccional. Si muere por otra causa, usa la muerte base.
 var _golpe_con_direccion := false
+## El golpe que se está recibiendo no interrumpe (hiperarmadura o poise): lo
+## leen las reacciones al daño para no reproducir `hurt`.
+var _resiste_golpe := false
 
 
 func _ready() -> void:
@@ -733,7 +736,7 @@ func _al_recibir_dano(_cantidad: float) -> void:
 		else:
 			_morir()
 		return
-	if estados.accion == "block":
+	if estados.accion == "block" or _resiste_golpe:
 		return
 	if estados.accion == "pocima":
 		estadisticas.cancelar_pocima()
@@ -834,16 +837,29 @@ func recibir_golpe(cantidad: float, atacante: Node = null,
 			direccion = wrapf(ControladorMovimiento.angulo_de(v) - movimiento.mira, -PI, PI)
 			_golpe_con_direccion = true
 	_hurt_direccion = direccion
+	# Hiperarmadura del golpe en curso (o poise del enemigo): el daño entra,
+	# pero la acción no se corta ni hay `hurt`.
+	_resiste_golpe = estados.accion != "block" and _resiste_interrupcion(cantidad)
 	# El primer golpe que impacta corta la acción que el rival tuviera en curso:
 	# ataque, magia, parry o poción (salvo el bloqueo, que absorbe). La poción
 	# del héroe se decide en su _al_recibir_dano.
-	if estados.accion != "block":
+	if estados.accion != "block" and not _resiste_golpe:
 		_cancelar_acciones(false)
 	estadisticas.recibir_dano(defensa.amortiguar(cantidad, atacante))
 	# Si el cerebro no reaccionó al daño (p. ej. el enemigo, que no tiene
 	# reacción propia), corta igualmente la acción comprometida.
-	if estados.accion in ["attack", "recuperacion", "magia", "cast", "parry", "roll"]:
+	if not _resiste_golpe \
+			and estados.accion in ["attack", "recuperacion", "magia", "cast", "parry", "roll"]:
 		_reaccion_hurt(direccion)
+	_resiste_golpe = false
+
+
+## ¿Este golpe recibido no interrumpe la acción? Por defecto, solo la
+## hiperarmadura del ataque en curso (`DefinicionAtaque.hiperarmadura`). El
+## enemigo añade el poise.
+func _resiste_interrupcion(_cantidad: float) -> bool:
+	return estados.accion == "attack" and combate.ataque_def != null \
+		and combate.ataque_def.hiperarmadura
 
 
 ## Deja al personaje aturdido y sin control durante `tiempo` segundos.

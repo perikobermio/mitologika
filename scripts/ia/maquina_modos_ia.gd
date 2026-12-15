@@ -15,6 +15,9 @@ const COMBATE := "combate"
 ## Vuelta a casa por leash, atasco o presupuesto de tiempo. Desde 8.2 tiene
 ## movimiento y recuperación reales; 8.1 lo dejó como placeholder.
 const VOLVER := "volver"
+## Huida por poca vida (8.4): se aleja del objetivo, se cura si puede y vuelve
+## al combate al curarse o al agotar `huir_duracion`.
+const HUIR := "huir"
 ## Compatibilidad con el cerebro antiguo.
 const LEGADO := "legado"
 

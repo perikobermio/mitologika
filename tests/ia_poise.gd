@@ -34,6 +34,7 @@ func _initialize() -> void:
 		"Warrok declara su ventana de protección")
 
 	await _probar_ventana()
+	await _probar_poise()
 	_finalizar()
 
 
@@ -73,6 +74,55 @@ func _probar_ventana() -> void:
 	_check(is_equal_approx(float(enemigo.vida), vida1 - 10.0),
 		"pasada la ventana el daño vuelve (%.1f)" % (vida1 - float(enemigo.vida)))
 	_check(accion_hurt, "la protección mantuvo una sola reacción hurt")
+
+
+## Fase 8.4: poise. Por defecto 0 (cada golpe reacciona como siempre). Con
+## poise, los golpes suman sin interrumpir y al llegar al umbral la postura se
+## rompe: el enemigo queda aturdido y el acumulado vuelve a 0. Sin golpes
+## durante `poise_reinicio`, el acumulado se vacía.
+func _probar_poise() -> void:
+	_check(is_zero_approx(DefinicionCombateIA.new().poise),
+		"por defecto los enemigos no tienen poise")
+	_check(is_zero_approx(combate.poise), "Warrok no declara poise")
+	var poise0 := combate.poise
+	combate.poise = 25.0
+	combate.poise_aturdimiento = 1.2
+	combate.poise_reinicio = 3.0
+	enemigo.estados.forzar("")
+	enemigo.estados.aturdido = 0.0
+	enemigo.vida = enemigo.vida_max
+
+	enemigo.set("_t_invulnerable", 0.0)
+	enemigo.call("recibir_golpe", 10.0, heroe)
+	_check(enemigo.estados.accion != "hurt",
+		"con poise el primer golpe no interrumpe (%s)" % enemigo.estados.accion)
+	_check(is_equal_approx(float(enemigo.call("poise_acumulado")), 10.0),
+		"el golpe suma 10 al poise")
+
+	# Golpe absorbido en pleno ataque: el ataque sigue.
+	enemigo.set("_t_invulnerable", 0.0)
+	var ok: bool = enemigo.combate.empezar_ataque_def(enemigo.combate.ataque_por_indice(1), 1)
+	enemigo.call("recibir_golpe", 10.0, heroe)
+	_check(ok and enemigo.estados.accion == "attack",
+		"un golpe bajo el umbral no corta el ataque (%s)" % enemigo.estados.accion)
+
+	enemigo.set("_t_invulnerable", 0.0)
+	enemigo.call("recibir_golpe", 10.0, heroe)
+	_check(enemigo.estados.aturdido > 0.0 and enemigo.estados.accion == "aturdido",
+		"al superar el poise la postura se rompe y queda aturdido")
+	_check(is_zero_approx(float(enemigo.call("poise_acumulado"))),
+		"romper la postura vacía el acumulado")
+
+	# Reinicio por tiempo.
+	enemigo.estados.aturdido = 0.0
+	enemigo.estados.forzar("")
+	enemigo.set("_t_invulnerable", 0.0)
+	enemigo.call("recibir_golpe", 5.0, heroe)
+	enemigo.set("_t_poise", 0.05)
+	await _esperar(0.15)
+	_check(is_zero_approx(float(enemigo.call("poise_acumulado"))),
+		"sin golpes durante poise_reinicio el acumulado se vacía")
+	combate.poise = poise0
 
 
 func _esperar(segundos: float) -> void:

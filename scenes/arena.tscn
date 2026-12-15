@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://c46nu7afi4k5l" path="res://assets/scenes/arena/columna.png" id="3"]
 [ext_resource type="PackedScene" uid="uid://vf6mkohyspac" path="res://scenes/abade.tscn" id="4"]
 [ext_resource type="PackedScene" uid="uid://ctkmp12ledxhq" path="res://scenes/warrok.tscn" id="5_7ft05"]
+[ext_resource type="Resource" path="res://definiciones/warrok_arena.tres" id="6_arena"]
 
 [sub_resource type="RectangleShape2D" id="rect_670_8204_24_0"]
 size = Vector2(670.82, 24)
@@ -64,6 +65,7 @@ offset = Vector2(-52, -140)
 
 [node name="Warrok" parent="Mundo" unique_id=393256748 instance=ExtResource("5_7ft05")]
 position = Vector2(780, 374)
+definicion = ExtResource("6_arena")
 walk_speed = 140.0
 velocidad_anim_caminar = 0.7
 

@@ -92,6 +92,10 @@ extends Resource
 @export var giro_seguimiento := -1.0
 ## Giro total máximo del seguimiento (grados). -1 = el de la ficha de IA.
 @export var giro_seguimiento_max := -1.0
+## Hiperarmadura: mientras dura el golpe, recibir daño no lo interrumpe (sin
+## `hurt` ni cancelación). El daño entra igual y la muerte también; el parry
+## sí aturde al atacante.
+@export var hiperarmadura := false
 
 @export_group("Telegrafía")
 ## Destello sobre la cabeza del atacante al cargar el golpe (solo enemigos).

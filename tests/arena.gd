@@ -1,7 +1,10 @@
 extends SceneTree
-## Arena de práctica: comprueba que la escena generada es un recinto cerrado
-## con 4 columnas, Abade y Warrok móvil en extremos opuestos despejados, y que
-## la cámara calcula sus límites desde el Fondo liso de 1344x756.
+## Arena de práctica (escena inicial del juego): comprueba que es un recinto
+## cerrado con 4 columnas, Abade y Warrok móvil (sparring: revive) separados y
+## despejados, que la cámara calcula sus límites desde el Fondo liso de
+## 1344x756 y que esta Warrok usa su ficha `warrok_arena` con todo lo de la
+## fase IA 8.4 activado (poise, reacciones, hiperarmadura en la patada, huida,
+## curación y refuerzos), sin tocar la ficha común `warrok`.
 
 var _fallos := 0
 
@@ -47,7 +50,10 @@ func _initialize() -> void:
 	var dir_inicial: int = mov.dir if mov != null else -1
 	_comprobar("Warrok es el enemigo móvil con IA",
 		warrok.get("estatico") == false and warrok.get("atacar") == true
-		and warrok.get("sparring") == false)
+		and warrok.cerebro != null and not warrok.cerebro.usando_legado())
+	_comprobar("es la escena inicial del juego",
+		ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/arena.tscn")
+	_comprobar_ficha_8_4(warrok)
 	_comprobar("Warrok mira al Abade al arrancar", dir_inicial == 6,
 		"dir=%d (esperado 6, oeste)" % dir_inicial)
 	# Congelar el movimiento para medir las posiciones de partida tal cual.
@@ -86,7 +92,7 @@ func _initialize() -> void:
 	await process_frame
 
 	var dist := abade.global_position.distance_to(warrok.global_position)
-	_comprobar("extremos opuestos con distancia de combate", dist >= 600.0,
+	_comprobar("separados a distancia de combate", dist >= 250.0,
 		"distancia=%.1f" % dist)
 	_comprobar("pies de Abade y Warrok despejados de muros y columnas",
 		_pies_libres(abade) and _pies_libres(warrok))
@@ -100,6 +106,35 @@ func _initialize() -> void:
 	await process_frame
 	print("arena: fallos=%d" % _fallos)
 	quit(1 if _fallos > 0 else 0)
+
+
+func _comprobar_ficha_8_4(warrok: Node2D) -> void:
+	var def: DefinicionPersonaje = warrok.get("definicion")
+	_comprobar("Warrok usa la ficha de la arena",
+		def != null and def.resource_path == "res://definiciones/warrok_arena.tres")
+	var c: DefinicionCombateIA = warrok.cerebro.def_combate
+	_comprobar("IA de la arena: warrok_arena", warrok.cerebro.definicion.id == "warrok_arena")
+	_comprobar("poise activo", c.poise > 0.0, "poise=%.0f" % c.poise)
+	_comprobar("reacciones al daño activas",
+		c.reaccion_contraatacar > 0.0 and c.reaccion_bloquear > 0.0
+		and c.reaccion_retroceder > 0.0 and c.esquivar_tras_golpe > 0.0)
+	var suma := c.esquivar_tras_golpe + c.reaccion_contraatacar \
+		+ c.reaccion_bloquear + c.reaccion_retroceder
+	_comprobar("las reacciones suman como mucho 1", suma <= 1.0, "suma=%.2f" % suma)
+	_comprobar("huye y se cura", c.huir_salud > 0.0 and c.curar_usos > 0)
+	_comprobar("pide refuerzos", c.pedir_refuerzos)
+	var patada: DefinicionAtaque = warrok.combate.ataque_por_indice(3)
+	_comprobar("la patada tiene hiperarmadura", patada != null and patada.hiperarmadura)
+	_comprobar("zarpazo y puñetazo sin hiperarmadura",
+		not warrok.combate.ataque_por_indice(1).hiperarmadura
+		and not warrok.combate.ataque_por_indice(2).hiperarmadura)
+	# La ficha común sigue con todo apagado.
+	var comun: DefinicionPersonaje = load("res://definiciones/warrok.tres")
+	var cc: DefinicionCombateIA = comun.ia.combate
+	_comprobar("la ficha común de Warrok no cambia",
+		is_zero_approx(cc.poise) and is_zero_approx(cc.huir_salud)
+		and cc.curar_usos == 0 and not cc.pedir_refuerzos
+		and not comun.combos[0].ataques[2].hiperarmadura)
 
 
 func _pies_libres(nodo: Node2D) -> bool:

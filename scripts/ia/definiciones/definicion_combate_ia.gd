@@ -124,3 +124,57 @@ extends Resource
 @export_range(2, 12, 1) var slots_grupo := 6
 ## Segundos entre relevos del token de ataque. 0 = siempre los primeros.
 @export var tiempo_token := 3.0
+
+@export_group("Reacción al daño")
+## Probabilidades (0..1) de cada reacción tras recibir un golpe que quita vida.
+## Se sortea una sola vez por golpe; lo que no suma hasta 1 es «nada». Rodar
+## usa `esquivar_tras_golpe` (grupo «Esquiva reactiva»). La reacción se ejecuta
+## al quedar libre de `hurt`, tras `reaccion_dano_retardo`, y caduca si no puede
+## salir en `reaccion_dano_caducidad` segundos.
+@export_range(0.0, 1.0, 0.05) var reaccion_contraatacar := 0.0
+@export_range(0.0, 1.0, 0.05) var reaccion_bloquear := 0.0
+@export_range(0.0, 1.0, 0.05) var reaccion_retroceder := 0.0
+## Retardo antes de reaccionar (s): evita reflejos perfectos.
+@export var reaccion_dano_retardo := 0.15
+## Segundos que la reacción pendiente sigue siendo válida.
+@export var reaccion_dano_caducidad := 1.0
+## Duración del retroceso de reacción (s), andando hacia atrás sin perder la
+## mirada del objetivo.
+@export var reaccion_retroceso_duracion := 0.6
+
+@export_group("Poise")
+## Aguante de postura. 0 = sin poise (por defecto): cada golpe reacciona como
+## siempre. Con poise, los golpes acumulan su daño sin interrumpir; al llegar a
+## `poise` la postura se rompe y el enemigo queda aturdido `poise_aturdimiento`.
+@export var poise := 0.0
+## Segundos aturdido al romper la postura.
+@export var poise_aturdimiento := 1.5
+## Segundos sin recibir golpes tras los que el poise acumulado se vacía.
+@export var poise_reinicio := 3.0
+
+@export_group("Huida y curación")
+## Fracción de vida (0..1) por debajo de la cual huye. 0 = nunca huye (por
+## defecto).
+@export_range(0.0, 1.0, 0.05) var huir_salud := 0.0
+## Distancia (px) que intenta poner entre él y el objetivo.
+@export var huir_distancia := 300.0
+## Duración máxima de la huida (s): pasada, vuelve al combate sí o sí.
+@export var huir_duracion := 6.0
+## Huidas permitidas por encuentro (se recargan al revivir o volver a casa).
+@export var huidas_max := 1
+## Curaciones disponibles por encuentro. 0 = no se cura (por defecto).
+@export var curar_usos := 0
+## Vida recuperada por curación, como fracción de la vida máxima.
+@export_range(0.0, 1.0, 0.05) var curar_cantidad := 0.4
+## Solo se cura si el objetivo (o su última posición conocida) está al menos a
+## esta distancia (px).
+@export var curar_distancia := 240.0
+## Segundos quieto que tarda en curarse; un golpe lo corta.
+@export var curar_tiempo := 1.0
+
+@export_group("Refuerzos")
+## Al morir, llama a los aliados cercanos: acuden a investigar el sitio y
+## heredan al asesino como objetivo. Apagado por defecto.
+@export var pedir_refuerzos := false
+## Radio (px) en el que se oye la llamada de refuerzos.
+@export var radio_refuerzos := 600.0
