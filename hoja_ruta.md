@@ -367,6 +367,7 @@ Estados: ✅ hecho · 🟡 parcial · ❌ falta · — referencia (no se impleme
 - Paso rápido (2026-12-16): con enemigo fijado, un toque corto del stick izquierdo o de un cursor (sale del reposo < 0,25, pasa de 0,7 y vuelve antes de 0,15 s; `DetectorToque`) lanza un dash de 70 px en 0,18 s sin dejar de mirar al enemigo, con 0,10 s de recuperación, i-frames de 0,03 a 0,15 s y 15 de stamina. Sin animación propia: el cuerpo marcha hacia ese lado y deja imágenes fantasma (`scripts/efectos/imagen_fantasma.gd`). Datos en `DefinicionEsquiva` (`definiciones/esquivas/artzai/paso_rapido.tres`, repertorio `DefinicionPersonaje.esquivas`), estado `paso` en la máquina de estados y filas en F3. Tests en `tests/esquiva/`.
 - Ataque tras esquiva (2026-12-16): X durante el paso rápido se guarda y, al acabar el dash, corta la recuperación y lanza la estocada tras paso (`ataque_tras_paso.tres`, clip `estocada`): preparación 0,25 s, impacto 0,10 s, recuperación 0,45 s, daño 24, avance 60 px y 10 de stamina. Pulsar X hasta `DefinicionEsquiva.ventana_ataque` (0,25 s) después del dash también la lanza; pasada la ventana sale el ligero. Va hacia el enemigo fijado. Entrada `ENTRADAS_ATAQUE.atacar.tras_esquiva`. Test `esquiva/ataque_tras_paso.gd`.
 - Casilla `DefinicionAtaque.habilitado` (2026-12-16): un ataque desactivado no sale nunca y su botón pasa a la siguiente opción (sin carrera o sin tras esquiva, X da el ligero; sin cargado, círculo lanza el pesado al pulsar). También como fila «activado (0/1)» en F3. Test `combate/ataques_habilitados.gd`.
+- Voltereta recuperada (2026-12-16), con el mismo toque que el paso rápido según el contexto (como Bloodborne): sin enemigo fijado rueda hacia el toque; con él, hacia delante rueda y a los lados o atrás da el paso rápido. `voltereta.tres`: clip `roll` ajustado a su duración (0,45 s + 0,13 s = 0,58 s), 90 px, i-frames 0,05–0,40 s, 25 de stamina, sin fantasmas. `DefinicionEsquiva` gana `animacion`, `habilitado` y el contexto (`sin_fijado`, `con_fijado`, `angulo_delante`); `Jugador.ESQUIVAS_TOQUE` las elige por orden. X tras la voltereta también lanza la estocada. Test `esquiva/voltereta.gd`.
 
 La columna «Estado inicial» describe `main`; en esta rama, todo lo del héroe parte de ❌ y cada acción vuelve a entrar al llegar a su punto.
 
@@ -406,7 +407,7 @@ Se editan en el inspector (se guardan en el `.tres`) o en vivo con el panel F3 (
 | 3.3 | Input buffer | ✅ 0,18 s, una sola acción guardada | |
 | 3.4 | Animation cancelling | ❌ sin cancelación (decisión de la fase 4.3); el PDF pide cancelar con esquiva al final de la recuperación | |
 | 4.1 | I-frames con ventana | 🟡 invulnerable toda la voltereta | ✅ paso rápido con ventana 0,03–0,15 s por datos |
-| 4.2 | Tipos de esquiva / peso del equipo | ❌ solo voltereta | 🟡 paso rápido (`DefinicionEsquiva`); falta el peso del equipo |
+| 4.2 | Tipos de esquiva / peso del equipo | ❌ solo voltereta | 🟡 paso rápido y voltereta (`DefinicionEsquiva`, elegidas por contexto); falta el peso del equipo |
 | 4.3 | Dirección de la esquiva | 🟡 con dirección, sí; sin dirección mantiene la mirada (el PDF pide hacia atrás) | ✅ la del toque, mirando al enemigo fijado |
 | 4.4 | Esquiva perfecta | ❌ | |
 | 5.1 | Bloqueo (absorción y estabilidad) | 🟡 reducción y coste fijos del defensor, no según el impacto | |

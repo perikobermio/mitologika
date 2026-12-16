@@ -55,9 +55,12 @@ const ENTRADAS_ATAQUE := {
 }
 ## Segundos mantenidos para que una entrada con `mantener` pase a cargar.
 const UMBRAL_CARGA := 0.2
-## Esquiva que lanza un toque corto del stick izquierdo o de los cursores
-## (id de `DefinicionPersonaje.esquivas`).
-const ESQUIVA_TOQUE := "paso_rapido"
+## Esquivas que puede lanzar un toque corto del stick izquierdo o de los
+## cursores (ids de `DefinicionPersonaje.esquivas`), en orden de preferencia.
+## Sale la primera activada cuyo contexto encaja (`DefinicionEsquiva.aplica`):
+## con fijado, paso rápido a los lados y atrás, voltereta hacia delante; sin
+## fijado, voltereta. El detector del toque usa los ajustes de la primera.
+const ESQUIVAS_TOQUE := ["paso_rapido", "voltereta"]
 ## Movimiento del mando: solo el stick izquierdo.
 const MANDO_MOVIMIENTO := {
 	"mando_izquierda": [JOY_AXIS_LEFT_X, -1.0],
@@ -142,6 +145,7 @@ const FASES_AVANCE := [
 ]
 ## Parámetros de cada esquiva que se editan desde el panel.
 const FASES_ESQUIVA := [
+	{"clave": "habilitado", "nombre": "activada (0/1)", "paso": 1.0, "min": 0.0, "max": 1.0, "unidad": "", "dec": 0},
 	{"clave": "distancia", "nombre": "distancia", "paso": 5.0, "min": 0.0, "max": 400.0, "unidad": "px", "dec": 0},
 	{"clave": "duracion", "nombre": "dash", "paso": 0.01, "min": 0.03, "max": 1.0, "unidad": "s"},
 	{"clave": "recuperacion", "nombre": "recuperación", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
@@ -259,7 +263,7 @@ func _actualizar_control(delta: float) -> void:
 		animacion.detener_reposo()
 		return
 	if _toque != Vector2.ZERO \
-			and defensa.empezar_paso(definicion.esquiva_por_id(ESQUIVA_TOQUE), _toque):
+			and defensa.empezar_paso(_elegir_esquiva(_toque), _toque):
 		_reiniciar_reposo()
 		animacion.detener_reposo()
 		return
@@ -371,7 +375,12 @@ func _lanzar_tras_esquiva() -> bool:
 ## todos los frames, también durante otras acciones, para que un gesto hecho a
 ## medias no dispare la esquiva después; solo se usa estando libre.
 func _leer_toques(delta: float) -> void:
-	var def := definicion.esquiva_por_id(ESQUIVA_TOQUE) if definicion else null
+	var def: DefinicionEsquiva = null
+	if definicion:
+		for id in ESQUIVAS_TOQUE:
+			def = definicion.esquiva_por_id(id)
+			if def != null:
+				break
 	if def == null:
 		return
 	for d in [_toque_stick, _toque_cursores]:
@@ -379,6 +388,23 @@ func _leer_toques(delta: float) -> void:
 	var stick := _toque_stick.actualizar(_leer_stick_izquierdo(), delta)
 	var cursores := _toque_cursores.actualizar(_leer_cursores(), delta)
 	_toque = stick if stick != Vector2.ZERO else cursores
+
+
+## Esquiva para un toque en `direccion` según el contexto: con enemigo fijado
+## importa si el toque va hacia él (delante) o no.
+func _elegir_esquiva(direccion: Vector2) -> DefinicionEsquiva:
+	if definicion == null:
+		return null
+	var fijado: bool = objetivo.fijado and objetivo.objetivo != null
+	var rel := 0.0
+	if fijado:
+		rel = ControladorMovimiento.angulo_de(direccion) \
+			- movimiento.angulo_hacia(objetivo.objetivo.global_position)
+	for id in ESQUIVAS_TOQUE:
+		var e := definicion.esquiva_por_id(id)
+		if e != null and e.aplica(fijado, rel):
+			return e
+	return null
 
 
 ## Stick izquierdo crudo (el mando más desviado).

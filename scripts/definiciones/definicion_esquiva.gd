@@ -1,10 +1,13 @@
 class_name DefinicionEsquiva
 extends Resource
-## Una esquiva por datos (punto 4 de «combate souls.pdf»). Hoy, el paso rápido
-## del héroe: con un enemigo fijado, un toque corto del stick (o de los
-## cursores) lanza un dash corto en esa dirección sin dejar de mirar al rival.
-## No usa animación propia: el cuerpo sigue con su clip de marcha y deja
-## imágenes fantasma (`scripts/efectos/imagen_fantasma.gd`).
+## Una esquiva por datos (punto 4 de «combate souls.pdf»). Las lanza un toque
+## corto del stick izquierdo (o de los cursores); cuál sale depende del
+## contexto (`sin_fijado`, `con_fijado`), como en Bloodborne:
+##  - paso rápido: con enemigo fijado, a los lados y hacia atrás. Sin
+##    animación propia: el cuerpo marcha hacia ese lado y deja imágenes
+##    fantasma (`scripts/efectos/imagen_fantasma.gd`).
+##  - voltereta: sin enemigo fijado (cualquier dirección) y, con él, hacia
+##    delante. Reproduce su clip (`animacion`) ajustado a su duración.
 ##
 ## Para añadir otra esquiva: crear su .tres en `definiciones/esquivas/<personaje>/`
 ## y meterla en `DefinicionPersonaje.esquivas`.
@@ -12,6 +15,12 @@ extends Resource
 @export_group("Identidad")
 @export var id := "paso_rapido"
 @export var nombre := ""
+## Casilla para activar o desactivar la esquiva.
+@export var habilitado := true
+## Clip propio (nombre lógico, p. ej. `roll`). Vacío = sin animación: el
+## cuerpo sigue con su marcha. Con clip, se reproduce entero en
+## `duracion_total()` y el personaje mira hacia donde esquiva (sin fijado).
+@export var animacion := ""
 
 @export_group("Activación (toque)")
 ## Magnitud del stick por debajo de la cual se considera en reposo.
@@ -20,8 +29,13 @@ extends Resource
 @export_range(0.1, 1.0, 0.01) var umbral_toque := 0.7
 ## Segundos máximos entre salir del reposo y volver a él para ser un toque.
 @export_range(0.03, 0.6, 0.01) var ventana_toque := 0.15
-## Solo con un enemigo fijado.
-@export var solo_fijado := true
+## ¿Sale sin enemigo fijado?
+@export var sin_fijado := false
+## Con enemigo fijado: nunca, en todas las direcciones, solo hacia delante
+## (hacia el enemigo) o en todas salvo hacia delante.
+@export_enum("nunca", "todas", "delante", "salvo_delante") var con_fijado := 3
+## Medio ángulo (grados) del cono «hacia delante» respecto al enemigo.
+@export_range(0.0, 90.0, 1.0) var angulo_delante := 45.0
 
 @export_group("Movimiento")
 ## Distancia (px sobre el suelo) del dash, escalada por la profundidad.
@@ -62,6 +76,24 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var fantasma_opacidad := 0.5
 @export var fantasma_color := Color(0.65, 0.8, 1.0)
 @export_group("")
+
+
+## ¿Sale en este contexto? `rel` es el ángulo (radianes) entre la dirección
+## del toque y la del enemigo fijado (0 = hacia él).
+func aplica(fijado: bool, rel: float) -> bool:
+	if not habilitado:
+		return false
+	if not fijado:
+		return sin_fijado
+	var delante := absf(wrapf(rel, -PI, PI)) <= deg_to_rad(angulo_delante)
+	match con_fijado:
+		1:
+			return true
+		2:
+			return delante
+		3:
+			return not delante
+	return false
 
 
 ## Duración total de la esquiva (dash + recuperación).

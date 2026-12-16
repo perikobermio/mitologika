@@ -405,13 +405,11 @@ var t_paso := 0.0
 var _t_fantasma := 0.0
 
 
-## ¿Puede arrancar esta esquiva ahora? Libre, con stamina y, si la ficha lo
-## pide, con un enemigo fijado.
+## ¿Puede arrancar esta esquiva ahora? Activada, libre y con stamina. El
+## contexto (fijado, dirección) lo decide quien la elige (`DefinicionEsquiva.aplica`).
 func puede_paso(def: DefinicionEsquiva) -> bool:
 	var p = personaje
-	if def == null or not p.estados.puede_actuar():
-		return false
-	if def.solo_fijado and not p.objetivo.fijado:
+	if def == null or not def.habilitado or not p.estados.puede_actuar():
 		return false
 	return p.estadisticas.tiene_stamina(def.coste_stamina)
 
@@ -429,8 +427,32 @@ func empezar_paso(def: DefinicionEsquiva, direccion: Vector2) -> bool:
 	paso_direccion = direccion.normalized()
 	t_paso = 0.0
 	_t_fantasma = 0.0
+	if _con_clip():
+		# Sin objetivo, el cuerpo rueda hacia donde esquiva; con objetivo la
+		# mirada sigue en el enemigo.
+		if not p._mirada_fija():
+			p.movimiento.encarar(ControladorMovimiento.angulo_de(paso_direccion))
+		_ajustar_clip(def)
+		p.animacion.poner(def.animacion, true)
 	_dejar_fantasma()
 	return true
+
+
+## ¿La esquiva en curso reproduce su propio clip?
+func _con_clip() -> bool:
+	return paso_def != null and paso_def.animacion != "" \
+		and personaje.animacion.puede(paso_def.animacion)
+
+
+## Ajusta la velocidad del clip para que dure lo que la esquiva.
+func _ajustar_clip(def: DefinicionEsquiva) -> void:
+	var cuerpo = personaje.animacion.cuerpo
+	if cuerpo == null or def.duracion_total() <= 0.0:
+		return
+	var vel := float(cuerpo.velocidades.get(def.animacion, 1.0))
+	var natural: float = personaje.animacion.duracion(def.animacion) * vel
+	if natural > 0.0:
+		cuerpo.velocidades[def.animacion] = natural / def.duracion_total()
 
 
 ## Frame del paso: avanza su tramo del recorrido (perfil de la ficha) y, tras
@@ -454,7 +476,8 @@ func seguir_paso() -> void:
 			if _t_fantasma >= paso_def.fantasma_intervalo:
 				_t_fantasma -= paso_def.fantasma_intervalo
 				_dejar_fantasma()
-	p.estados.poner_locomocion(p.movimiento.locomocion())
+	if not _con_clip():
+		p.estados.poner_locomocion(p.movimiento.locomocion())
 	if t_paso >= paso_def.duracion_total():
 		cancelar_paso()
 		p.estados.accion = ""

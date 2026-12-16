@@ -42,11 +42,14 @@ func _initialize() -> void:
 	var defensa = heroe.get("defensa")
 	var estados = heroe.get("estados")
 
-	# --- Sin enemigo fijado: nada.
+	# --- Sin enemigo fijado no hay paso rápido (sale la voltereta).
 	await _toque_stick(Vector2.UP)
 	await physics_frame
-	_check(estados.accion != "paso", "sin enemigo fijado no hay paso rápido")
-	await create_timer(0.3).timeout
+	_check(defensa.paso_def == null or defensa.paso_def.id != "paso_rapido",
+		"sin enemigo fijado no hay paso rápido")
+	await create_timer(1.0).timeout
+	heroe.global_position = Vector2(500, 420)
+	mov.encarar(PI * 0.5)
 
 	heroe.call("_fijar", enemigo)
 	await create_timer(0.3).timeout

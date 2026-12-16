@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DefinicionEsquiva" format=3]
+
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_esquiva.gd" id="1_esquiva"]
+
+[resource]
+script = ExtResource("1_esquiva")
+id = "voltereta"
+nombre = "Voltereta"
+animacion = "roll"
+sin_fijado = true
+con_fijado = 2
+distancia = 90.0
+duracion = 0.45
+curva = 1.5
+recuperacion = 0.13
+invulnerable_inicio = 0.05
+invulnerable_fin = 0.4
+coste_stamina = 25.0
+fantasmas = false

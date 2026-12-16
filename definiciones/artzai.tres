@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scripts/definiciones/definicion_esquiva.gd" id="13_esq_script"]
 [ext_resource type="Resource" path="res://definiciones/ataques/artzai/ataque_tras_paso.tres" id="15_tras_paso"]
 [ext_resource type="Resource" path="res://definiciones/esquivas/artzai/paso_rapido.tres" id="14_paso"]
+[ext_resource type="Resource" path="res://definiciones/esquivas/artzai/voltereta.tres" id="16_voltereta"]
 
 [sub_resource type="Resource" id="Resource_m2qhj"]
 script = ExtResource("4_65kqm")
@@ -126,5 +127,5 @@ movimiento = SubResource("Resource_t25dc")
 cuerpo = SubResource("Resource_m2qhj")
 zona_cuerpo = SubResource("Resource_dd0mo")
 ataques = Array[ExtResource("1_qcat1")]([ExtResource("9_ligero"), ExtResource("10_pesado"), ExtResource("11_cargado"), ExtResource("12_carrera"), ExtResource("15_tras_paso")])
-esquivas = Array[ExtResource("13_esq_script")]([ExtResource("14_paso")])
+esquivas = Array[ExtResource("13_esq_script")]([ExtResource("14_paso"), ExtResource("16_voltereta")])
 magias = [SubResource("Resource_a5dys")]
