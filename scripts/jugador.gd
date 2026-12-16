@@ -43,11 +43,14 @@ const MANDO_EJES := {
 ## cada acción de entrada. Un ataque nuevo se añade con una línea aquí:
 ## - `toque`: el ataque de una pulsación. Sin `mantener` sale al pulsar.
 ## - `carrera`: el ataque que sale al pulsar mientras se corre (R2).
+## - `tras_esquiva`: el que sale al pulsar durante la esquiva o en su
+##   `DefinicionEsquiva.ventana_ataque` tras el dash. Manda sobre los demás.
 ## - `mantener`: ataque cargado de esa misma entrada. Con él, el `toque` sale
 ##   al soltar antes de `UMBRAL_CARGA`; si se mantiene más, arranca el cargado
 ##   (que carga mientras siga pulsado).
 const ENTRADAS_ATAQUE := {
-	"atacar": {"toque": "ataque_ligero", "carrera": "ataque_carrera"},
+	"atacar": {"toque": "ataque_ligero", "carrera": "ataque_carrera",
+		"tras_esquiva": "ataque_tras_paso"},
 	"ataque_pesado": {"toque": "ataque_pesado", "mantener": "ataque_cargado"},
 }
 ## Segundos mantenidos para que una entrada con `mantener` pase a cargar.
@@ -68,6 +71,12 @@ const ZONA_MUERTA_STICK := 0.2
 var _toque_stick := DetectorToque.new()
 var _toque_cursores := DetectorToque.new()
 var _toque := Vector2.ZERO
+## Ataque tras esquiva: la última esquiva (mientras su ventana siga abierta),
+## segundos desde que acabó su dash (negativo durante el dash) y la entrada
+## pulsada durante ella, guardada hasta poder lanzarla.
+var _esquiva_reciente: DefinicionEsquiva
+var _t_tras_dash := 0.0
+var _entrada_tras_esquiva := ""
 ## Entrada con ataque cargado pulsada y aún sin decidir (toque o carga), y
 ## segundos que lleva pulsada. "" = ninguna.
 var _entrada_pendiente := ""
@@ -112,6 +121,7 @@ const AJUSTES := [
 ]
 ## Fases de cada ataque que se editan desde el panel (campo de DefinicionAtaque).
 const FASES_ATAQUE := [
+	{"clave": "habilitado", "nombre": "activado (0/1)", "paso": 1.0, "max": 1.0, "unidad": "", "dec": 0},
 	{"clave": "anticipacion", "nombre": "preparación", "paso": 0.01, "max": 3.0, "unidad": "s"},
 	{"clave": "activo", "nombre": "impacto", "paso": 0.01, "max": 3.0, "unidad": "s"},
 	{"clave": "recuperacion", "nombre": "recuperación", "paso": 0.01, "max": 3.0, "unidad": "s"},
@@ -140,6 +150,7 @@ const FASES_ESQUIVA := [
 	{"clave": "coste_stamina", "nombre": "stamina", "paso": 1.0, "min": 0.0, "max": 100.0, "unidad": "", "dec": 0},
 	{"clave": "ventana_toque", "nombre": "ventana del toque", "paso": 0.01, "min": 0.03, "max": 0.6, "unidad": "s"},
 	{"clave": "umbral_toque", "nombre": "umbral del toque", "paso": 0.05, "min": 0.1, "max": 1.0, "unidad": ""},
+	{"clave": "ventana_ataque", "nombre": "ventana ataque tras esquiva", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
 ]
 ## Fotogramas por segundo de referencia para la columna de frame data.
 const FPS_REFERENCIA := 60.0
@@ -168,6 +179,7 @@ func _configurar_control() -> void:
 
 func _physics_process(delta: float) -> void:
 	_leer_toques(delta)
+	_seguir_tras_esquiva(delta)
 	if not estados.muerto and Input.is_action_just_pressed("fijar"):
 		objetivo.alternar()
 	if not estados.muerto and Input.is_action_just_pressed("fijar_siguiente"):
@@ -242,6 +254,10 @@ func _fijar(enemigo: Node2D) -> void:
 ## Personaje libre: lanza el ataque de la entrada pulsada; si no, anda. Sin
 ## buffer todavía (punto 3.3): una pulsación durante el ataque se pierde.
 func _actualizar_control(delta: float) -> void:
+	if _lanzar_tras_esquiva():
+		_reiniciar_reposo()
+		animacion.detener_reposo()
+		return
 	if _toque != Vector2.ZERO \
 			and defensa.empezar_paso(definicion.esquiva_por_id(ESQUIVA_TOQUE), _toque):
 		_reiniciar_reposo()
@@ -267,6 +283,10 @@ func _leer_ataques(delta: float) -> bool:
 	if _entrada_pendiente != "":
 		var datos: Dictionary = ENTRADAS_ATAQUE[_entrada_pendiente]
 		var entrada := _entrada_pendiente
+		if _variante(datos, "mantener") == "":
+			# El cargado se desactivó mientras se decidía: sale el toque.
+			_entrada_pendiente = ""
+			return combate.empezar_ataque_id(_variante(datos, "toque"))
 		if not Input.is_action_pressed(entrada):
 			_entrada_pendiente = ""
 			return combate.empezar_ataque_id(datos.get("toque", ""))
@@ -280,16 +300,71 @@ func _leer_ataques(delta: float) -> bool:
 		if not Input.is_action_just_pressed(entrada):
 			continue
 		var datos: Dictionary = ENTRADAS_ATAQUE[entrada]
-		if datos.has("carrera") and _en_carrera():
+		if _variante(datos, "tras_esquiva") != "" and _en_ventana_tras_esquiva():
+			_esquiva_reciente = null
+			if combate.empezar_ataque_id(datos.tras_esquiva):
+				return true
+		if _variante(datos, "carrera") != "" and _en_carrera():
 			if combate.empezar_ataque_id(datos.carrera):
 				return true
-		if datos.has("mantener"):
+		if _variante(datos, "mantener") != "":
 			_entrada_pendiente = entrada
 			_t_entrada = 0.0
 			return false
-		if combate.empezar_ataque_id(datos.get("toque", "")):
+		if combate.empezar_ataque_id(_variante(datos, "toque")):
 			return true
 	return false
+
+
+## Id del ataque de `clave` (toque, mantener, carrera, tras_esquiva) de una
+## entrada, o "" si no tiene, no existe o está desactivado (`habilitado`).
+func _variante(datos: Dictionary, clave: String) -> String:
+	var id: String = datos.get(clave, "")
+	if id == "" or definicion == null:
+		return ""
+	var a := definicion.ataque_por_id(id)
+	return id if a != null and a.habilitado else ""
+
+
+## Ventana del ataque tras esquiva. Durante la esquiva guarda la entrada
+## pulsada; al acabar el dash, si la ficha lo permite, corta la recuperación
+## y lanza el ataque. Tras la esquiva cuenta el tiempo hasta cerrar la ventana.
+func _seguir_tras_esquiva(delta: float) -> void:
+	if estados.accion == "paso" and defensa.paso_def != null:
+		_esquiva_reciente = defensa.paso_def
+		_t_tras_dash = defensa.t_paso - defensa.paso_def.duracion
+		for entrada in ENTRADAS_ATAQUE:
+			if _variante(ENTRADAS_ATAQUE[entrada], "tras_esquiva") != "" \
+					and Input.is_action_just_pressed(entrada):
+				_entrada_tras_esquiva = entrada
+		if _entrada_tras_esquiva != "" and _t_tras_dash >= 0.0 \
+				and _esquiva_reciente.ataque_cancela_recuperacion:
+			defensa.cancelar_paso()
+			estados.accion = ""
+			_lanzar_tras_esquiva()
+		return
+	if _esquiva_reciente == null:
+		_entrada_tras_esquiva = ""
+		return
+	_t_tras_dash += delta
+	if not _en_ventana_tras_esquiva():
+		_esquiva_reciente = null
+		_entrada_tras_esquiva = ""
+
+
+## ¿Atacar ahora lanzaría la variante tras esquiva?
+func _en_ventana_tras_esquiva() -> bool:
+	return _esquiva_reciente != null and _t_tras_dash <= _esquiva_reciente.ventana_ataque
+
+
+## Lanza el ataque tras esquiva guardado (pulsado durante la esquiva).
+func _lanzar_tras_esquiva() -> bool:
+	if _entrada_tras_esquiva == "" or not estados.libre():
+		return false
+	var id: String = ENTRADAS_ATAQUE[_entrada_tras_esquiva].get("tras_esquiva", "")
+	_entrada_tras_esquiva = ""
+	_esquiva_reciente = null
+	return combate.empezar_ataque_id(id)
 
 
 ## Toques cortos del stick izquierdo y de los cursores (paso rápido). Se leen
@@ -556,7 +631,10 @@ func _valor_fila(fila: Dictionary) -> float:
 func _poner_fila(fila: Dictionary, valor: float) -> void:
 	var a = fila.get("ataque")
 	if a is Resource:
-		a.set(fila.clave, valor)
+		if fila.clave == "habilitado":
+			a.set(fila.clave, valor >= 0.5)
+		else:
+			a.set(fila.clave, valor)
 		return
 	match fila.clave:
 		"andar":
@@ -575,7 +653,7 @@ func _tabla_ataques() -> String:
 		var imp := a.activo_efectivo()
 		var rec := a.recuperacion_efectiva()
 		t += "%-16s %-12s %5.2f s  %5.2f s  %5.2f s  %5.2f s\n" % [
-			a.id, a.animacion, prep, imp, rec, prep + imp + rec]
+			a.id if a.habilitado else a.id + " (off)", a.animacion, prep, imp, rec, prep + imp + rec]
 		t += "%-16s %-12s %5d f  %5d f  %5d f  %5d f\n" % [
 			"", "", roundi(prep * FPS_REFERENCIA), roundi(imp * FPS_REFERENCIA),
 			roundi(rec * FPS_REFERENCIA), roundi((prep + imp + rec) * FPS_REFERENCIA)]

@@ -517,7 +517,7 @@ func _usar_estela(nombre: String) -> void:
 	if not estela_activa:
 		# El ataque pide no tener estela (`DefinicionAtaque.estela = false`).
 		pass
-	elif animacion_forzada == "estocada":
+	elif animacion_forzada == "estocada" or nombre == "estocada":
 		nodo = _estela_estocada
 	elif nombre == "attack" and _estela != null and _nombre_animacion(nombre) == "attack":
 		# La estela original es del barrido hecho a mano. El clip retargeteado

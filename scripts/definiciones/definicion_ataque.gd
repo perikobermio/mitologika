@@ -11,6 +11,10 @@ extends Resource
 ## alias legados) los usan sobre todo los enemigos.
 
 @export_group("Identidad")
+## Casilla para activar o desactivar el ataque. Desactivado no sale nunca: el
+## cerebro pasa a la siguiente opción de su botón (p. ej. sin ataque en
+## carrera, X corriendo lanza el ligero).
+@export var habilitado := true
 ## Identificador interno: con él se pide el ataque (`empezar_ataque_id`).
 @export var id := "ataque"
 ## Nombre para mostrar (paneles y depuración).

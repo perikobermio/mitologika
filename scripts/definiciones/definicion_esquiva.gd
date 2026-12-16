@@ -40,6 +40,14 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var invulnerable_inicio := 0.03
 @export_range(0.0, 1.0, 0.01) var invulnerable_fin := 0.15
 
+@export_group("Ataque tras esquiva")
+## Segundos, desde que acaba el dash, en los que atacar lanza la variante
+## `tras_esquiva` de la entrada (`Jugador.ENTRADAS_ATAQUE`). Una pulsación
+## durante el dash se guarda y sale al acabarlo.
+@export_range(0.0, 1.0, 0.01) var ventana_ataque := 0.25
+## El ataque tras esquiva corta la recuperación de la esquiva.
+@export var ataque_cancela_recuperacion := true
+
 @export_group("Coste")
 @export var coste_stamina := 15.0
 

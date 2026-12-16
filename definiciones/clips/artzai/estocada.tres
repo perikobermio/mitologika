@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DefinicionClip" format=3]
+
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_clip.gd" id="1_clip"]
+
+[resource]
+script = ExtResource("1_clip")
+animacion = "estocada"
+barrido_inicio = 0.25
+contacto = 0.3
+barrido_fin = 0.35
+estela_inicio = 0.25
+estela_fin = 0.35

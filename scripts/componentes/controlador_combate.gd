@@ -193,7 +193,7 @@ func empezar_ataque(indice: int, forzar_reposo := false, animacion := "") -> boo
 func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 		forzar_reposo := false, animacion := "") -> bool:
 	var p = personaje
-	if def == null:
+	if def == null or not def.habilitado:
 		return false
 	if not p.animacion.puede(def.animacion):
 		return false
