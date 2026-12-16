@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DefinicionAtaque" format=3]
+
+[ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_ataque"]
+[ext_resource type="Script" uid="uid://cbywfi54lj73m" path="res://scripts/definiciones/definicion_zona.gd" id="2_zona"]
+[ext_resource type="Resource" path="res://definiciones/clips/artzai/standing_melee_run_jump_attack.tres" id="3_clip"]
+
+[sub_resource type="Resource" id="Resource_zona"]
+script = ExtResource("2_zona")
+forma = 1
+radio = 80.0
+angulo = 1.7213645995715827
+
+[resource]
+script = ExtResource("1_ataque")
+id = "ataque_carrera"
+nombre = "Ataque en carrera"
+clip = ExtResource("3_clip")
+anticipacion = 0.55
+activo = 0.15
+recuperacion = 0.55
+curva_carga = 1.3
+dano = 28.0
+zona = SubResource("Resource_zona")
+avance = 120.0
+coste_stamina = 12.0

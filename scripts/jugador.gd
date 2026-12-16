@@ -34,19 +34,27 @@ const MANDO_BOTONES := {
 }
 ## Teclado: Espacio ataque ligero, F ataque pesado, Tab fija y R pasa de objetivo.
 const TECLAS := {"atacar": KEY_SPACE, "ataque_pesado": KEY_F,
-	"fijar": KEY_TAB, "fijar_siguiente": KEY_R}
+	"correr": KEY_SHIFT, "fijar": KEY_TAB, "fijar_siguiente": KEY_R}
+## Acciones del mando que van en un eje: R2 corre.
+const MANDO_EJES := {
+	"correr": [JOY_AXIS_TRIGGER_RIGHT, 0.5],
+}
 ## Qué ataque del repertorio (`DefinicionPersonaje.ataques`, por id) lanza
 ## cada acción de entrada. Un ataque nuevo se añade con una línea aquí:
 ## - `toque`: el ataque de una pulsación. Sin `mantener` sale al pulsar.
+## - `carrera`: el ataque que sale al pulsar mientras se corre (R2).
 ## - `mantener`: ataque cargado de esa misma entrada. Con él, el `toque` sale
 ##   al soltar antes de `UMBRAL_CARGA`; si se mantiene más, arranca el cargado
 ##   (que carga mientras siga pulsado).
 const ENTRADAS_ATAQUE := {
-	"atacar": {"toque": "ataque_ligero"},
+	"atacar": {"toque": "ataque_ligero", "carrera": "ataque_carrera"},
 	"ataque_pesado": {"toque": "ataque_pesado", "mantener": "ataque_cargado"},
 }
 ## Segundos mantenidos para que una entrada con `mantener` pase a cargar.
 const UMBRAL_CARGA := 0.2
+## Esquiva que lanza un toque corto del stick izquierdo o de los cursores
+## (id de `DefinicionPersonaje.esquivas`).
+const ESQUIVA_TOQUE := "paso_rapido"
 ## Movimiento del mando: solo el stick izquierdo.
 const MANDO_MOVIMIENTO := {
 	"mando_izquierda": [JOY_AXIS_LEFT_X, -1.0],
@@ -56,6 +64,10 @@ const MANDO_MOVIMIENTO := {
 }
 ## Zona muerta de los sticks analógicos.
 const ZONA_MUERTA_STICK := 0.2
+## Detectores del toque corto (paso rápido) y toque de este frame.
+var _toque_stick := DetectorToque.new()
+var _toque_cursores := DetectorToque.new()
+var _toque := Vector2.ZERO
 ## Entrada con ataque cargado pulsada y aún sin decidir (toque o carga), y
 ## segundos que lleva pulsada. "" = ninguna.
 var _entrada_pendiente := ""
@@ -95,6 +107,7 @@ var _debug_filas: Array[Dictionary] = []
 ## vivo. `paso` es el incremento normal (Mayús lo multiplica por 10).
 const AJUSTES := [
 	{"clave": "andar", "nombre": "Velocidad andar", "paso": 5.0, "min": 10.0, "max": 300.0, "dec": 0},
+	{"clave": "correr", "nombre": "Correr", "paso": 0.05, "min": 1.0, "max": 4.0, "dec": 2, "unidad": "×"},
 	{"clave": "giro", "nombre": "Giro", "paso": 30.0, "min": 90.0, "max": 2000.0, "dec": 0, "unidad": "°/s"},
 ]
 ## Fases de cada ataque que se editan desde el panel (campo de DefinicionAtaque).
@@ -110,6 +123,23 @@ const FASES_CARGA := [
 	{"clave": "carga_ventana_inicio", "nombre": "inicio ventana", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": ""},
 	{"clave": "carga_ventana_escala", "nombre": "escala cámara lenta", "paso": 0.01, "min": 0.01, "max": 1.0, "unidad": "×"},
 	{"clave": "carga_dano_max", "nombre": "daño máx.", "paso": 0.05, "min": 1.0, "max": 5.0, "unidad": "×"},
+]
+## Parámetros de avance que se editan desde el panel (solo ataques que avanzan).
+const FASES_AVANCE := [
+	{"clave": "avance", "nombre": "avance", "paso": 5.0, "min": 0.0, "max": 600.0, "unidad": "px"},
+	{"clave": "avance_inicio", "nombre": "avance desde", "paso": 0.01, "min": 0.0, "max": 3.0, "unidad": "s"},
+	{"clave": "avance_fin", "nombre": "avance hasta (0 = contacto)", "paso": 0.01, "min": 0.0, "max": 3.0, "unidad": "s"},
+]
+## Parámetros de cada esquiva que se editan desde el panel.
+const FASES_ESQUIVA := [
+	{"clave": "distancia", "nombre": "distancia", "paso": 5.0, "min": 0.0, "max": 400.0, "unidad": "px", "dec": 0},
+	{"clave": "duracion", "nombre": "dash", "paso": 0.01, "min": 0.03, "max": 1.0, "unidad": "s"},
+	{"clave": "recuperacion", "nombre": "recuperación", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
+	{"clave": "invulnerable_inicio", "nombre": "i-frames desde", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
+	{"clave": "invulnerable_fin", "nombre": "i-frames hasta", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
+	{"clave": "coste_stamina", "nombre": "stamina", "paso": 1.0, "min": 0.0, "max": 100.0, "unidad": "", "dec": 0},
+	{"clave": "ventana_toque", "nombre": "ventana del toque", "paso": 0.01, "min": 0.03, "max": 0.6, "unidad": "s"},
+	{"clave": "umbral_toque", "nombre": "umbral del toque", "paso": 0.05, "min": 0.1, "max": 1.0, "unidad": ""},
 ]
 ## Fotogramas por segundo de referencia para la columna de frame data.
 const FPS_REFERENCIA := 60.0
@@ -137,6 +167,7 @@ func _configurar_control() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_leer_toques(delta)
 	if not estados.muerto and Input.is_action_just_pressed("fijar"):
 		objetivo.alternar()
 	if not estados.muerto and Input.is_action_just_pressed("fijar_siguiente"):
@@ -149,6 +180,7 @@ func _physics_process(delta: float) -> void:
 		_reiniciar_reposo()
 		_entrada_pendiente = ""
 	super._physics_process(delta)
+	_toque = Vector2.ZERO
 
 
 ## Cambia de objetivo con el stick derecho cuando hay otro enemigo visible. Un
@@ -210,12 +242,17 @@ func _fijar(enemigo: Node2D) -> void:
 ## Personaje libre: lanza el ataque de la entrada pulsada; si no, anda. Sin
 ## buffer todavía (punto 3.3): una pulsación durante el ataque se pierde.
 func _actualizar_control(delta: float) -> void:
+	if _toque != Vector2.ZERO \
+			and defensa.empezar_paso(definicion.esquiva_por_id(ESQUIVA_TOQUE), _toque):
+		_reiniciar_reposo()
+		animacion.detener_reposo()
+		return
 	if _leer_ataques(delta):
 		_reiniciar_reposo()
 		animacion.detener_reposo()
 		return
 	var input := _leer_movimiento()
-	movimiento.mover(input, false, 1.0)
+	movimiento.mover(input, _quiere_correr() and animacion.puede("run"), 1.0)
 	estados.poner_locomocion(movimiento.locomocion())
 	var quieto := input.length() < 0.1 and estados.accion == "" \
 		and movimiento.locomocion() == "idle" and not objetivo.fijado
@@ -243,6 +280,9 @@ func _leer_ataques(delta: float) -> bool:
 		if not Input.is_action_just_pressed(entrada):
 			continue
 		var datos: Dictionary = ENTRADAS_ATAQUE[entrada]
+		if datos.has("carrera") and _en_carrera():
+			if combate.empezar_ataque_id(datos.carrera):
+				return true
 		if datos.has("mantener"):
 			_entrada_pendiente = entrada
 			_t_entrada = 0.0
@@ -250,6 +290,66 @@ func _leer_ataques(delta: float) -> bool:
 		if combate.empezar_ataque_id(datos.get("toque", "")):
 			return true
 	return false
+
+
+## Toques cortos del stick izquierdo y de los cursores (paso rápido). Se leen
+## todos los frames, también durante otras acciones, para que un gesto hecho a
+## medias no dispare la esquiva después; solo se usa estando libre.
+func _leer_toques(delta: float) -> void:
+	var def := definicion.esquiva_por_id(ESQUIVA_TOQUE) if definicion else null
+	if def == null:
+		return
+	for d in [_toque_stick, _toque_cursores]:
+		d.configurar(def.zona_reposo, def.umbral_toque, def.ventana_toque)
+	var stick := _toque_stick.actualizar(_leer_stick_izquierdo(), delta)
+	var cursores := _toque_cursores.actualizar(_leer_cursores(), delta)
+	_toque = stick if stick != Vector2.ZERO else cursores
+
+
+## Stick izquierdo crudo (el mando más desviado).
+func _leer_stick_izquierdo() -> Vector2:
+	var mando := Vector2.ZERO
+	for d in range(8):
+		var eje := Vector2(
+			Input.get_joy_axis(d, JOY_AXIS_LEFT_X),
+			Input.get_joy_axis(d, JOY_AXIS_LEFT_Y)
+		)
+		if eje.length() > mando.length():
+			mando = eje
+	return mando
+
+
+## Cursores del teclado (no cuentan con el panel F3 abierto: ajustan valores).
+func _leer_cursores() -> Vector2:
+	if _debug_visible:
+		return Vector2.ZERO
+	var v := Vector2.ZERO
+	if Input.is_physical_key_pressed(KEY_LEFT):
+		v.x -= 1.0
+	if Input.is_physical_key_pressed(KEY_RIGHT):
+		v.x += 1.0
+	if Input.is_physical_key_pressed(KEY_UP):
+		v.y -= 1.0
+	if Input.is_physical_key_pressed(KEY_DOWN):
+		v.y += 1.0
+	return v.limit_length(1.0)
+
+
+## Durante el paso rápido la marcha del cuerpo sigue su dirección.
+func _movimiento_para_animacion() -> Vector2:
+	if estados.accion == "paso":
+		return defensa.paso_direccion
+	return super._movimiento_para_animacion()
+
+
+## Corriendo de verdad (por velocidad, no solo por tener R2 pulsado).
+func _en_carrera() -> bool:
+	return movimiento.locomocion() == "run"
+
+
+## R2 (o Mayús) mantenido: corre mientras haya dirección.
+func _quiere_correr() -> bool:
+	return Input.is_action_pressed("correr")
 
 
 ## El ataque cargado sigue cargando mientras se mantenga su entrada.
@@ -366,6 +466,14 @@ func _montar_filas_debug() -> void:
 				"paso": fase.paso, "min": 0.0 if fase.clave != "velocidad" else 0.1,
 				"max": fase.max, "dec": int(fase.get("dec", 2)), "unidad": fase.unidad,
 			})
+		if a.avance > 0.0:
+			for fase in FASES_AVANCE:
+				_debug_filas.append({
+					"clave": fase.clave, "ataque": a,
+					"nombre": "%s · %s" % [a.id, fase.nombre],
+					"paso": fase.paso, "min": fase.min, "max": fase.max,
+					"dec": 0 if fase.clave == "avance" else 2, "unidad": fase.unidad,
+				})
 		if a.cargable:
 			for fase in FASES_CARGA:
 				_debug_filas.append({
@@ -373,6 +481,17 @@ func _montar_filas_debug() -> void:
 					"nombre": "%s · %s" % [a.id, fase.nombre],
 					"paso": fase.paso, "min": fase.min, "max": fase.max,
 					"dec": 2, "unidad": fase.unidad,
+				})
+	if definicion:
+		for e in definicion.esquivas:
+			if e == null:
+				continue
+			for fase in FASES_ESQUIVA:
+				_debug_filas.append({
+					"clave": fase.clave, "ataque": e,
+					"nombre": "%s · %s" % [e.id, fase.nombre],
+					"paso": fase.paso, "min": fase.min, "max": fase.max,
+					"dec": int(fase.get("dec", 2)), "unidad": fase.unidad,
 				})
 	for fila in _debug_filas:
 		fila["original"] = _valor_fila(fila)
@@ -422,11 +541,13 @@ func _restaurar_ajuste() -> void:
 
 func _valor_fila(fila: Dictionary) -> float:
 	var a = fila.get("ataque")
-	if a is DefinicionAtaque:
+	if a is Resource:
 		return float(a.get(fila.clave))
 	match fila.clave:
 		"andar":
 			return walk_speed
+		"correr":
+			return multiplicador_correr
 		"giro":
 			return giro
 	return 0.0
@@ -434,12 +555,14 @@ func _valor_fila(fila: Dictionary) -> float:
 
 func _poner_fila(fila: Dictionary, valor: float) -> void:
 	var a = fila.get("ataque")
-	if a is DefinicionAtaque:
+	if a is Resource:
 		a.set(fila.clave, valor)
 		return
 	match fila.clave:
 		"andar":
 			walk_speed = valor
+		"correr":
+			multiplicador_correr = valor
 		"giro":
 			giro = valor
 
@@ -524,14 +647,7 @@ func _leer_movimiento() -> Vector2:
 			v.y += 1.0
 	# Stick izquierdo: leer el eje crudo del mando para conservar el ángulo
 	# analógico. Si está centrado, se usa la cruceta mediante las acciones.
-	var mando := Vector2.ZERO
-	for d in range(8):
-		var eje := Vector2(
-			Input.get_joy_axis(d, JOY_AXIS_LEFT_X),
-			Input.get_joy_axis(d, JOY_AXIS_LEFT_Y)
-		)
-		if eje.length() > mando.length():
-			mando = eje
+	var mando := _leer_stick_izquierdo()
 	if mando.length() > ZONA_MUERTA_STICK:
 		v += mando
 	else:
@@ -556,6 +672,13 @@ func _add_inputs() -> void:
 		var boton := InputEventJoypadButton.new()
 		boton.button_index = MANDO_BOTONES[nombre]
 		_agregar_evento(nombre, boton)
+	for nombre in MANDO_EJES:
+		_preparar_accion(nombre, 0.2)
+		var datos_eje: Array = MANDO_EJES[nombre]
+		var gatillo := InputEventJoypadMotion.new()
+		gatillo.axis = datos_eje[0]
+		gatillo.axis_value = datos_eje[1]
+		_agregar_evento(nombre, gatillo)
 	for nombre in MANDO_MOVIMIENTO:
 		_preparar_accion(nombre, 0.25)
 		var datos: Array = MANDO_MOVIMIENTO[nombre]

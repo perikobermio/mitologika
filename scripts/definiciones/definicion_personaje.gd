@@ -40,6 +40,9 @@ extends Resource
 ## añadir un ataque: crear su .tres con sus fases, animación y daño, meterlo
 ## aquí y asignarle una entrada en el cerebro (el héroe: `Jugador.ENTRADAS_ATAQUE`).
 @export var ataques: Array[DefinicionAtaque] = []
+## Repertorio de esquivas (un .tres de DefinicionEsquiva cada una, en
+## `definiciones/esquivas/<personaje>/`). Hoy, el paso rápido del héroe.
+@export var esquivas: Array[DefinicionEsquiva] = []
 ## Combos con identidad propia (DefinicionCombo). Cada uno agrupa sus propios
 ## ataques y parámetros. Si hay varios, `combo_inicial` elige el de por defecto.
 @export var combos: Array = []
@@ -61,6 +64,13 @@ func combo_por_id(id: String) -> DefinicionCombo:
 
 
 ## Ataque del repertorio por id (null si no existe).
+func esquiva_por_id(id: String) -> DefinicionEsquiva:
+	for e in esquivas:
+		if e != null and e.id == id:
+			return e
+	return null
+
+
 func ataque_por_id(id: String) -> DefinicionAtaque:
 	for a in ataques:
 		if a != null and a.id == id:

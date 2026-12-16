@@ -319,6 +319,7 @@ func seguir_ataque() -> void:
 	_seguir_carga()
 	if ataque_def == null:
 		return   # carga cancelada este frame
+	_seguir_avance()
 	_seguir_objetivo()
 	_anunciar_golpe()
 	if ventana_activa:
@@ -358,6 +359,26 @@ func seguir_ataque() -> void:
 	# Solo si el golpe permite moverse (hoy ninguno lo hace) se desplaza.
 	if p.estados.permite_mover():
 		p.movimiento.andar_comprometido(p._leer_movimiento(), p.walk_speed)
+
+
+# ------------------------------------------------------------- Avance ----
+
+## Desplazamiento propio del ataque (`DefinicionAtaque.avance`): avanza hacia
+## la mirada a ritmo constante dentro de su tramo. Solo se mueve la parte de
+## este frame que cae dentro del tramo, así la distancia total es exacta.
+func _seguir_avance() -> void:
+	if ataque_def == null or ataque_def.avance <= 0.0:
+		return
+	var tramo := ataque_def.tramo_avance()
+	var dt: float = personaje.get_physics_process_delta_time()
+	var dentro := minf(t_ataque, tramo.y) - maxf(t_ataque - dt, tramo.x)
+	if dentro <= 0.0 or dt <= 0.0:
+		return
+	var duracion := maxf(tramo.y - tramo.x, 0.001)
+	var mov: ControladorMovimiento = personaje.movimiento
+	var rapidez: float = ataque_def.avance / duracion * dentro / dt
+	mov.desplazar(mov.velocidad_suelo(ControladorMovimiento.vector_de(mov.mira),
+		rapidez * float(personaje.animacion.factor_profundidad)))
 
 
 # ------------------------------------------------------ Ataque cargado ----

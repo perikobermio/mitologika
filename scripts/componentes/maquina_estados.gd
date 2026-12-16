@@ -22,7 +22,7 @@ signal transicion_rechazada(desde: String, hacia: String)
 const LOCOMOCION: Array[String] = ["idle", "walk", "run"]
 const ACCIONES: Array[String] = [
 	"", "attack", "recuperacion", "block", "parry", "roll", "pocima",
-	"magia", "cast", "hurt", "aturdido", "die", "levantarse",
+	"magia", "cast", "hurt", "aturdido", "die", "levantarse", "paso",
 ]
 ## Estados que interrumpen cualquier acción (salvo la muerte).
 const INTERRUPCIONES: Array[String] = ["hurt", "aturdido", "die"]
@@ -37,14 +37,16 @@ const INTERRUPCIONES: Array[String] = ["hurt", "aturdido", "die"]
 ##   sigue pulsado se vuelve a la guardia. También se puede soltar.
 ## - Parry: acabar (si tiene éxito, el contraataque sale desde neutral).
 ## - Voltereta: acabar (la estocada encadenada sale desde neutral).
+## - Paso rápido (esquiva sin animación): acabar.
 ## - Magia: rematar la invocación (cast) o acabar.
 const TRANSICIONES := {
-	"": ["attack", "block", "parry", "roll", "pocima", "magia"],
+	"": ["attack", "block", "parry", "roll", "pocima", "magia", "paso"],
 	"attack": ["", "recuperacion"],
 	"recuperacion": [""],
 	"block": ["", "parry", "levantarse", "attack", "roll", "pocima", "magia"],
 	"parry": [""],
 	"roll": [""],
+	"paso": [""],
 	"pocima": [""],
 	"magia": ["", "cast"],
 	"cast": [""],

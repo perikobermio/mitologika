@@ -387,7 +387,88 @@ func seguir_esquiva() -> void:
 	personaje.movimiento.seguir_voltereta()
 
 
-## I-frames: durante la voltereta no se recibe daño.
+## I-frames: durante la voltereta no se recibe daño; en el paso rápido, solo
+## dentro de su ventana de invulnerabilidad.
 func esquiva_golpe() -> bool:
 	var p = personaje
+	if p.estados.accion == "paso":
+		return paso_def != null and paso_def.invulnerable_en(t_paso)
 	return p.estados.accion == "roll" and p.invulnerable_rodando
+
+
+# ------------------------------------------------------- Paso rápido ----
+
+## Esquiva en curso (null si no hay), su dirección de entrada y su reloj.
+var paso_def: DefinicionEsquiva
+var paso_direccion := Vector2.ZERO
+var t_paso := 0.0
+var _t_fantasma := 0.0
+
+
+## ¿Puede arrancar esta esquiva ahora? Libre, con stamina y, si la ficha lo
+## pide, con un enemigo fijado.
+func puede_paso(def: DefinicionEsquiva) -> bool:
+	var p = personaje
+	if def == null or not p.estados.puede_actuar():
+		return false
+	if def.solo_fijado and not p.objetivo.fijado:
+		return false
+	return p.estadisticas.tiene_stamina(def.coste_stamina)
+
+
+## Arranca el paso rápido hacia `direccion` (entrada de pantalla, como el
+## stick). La mirada no cambia: con objetivo fijado sigue en el enemigo.
+func empezar_paso(def: DefinicionEsquiva, direccion: Vector2) -> bool:
+	var p = personaje
+	if direccion == Vector2.ZERO or not puede_paso(def):
+		return false
+	if not p.estados.cambiar("paso"):
+		return false
+	p.estadisticas.pagar_stamina(def.coste_stamina)
+	paso_def = def
+	paso_direccion = direccion.normalized()
+	t_paso = 0.0
+	_t_fantasma = 0.0
+	_dejar_fantasma()
+	return true
+
+
+## Frame del paso: avanza su tramo del recorrido (perfil de la ficha) y, tras
+## el dash, espera la recuperación quieto.
+func seguir_paso() -> void:
+	var p = personaje
+	if paso_def == null:
+		p.estados.accion = ""
+		return
+	var dt: float = p.get_physics_process_delta_time()
+	var antes := t_paso
+	t_paso += dt
+	var dur := maxf(paso_def.duracion, 0.001)
+	if antes < dur:
+		var tramo := paso_def.recorrido(t_paso / dur) - paso_def.recorrido(antes / dur)
+		var rapidez: float = paso_def.distancia * tramo / maxf(dt, 0.0001) \
+			* float(p.animacion.factor_profundidad)
+		p.movimiento.desplazar(p.movimiento.velocidad_suelo(paso_direccion, rapidez))
+		if paso_def.fantasmas:
+			_t_fantasma += dt
+			if _t_fantasma >= paso_def.fantasma_intervalo:
+				_t_fantasma -= paso_def.fantasma_intervalo
+				_dejar_fantasma()
+	p.estados.poner_locomocion(p.movimiento.locomocion())
+	if t_paso >= paso_def.duracion_total():
+		cancelar_paso()
+		p.estados.accion = ""
+
+
+## Olvida el paso en curso (al acabar o si un golpe lo interrumpe).
+func cancelar_paso() -> void:
+	paso_def = null
+	paso_direccion = Vector2.ZERO
+	t_paso = 0.0
+
+
+func _dejar_fantasma() -> void:
+	if paso_def == null or not paso_def.fantasmas:
+		return
+	ImagenFantasma.dejar(personaje, paso_def.fantasma_color,
+		paso_def.fantasma_opacidad, paso_def.fantasma_vida)

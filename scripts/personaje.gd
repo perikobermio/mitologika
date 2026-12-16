@@ -667,6 +667,8 @@ func _seguir_accion() -> void:
 			combate.seguir_ataque()
 		"roll":
 			defensa.seguir_esquiva()
+		"paso":
+			defensa.seguir_paso()
 		"block":
 			defensa.seguir_bloqueo()
 		"recuperacion":
@@ -818,6 +820,7 @@ func _cancelar_acciones(incluir_pocima := true, parar_movimiento := false) -> vo
 	combate.reiniciar()
 	hechizos.reiniciar()
 	defensa.cancelar_parry()
+	defensa.cancelar_paso()
 	if incluir_pocima:
 		estadisticas.cancelar_pocima()
 	if parar_movimiento:
@@ -966,7 +969,7 @@ func recibir_golpe(cantidad: float, atacante: Node = null,
 	# Si el cerebro no reaccionó al daño (p. ej. el enemigo, que no tiene
 	# reacción propia), corta igualmente la acción comprometida.
 	if not _resiste_golpe \
-			and estados.accion in ["attack", "recuperacion", "magia", "cast", "parry", "roll"]:
+			and estados.accion in ["attack", "recuperacion", "magia", "cast", "parry", "roll", "paso"]:
 		_reaccion_hurt(direccion)
 	_resiste_golpe = false
 

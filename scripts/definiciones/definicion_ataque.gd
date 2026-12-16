@@ -78,6 +78,16 @@ extends Resource
 ## false, el golpe sale igualmente con el daño base.
 @export var carga_cancelable := true
 
+@export_group("Desplazamiento")
+## Distancia (px sobre el suelo) que avanza el atacante hacia su mirada
+## durante el ataque, a ritmo constante. 0 = el ataque no desplaza.
+@export_range(0.0, 600.0, 1.0) var avance := 0.0
+## Segundo del ataque (desde que arranca) en el que empieza el avance.
+@export_range(0.0, 3.0, 0.01) var avance_inicio := 0.0
+## Segundo en el que termina el avance; 0 = al llegar el contacto (fin de la
+## preparación efectiva), así sigue al golpe aunque cambie la anatomía.
+@export_range(0.0, 3.0, 0.01) var avance_fin := 0.0
+
 @export_group("Coste")
 ## Stamina que cuesta arrancar este golpe. 0 = gratis. Se paga una sola vez al
 ## empezar el golpe, nunca al encadenar en falso ni al terminar la animación.
@@ -260,6 +270,12 @@ func duracion_ventana_carga() -> float:
 func multiplicador_carga(t_carga: float) -> float:
 	var r := clampf(t_carga / maxf(duracion_ventana_carga(), 0.001), 0.0, 1.0)
 	return lerpf(1.0, maxf(carga_dano_max, 1.0), r)
+
+
+## Tramo del avance [inicio, fin] en segundos desde el inicio del ataque.
+func tramo_avance() -> Vector2:
+	var fin := avance_fin if avance_fin > 0.0 else anticipacion_efectiva()
+	return Vector2(minf(avance_inicio, fin), fin)
 
 
 func _velocidad() -> float:
