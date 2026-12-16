@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://b3uc7pkcymm2k" path="res://scripts/definiciones/definicion_cuerpo.gd" id="4_cuerpo"]
 [ext_resource type="Script" uid="uid://bdxpmpcx0kj4k" path="res://scripts/definiciones/definicion_movimiento.gd" id="5_movimiento"]
 [ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="6_personaje"]
+[ext_resource type="Script" uid="uid://d35rrsenyopi6" path="res://scripts/definiciones/definicion_esquiva.gd" id="6_riipo"]
 [ext_resource type="Script" uid="uid://cqvudpnjch8sj" path="res://scripts/definiciones/definicion_combo.gd" id="7_combo"]
 [ext_resource type="Resource" uid="uid://cynsw7bqw3e03" path="res://definiciones/ia/warrok.tres" id="8_ia"]
 

@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://drfij8ahiic4c" path="res://scripts/jugador.gd" id="1"]
 [ext_resource type="Shader" uid="uid://dg0qrpjvkk5ah" path="res://shaders/artzai.gdshader" id="2"]
 [ext_resource type="Script" uid="uid://71scwhs1qrjk" path="res://scripts/sombra_dinamica.gd" id="3"]
-[ext_resource type="PackedScene" uid="uid://d7l5qhyyx2dj" path="res://assets/characters/pastor_animado/pastor_animado.glb" id="4"]
 [ext_resource type="Script" uid="uid://cjerdhjwmgswp" path="res://scripts/componentes/controlador_animacion.gd" id="c0"]
 [ext_resource type="Script" uid="uid://dsfko1hrlioyv" path="res://scripts/componentes/controlador_movimiento.gd" id="c1"]
 [ext_resource type="Script" uid="uid://b0vf38qiloy2q" path="res://scripts/componentes/maquina_estados.gd" id="c2"]
@@ -40,118 +39,6 @@ radius = 5.0
 [node name="Artzai" type="CharacterBody2D" unique_id=2078751002]
 motion_mode = 1
 script = ExtResource("1")
-modelo_3d = ExtResource("4")
-animaciones_3d = {
-"attack3_simple": "attack3_simple",
-"block": "block",
-"block_react": "block_react",
-"cast": "cast",
-"cast_walk": "cast_walk",
-"change_direction": "change_direction",
-"closing": "closing",
-"crouch_idle": "crouch_idle",
-"crouch_walk": "crouch_walk",
-"crouch_walk_back": "crouch_walk_back",
-"crouch_walk_left": "crouch_walk_left",
-"crouch_walk_right": "crouch_walk_right",
-"defense_walk": "defense_walk",
-"defense_walk_back": "defense_walk_back",
-"defense_walk_left": "defense_walk_left",
-"defense_walk_right": "defense_walk_right",
-"die": "die",
-"die_back": "die_back",
-"die_forward": "die_forward",
-"dodging": "dodging",
-"estocada": "estocada",
-"hit_to_body": "hit_to_body",
-"hurt": "hurt",
-"hurt_left": "hurt_left",
-"hurt_right": "hurt_right",
-"idle": "idle",
-"idle_unarmed": "idle_unarmed",
-"injured_stumble_idle": "injured_stumble_idle",
-"item": "item",
-"levantarse": "levantarse",
-"roll": "roll",
-"run": "run",
-"run_back": "run_back",
-"run_back_fijado": "run_back_fijado",
-"run_fijado": "run_fijado",
-"run_left": "run_left",
-"run_right": "run_right",
-"run_turn_180": "run_turn_180",
-"standing_2h_magic_attack_01": "standing_2h_magic_attack_01",
-"standing_disarm_over_shoulder": "standing_disarm_over_shoulder",
-"standing_disarm_underarm": "standing_disarm_underarm",
-"standing_idle_looking_ver_1": "standing_idle_looking_ver_1",
-"standing_idle_looking_ver_2": "standing_idle_looking_ver_2",
-"standing_jump": "standing_jump",
-"standing_melee_attack_360_high": "standing_melee_attack_360_high",
-"standing_melee_attack_360_low": "standing_melee_attack_360_low",
-"standing_melee_attack_backhand": "standing_melee_attack_backhand",
-"standing_melee_attack_horizontal": "standing_melee_attack_horizontal",
-"standing_melee_attack_kick_ver_2": "standing_melee_attack_kick_ver_2",
-"standing_melee_combo_attack_ver_1": "standing_melee_combo_attack_ver_1",
-"standing_melee_combo_attack_ver_1_1": "standing_melee_combo_attack_ver_1_1",
-"standing_melee_combo_attack_ver_2": "standing_melee_combo_attack_ver_2",
-"standing_melee_combo_attack_ver_3_1": "standing_melee_combo_attack_ver_3_1",
-"standing_melee_combo_attack_ver_3_2": "standing_melee_combo_attack_ver_3_2",
-"standing_melee_run_jump_attack": "standing_melee_run_jump_attack",
-"standing_taunt_chest_thump": "standing_taunt_chest_thump",
-"standing_turn_left_90": "standing_turn_left_90",
-"standing_turn_right_90": "standing_turn_right_90",
-"standing_walk_left": "standing_walk_left",
-"standing_walk_right": "standing_walk_right",
-"unarmed_equip_over_shoulder": "unarmed_equip_over_shoulder",
-"unarmed_equip_underarm": "unarmed_equip_underarm",
-"unarmed_idle_looking_ver_1": "unarmed_idle_looking_ver_1",
-"unarmed_idle_looking_ver_2": "unarmed_idle_looking_ver_2",
-"unarmed_jump": "unarmed_jump",
-"unarmed_jump_running": "unarmed_jump_running",
-"unarmed_turn_left_90": "unarmed_turn_left_90",
-"unarmed_turn_right_90": "unarmed_turn_right_90",
-"unarmed_walk_back": "unarmed_walk_back",
-"walk": "walk",
-"walk_back": "walk_back",
-"walk_left": "walk_left",
-"walk_right": "walk_right",
-"walk_unarmed": "walk_unarmed"
-}
-pose_reposo = 0.04
-mezclas_animacion = {
-"idle>standing_melee_combo_attack_ver_3_1": 0.1,
-"standing_melee_combo_attack_ver_3_1>idle": 0.25,
-"standing_melee_combo_attack_ver_3_1>standing_melee_combo_attack_ver_3_2": 0.02,
-"standing_melee_combo_attack_ver_3_2>attack3_simple": 0.08,
-"standing_melee_combo_attack_ver_3_2>standing_melee_run_jump_attack": 0.15
-}
-walk_speed = 75.0
-velocidad_anim_caminar = 3.43
-velocidad_anim_correr = 2.45
-velocidad_anim_esquivar = 2.0
-pose_bloqueo = 0.0
-pose_lanzar = 0.9
-recuperacion_tras_combo = 0.8
-velocidad_anim_ataque = 4.0
-multiplicador_velocidad_ataque = 1.15
-carga_primer_ataque = 0.6
-duracion_ataque = 0.85
-fases_golpe = {
-"attack3_simple": [0.34, 0.43],
-"estocada": [0.25, 0.35],
-"standing_melee_attack_backhand": [0.3, 0.44],
-"standing_melee_combo_attack_ver_3_1": [0.3, 0.44],
-"standing_melee_combo_attack_ver_3_2": [0.31, 0.62],
-"standing_melee_run_jump_attack": [0.33, 0.43]
-}
-impactos_golpe = {
-"attack3_simple": 0.39,
-"estocada": 0.3,
-"standing_melee_attack_backhand": 0.39,
-"standing_melee_combo_attack_ver_3_1": 0.4,
-"standing_melee_combo_attack_ver_3_2": 0.46,
-"standing_melee_run_jump_attack": 0.37
-}
 
 [node name="Visual" type="Node2D" parent="." unique_id=1328603500]
 

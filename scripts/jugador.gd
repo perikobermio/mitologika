@@ -20,7 +20,8 @@ class_name Jugador
 ##
 ## Controles: WASD, flechas o stick izquierdo para andar. X (cruz) o Espacio
 ## lanza el ataque ligero. Círculo o F: un toque lanza el pesado; mantenido
-## más de `UMBRAL_CARGA` empieza el ataque cargado, que golpea al soltar.
+## más que el `carga_umbral` de su DefinicionAtaque empieza el ataque cargado,
+## que golpea al soltar.
 ## Tab/L3 fija el objetivo, R/R3 pasa al siguiente y un flick del stick
 ## derecho cambia de objetivo hacia esa dirección.
 
@@ -46,14 +47,15 @@ const MANDO_EJES := {
 ## - `tras_esquiva`: el que sale al pulsar durante la esquiva o en su
 ##   `DefinicionEsquiva.ventana_ataque` tras el dash. Manda sobre los demás.
 ## - `mantener`: ataque cargado de esa misma entrada. Con él, el `toque` sale
-##   al soltar antes de `UMBRAL_CARGA`; si se mantiene más, arranca el cargado
-##   (que carga mientras siga pulsado).
+##   al soltar antes de `DefinicionAtaque.carga_umbral` del ataque cargado; si
+##   se mantiene más, arranca el cargado (que carga mientras siga pulsado).
 const ENTRADAS_ATAQUE := {
 	"atacar": {"toque": "ataque_ligero", "carrera": "ataque_carrera",
 		"tras_esquiva": "ataque_tras_paso"},
 	"ataque_pesado": {"toque": "ataque_pesado", "mantener": "ataque_cargado"},
 }
-## Segundos mantenidos para que una entrada con `mantener` pase a cargar.
+## Umbral de reserva si el ataque cargado no está en el repertorio. Cada ataque
+## cargado define el suyo en `DefinicionAtaque.carga_umbral`.
 const UMBRAL_CARGA := 0.2
 ## Esquivas que puede lanzar un toque corto del stick izquierdo o de los
 ## cursores (ids de `DefinicionPersonaje.esquivas`), en orden de preferencia.
@@ -118,43 +120,64 @@ var _debug_filas: Array[Dictionary] = []
 ## Parámetros generales del héroe que el panel F3 muestra y permite ajustar en
 ## vivo. `paso` es el incremento normal (Mayús lo multiplica por 10).
 const AJUSTES := [
-	{"clave": "andar", "nombre": "Velocidad andar", "paso": 5.0, "min": 10.0, "max": 300.0, "dec": 0},
-	{"clave": "correr", "nombre": "Correr", "paso": 0.05, "min": 1.0, "max": 4.0, "dec": 2, "unidad": "×"},
-	{"clave": "giro", "nombre": "Giro", "paso": 30.0, "min": 90.0, "max": 2000.0, "dec": 0, "unidad": "°/s"},
+	{"clave": "walk_speed", "archivo": "res://definiciones/artzai.tres",
+		"paso": 5.0, "min": 10.0, "max": 300.0, "dec": 0},
+	{"clave": "multiplicador_correr", "archivo": "res://definiciones/artzai.tres",
+		"paso": 0.05, "min": 1.0, "max": 4.0, "dec": 2, "unidad": "×"},
+	{"clave": "giro", "archivo": "res://definiciones/artzai.tres",
+		"paso": 30.0, "min": 90.0, "max": 2000.0, "dec": 0, "unidad": "°/s"},
 ]
-## Fases de cada ataque que se editan desde el panel (campo de DefinicionAtaque).
-const FASES_ATAQUE := [
-	{"clave": "habilitado", "nombre": "activado (0/1)", "paso": 1.0, "max": 1.0, "unidad": "", "dec": 0},
-	{"clave": "anticipacion", "nombre": "preparación", "paso": 0.01, "max": 3.0, "unidad": "s"},
-	{"clave": "activo", "nombre": "impacto", "paso": 0.01, "max": 3.0, "unidad": "s"},
-	{"clave": "recuperacion", "nombre": "recuperación", "paso": 0.01, "max": 3.0, "unidad": "s"},
-	{"clave": "velocidad", "nombre": "velocidad", "paso": 0.05, "max": 4.0, "unidad": "×"},
-	{"clave": "dano", "nombre": "daño", "paso": 1.0, "max": 999.0, "unidad": "", "dec": 0},
-]
-## Parámetros de carga que se editan desde el panel (solo ataques cargables).
-const FASES_CARGA := [
-	{"clave": "carga_ventana_inicio", "nombre": "inicio ventana", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": ""},
-	{"clave": "carga_ventana_escala", "nombre": "escala cámara lenta", "paso": 0.01, "min": 0.01, "max": 1.0, "unidad": "×"},
-	{"clave": "carga_dano_max", "nombre": "daño máx.", "paso": 0.05, "min": 1.0, "max": 5.0, "unidad": "×"},
-]
-## Parámetros de avance que se editan desde el panel (solo ataques que avanzan).
-const FASES_AVANCE := [
-	{"clave": "avance", "nombre": "avance", "paso": 5.0, "min": 0.0, "max": 600.0, "unidad": "px"},
-	{"clave": "avance_inicio", "nombre": "avance desde", "paso": 0.01, "min": 0.0, "max": 3.0, "unidad": "s"},
-	{"clave": "avance_fin", "nombre": "avance hasta (0 = contacto)", "paso": 0.01, "min": 0.0, "max": 3.0, "unidad": "s"},
-]
+## Paso, límites y decimales de las propiedades de DefinicionAtaque que no
+## traen @export_range propio. Las que sí lo traen lo leen de su propiedad.
+const REGLAS_ATAQUE := {
+	"anticipacion": [0.01, 0.0, 3.0],
+	"activo": [0.01, 0.0, 3.0],
+	"recuperacion": [0.01, 0.0, 3.0],
+	"dano": [1.0, 0.0, 999.0],
+	"coste_stamina": [1.0, 0.0, 200.0],
+	"onda_dano": [1.0, 0.0, 999.0],
+	"onda_radio_mult": [0.05, 0.0, 10.0],
+	"onda_duracion": [0.01, 0.0, 5.0],
+	"retardo": [0.01, 0.0, 3.0],
+	"ventana_golpe": [0.01, 0.0, 3.0],
+	"duracion": [0.01, 0.0, 5.0],
+	"velocidad_animacion": [0.05, 0.05, 5.0],
+	"peso": [0.1, 0.0, 100.0],
+	"prioridad": [1.0, 0.0, 99.0],
+	"cooldown": [0.05, 0.0, 30.0],
+	"giro_seguimiento": [5.0, -1.0, 2000.0],
+	"giro_seguimiento_max": [5.0, -1.0, 2000.0],
+	"telegrafia_momento": [0.01, 0.0, 3.0],
+	"telegrafia_duracion": [0.01, 0.0, 3.0],
+}
+## Unidades mostradas en F3 para las propiedades de ataque y clip.
+const UNIDADES_ATAQUE := {
+	"velocidad": "×", "curva_carga": "×", "carga_umbral": "s",
+	"carga_ventana_clip_inicio": "clip", "carga_ventana_escala": "×",
+	"carga_ventana_duracion": "s", "carga_dano_max": "×",
+	"avance": "px", "avance_inicio": "s", "avance_fin": "s",
+	"onda_radio_mult": "×", "onda_duracion": "s",
+	"velocidad_animacion": "×", "cooldown": "s",
+	"giro_seguimiento": "°/s", "giro_seguimiento_max": "°/s",
+	"telegrafia_momento": "s", "telegrafia_duracion": "s",
+	"camara_lenta_duracion": "s", "camara_lenta_escala": "×",
+	"barrido_inicio": "clip", "contacto": "clip", "barrido_fin": "clip",
+	"estela_inicio": "clip", "estela_fin": "clip",
+}
+## Filas visibles a la vez en el panel F3 (el resto se desplaza con ↑/↓).
+const DEBUG_VISIBLES := 20
 ## Parámetros de cada esquiva que se editan desde el panel.
 const FASES_ESQUIVA := [
-	{"clave": "habilitado", "nombre": "activada (0/1)", "paso": 1.0, "min": 0.0, "max": 1.0, "unidad": "", "dec": 0},
-	{"clave": "distancia", "nombre": "distancia", "paso": 5.0, "min": 0.0, "max": 400.0, "unidad": "px", "dec": 0},
-	{"clave": "duracion", "nombre": "dash", "paso": 0.01, "min": 0.03, "max": 1.0, "unidad": "s"},
-	{"clave": "recuperacion", "nombre": "recuperación", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
-	{"clave": "invulnerable_inicio", "nombre": "i-frames desde", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
-	{"clave": "invulnerable_fin", "nombre": "i-frames hasta", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
-	{"clave": "coste_stamina", "nombre": "stamina", "paso": 1.0, "min": 0.0, "max": 100.0, "unidad": "", "dec": 0},
-	{"clave": "ventana_toque", "nombre": "ventana del toque", "paso": 0.01, "min": 0.03, "max": 0.6, "unidad": "s"},
-	{"clave": "umbral_toque", "nombre": "umbral del toque", "paso": 0.05, "min": 0.1, "max": 1.0, "unidad": ""},
-	{"clave": "ventana_ataque", "nombre": "ventana ataque tras esquiva", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
+	{"clave": "habilitado", "paso": 1.0, "min": 0.0, "max": 1.0, "unidad": "", "dec": 0},
+	{"clave": "distancia", "paso": 5.0, "min": 0.0, "max": 400.0, "unidad": "px", "dec": 0},
+	{"clave": "duracion", "paso": 0.01, "min": 0.03, "max": 1.0, "unidad": "s"},
+	{"clave": "recuperacion", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
+	{"clave": "invulnerable_inicio", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
+	{"clave": "invulnerable_fin", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
+	{"clave": "coste_stamina", "paso": 1.0, "min": 0.0, "max": 100.0, "unidad": "", "dec": 0},
+	{"clave": "ventana_toque", "paso": 0.01, "min": 0.03, "max": 0.6, "unidad": "s"},
+	{"clave": "umbral_toque", "paso": 0.05, "min": 0.1, "max": 1.0, "unidad": ""},
+	{"clave": "ventana_ataque", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
 ]
 ## Fotogramas por segundo de referencia para la columna de frame data.
 const FPS_REFERENCIA := 60.0
@@ -295,7 +318,7 @@ func _leer_ataques(delta: float) -> bool:
 			_entrada_pendiente = ""
 			return combate.empezar_ataque_id(datos.get("toque", ""))
 		_t_entrada += delta
-		if _t_entrada < UMBRAL_CARGA:
+		if _t_entrada < _umbral_carga(datos):
 			return false
 		_entrada_pendiente = ""
 		_entrada_carga = entrada
@@ -318,6 +341,19 @@ func _leer_ataques(delta: float) -> bool:
 		if combate.empezar_ataque_id(_variante(datos, "toque")):
 			return true
 	return false
+
+
+## Segundos que hay que mantener una entrada antes de lanzar su ataque cargado:
+## `carga_umbral` del ataque `mantener` de esa entrada (`DefinicionAtaque`,
+## `ataque_cargado`), con el ataque de toque y `UMBRAL_CARGA` como reserva.
+func _umbral_carga(datos: Dictionary) -> float:
+	for clave in ["mantener", "toque"]:
+		var id: String = datos.get(clave, "")
+		if definicion != null and id != "":
+			var a := definicion.ataque_por_id(id)
+			if a != null:
+				return maxf(a.carga_umbral, 0.0)
+	return UMBRAL_CARGA
 
 
 ## Id del ataque de `clave` (toque, mantener, carrera, tras_esquiva) de una
@@ -525,7 +561,7 @@ func _crear_debug() -> void:
 	_debug_fondo = ColorRect.new()
 	_debug_fondo.color = Color(0.0, 0.0, 0.0, 0.66)
 	_debug_fondo.position = Vector2(8, 84)
-	_debug_fondo.size = Vector2(660, 420)
+	_debug_fondo.size = Vector2(960, 660)
 	_debug_fondo.visible = false
 	_debug_capa.add_child(_debug_fondo)
 	_debug_label = Label.new()
@@ -534,7 +570,7 @@ func _crear_debug() -> void:
 	var mono := SystemFont.new()
 	mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "monospace"])
 	_debug_label.add_theme_font_override("font", mono)
-	_debug_label.add_theme_font_size_override("font_size", 13)
+	_debug_label.add_theme_font_size_override("font_size", 12)
 	_debug_label.add_theme_color_override("font_color", Color(1.0, 1.0, 0.55))
 	_debug_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_debug_label.add_theme_constant_override("outline_size", 3)
@@ -554,48 +590,106 @@ func _ataques_heroe() -> Array[DefinicionAtaque]:
 	return lista
 
 
-## Filas editables: los ajustes generales y las tres fases de cada ataque.
+## Filas editables: ajustes generales, todos los parámetros de cada ataque
+## (y de su clip) y los de cada esquiva. Se descubren de la definición para que
+## un campo nuevo aparezca en F3 sin tocar el panel.
 func _montar_filas_debug() -> void:
 	_debug_filas.clear()
 	for fila in AJUSTES:
 		_debug_filas.append((fila as Dictionary).duplicate())
 	for a in _ataques_heroe():
-		for fase in FASES_ATAQUE:
-			_debug_filas.append({
-				"clave": fase.clave, "ataque": a,
-				"nombre": "%s · %s" % [a.id, fase.nombre],
-				"paso": fase.paso, "min": 0.0 if fase.clave != "velocidad" else 0.1,
-				"max": fase.max, "dec": int(fase.get("dec", 2)), "unidad": fase.unidad,
-			})
-		if a.avance > 0.0:
-			for fase in FASES_AVANCE:
-				_debug_filas.append({
-					"clave": fase.clave, "ataque": a,
-					"nombre": "%s · %s" % [a.id, fase.nombre],
-					"paso": fase.paso, "min": fase.min, "max": fase.max,
-					"dec": 0 if fase.clave == "avance" else 2, "unidad": fase.unidad,
-				})
-		if a.cargable:
-			for fase in FASES_CARGA:
-				_debug_filas.append({
-					"clave": fase.clave, "ataque": a,
-					"nombre": "%s · %s" % [a.id, fase.nombre],
-					"paso": fase.paso, "min": fase.min, "max": fase.max,
-					"dec": 2, "unidad": fase.unidad,
-				})
+		_agregar_filas_propiedades(a, "", a.resource_path, a)
+		if a.clip != null:
+			_agregar_filas_propiedades(a.clip, "clip.", a.clip.resource_path, a)
 	if definicion:
 		for e in definicion.esquivas:
 			if e == null:
 				continue
 			for fase in FASES_ESQUIVA:
 				_debug_filas.append({
-					"clave": fase.clave, "ataque": e,
-					"nombre": "%s · %s" % [e.id, fase.nombre],
+					"clave": fase.clave, "ataque": e, "archivo": e.resource_path,
+					"nombre": "%s · %s" % [e.id, fase.clave],
 					"paso": fase.paso, "min": fase.min, "max": fase.max,
 					"dec": int(fase.get("dec", 2)), "unidad": fase.unidad,
 				})
 	for fila in _debug_filas:
 		fila["original"] = _valor_fila(fila)
+
+
+## Añade una fila por cada variable exportada del recurso (DefinicionAtaque o
+## DefinicionClip). Las numéricas, bool y enum se editan; textos y recursos se
+## muestran solo lectura.
+func _agregar_filas_propiedades(objeto: Resource, prefijo: String, archivo: String,
+		ataque: DefinicionAtaque) -> void:
+	# La lista del script conserva las propiedades ocultas por _validate_property
+	# (p. ej. las de carga en un ataque no cargable): F3 debe mostrar todas.
+	var propiedades: Array = objeto.get_property_list()
+	if objeto.get_script() != null:
+		propiedades = objeto.get_script().get_script_property_list()
+	for p in propiedades:
+		if not (int(p.get("usage", 0)) & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var prop := String(p.get("name", ""))
+		if prop == "":
+			continue
+		var clave := prefijo + prop
+		var fila := {
+			"clave": clave, "propiedad": prop, "objeto": objeto, "ataque": ataque,
+			"archivo": archivo, "nombre": "%s · %s" % [ataque.id, clave],
+			"paso": 1.0, "min": 0.0, "max": 1.0, "dec": 0, "unidad": "",
+			"original": 0.0,
+		}
+		var tipo := int(p.get("type", TYPE_NIL))
+		var hint := int(p.get("hint", 0))
+		if tipo == TYPE_BOOL:
+			fila["tipo"] = "bool"
+		elif hint == PROPERTY_HINT_ENUM:
+			var ops: Array = Array(String(p.get("hint_string", "")).split(","))
+			fila["tipo"] = "enum"
+			fila["opciones"] = ops
+			fila["max"] = float(maxi(ops.size() - 1, 0))
+		elif tipo == TYPE_INT:
+			fila["tipo"] = "entero"
+			_aplicar_rango_ataque(fila, p, prop)
+			fila["dec"] = 0
+		elif tipo == TYPE_FLOAT:
+			fila["tipo"] = "numero"
+			_aplicar_rango_ataque(fila, p, prop)
+			fila["dec"] = _decimales_paso(float(fila["paso"]))
+		else:
+			fila["tipo"] = "recurso" if tipo == TYPE_OBJECT else "texto"
+			fila["solo_lectura"] = true
+		_debug_filas.append(fila)
+
+
+func _aplicar_rango_ataque(fila: Dictionary, p: Dictionary, prop: String) -> void:
+	var res := {"paso": 0.01, "min": 0.0, "max": 1000.0}
+	if int(p.get("hint", 0)) == PROPERTY_HINT_RANGE:
+		var partes := String(p.get("hint_string", "")).split(",")
+		if partes.size() >= 2:
+			res["min"] = float(partes[0])
+			res["max"] = float(partes[1])
+		if partes.size() >= 3:
+			res["paso"] = float(partes[2])
+	if REGLAS_ATAQUE.has(prop):
+		var r: Array = REGLAS_ATAQUE[prop]
+		res["paso"] = float(r[0])
+		res["min"] = float(r[1])
+		res["max"] = float(r[2])
+	fila["paso"] = float(res["paso"])
+	fila["min"] = float(res["min"])
+	fila["max"] = float(res["max"])
+	fila["unidad"] = String(UNIDADES_ATAQUE.get(prop, ""))
+
+
+func _decimales_paso(paso: float) -> int:
+	if paso >= 1.0:
+		return 0
+	if paso >= 0.1:
+		return 1
+	if paso >= 0.01:
+		return 2
+	return 3
 
 
 func _input(event: InputEvent) -> void:
@@ -630,6 +724,8 @@ func _input(event: InputEvent) -> void:
 ## ataque valen desde su siguiente golpe y no se guardan en el .tres.
 func _cambiar_ajuste(direccion: float) -> void:
 	var fila: Dictionary = _debug_filas[_debug_fila]
+	if bool(fila.get("solo_lectura", false)):
+		return
 	var valor: float = _valor_fila(fila) + direccion * float(fila.paso)
 	valor = clampf(valor, float(fila.get("min", -1e9)), float(fila.get("max", 1e9)))
 	_poner_fila(fila, valor)
@@ -637,17 +733,36 @@ func _cambiar_ajuste(direccion: float) -> void:
 
 func _restaurar_ajuste() -> void:
 	var fila: Dictionary = _debug_filas[_debug_fila]
+	if bool(fila.get("solo_lectura", false)):
+		return
 	_poner_fila(fila, float(fila.get("original", 0.0)))
 
 
 func _valor_fila(fila: Dictionary) -> float:
-	var a = fila.get("ataque")
-	if a is Resource:
-		return float(a.get(fila.clave))
+	var obj = fila.get("objeto", fila.get("ataque"))
+	if obj is Resource:
+		var prop := String(fila.get("propiedad", fila.clave))
+		var valor = obj.get(prop)
+		match String(fila.get("tipo", "")):
+			"enum":
+				var ops: Array = fila.get("opciones", [])
+				return float(ops.find(String(valor)))
+			"bool":
+				return 1.0 if bool(valor) else 0.0
+			"entero", "numero":
+				return float(valor)
+			"texto", "recurso":
+				return 0.0
+			_:
+				if typeof(valor) == TYPE_BOOL:
+					return 1.0 if bool(valor) else 0.0
+				if typeof(valor) == TYPE_INT or typeof(valor) == TYPE_FLOAT:
+					return float(valor)
+				return 0.0
 	match fila.clave:
-		"andar":
+		"walk_speed":
 			return walk_speed
-		"correr":
+		"multiplicador_correr":
 			return multiplicador_correr
 		"giro":
 			return giro
@@ -655,20 +770,70 @@ func _valor_fila(fila: Dictionary) -> float:
 
 
 func _poner_fila(fila: Dictionary, valor: float) -> void:
-	var a = fila.get("ataque")
-	if a is Resource:
-		if fila.clave == "habilitado":
-			a.set(fila.clave, valor >= 0.5)
+	var obj = fila.get("objeto", fila.get("ataque"))
+	if obj is Resource:
+		var prop := String(fila.get("propiedad", fila.clave))
+		match String(fila.get("tipo", "")):
+			"bool":
+				obj.set(prop, valor >= 0.5)
+				return
+			"entero":
+				obj.set(prop, int(round(valor)))
+				return
+			"enum":
+				var ops: Array = fila.get("opciones", [])
+				if ops.is_empty():
+					return
+				var idx := clampi(int(round(valor)), 0, ops.size() - 1)
+				obj.set(prop, String(ops[idx]))
+				return
+			"numero":
+				obj.set(prop, valor)
+				return
+			"texto", "recurso":
+				return
+		# Filas antiguas sin tipo (esquivas): se conserva el tipo del valor actual.
+		var actual = obj.get(prop)
+		if typeof(actual) == TYPE_BOOL:
+			obj.set(prop, valor >= 0.5)
+		elif typeof(actual) == TYPE_INT:
+			obj.set(prop, int(round(valor)))
 		else:
-			a.set(fila.clave, valor)
+			obj.set(prop, valor)
 		return
 	match fila.clave:
-		"andar":
+		"walk_speed":
 			walk_speed = valor
-		"correr":
+		"multiplicador_correr":
 			multiplicador_correr = valor
 		"giro":
 			giro = valor
+
+
+## Texto que se muestra para el valor de una fila (enum con su nombre,
+## recursos con su ruta y textos tal cual).
+func _texto_valor_fila(fila: Dictionary) -> String:
+	match String(fila.get("tipo", "")):
+		"bool":
+			return "1" if _valor_fila(fila) >= 0.5 else "0"
+		"enum":
+			var ops: Array = fila.get("opciones", [])
+			if ops.is_empty():
+				return "-"
+			var idx := clampi(int(round(_valor_fila(fila))), 0, ops.size() - 1)
+			return String(ops[idx])
+		"texto", "recurso":
+			var obj = fila.get("objeto", fila.get("ataque"))
+			if not (obj is Resource):
+				return "-"
+			var valor = obj.get(String(fila.get("propiedad", fila.clave)))
+			if valor is Resource:
+				var ruta := String((valor as Resource).resource_path)
+				return ruta if ruta != "" else "(subrecurso)"
+			if valor == null:
+				return "—"
+			return str(valor)
+	return String.num(_valor_fila(fila), int(fila.get("dec", 2)))
 
 
 ## Tabla de ataques: animación y fases en segundos y en fotogramas a 60 fps.
@@ -697,13 +862,25 @@ func _actualizar_debug() -> void:
 		)
 		if eje.length() > raw.length():
 			raw = eje
-	var texto := "F3 · AJUSTES DEL HÉROE\n"
+	var texto := "F3 · DEBUG DE ATAQUES\n"
+	var total := _debug_filas.size()
+	var inicio := 0
+	if total > 0:
+		_debug_fila = clampi(_debug_fila, 0, total - 1)
+		var actual: Dictionary = _debug_filas[_debug_fila]
+		inicio = clampi(_debug_fila - DEBUG_VISIBLES / 2, 0, maxi(total - DEBUG_VISIBLES, 0))
+		var fin := mini(total, inicio + DEBUG_VISIBLES)
+		texto += "Filas %d-%d de %d · Archivo: %s\n" % [
+			inicio + 1, fin, total, actual.get("archivo", "")]
 	texto += "↑↓ fila · ←→ valor · Mayús x10 · Enter reinicia\n\n"
-	for i in _debug_filas.size():
+	var fin_visible := mini(total, inicio + DEBUG_VISIBLES)
+	for i in range(inicio, fin_visible):
 		var fila: Dictionary = _debug_filas[i]
 		var marca := ">" if i == _debug_fila else " "
-		var valor := String.num(_valor_fila(fila), int(fila.get("dec", 2)))
-		texto += "%s %-28s %8s %s\n" % [marca, fila.nombre, valor, fila.get("unidad", "")]
+		var valor := _texto_valor_fila(fila)
+		var extra := "solo lectura" if bool(fila.get("solo_lectura", false)) \
+			else String(fila.get("unidad", ""))
+		texto += "%s %-46s %8s %s\n" % [marca, fila.get("nombre", fila.clave), valor, extra]
 	texto += "\n" + _tabla_ataques()
 	var fase := "-"
 	if estados.accion == "attack" and combate.ataque_def:

@@ -38,10 +38,15 @@ enum Estela { AUTO, MODELO, VIENTO, NINGUNA }
 ## del enemigo legado. Lo activan el héroe y el sparring desde su ficha.
 @export var usar_fases_ataque := false
 ## Tramo de barrido del arma por clip lógico [inicio, fin] (fracción del clip).
-## Se mezcla sobre `Personaje.fases_golpe`: solo cambian los clips declarados.
+## Se fusiona en `Personaje.fases_golpe` con las marcas derivadas de los
+## `DefinicionAtaque.clip` de todos los ataques del personaje; las entradas de
+## aquí quedan para clips sin ataque (p. ej. `attack3_simple`) y las de los
+## ataques las fija su `DefinicionClip`. Lo escrito explícitamente en escena
+## pisa solo sus claves.
 @export var fases_golpe := {}
-## Momento de contacto por clip lógico (fracción del clip). Se mezcla sobre
-## `Personaje.impactos_golpe`.
+## Momento de contacto por clip lógico (fracción del clip). Misma fusión que
+## `fases_golpe`: los ataques aportan el contacto de su `DefinicionClip` y aquí
+## quedan los clips sin ataque.
 @export var impactos_golpe := {}
 
 @export_group("Sprites 2D")

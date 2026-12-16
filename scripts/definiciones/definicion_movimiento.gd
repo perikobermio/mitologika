@@ -20,6 +20,21 @@ extends Resource
 @export var tiempo_frenado := 0.07
 @export var invulnerable_rodando := true
 
+@export_group("Ataques (base)")
+## Multiplica la velocidad de todos los clips de ataque del personaje.
+## Los ataques con `DefinicionAtaque.clip` y ventanas estándar usan además
+## `DefinicionAtaque.velocidad`; este factor se aplica igualmente al ritmo.
+@export_range(0.5, 3.0, 0.05) var multiplicador_velocidad_ataque := 1.0
+## Duración base de la fase de ataque (modelo legado sin ventanas estándar).
+## En el modelo actual cada ataque lleva su preparación, impacto y recuperación
+## en su DefinicionAtaque; este valor es el respaldo para ataques sin ventanas.
+@export var duracion_ataque := 1.0
+## Recuperación tras el último golpe del combo (solo ataques sin ventanas).
+@export var recuperacion_tras_combo := 1.0
+## Fracción de la carga del primer golpe en el modelo legado (menor = arranca
+## antes). Los ataques actuales con ventanas no lo usan.
+@export_range(0.05, 1.0, 0.05) var carga_primer_ataque := 0.5
+
 @export_group("Colisión")
 ## Radio de los pies sobre el suelo (px, antes de `escala_heroe`). En pantalla
 ## es una elipse 2:1: este radio a lo ancho y la mitad a lo alto.

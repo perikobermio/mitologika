@@ -2,7 +2,8 @@ extends SceneTree
 ## Animaciones de Brute: comprueba que el GLB contiene todos los clips del set
 ## (los 43 previos + los 31 nuevos horneados desde assets/moves/Brute y
 ## assets/source), que las claves lógicas están registradas en
-## definiciones/artzai.tres y scenes/artzai.tscn, y que cada una entra en el
+## definiciones/artzai.tres, que scenes/artzai.tscn ya no duplica el mapa y que
+## el héroe lo hereda completo en capas; además, que cada clip entra en el
 ## AnimationTree del héroe y se puede reproducir por su nombre lógico.
 
 const CLIPS_ANTERIORES := [
@@ -53,14 +54,11 @@ func _initialize() -> void:
 	var def := load("res://definiciones/artzai.tres") as DefinicionPersonaje
 	_check(def != null and def.cuerpo != null, "carga artzai.tres")
 	var mapa_def: Dictionary = def.cuerpo.animaciones_3d if def and def.cuerpo else {}
-	_check(_mapa_escena().size() == mapa_def.size(),
-		"artzai.tscn y arzai.tres tienen el mismo número de claves (%d/%d)"
-		% [_mapa_escena().size(), mapa_def.size()])
+	_check(_mapa_escena().is_empty(),
+		"artzai.tscn ya no declara animaciones_3d (lo hereda de artzai.tres)")
 	for clave in todos:
 		_check(str(mapa_def.get(clave, "")) == clave,
 			"artzai.tres mapea %s" % clave)
-		_check(str(_mapa_escena().get(clave, "")) == clave,
-			"artzai.tscn mapea %s" % clave)
 	for clave in mapa_def:
 		_check(en_glb.has(str(mapa_def[clave])),
 			"el clip mapeado %s existe en el GLB" % str(mapa_def[clave]))
@@ -71,6 +69,13 @@ func _initialize() -> void:
 		await process_frame
 	var heroe: Node2D = escena.get_node("Mundo/Artzai")
 	heroe.set_physics_process(false)
+	var mapa_heroe: Dictionary = heroe.get("animaciones_3d")
+	_check(mapa_heroe.size() == mapa_def.size(),
+		"el héroe hereda el mapa completo de artzai.tres (%d/%d claves)"
+		% [mapa_heroe.size(), mapa_def.size()])
+	for clave in mapa_def:
+		_check(str(mapa_heroe.get(clave, "")) == str(mapa_def[clave]),
+			"el héroe hereda el clip %s" % clave)
 	var animacion = heroe.get("animacion")
 	var cuerpo = heroe.get("_cuerpo")
 	_check(cuerpo != null, "el héroe monta el cuerpo 3D")

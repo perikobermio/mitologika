@@ -111,6 +111,36 @@ func todos_los_ataques() -> Array:
 	return lista
 
 
+## Tramos de golpe `[barrido_inicio, barrido_fin]` derivados de los
+## `DefinicionAtaque.clip` de todos los ataques del personaje (repertorio,
+## combos y lista legada). El cuerpo combina esto con `DefinicionCuerpo` para
+## los clips sin ataque; lo explícito en escena pisa solo sus claves.
+func fases_golpe_desde_ataques() -> Dictionary:
+	var mapa := {}
+	for a in todos_los_ataques():
+		var atk := a as DefinicionAtaque
+		if atk == null or atk.clip == null:
+			continue
+		var nombre: String = str(atk.animacion)
+		if nombre != "":
+			mapa[nombre] = atk.clip.tramo_golpe()
+	return mapa
+
+
+## Contactos (`DefinicionClip.contacto`) de todos los ataques del personaje,
+## derivados de sus clips. Misma fusión que `fases_golpe_desde_ataques()`.
+func impactos_golpe_desde_ataques() -> Dictionary:
+	var mapa := {}
+	for a in todos_los_ataques():
+		var atk := a as DefinicionAtaque
+		if atk == null or atk.clip == null:
+			continue
+		var nombre: String = str(atk.animacion)
+		if nombre != "":
+			mapa[nombre] = atk.clip.contacto
+	return mapa
+
+
 ## Ataque 1..n del combo por defecto (null si no existe). Sin combos, la lista
 ## legada `combo` y, si tampoco, el repertorio `ataques` en su orden.
 func ataque(indice: int) -> DefinicionAtaque:

@@ -25,10 +25,12 @@ extends Resource
 @export_group("Activación (toque)")
 ## Magnitud del stick por debajo de la cual se considera en reposo.
 @export_range(0.0, 0.9, 0.01) var zona_reposo := 0.25
-## Magnitud mínima que debe alcanzar el toque para contar.
-@export_range(0.1, 1.0, 0.01) var umbral_toque := 0.7
+## Magnitud mínima que debe alcanzar el toque para contar. Alta a propósito:
+## exige casi el tope del stick para no rodar al corregir el movimiento.
+@export_range(0.1, 1.0, 0.01) var umbral_toque := 0.85
 ## Segundos máximos entre salir del reposo y volver a él para ser un toque.
-@export_range(0.03, 0.6, 0.01) var ventana_toque := 0.15
+## Corta a propósito para que un desplazamiento rápido de corrección no cuente.
+@export_range(0.03, 0.6, 0.01) var ventana_toque := 0.10
 ## ¿Sale sin enemigo fijado?
 @export var sin_fijado := false
 ## Con enemigo fijado: nunca, en todas las direcciones, solo hacia delante

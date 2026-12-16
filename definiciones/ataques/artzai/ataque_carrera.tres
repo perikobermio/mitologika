@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DefinicionAtaque" format=3]
+[gd_resource type="Resource" script_class="DefinicionAtaque" format=3 uid="uid://dypv02tk3lqow"]
 
 [ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_ataque"]
 [ext_resource type="Script" uid="uid://cbywfi54lj73m" path="res://scripts/definiciones/definicion_zona.gd" id="2_zona"]

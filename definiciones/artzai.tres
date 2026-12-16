@@ -10,10 +10,10 @@
 [ext_resource type="Resource" uid="uid://gcqhgdl77say" path="res://definiciones/ataques/artzai/ataque_ligero.tres" id="9_ligero"]
 [ext_resource type="Resource" uid="uid://csrjashj38mrt" path="res://definiciones/ataques/artzai/ataque_pesado.tres" id="10_pesado"]
 [ext_resource type="Resource" uid="uid://bo2v3rvwy7ey5" path="res://definiciones/ataques/artzai/ataque_cargado.tres" id="11_cargado"]
-[ext_resource type="Resource" path="res://definiciones/ataques/artzai/ataque_carrera.tres" id="12_carrera"]
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_esquiva.gd" id="13_esq_script"]
-[ext_resource type="Resource" path="res://definiciones/ataques/artzai/ataque_tras_paso.tres" id="15_tras_paso"]
+[ext_resource type="Resource" uid="uid://dypv02tk3lqow" path="res://definiciones/ataques/artzai/ataque_carrera.tres" id="12_carrera"]
+[ext_resource type="Script" uid="uid://d35rrsenyopi6" path="res://scripts/definiciones/definicion_esquiva.gd" id="13_esq_script"]
 [ext_resource type="Resource" path="res://definiciones/esquivas/artzai/paso_rapido.tres" id="14_paso"]
+[ext_resource type="Resource" uid="uid://cgsylrdwncx0m" path="res://definiciones/ataques/artzai/ataque_tras_paso.tres" id="15_tras_paso"]
 [ext_resource type="Resource" path="res://definiciones/esquivas/artzai/voltereta.tres" id="16_voltereta"]
 
 [sub_resource type="Resource" id="Resource_m2qhj"]
@@ -96,6 +96,19 @@ animaciones_3d = {
 "walk_unarmed": "walk_unarmed"
 }
 pose_reposo = 0.04
+mezclas_animacion = {
+"idle>standing_melee_combo_attack_ver_3_1": 0.1,
+"standing_melee_combo_attack_ver_3_1>idle": 0.25,
+"standing_melee_combo_attack_ver_3_1>standing_melee_combo_attack_ver_3_2": 0.02,
+"standing_melee_combo_attack_ver_3_2>attack3_simple": 0.08,
+"standing_melee_combo_attack_ver_3_2>standing_melee_run_jump_attack": 0.15
+}
+fases_golpe = {
+"attack3_simple": [0.34, 0.43]
+}
+impactos_golpe = {
+"attack3_simple": 0.39
+}
 ruta_sprites = ""
 
 [sub_resource type="Resource" id="Resource_a5dys"]
@@ -107,12 +120,17 @@ pose = 0.9
 
 [sub_resource type="Resource" id="Resource_t25dc"]
 script = ExtResource("6_qvgl1")
+walk_speed = 75.0
 velocidad_anim_caminar = 3.43
 velocidad_anim_correr = 2.45
 velocidad_anim_ataque = 4.0
 velocidad_anim_esquivar = 2.0
+multiplicador_velocidad_ataque = 1.15
+duracion_ataque = 0.85
+recuperacion_tras_combo = 0.8
+carga_primer_ataque = 0.6
 radio_pies = 9.0
-pose_bloqueo = 0.4
+pose_bloqueo = 0.0
 pose_lanzar = 0.9
 
 [sub_resource type="Resource" id="Resource_dd0mo"]

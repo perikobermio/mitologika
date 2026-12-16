@@ -38,8 +38,6 @@ signal murio
 const VELOCIDAD_BASE := 110.0
 ## Estatura del personaje en píxeles a escala 1 (caja de oclusión y efectos).
 const ESTATURA := 46.0
-## Caché del mapping de animaciones del héroe para el fallback de enemigos.
-static var _animaciones_heroe_cache := {}
 
 @export_group("Definición")
 ## Ficha del personaje: movimiento, cuerpo, stats, combo y magias.
@@ -405,17 +403,20 @@ func _clase_magia():
 
 ## Copia los valores de la definición a los campos del nodo.
 ##
-## Dos modos, según `_usa_capas_definicion()`:
-## - **Capas (enemigos):** la definición manda en todo lo que declara. Solo
-##   gana la escena si escribe ese campo **explícitamente** en la escena del
-##   propio personaje (p. ej. `warrok.tscn`) o en la que lo instancia (p. ej.
-##   `arena.tscn`). Los defaults del script no cuentan: no hay que repetir
-##   valores para que manden los de la ficha. Los enemigos no heredan nada del
-##   héroe (`artzai.tscn` / `artzai.tres`): son escenas independientes. Quitar el valor de la instancia (flecha de revertir del
-##   inspector) devuelve el control a la definición.
-## - **Legado (héroe):** se aplica la definición cuando el campo sigue en su
-##   valor por defecto; así el artzai de Santa Eufemia conserva su walk_speed
-##   150 y la plaza su perspectiva, sin duplicar definiciones.
+## **Herencia por capas (todos los personajes, héroe incluido):** la definición
+## manda en todo lo que declara. Solo gana la escena si escribe ese campo
+## **explícitamente** en la escena del propio personaje (`scenes/artzai.tscn`,
+## `scenes/warrok.tscn`) o en la que lo instancia (p. ej. `arena.tscn`). Los
+## defaults del script no cuentan: no hay que repetir valores en la escena para
+## que manden los de la ficha. Quitar el valor de la instancia en el inspector
+## devuelve el control a la definición.
+## - `scenes/artzai.tscn` ya no declara parámetros: todo sale de
+##   `definiciones/artzai.tres` y sus recursos (`movimiento`, `cuerpo`,
+##   ataques, clips, esquivas y magias). Solo conserva estructura y las
+##   propiedades propias de los nodos hijos que no vienen de la ficha.
+## - En diccionarios (`animaciones_3d`, `mezclas_animacion`, `fases_golpe`,
+##   `impactos_golpe`) lo explícito en escena se fusiona sobre la definición:
+##   pisa solo sus claves y el resto se hereda.
 func _aplicar_definicion() -> void:
 	if definicion == null:
 		return
@@ -431,6 +432,10 @@ func _aplicar_definicion() -> void:
 		_def_valor(&"velocidad_anim_correr", m.velocidad_anim_correr, 1.0)
 		_def_valor(&"velocidad_anim_ataque", m.velocidad_anim_ataque, 1.0)
 		_def_valor(&"velocidad_anim_esquivar", m.velocidad_anim_esquivar, 1.0)
+		_def_valor(&"multiplicador_velocidad_ataque", m.multiplicador_velocidad_ataque, 1.0)
+		_def_valor(&"duracion_ataque", m.duracion_ataque, 1.0)
+		_def_valor(&"recuperacion_tras_combo", m.recuperacion_tras_combo, 1.0)
+		_def_valor(&"carga_primer_ataque", m.carga_primer_ataque, 0.5)
 		_def_valor(&"distancia_voltereta", m.distancia_voltereta, 90.0)
 		_def_valor(&"tiempo_aceleracion", m.tiempo_aceleracion, 0.1)
 		_def_valor(&"tiempo_frenado", m.tiempo_frenado, 0.07)
@@ -460,32 +465,27 @@ func _aplicar_definicion() -> void:
 	if definicion.cuerpo:
 		# El cuerpo es identidad del personaje: la definición siempre manda, para
 		# que una escena derivada no herede el modelo del artzai por accidente.
+		# Los diccionarios se fusionan con lo explícito de la escena.
 		var c := definicion.cuerpo
 		_def_siempre(&"modelo_3d", c.modelo_3d)
-		# Los enemigos usan solo su mapping; el héroe rellena huecos con el suyo.
-		_def_siempre(&"animaciones_3d", c.animaciones_3d.duplicate(true)
-			if _capas_definicion else _animaciones_con_fallback(c.animaciones_3d))
+		_def_diccionario(&"animaciones_3d", c.animaciones_3d)
 		_def_siempre(&"pose_reposo", c.pose_reposo)
 		_def_siempre(&"px_por_metro", c.px_por_metro)
 		_def_siempre(&"resolucion", c.resolucion)
 		_def_siempre(&"encuadre", c.encuadre)
 		_def_siempre(&"elevacion", c.elevacion)
 		_def_siempre(&"giro", c.giro)
-		if _capas_definicion:
-			_def_siempre(&"mezclas_animacion", c.mezclas_animacion)
-		elif mezclas_animacion.is_empty():
-			mezclas_animacion = c.mezclas_animacion
+		_def_diccionario(&"mezclas_animacion", c.mezclas_animacion)
 		_def_siempre(&"ruta_sprites", c.ruta_sprites)
-		# Tramos y contactos de golpe por clip: los de la ficha se mezclan sobre
-		# los del nodo (solo cambian los clips que la ficha declara).
-		if not c.fases_golpe.is_empty():
-			var fases := fases_golpe.duplicate(true)
-			fases.merge(c.fases_golpe, true)
-			_def_siempre(&"fases_golpe", fases)
-		if not c.impactos_golpe.is_empty():
-			var impactos := impactos_golpe.duplicate(true)
-			impactos.merge(c.impactos_golpe, true)
-			_def_siempre(&"impactos_golpe", impactos)
+		# Tramos y contactos de golpe por clip: base de DefinicionCuerpo para
+		# clips sin ataque, encima las marcas de los clips de todos los ataques
+		# del personaje y, por último, lo explícito de la escena (por clave).
+		var fases: Dictionary = c.fases_golpe.duplicate(true)
+		fases.merge(definicion.fases_golpe_desde_ataques(), true)
+		_def_diccionario(&"fases_golpe", fases)
+		var impactos: Dictionary = c.impactos_golpe.duplicate(true)
+		impactos.merge(definicion.impactos_golpe_desde_ataques(), true)
+		_def_diccionario(&"impactos_golpe", impactos)
 	_def_siempre(&"zona_cuerpo", definicion.zona_cuerpo)
 	_def_valor(&"vida_max", definicion.vida_base, 100.0)
 	_def_valor(&"magia_max", definicion.magia_base, 100.0)
@@ -498,10 +498,10 @@ func _aplicar_definicion() -> void:
 
 
 ## ¿Este personaje usa el modo de capas (la definición manda salvo valores
-## explícitos de la escena)? El héroe conserva el modo legado; `Enemigo` lo
-## activa.
+## explícitos de la escena)? Lo usan todos los personajes, héroe incluido;
+## `Enemigo` mantiene su override por compatibilidad.
 func _usa_capas_definicion() -> bool:
-	return false
+	return true
 
 
 ## Valor de instancia puesto por código (antes de añadir el nodo al árbol):
@@ -539,6 +539,23 @@ func _def_siempre(propiedad: StringName, valor: Variant) -> void:
 	if _capas_definicion and _sobrescritas.has(propiedad):
 		return
 	set(propiedad, valor)
+
+
+## Diccionario de la definición con fusión por claves: si la escena la declara
+## explícitamente, sus claves pisan solo esas y el resto se hereda de la ficha.
+func _def_diccionario(propiedad: StringName, base: Dictionary) -> void:
+	if _capas_definicion:
+		var resultado: Dictionary = base.duplicate(true)
+		if _sobrescritas.has(propiedad):
+			var propio: Variant = get(propiedad)
+			if propio is Dictionary:
+				resultado.merge(propio, true)
+		set(propiedad, resultado)
+		return
+	# Legado (sin uso actual): solo rellena si el nodo no trae diccionario.
+	var actual: Variant = get(propiedad)
+	if actual is Dictionary and (actual as Dictionary).is_empty():
+		set(propiedad, base.duplicate(true))
 
 
 ## Recoge los campos que la escena escribe explícitamente para este nodo: los
@@ -591,30 +608,6 @@ static func _estado_escena(ruta: String) -> SceneState:
 	var estado: SceneState = escena.get_state() if escena else null
 	_estados_escena[ruta] = estado
 	return estado
-
-
-## Mapping de animaciones del personaje con fallback al héroe. Parte del
-## mapping del enemigo (duplicado: nunca se muta el recurso original) y rellena
-## las claves que falten o estén vacías con las de `definiciones/artzai.tres`.
-##
-## IMPORTANTE: esto solo aporta el **nombre lógico** de la animación. El cuerpo
-## 3D comprueba `tiene(clip)` contra el AnimationPlayer del GLB; si el modelo
-## del enemigo no trae ese clip, `animacion.puede()` será false y la IA caerá a
-## walk/idle. Para esqueletos distintos hay que retargetear los clips o usar el
-## modelo Brute (lo que ya hace el sparring). No añade clips a los GLB.
-func _animaciones_con_fallback(propio: Dictionary) -> Dictionary:
-	var salida: Dictionary = propio.duplicate(true)
-	if _animaciones_heroe_cache.is_empty():
-		var ficha := load("res://definiciones/artzai.tres") as DefinicionPersonaje
-		if ficha and ficha.cuerpo:
-			_animaciones_heroe_cache = ficha.cuerpo.animaciones_3d.duplicate(true)
-	for clave in _animaciones_heroe_cache:
-		var valor := str(_animaciones_heroe_cache[clave])
-		if valor == "":
-			continue
-		if not salida.has(clave) or str(salida[clave]) == "":
-			salida[clave] = valor
-	return salida
 
 
 # --------------------------------------------------------- Bucle del frame ----

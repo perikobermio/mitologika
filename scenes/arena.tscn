@@ -23,7 +23,7 @@ centered = false
 y_sort_enabled = true
 
 [node name="Artzai" parent="Mundo" unique_id=838341876 instance=ExtResource("4")]
-position = Vector2(474, 354)
+position = Vector2(1006, 386)
 usar_perspectiva = true
 
 [node name="Columna1" type="Node2D" parent="Mundo" unique_id=133868824 groups=["ocluye"]]

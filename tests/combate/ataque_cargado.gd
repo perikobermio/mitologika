@@ -1,20 +1,24 @@
 extends SceneTree
 ## Ataque cargado del héroe (rama `new_combat`): mantener círculo más de
-## `Jugador.UMBRAL_CARGA` arranca `ataque_cargado`
-## (clip `standing_melee_attack_backhand`) y su preparación entra en una
-## ventana de cámara lenta local cuya duración se deriva de
-## `carga_ventana_escala`:
+## `DefinicionAtaque.carga_umbral` del ataque cargado (`ataque_cargado.tres`,
+## 0,44 s) arranca `ataque_cargado` (clip `standing_melee_attack_backhand`) y su
+## preparación entra en una ventana de cámara lenta local cuando el clip llega a
+## `carga_ventana_clip_inicio` (0,29), con velocidad `carga_ventana_escala`
+## (0,1 = 10 % de la normal) y duración real `carga_ventana_duracion` (1,2 s):
 ##  - un toque de círculo sigue siendo el pesado;
+##  - el umbral de carga es un dato del ataque cargado (`mantener`);
+##  - el inicio de la ventana se calcula desde el momento del clip;
+##  - la escala y la duración de la cámara lenta son independientes;
 ##  - soltar antes de la ventana cancela el ataque, sin daño;
 ##  - dentro de la ventana la animación avanza ralentizada (no congelada),
 ##    el multiplicador sube de 1× a `carga_dano_max` y aún no hay daño;
 ##  - soltar dentro de la ventana golpea una vez con el multiplicador del punto
 ##    de salida y la animación vuelve a velocidad normal hasta el contacto;
-##  - mantener hasta el final de la ventana libera el ataque automáticamente
-##    con `carga_dano_max` sin soltar el botón;
-##  - una escala menor ralentiza más la animación y alarga la ventana; una
-##    mayor la acelera y la acorta;
-##  - al acabar vuelve a estar libre y respeta los parámetros de la ficha.
+##  - mantener hasta agotar la duración libera el golpe automáticamente con
+##    `carga_dano_max` (si el clip no llegó antes al contacto);
+##  - al acabar vuelve a estar libre y respeta los parámetros de la ficha;
+##  - el panel F3 muestra los nombres exactos de las propiedades y el archivo
+##    que hay que editar.
 
 var fallos := 0
 var heroe: Node
@@ -44,8 +48,10 @@ func _initialize() -> void:
 	combate = heroe.get("combate")
 	cuerpo = heroe.get("_cuerpo")
 	var def: DefinicionAtaque = heroe.definicion.ataque_por_id("ataque_cargado")
-	_check(def != null and def.cargable, "el repertorio tiene ataque_cargado (cargable)")
-	if def == null:
+	var pesado: DefinicionAtaque = heroe.definicion.ataque_por_id("ataque_pesado")
+	_check(def != null and def.cargable and pesado != null,
+		"el repertorio tiene ataque_cargado (cargable) y ataque_pesado")
+	if def == null or pesado == null:
 		quit(1)
 		return
 	_check(def.clip != null and def.clip.resource_path.ends_with(
@@ -57,23 +63,71 @@ func _initialize() -> void:
 		"el GLB de Artzai trae el track standing_melee_attack_backhand")
 	_check(def.estela and not def.onda and def.efecto == null,
 		"el cargado usa estela y no tiene onda ni efecto extra")
-	_check(is_equal_approx(def.carga_ventana_inicio, 0.85)
+	_check(def.carga_umbral > 0.0 and def.carga_umbral <= 2.0
+		and def.carga_ventana_clip_inicio >= 0.0 and def.carga_ventana_clip_inicio <= 1.0
 		and is_equal_approx(def.carga_ventana_escala, 0.1)
+		and def.carga_ventana_duracion > 0.0
 		and is_equal_approx(def.carga_dano_max, 2.0),
-		"parámetros de carga de la ficha (inicio 0.85, escala 0.1, daño ×2)")
-	_check(is_equal_approx(def.inicio_ventana_carga(),
-		def.anticipacion_efectiva() * def.carga_ventana_inicio),
-		"el inicio de la ventana es anticipación × carga_ventana_inicio")
-	var duracion_derivada := (def.anticipacion_efectiva() - def.inicio_ventana_carga()) \
-		/ def.carga_ventana_escala
-	_check(is_equal_approx(def.duracion_ventana_carga(), duracion_derivada)
-		and is_equal_approx(def.duracion_ventana_carga(), 1.2),
-		"la duración de la ventana es (anticipación - inicio) / escala = %.2f s"
+		"parámetros de carga válidos (umbral %.2f, clip %.2f, escala %.2f, duración %.2f, daño ×%.2f)"
+			% [def.carga_umbral, def.carga_ventana_clip_inicio,
+				def.carga_ventana_escala, def.carga_ventana_duracion, def.carga_dano_max])
+	var inicio_esperado := def.anticipacion_efectiva() * pow(
+		def.carga_ventana_clip_inicio / def.clip.contacto,
+		1.0 / def.curva_carga)
+	_check(is_equal_approx(def.inicio_ventana_carga(), inicio_esperado)
+		and def.inicio_ventana_carga() > 0.0
+		and def.inicio_ventana_carga() <= def.anticipacion_efectiva(),
+		"el inicio de la ventana sale del momento del clip (%.3f s, clip %.2f)"
+			% [def.inicio_ventana_carga(), def.carga_ventana_clip_inicio])
+	_check(is_equal_approx(def.duracion_ventana_carga(), def.carga_ventana_duracion),
+		"la duración de la ventana es el parámetro explícito (%.2f s)"
 			% def.duracion_ventana_carga())
 	_check(is_equal_approx(def.multiplicador_carga(0.0), 1.0)
 		and is_equal_approx(def.multiplicador_carga(def.duracion_ventana_carga()),
 			def.carga_dano_max),
 		"el multiplicador va lineal de 1× a carga_dano_max en la ventana")
+
+	# --- Panel F3: nombres exactos de propiedad y archivo que se edita.
+	var fila_carga := {}
+	for f in heroe.get("_debug_filas"):
+		if String(f.get("clave", "")) == "carga_ventana_clip_inicio" \
+				and String(f.get("archivo", "")).ends_with("ataque_cargado.tres"):
+			fila_carga = f
+			break
+	_check(not fila_carga.is_empty()
+		and String(fila_carga.get("nombre", "")).ends_with("carga_ventana_clip_inicio")
+		and String(fila_carga.get("archivo", "")).ends_with("ataque_cargado.tres"),
+		"F3 usa el nombre de la propiedad y muestra el archivo a editar (%s)"
+			% fila_carga.get("archivo", "sin archivo"))
+	var fila_umbral := {}
+	for f in heroe.get("_debug_filas"):
+		if String(f.get("clave", "")) == "carga_umbral" \
+				and String(f.get("archivo", "")).ends_with("ataque_cargado.tres"):
+			fila_umbral = f
+			break
+	_check(not fila_umbral.is_empty()
+		and String(fila_umbral.get("nombre", "")).begins_with("ataque_cargado")
+		and String(fila_umbral.get("archivo", "")).ends_with("ataque_cargado.tres"),
+		"F3 expone carga_umbral en el ataque cargado (%s)"
+			% fila_umbral.get("archivo", "sin archivo"))
+
+	# --- Umbral por ataque cargado: `carga_umbral` se lee de `ataque_cargado`.
+	var umbral_orig := def.carga_umbral
+	def.carga_umbral = 0.5
+	Input.action_press("ataque_pesado")
+	await create_timer(0.3).timeout
+	_check(combate.ataque_def == null and heroe.get("estados").accion == "",
+		"con carga_umbral = 0.5 en el cargado, a los 0.3 s aún se está decidiendo")
+	await create_timer(0.3).timeout
+	_check(combate.ataque_def == def and combate.cargando,
+		"al superar carga_umbral arranca el ataque cargado")
+	Input.action_release("ataque_pesado")
+	await physics_frame
+	await physics_frame
+	_check(combate.ataque_def == null,
+		"soltar antes de la ventana cancela el cargado")
+	def.carga_umbral = umbral_orig
+	await _esperar_libre()
 
 	# --- Toque: pesado, no cargado.
 	Input.action_press("ataque_pesado")
@@ -89,11 +143,13 @@ func _initialize() -> void:
 
 	# --- Soltar antes de entrar en la ventana: se cancela, sin golpe.
 	_vida(500.0)
+	var umbral_antes := def.carga_umbral
+	def.carga_umbral = maxf(minf(umbral_antes, def.inicio_ventana_carga() - 0.15), 0.0)
 	Input.action_press("ataque_pesado")
-	await create_timer(0.3).timeout
+	await create_timer(def.carga_umbral + 0.06).timeout
 	_check(combate.ataque_def == def and combate.cargando,
 		"mantener círculo arranca el ataque cargado")
-	_check(not combate.en_ventana_carga(), "a los 0,3 s aún no ha entrado en la ventana")
+	_check(not combate.en_ventana_carga(), "antes de la ventana aún no ha entrado en ella")
 	_check(cuerpo.get("_estela_actual") != null,
 		"el cargado prepara la estela de su clip (standing_melee_attack_backhand)")
 	Input.action_release("ataque_pesado")
@@ -101,7 +157,8 @@ func _initialize() -> void:
 	await physics_frame
 	_check(heroe.get("estados").accion == "" and combate.ataque_def == null,
 		"soltar antes de la ventana cancela el ataque")
-	await create_timer(def.duracion_total()).timeout
+	def.carga_umbral = umbral_antes
+	await create_timer(def.anticipacion_efectiva()).timeout
 	_check(is_equal_approx(_vida(), 500.0), "el ataque cancelado no hace daño")
 	await _esperar_libre()
 
@@ -112,6 +169,11 @@ func _initialize() -> void:
 		func(): return combate.en_ventana_carga(), 2.0)
 	_check(en_ventana and combate.cargando,
 		"la ventana de cámara lenta arranca a los %.2f s de ataque" % inicio_ventana)
+	var largo_clip := float(cuerpo.get("_ataque_datos").get("len", 1.0))
+	var fraccion_clip := float(cuerpo.call("_posicion")) / maxf(largo_clip, 0.001)
+	_check(absf(fraccion_clip - def.carga_ventana_clip_inicio) < 0.04,
+		"la ventana arranca en el momento del clip pedido (%.3f, esperado %.3f)"
+			% [fraccion_clip, def.carga_ventana_clip_inicio])
 	var pos_a := float(cuerpo.call("_posicion"))
 	await create_timer(0.2).timeout
 	_check(combate.en_ventana_carga() and combate.cargando and is_equal_approx(_vida(), 500.0),
@@ -164,7 +226,7 @@ func _initialize() -> void:
 	_check(Input.is_action_pressed("ataque_pesado"),
 		"la liberación automática ocurre sin soltar el botón")
 	_check(absf(transcurrido - def.duracion_ventana_carga()) < 0.2,
-		"la ventana dura lo derivado de la escala (%.2f s, esperado %.2f s)"
+		"la ventana dura carga_ventana_duracion (%.2f s, esperado %.2f s)"
 			% [transcurrido, def.duracion_ventana_carga()])
 	_check(is_equal_approx(combate.t_carga, def.duracion_ventana_carga())
 		and is_equal_approx(combate.multiplicador_forzado, def.carga_dano_max),
@@ -184,63 +246,78 @@ func _initialize() -> void:
 		"al acabar el cargado vuelve a estar libre (accion=%s)"
 			% heroe.get("estados").accion)
 
-	# --- La escala manda: una escala menor alarga la ventana y frena la
-	# animación; una mayor la acorta y la acelera. El lanzamiento automático
-	# cae al final de la duración derivada.
-	var rapida := await _probar_auto_con_escala(def, 0.2)
+	# --- Duración independiente de la escala: con la misma escala, una ventana
+	# más larga dura más y libera más tarde.
+	var corta := await _probar_ventana(def, 0.1, 0.5)
+	_check(corta["en_ventana"] and corta["auto"] and corta["golpeo"]
+		and is_equal_approx(corta["esperado"], 0.5)
+		and absf(float(corta["duracion"]) - 0.5) < 0.2
+		and is_equal_approx(float(corta["dano"]), def.dano * def.carga_dano_max),
+		"duración 0.5 s con escala 0.1: liberación a los %.2f s con daño máximo"
+			% corta["duracion"])
+	var larga := await _probar_ventana(def, 0.1, 1.0)
+	_check(larga["en_ventana"] and larga["auto"] and larga["golpeo"]
+		and is_equal_approx(larga["esperado"], 1.0)
+		and absf(float(larga["duracion"]) - 1.0) < 0.2
+		and float(larga["duracion"]) > float(corta["duracion"]) + 0.3
+		and is_equal_approx(float(larga["dano"]), def.dano * def.carga_dano_max),
+		"duración 1.0 s con la misma escala: dura más (%.2f s) y da daño máximo"
+			% larga["duracion"])
+
+	# --- La escala manda en la lentitud: a igual duración, una escala menor
+	# avanza menos animación y deja la misma duración de ventana.
+	var rapida := await _probar_ventana(def, 0.5, 0.2)
 	_check(rapida["en_ventana"] and rapida["auto"] and rapida["golpeo"]
-		and is_equal_approx(rapida["esperado"], 0.6)
-		and absf(float(rapida["duracion"]) - 0.6) < 0.2,
-		"escala 0.2: ventana derivada de %.2f s, liberación a los %.2f s"
-			% [rapida["esperado"], rapida["duracion"]])
-	_check(is_equal_approx(float(rapida["dano"]), def.dano * def.carga_dano_max),
-		"escala 0.2: liberación automática con daño máximo (%.1f)" % rapida["dano"])
-	var lenta := await _probar_auto_con_escala(def, 0.05)
+		and absf(float(rapida["duracion"]) - 0.2) < 0.2
+		and is_equal_approx(float(rapida["dano"]), def.dano * def.carga_dano_max),
+		"escala 0.5 y duración 0.2: liberación a los %.2f s" % rapida["duracion"])
+	var lenta := await _probar_ventana(def, 0.05, 1.0)
 	_check(lenta["en_ventana"] and lenta["auto"] and lenta["golpeo"]
-		and is_equal_approx(lenta["esperado"], 2.4)
-		and absf(float(lenta["duracion"]) - 2.4) < 0.25,
-		"escala 0.05: ventana derivada de %.2f s, liberación a los %.2f s"
-			% [lenta["esperado"], lenta["duracion"]])
-	_check(is_equal_approx(float(lenta["dano"]), def.dano * def.carga_dano_max),
-		"escala 0.05: liberación automática con daño máximo (%.1f)" % lenta["dano"])
-	_check(float(lenta["duracion"]) > float(rapida["duracion"]) + 1.0,
-		"una escala menor alarga la ventana (%.2f s > %.2f s)"
-			% [lenta["duracion"], rapida["duracion"]])
+		and absf(float(lenta["duracion"]) - 1.0) < 0.2
+		and is_equal_approx(float(lenta["dano"]), def.dano * def.carga_dano_max),
+		"escala 0.05 y duración 1.0: liberación a los %.2f s" % lenta["duracion"])
 	_check(float(lenta["avance"]) < float(rapida["avance"]) * 0.6
 		and float(rapida["avance"]) > 0.005 and float(lenta["avance"]) > 0.003,
 		"una escala menor ralentiza más la animación (avance %.3f vs %.3f en 0,15 s)"
 			% [lenta["avance"], rapida["avance"]])
 
-	# --- Protección contra escala <= 0 en la fórmula.
-	def.carga_ventana_escala = 0.0
+	# --- Protección contra duración <= 0 en la fórmula.
+	def.carga_ventana_duracion = 0.0
 	_check(def.duracion_ventana_carga() > 0.0 and is_finite(def.duracion_ventana_carga()),
-		"la fórmula protege contra escala <= 0 (%.2f s)" % def.duracion_ventana_carga())
+		"la fórmula protege contra duración <= 0 (%.2f s)" % def.duracion_ventana_carga())
 
-	# --- La ficha manda: cambiar inicio, escala y daño máximo cambia el ataque.
-	var inicio_orig := def.carga_ventana_inicio
+	# --- La ficha manda: cambiar el momento del clip, la escala, la duración y
+	# el daño máximo cambia el ataque en vivo.
+	var clip_orig := def.carga_ventana_clip_inicio
 	var escala_orig := def.carga_ventana_escala
+	var duracion_orig := def.carga_ventana_duracion
 	var max_orig := def.carga_dano_max
-	def.carga_ventana_inicio = 0.5
+	def.carga_ventana_clip_inicio = clip_orig * 0.5
 	def.carga_dano_max = 3.0
-	_check(is_equal_approx(def.inicio_ventana_carga(), def.anticipacion_efectiva() * 0.5),
-		"el inicio de la ventana se recalcula en vivo")
-	var editada := await _probar_auto_con_escala(def, 0.5)
+	var inicio_editado := def.anticipacion_efectiva() * pow(
+		def.carga_ventana_clip_inicio / def.clip.contacto, 1.0 / def.curva_carga)
+	_check(is_equal_approx(def.inicio_ventana_carga(), inicio_editado)
+		and inicio_editado < inicio_esperado,
+		"cambiar carga_ventana_clip_inicio adelanta el inicio de la ventana en vivo")
+	var editada := await _probar_ventana(def, 0.1, 0.6)
 	_check(editada["en_ventana"] and editada["auto"] and editada["golpeo"]
-		and is_equal_approx(editada["esperado"], 0.8)
-		and absf(float(editada["duracion"]) - 0.8) < 0.2
+		and absf(float(editada["duracion"]) - 0.6) < 0.2
 		and is_equal_approx(float(editada["dano"]), def.dano * 3.0),
-		"respeta inicio/escala/daño máx. editados (%.2f s, %.1f de daño)"
+		"respeta clip/escala/duración/daño máx. editados (%.2f s, %.1f de daño)"
 			% [editada["duracion"], editada["dano"]])
-	def.carga_ventana_inicio = inicio_orig
+	def.carga_ventana_clip_inicio = clip_orig
 	def.carga_ventana_escala = escala_orig
+	def.carga_ventana_duracion = duracion_orig
 	def.carga_dano_max = max_orig
 	quit(1 if fallos > 0 else 0)
 
 
-## Mantiene el botón hasta la liberación automática con la escala indicada y
-## devuelve duración observada, avance de la animación en 0,15 s y daño.
-func _probar_auto_con_escala(def: DefinicionAtaque, escala: float) -> Dictionary:
+## Mantiene el botón hasta la liberación automática con la escala y duración
+## indicadas y devuelve duración observada, avance de la animación en 0,15 s y
+## daño.
+func _probar_ventana(def: DefinicionAtaque, escala: float, duracion: float) -> Dictionary:
 	def.carga_ventana_escala = escala
+	def.carga_ventana_duracion = duracion
 	var esperado := def.duracion_ventana_carga()
 	_vida(500.0)
 	Input.action_press("ataque_pesado")
@@ -253,7 +330,7 @@ func _probar_auto_con_escala(def: DefinicionAtaque, escala: float) -> Dictionary
 	var auto := await _esperar_condicion(
 		func(): return not combate.cargando, maxf(esperado, 0.5) + 1.0)
 	var transcurrido := (Time.get_ticks_msec() - t0) / 1000.0
-	var golpeo := await _esperar_condicion(func(): return combate.golpe_dado, 0.5)
+	var golpeo := await _esperar_condicion(func(): return combate.golpe_dado, 1.0)
 	var hecho := 500.0 - _vida()
 	Input.action_release("ataque_pesado")
 	await _esperar_libre()

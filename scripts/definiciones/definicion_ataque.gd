@@ -67,15 +67,29 @@ extends Resource
 ## velocidad normal hasta entrar en una ventana de cámara lenta local de la
 ## animación. Dentro de la ventana la animación sigue avanzando ralentizada
 ## (no se congela) y el daño escala con el tiempo transcurrido.
-@export var cargable := false
-## Fracción de la preparación efectiva (0..1) donde empieza la ventana de
-## cámara lenta. Sustituye al antiguo punto de congelación.
-@export_range(0.0, 1.0, 0.01) var carga_ventana_inicio := 0.85
+@export var cargable := false:
+	set(valor):
+		if cargable == valor:
+			return
+		cargable = valor
+		notify_property_list_changed()
+## Segundos que hay que mantener pulsada la entrada para que arranque este
+## ataque cargado (se mide desde que se pulsa; antes de ese umbral se decide
+## entre el ataque de toque y este). Solo se usa en el ataque cargado de una
+## entrada con `mantener` (p. ej. `ataque_cargado`).
+@export_range(0.0, 2.0, 0.01) var carga_umbral := 0.2
+## Fracción del clip (0..1) en la que empieza la ventana de cámara lenta. Se
+## recorta al contacto del clip. El instante de ataque equivalente se calcula
+## invirtiendo la curva visual de la preparación (`curva_carga`).
+@export_range(0.0, 1.0, 0.01) var carga_ventana_clip_inicio := 0.29
 ## Escala de velocidad de la animación dentro de la ventana de cámara lenta:
 ## 1.0 = velocidad normal; valores menores = más lenta (0.1 = 10 % de velocidad,
-## 10× más lenta). La duración real de la ventana se deriva de esta escala:
-## `(anticipacion_efectiva - inicio) / carga_ventana_escala`.
+## 10× más lenta).
 @export_range(0.01, 1.0, 0.01) var carga_ventana_escala := 0.1
+## Duración real de la ventana de cámara lenta en segundos. Es independiente de
+## la escala: si se mantiene el botón hasta agotarla, el golpe se libera con el
+## daño máximo; si el clip llega al contacto antes, el impacto manda.
+@export_range(0.01, 5.0, 0.01) var carga_ventana_duracion := 1.2
 ## Multiplicador del daño máximo al completar la ventana (lineal desde 1×).
 @export_range(1.0, 5.0, 0.05) var carga_dano_max := 2.0
 ## Soltar antes de entrar en la ventana cancela el ataque (sin golpe). Si es
@@ -186,6 +200,14 @@ extends Resource
 @export_range(0.05, 1.0, 0.05) var camara_lenta_escala := 0.35
 @export_group("")
 
+## Oculta los parámetros de carga en los ataques que no son cargables: sus
+## campos no se usan y verlos en el inspector (p. ej. en `ataque_pesado`) lleva
+## a confusión sobre cuál es el umbral que manda.
+func _validate_property(property: Dictionary) -> void:
+	if not cargable and String(property.get("name", "")).begins_with("carga_"):
+		property["usage"] = int(property.get("usage", 0)) & ~PROPERTY_USAGE_EDITOR
+
+
 ## Anticipación mínima para que el jugador pueda reaccionar (roadmap IA 8.3).
 const ANTICIPACION_MINIMA := 0.35
 ## Mínimo para golpes graves: tipo «fuerte» o sin parry.
@@ -254,19 +276,32 @@ func nombre_visible() -> String:
 	return nombre if nombre != "" else id
 
 
-## Segundo del ataque (desde su inicio) en el que empieza la ventana de cámara
-## lenta del ataque cargado: `anticipacion_efectiva * carga_ventana_inicio`.
+## Fracción del clip donde contacta el ataque (`DefinicionClip.contacto`; 1.0
+## si el ataque no tiene clip).
+func contacto_clip() -> float:
+	if clip != null:
+		return clampf(clip.contacto, 0.001, 1.0)
+	return 1.0
+
+
+## Segundo del ataque (desde su inicio) en el que la animación alcanza
+## `carga_ventana_clip_inicio`, que es cuando empieza la ventana de cámara
+## lenta. La preparación se mapea como
+## `clip = contacto * (t / anticipacion_efectiva)^curva_carga`, así que se
+## invierte esa curva: `t = a * (clip / contacto)^(1 / curva)`.
 func inicio_ventana_carga() -> float:
-	return anticipacion_efectiva() * clampf(carga_ventana_inicio, 0.0, 1.0)
+	var a := anticipacion_efectiva()
+	var c := contacto_clip()
+	var f := clampf(carga_ventana_clip_inicio, 0.0, c)
+	var k := maxf(curva_carga, 0.01)
+	return a * pow(f / c, 1.0 / k)
 
 
-## Duración real de la ventana de cámara lenta: el tramo de preparación que
-## queda desde el inicio de la ventana hasta el contacto se reproduce a
-## `carga_ventana_escala` (1.0 = velocidad normal; 0.1 = 10× más lenta).
-## Se protege contra escalas <= 0 usando el mínimo exportado (0.01).
+## Duración real de la ventana de cámara lenta en segundos. Es un parámetro
+## propio (`carga_ventana_duracion`), independiente de la escala; se protege
+## contra duraciones <= 0 usando el mínimo exportado (0.01).
 func duracion_ventana_carga() -> float:
-	var resto := maxf(anticipacion_efectiva() - inicio_ventana_carga(), 0.0)
-	return resto / maxf(carga_ventana_escala, 0.01)
+	return maxf(carga_ventana_duracion, 0.01)
 
 
 ## Multiplicador de daño para `t_carga` segundos dentro de la ventana: sube

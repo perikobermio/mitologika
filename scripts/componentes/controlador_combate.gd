@@ -246,8 +246,9 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 		cuerpo.curva_carga = def.curva_carga
 		cuerpo.estela_activa = def.estela
 		cuerpo.usar_ventana_carga = def.cargable and def.anticipacion_efectiva() > 0.0 \
-			and def.duracion_ventana_carga() > 0.0
-		cuerpo.carga_ventana_inicio = def.carga_ventana_inicio if def.cargable else 0.0
+			and def.duracion_ventana_carga() > 0.0 and def.carga_ventana_escala > 0.0
+		cuerpo.carga_ventana_clip_inicio = def.carga_ventana_clip_inicio if def.cargable else 0.0
+		cuerpo.carga_ventana_escala = def.carga_ventana_escala if def.cargable else 1.0
 		cuerpo.duracion_ventana_carga = def.duracion_ventana_carga() if def.cargable else 0.0
 	p.hitbox.reiniciar_golpe()
 	if def.usa_ventanas():
@@ -384,10 +385,11 @@ func _seguir_avance() -> void:
 # ------------------------------------------------------ Ataque cargado ----
 
 ## Carga del ataque en curso: la preparación avanza a velocidad normal hasta
-## `inicio_ventana_carga()` y ahí se abre una ventana de cámara lenta local
-## cuya duración es `duracion_ventana_carga()` (el resto de la preparación a
-## `carga_ventana_escala`); la animación sigue avanzando ralentizada y el
-## multiplicador sube de 1× a `carga_dano_max`.
+## `inicio_ventana_carga()` (cuando el clip alcanza `carga_ventana_clip_inicio`)
+## y ahí se abre una ventana de cámara lenta local de
+## `duracion_ventana_carga()` segundos reales a `carga_ventana_escala` de
+## velocidad; la animación sigue avanzando ralentizada y el multiplicador sube
+## de 1× a `carga_dano_max`.
 ## - Soltar antes de la ventana: cancela sin daño (`carga_cancelable`).
 ## - Soltar dentro de la ventana: el golpe sale con el multiplicador del punto
 ##   en que se suelta y la animación vuelve a velocidad normal hasta el contacto.
