@@ -203,7 +203,10 @@ func empezar_ataque_def(def: DefinicionAtaque, indice: int,
 		return false
 	if not p.estadisticas.pagar_stamina(def.coste_stamina):
 		return false
+	var desde_bloqueo: bool = p.estados.accion == "block"
 	p.estados.cambiar("attack")
+	if desde_bloqueo:
+		p.animacion.agachar(false)
 	ataque_actual = indice
 	ataque_def = def
 	# Al cambiar de acción la mirada ya completó su giro: ese es el punto de

@@ -786,6 +786,14 @@ func _mirada_fija() -> bool:
 	return objetivo.activo()
 
 
+## Corriendo, ¿encara la dirección de avance aunque haya objetivo fijado?
+## El héroe sí (carrera normal en cualquier dirección y al dejar de correr
+## vuelve a mirar al enemigo); la IA y el sparring conservan la mirada al
+## objetivo también al correr.
+func _corre_mirando_al_movimiento() -> bool:
+	return false
+
+
 ## Efectos del lanzador al soltar una onda (temblor de cámara del jugador).
 func _al_onda() -> void:
 	pass

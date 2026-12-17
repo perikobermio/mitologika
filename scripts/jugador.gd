@@ -4,10 +4,9 @@ class_name Jugador
 ## del personaje.
 ##
 ## Rama `new_combat`: el combate del héroe se reconstruye desde cero siguiendo
-## `combate souls.pdf`. Por ahora anda, fija objetivo y lanza dos ataques
-## sueltos, ligero y pesado (un golpe cada uno, sin combo ni efectos). No corre, no se cubre, no rueda, no lanza
-## magia ni bebe poción: cada acción volverá a entrar cuando le toque su punto.
-## Las animaciones de esas acciones siguen en la ficha, pero no se usan.
+## `combate souls.pdf`: anda, fija objetivo, ataca (ligero, pesado, cargado y
+## en carrera), corre, rueda y se cubre; cada acción volverá a entrar cuando le
+## toque su punto (la magia y la poción siguen fuera).
 ##
 ## Ataques: cada uno es un .tres de `DefinicionAtaque` en
 ## `definiciones/ataques/artzai/` (animación, preparación, impacto,
@@ -22,24 +21,27 @@ class_name Jugador
 ## lanza el ataque ligero. Círculo o F: un toque lanza el pesado; mantenido
 ## más que el `carga_umbral` de su DefinicionAtaque empieza el ataque cargado,
 ## que golpea al soltar. Cuadrado o X del teclado rueda en la dirección del
-## movimiento (o hacia la mirada si no hay dirección). Un toque corto del stick
+## movimiento (o hacia la mirada si no hay dirección). L1/LB o Z mantiene la
+## guardia: reduce el daño por el arco frontal, gasta stamina por golpe y deja
+## andar despacio; correr con dirección la cancela. Un toque corto del stick
 ## izquierdo o de los cursores solo lanza el paso rápido con enemigo fijado.
 ## Tab/L3 fija el objetivo, R/R3 pasa al siguiente y un flick del stick
 ## derecho cambia de objetivo hacia esa dirección.
 
 ## Botones del mando (nombres de PlayStation): X (cruz) ataque ligero, círculo
-## ataque pesado, cuadrado rueda, L3 fija y R3 pasa de objetivo.
+## ataque pesado, cuadrado rueda, L1/LB bloquea, L3 fija y R3 pasa de objetivo.
 const MANDO_BOTONES := {
 	"atacar": JOY_BUTTON_A,
 	"ataque_pesado": JOY_BUTTON_B,
 	"rodar": JOY_BUTTON_X,
+	"bloquear": JOY_BUTTON_LEFT_SHOULDER,
 	"fijar": JOY_BUTTON_LEFT_STICK,
 	"fijar_siguiente": JOY_BUTTON_RIGHT_STICK,
 }
-## Teclado: Espacio ataque ligero, F ataque pesado, X rueda, Tab fija y R pasa
-## de objetivo.
+## Teclado: Espacio ataque ligero, F ataque pesado, X rueda, Z bloquea, Tab fija
+## y R pasa de objetivo.
 const TECLAS := {"atacar": KEY_SPACE, "ataque_pesado": KEY_F,
-	"rodar": KEY_X, "correr": KEY_SHIFT, "fijar": KEY_TAB,
+	"rodar": KEY_X, "bloquear": KEY_Z, "correr": KEY_SHIFT, "fijar": KEY_TAB,
 	"fijar_siguiente": KEY_R}
 ## Acciones del mando que van en un eje: R2 corre.
 const MANDO_EJES := {
@@ -220,12 +222,21 @@ func _physics_process(delta: float) -> void:
 		objetivo.siguiente()
 	_cambiar_objetivo_con_stick(delta)
 	objetivo.actualizar()
+	# Desde la guardia se puede atacar o rodar sin soltar L1/LB; al terminar,
+	# si sigue pulsado, `_actualizar_control` vuelve a `block`.
+	if not estados.muerto and estados.accion == "block":
+		_leer_acciones_en_guardia(delta)
 	# Cualquier acción o la muerte cortan el idle ambiental y reinician el
 	# contador. Una entrada a medio decidir se pierde si algo la interrumpe.
 	if estados.accion != "" or estados.muerto:
 		_reiniciar_reposo()
-		_entrada_pendiente = ""
+		if estados.accion != "block":
+			_entrada_pendiente = ""
 	super._physics_process(delta)
+	# La guardia detiene la recarga de stamina del Estado global.
+	var e := _estado()
+	if e:
+		e.bloqueando = estados.accion == "block" and not estados.muerto
 	_toque = Vector2.ZERO
 
 
@@ -306,6 +317,15 @@ func _actualizar_control(delta: float) -> void:
 		animacion.detener_reposo()
 		return
 	var input := _leer_movimiento()
+	# El bloqueo es una postura: mantener L1/LB (o Z) cubre y deja andar
+	# despacio. Correr con dirección lo cancela: el héroe baja el arma.
+	var huyendo := _quiere_correr() and input.length() > 0.1
+	if _mantiene_bloqueo() and not huyendo:
+		_empezar_accion("block")
+		if estados.accion == "block":
+			_reiniciar_reposo()
+			animacion.detener_reposo()
+			return
 	movimiento.mover(input, _quiere_correr() and animacion.puede("run"), 1.0)
 	estados.poner_locomocion(movimiento.locomocion())
 	var quieto := input.length() < 0.1 and estados.accion == "" \
@@ -438,6 +458,16 @@ func _leer_toques(delta: float) -> void:
 	_toque = stick if stick != Vector2.ZERO else cursores
 
 
+## Acciones desde la guardia: atacar o rodar sin soltar el botón de cubrirse.
+## La guardia sigue activa para retomarla al terminar la acción.
+func _leer_acciones_en_guardia(delta: float) -> void:
+	if estados.accion != "block":
+		return
+	if _leer_rodar():
+		return
+	_leer_ataques(delta)
+
+
 ## Botón de rodar (cuadrado o X del teclado): voltereta en la dirección del
 ## movimiento o, si no hay, hacia la mirada actual. Devuelve true si arrancó.
 func _leer_rodar() -> bool:
@@ -507,9 +537,20 @@ func _en_carrera() -> bool:
 	return movimiento.locomocion() == "run"
 
 
+## Corriendo encara la dirección de avance con los clips normales de carrera
+## aunque tenga objetivo fijado; al dejar de correr vuelve a mirar al enemigo.
+func _corre_mirando_al_movimiento() -> bool:
+	return true
+
+
 ## R2 (o Mayús) mantenido: corre mientras haya dirección.
 func _quiere_correr() -> bool:
 	return Input.is_action_pressed("correr")
+
+
+## L1/LB (o Z) mantenido: la guardia es una postura.
+func _mantiene_bloqueo() -> bool:
+	return Input.is_action_pressed("bloquear")
 
 
 ## El ataque cargado sigue cargando mientras se mantenga su entrada.
@@ -553,7 +594,7 @@ func _al_recibir_dano(_cantidad: float) -> void:
 		else:
 			estados.morir()
 			animacion.poner(_clip_muerte())
-	elif not _resiste_golpe:
+	elif estados.accion != "block" and not _resiste_golpe:
 		_reaccion_hurt(_hurt_direccion)
 
 

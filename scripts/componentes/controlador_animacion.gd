@@ -120,36 +120,49 @@ const LOCOMOCION := ["walk", "walk_back", "walk_left", "walk_right", "crouch_wal
 
 
 ## Variante de marcha según el movimiento respecto a la mirada. Con objetivo
-## fijado el personaje mira siempre al enemigo; solo se cambia a `walk_back`/
-## `run_back_fijado` cuando se aleja, para que el retroceso no parezca
-## patinaje. De lado se usa el strafe correspondiente (andar o correr). Los
-## giros de carrera (`change_direction`/`run_turn_180`) quedan desactivados.
+## fijado el personaje mira al enemigo y anda con `walk_back`/`walk_left`/
+## `walk_right`. El héroe, mientras corre, usa la carrera normal (set Unarmed:
+## `run`, `run_back`, `run_left`, `run_right`) encarando la dirección de avance
+## y al dejar de correr vuelve a mirar al enemigo. Los giros de carrera
+## (`change_direction`/`run_turn_180`) quedan desactivados.
 func _variante_locomocion(nombre: String) -> String:
 	if nombre not in ["walk", "run", "crouch_walk"]:
 		return nombre
 	var input: Vector2 = personaje._movimiento_para_animacion()
 	if input.length() < 0.1:
-		# Con el objetivo fijado, la carrera siempre usa el set Standing aunque
-		# el stick esté centrado (inercia al soltar): el cuerpo mira al enemigo.
-		if nombre == "run" and personaje._mirada_fija() and puede("run_fijado"):
+		# Con el objetivo fijado, la carrera usa el set Standing aunque el
+		# stick esté centrado (inercia al soltar). El héroe no: corre con el
+		# set normal hacia donde avanza.
+		if nombre == "run" and _foco_standing(nombre) and puede("run_fijado"):
 			return "run_fijado"
 		return nombre
 	var rel := wrapf(ControladorMovimiento.angulo_de(input) - personaje.movimiento.mira, -PI, PI)
 	return _variante_lado(nombre, input, rel)
 
 
+## ¿Este clip de locomoción con objetivo fijado usa el set Standing mirando al
+## enemigo? El héroe corriendo libre no: usa la carrera normal en su dirección
+## de avance. El paso rápido (`paso`), aunque represente la marcha con `run`,
+## conserva la mirada al enemigo y sus strafes laterales.
+func _foco_standing(nombre: String) -> bool:
+	return personaje._mirada_fija() \
+		and not (nombre == "run" and personaje.estados.accion == "" \
+			and personaje._corre_mirando_al_movimiento())
+
+
 ## Elige el clip lateral o de retroceso para una dirección de entrada y un
 ## desvío `rel` respecto a la mirada.
 ##
-## Carrera: sin objetivo los clips Unarmed (`run`, `run_back`, `run_left/right`)
-## son los que miran al movimiento. Con objetivo fijado se usan los Standing
+## Carrera: el héroe sin objetivo (y también con objetivo fijado, porque
+## encara la dirección de avance) usa los clips Unarmed (`run`, `run_back`,
+## `run_left/right`). El resto con objetivo fijado usa los Standing
 ## (`run_fijado`, `run_back_fijado`) y, de lado, los strafes frontales
 ## `walk_left/right`: el cuerpo sigue mirando al enemigo mientras las piernas
 ## se desplazan de lado y `actualizar_ritmo()` las acelera a la carrera.
 func _variante_lado(nombre: String, input: Vector2, rel: float) -> String:
 	if input.length() < 0.1:
 		return nombre
-	var foco: bool = personaje._mirada_fija()
+	var foco: bool = _foco_standing(nombre)
 	if absf(rel) > 2.356:
 		if nombre == "run":
 			if foco:
@@ -195,8 +208,9 @@ func _variante_lado(nombre: String, input: Vector2, rel: float) -> String:
 		return "run_fijado"
 	return nombre
 ## Límites del ritmo de locomoción (al arrancar y frenar no baja de aquí).
-## El máximo de 2,4 cubre el strafe de carrera con clips de andar y, si una
-## escena usa velocidad de pantalla uniforme, la compensación vertical.
+## El máximo de 2,4 cubre el ritmo de los strafes de la IA con clips de andar
+## y, si una escena usa velocidad de pantalla uniforme, la compensación
+## vertical.
 const RITMO_MIN := 0.2
 const RITMO_MAX := 2.4
 

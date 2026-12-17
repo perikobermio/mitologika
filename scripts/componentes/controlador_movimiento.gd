@@ -284,6 +284,15 @@ func decidir_orientacion() -> void:
 	if modo == Orientacion.QUIETA:
 		return
 	if p._mirada_fija():
+		# El héroe, mientras corre, encara la dirección de avance y usa la
+		# carrera normal en cualquier dirección; al dejar de correr vuelve a
+		# mirar al enemigo. El resto (IA, sparring) mantiene la mirada fija.
+		if p._corre_mirando_al_movimiento() and p.estados.accion == "" \
+				and locomocion() == "run":
+			var input: Vector2 = p._leer_movimiento()
+			if input != Vector2.ZERO:
+				mira_deseada = angulo_de(input)
+				return
 		mira_deseada = angulo_hacia(p.objetivo.objetivo.global_position)
 		return
 	if modo == Orientacion.LIBRE:

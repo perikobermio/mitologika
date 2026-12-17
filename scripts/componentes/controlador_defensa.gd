@@ -405,11 +405,15 @@ var t_paso := 0.0
 var _t_fantasma := 0.0
 
 
-## ¿Puede arrancar esta esquiva ahora? Activada, libre y con stamina. El
-## contexto (fijado, dirección) lo decide quien la elige (`DefinicionEsquiva.aplica`).
+## ¿Puede arrancar esta esquiva ahora? Activada, libre o desde la guardia, y
+## con stamina. El contexto (fijado, dirección) lo decide quien la elige
+## (`DefinicionEsquiva.aplica`).
 func puede_paso(def: DefinicionEsquiva) -> bool:
 	var p = personaje
-	if def == null or not def.habilitado or not p.estados.puede_actuar():
+	if def == null or not def.habilitado or p.estados.muerto \
+			or p.estados.aturdido > 0.0:
+		return false
+	if not (p.estados.libre() or p.estados.accion == "block"):
 		return false
 	return p.estadisticas.tiene_stamina(def.coste_stamina)
 
@@ -423,8 +427,11 @@ func empezar_paso(def: DefinicionEsquiva, direccion: Vector2) -> bool:
 	var p = personaje
 	if direccion == Vector2.ZERO or not puede_paso(def):
 		return false
+	var desde_bloqueo: bool = p.estados.accion == "block"
 	if not p.estados.cambiar("paso"):
 		return false
+	if desde_bloqueo:
+		p.animacion.agachar(false)
 	p.estadisticas.pagar_stamina(def.coste_stamina)
 	paso_def = def
 	paso_direccion = direccion.normalized()

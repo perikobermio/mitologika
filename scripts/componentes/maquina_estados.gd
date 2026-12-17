@@ -33,8 +33,9 @@ const INTERRUPCIONES: Array[String] = ["hurt", "aturdido", "die"]
 ## - Ataque: el siguiente golpe del combo (sigue en "attack"), su recuperación
 ##   o volver a neutral. No se cancela en bloqueo ni en voltereta.
 ## - Recuperación: no se puede iniciar otro ataque; solo acabar.
-## - Bloqueo: parry, ataque, voltereta, poción o magia; al terminar, si L1
-##   sigue pulsado se vuelve a la guardia. También se puede soltar.
+## - Bloqueo: parry, ataque, voltereta/paso rápido, poción o magia; al
+##   terminar, si L1 sigue pulsado se vuelve a la guardia. También se puede
+##   soltar.
 ## - Parry: acabar (si tiene éxito, el contraataque sale desde neutral).
 ## - Voltereta: acabar (la estocada encadenada sale desde neutral).
 ## - Paso rápido (esquiva sin animación): acabar.
@@ -43,7 +44,7 @@ const TRANSICIONES := {
 	"": ["attack", "block", "parry", "roll", "pocima", "magia", "paso"],
 	"attack": ["", "recuperacion"],
 	"recuperacion": [""],
-	"block": ["", "parry", "levantarse", "attack", "roll", "pocima", "magia"],
+	"block": ["", "parry", "levantarse", "attack", "roll", "paso", "pocima", "magia"],
 	"parry": [""],
 	"roll": [""],
 	"paso": [""],
