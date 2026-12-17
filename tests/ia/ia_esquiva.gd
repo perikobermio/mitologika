@@ -45,8 +45,9 @@ func _comprobar_datos() -> void:
 		and combate.cooldown_esquiva >= 3.0
 		and combate.reaccion_esquiva >= 0.0 and combate.esquivar_tras_golpe > 0.0,
 		"Warrok esquiva de vez en cuando, no en cada ataque (%.2f)" % combate.probabilidad_esquiva)
-	_check(not combate.puede_bloquear and is_zero_approx(combate.bloqueo_probabilidad),
-		"Warrok no tiene guardia: su defensa es la esquiva")
+	_check(combate.puede_bloquear and combate.bloqueo_probabilidad > 0.0
+		and combate.bloqueo_probabilidad <= 0.1,
+		"Warrok bloquea muy poco: su defensa principal es la esquiva")
 	_check(combate.invulnerabilidad_post_golpe > 0.0,
 		"declara una ventana de protección post-golpe")
 

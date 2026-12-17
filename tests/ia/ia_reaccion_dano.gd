@@ -34,6 +34,9 @@ func _initialize() -> void:
 		+ nueva.reaccion_retroceder), "por defecto no hay reacciones nuevas")
 	d.esquivar_tras_golpe = 0.0
 	d.probabilidad_esquiva = 0.0
+	# Aísla las reacciones al daño: el bloqueo ocasional de Warrok se prueba en
+	# su propio test y aquí podría adelantarse a la reacción pendiente.
+	d.puede_bloquear = false
 
 	await _probar("contraatacar")
 	await _probar("bloquear")

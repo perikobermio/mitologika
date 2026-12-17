@@ -38,8 +38,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _servidor != null:
-		_servidor.procesar()
+	if _servidor == null:
+		# Desactivado (headless, release o panel apagado): no vigilar ni servir.
+		return
+	_servidor.procesar()
 	_t_vigilancia += delta
 	if _t_vigilancia < INTERVALO_VIGILANCIA:
 		return

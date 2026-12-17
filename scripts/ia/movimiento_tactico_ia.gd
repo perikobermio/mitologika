@@ -104,7 +104,8 @@ func planear(delta: float, objetivo: Node2D, ve: bool, pos_conocida: Vector2) ->
 		moverse = true
 		direccion = _direccion_alejarse(pos_conocida)
 		return
-	if dist < preferida - banda:
+	if definicion.retroceder_si_cerca \
+			and dist < preferida - banda:
 		modo = "retroceder"
 		usar_navegacion = false
 		moverse = true
@@ -150,6 +151,10 @@ func _direccion_orbitar(pos: Vector2, dist: float) -> Vector2:
 			else definicion.distancia_preferida)
 	var error := dist - radio
 	var correccion := clampf(error / maxf(definicion.banda_muerta, 1.0), -1.0, 1.0)
+	# Sin retroceso táctico la corrección radial nunca aleja del objetivo:
+	# como mucho orbita en tangente, nunca se retira.
+	if not definicion.retroceder_si_cerca and correccion < 0.0:
+		correccion = 0.0
 	var dir := tangente * definicion.strafe_velocidad + radial * correccion
 	if dir.length() < 0.01:
 		return tangente.normalized()

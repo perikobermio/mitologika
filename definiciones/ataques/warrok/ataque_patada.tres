@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="Resource_zona"]
 script = ExtResource("2_zona")
 forma = 1
-radio = 60.0
+radio = 110.0
 angulo = 0.5
 
 [resource]

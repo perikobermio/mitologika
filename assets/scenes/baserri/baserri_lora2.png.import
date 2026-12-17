@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://buj81k0pftsnh"
-path="res://.godot/imported/baserri_pixel_detalle.png-ecdd1ba0df6b3098c8b271d384e319b3.ctex"
+uid="uid://cgeyybqpfl4bu"
+path="res://.godot/imported/baserri_lora2.png-c1d011f250bf4b449ce72f5f69db936d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/scenes/baserri/baserri_pixel_detalle.png"
-dest_files=["res://.godot/imported/baserri_pixel_detalle.png-ecdd1ba0df6b3098c8b271d384e319b3.ctex"]
+source_file="res://assets/scenes/baserri/baserri_lora2.png"
+dest_files=["res://.godot/imported/baserri_lora2.png-c1d011f250bf4b449ce72f5f69db936d.ctex"]
 
 [params]
 

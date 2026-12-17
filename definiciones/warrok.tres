@@ -44,14 +44,14 @@ ruta_sprites = ""
 [sub_resource type="Resource" id="movimiento_warrok"]
 script = ExtResource("5_movimiento")
 walk_speed = 140.0
-multiplicador_correr = 4.0
+multiplicador_correr = 1.0
 velocidad_anim_caminar = 0.7
 velocidad_anim_correr = 1.5
 velocidad_anim_ataque = 2.0
 velocidad_anim_esquivar = 2.0
 radio_pies = 9.0
-reduccion_bloqueo = 0.0
-coste_bloqueo = 0.0
+reduccion_bloqueo = 0.5
+coste_bloqueo = 10.0
 usar_perspectiva = true
 
 [sub_resource type="Resource" id="zona_cuerpo"]

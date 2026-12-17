@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ## Comprueba la cadena completa sin depender de la colocación en la plaza:
 ## la ficha carga, el GLB trae los clips mapeados, el combo son golpes normales
-## con su ventana de parry y fases de contacto, la IA no tiene guardia y usa la
+## con su ventana de parry y fases de contacto, la IA bloquea muy poco y usa la
 ## esquiva direccional, y las escenas reutilizables montan el cuerpo y arrancan
 ## su primer golpe.
 ##
@@ -59,9 +59,9 @@ func _comprobar_ficha(def: DefinicionPersonaje) -> void:
 		"los pies cubren el tamaño del ogro (radio %.1f)" % def.movimiento.radio_pies)
 	_check(def.movimiento != null and def.movimiento.escala_heroe > 0.0,
 		"la escala del modelo está declarada")
-	_check(def.movimiento != null and is_zero_approx(def.movimiento.reduccion_bloqueo)
-		and is_zero_approx(def.movimiento.coste_bloqueo),
-		"Warrok no tiene reducción ni coste de guardia")
+	_check(def.movimiento != null and def.movimiento.reduccion_bloqueo > 0.0
+		and def.movimiento.coste_bloqueo > 0.0,
+		"Warrok puede reducir daño y pagar coste si bloquea")
 	_check(def.zona_cuerpo != null and def.zona_cuerpo.radio > def.movimiento.radio_pies,
 		"la hurtbox del torso es mayor que los pies")
 
@@ -88,10 +88,12 @@ func _comprobar_ficha(def: DefinicionPersonaje) -> void:
 			"los tres golpes tienen peso de selección")
 		_check(combate.cooldown_min > 0.0 and combate.cooldown_max >= combate.cooldown_min,
 			"el cooldown varía dentro de un rango")
-		_check(not combate.puede_bloquear and is_zero_approx(combate.bloqueo_probabilidad),
-			"Warrok no tiene defensa de guardia")
+		_check(combate.puede_bloquear and combate.bloqueo_probabilidad > 0.0
+			and combate.bloqueo_probabilidad <= 0.1 and combate.bloqueo_cooldown >= 8.0,
+			"Warrok bloquea muy poco (prob %.2f)" % combate.bloqueo_probabilidad)
 		_check(not combate.correr_persecucion
-			and ia.movimiento != null and not ia.movimiento.correr_patrulla,
+			and ia.movimiento != null and not ia.movimiento.correr_patrulla
+			and is_equal_approx(def.movimiento.multiplicador_correr, 1.0),
 			"la IA no pide carrera: persigue y patrulla caminando")
 		_check(combate.probabilidad_esquiva > 0.0 and combate.probabilidad_esquiva <= 0.5
 			and combate.cooldown_esquiva >= 3.0
@@ -285,9 +287,10 @@ func _comprobar_escena_enemigo(def: DefinicionPersonaje) -> void:
 	if cerebro:
 		_check(cerebro.definicion == def.ia,
 			"la variante lee definiciones/ia/enemy/strong_slow_lv2.tres")
-		_check(not cerebro.def_combate.puede_bloquear
+		_check(cerebro.def_combate.puede_bloquear
+			and cerebro.def_combate.bloqueo_probabilidad <= 0.1
 			and cerebro.def_combate.probabilidad_esquiva > 0.0,
-			"la variante no bloquea y usa esquiva")
+			"la variante bloquea muy poco y usa esquiva")
 	var cuerpo = enemigo.get("animacion").get("cuerpo")
 	_check(cuerpo != null and bool(cuerpo.call("tiene", "dodge_back"))
 		and bool(cuerpo.call("tiene", "dodge_forward"))

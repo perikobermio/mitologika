@@ -1,5 +1,6 @@
 extends SceneTree
-## Guardia de la IA (Warrok): decisión probabilística, estado `block`, clip y
+## la ficha de IA no tiene guardia por defecto, pero Warrok declara un bloqueo
+## muy ocasional. Comprueba decisión probabilística, estado `block`, clip y
 ## reducción de daño, reacción `block_react` y salida automática. También
 ## comprueba que un golpe por la espalda rompe la guardia y pasa entero.
 
@@ -39,14 +40,15 @@ func _comprobar_datos() -> void:
 	var nueva := DefinicionCombateIA.new()
 	_check(not nueva.puede_bloquear and is_zero_approx(nueva.bloqueo_probabilidad),
 		"el bloqueo está desactivado por defecto (opt-in)")
-	_check(is_zero_approx(enemigo.reduccion_bloqueo)
-		and is_zero_approx(enemigo.coste_bloqueo),
-		"Warrok no tiene reducción ni coste de guardia")
-	_check(not combate.puede_bloquear and is_zero_approx(combate.bloqueo_probabilidad),
-		"Warrok no tiene guardia en su ficha")
+	_check(enemigo.reduccion_bloqueo > 0.0
+		and enemigo.coste_bloqueo > 0.0,
+		"Warrok tiene reducción y coste de guardia si bloquea")
+	_check(combate.puede_bloquear and combate.bloqueo_probabilidad > 0.0
+		and combate.bloqueo_probabilidad <= 0.1 and combate.bloqueo_cooldown >= 8.0,
+		"Warrok bloquea muy poco en su ficha")
 	_check(combate.probabilidad_esquiva > 0.0 and combate.probabilidad_esquiva <= 0.5
 		and combate.cooldown_esquiva >= 3.0,
-		"Warrok usa esquiva reactiva ocasional en lugar de guardia")
+		"Warrok usa esquiva reactiva ocasional además del bloqueo raro")
 	_check(enemigo.animacion.puede("dodge_back")
 		and enemigo.animacion.puede("dodge_left")
 		and enemigo.animacion.puede("dodge_right")
@@ -105,7 +107,7 @@ func _probar_decision_y_reaccion() -> void:
 	_check(enemigo.estados.accion != "block",
 		"al terminar la duración sale del estado block")
 
-	combate.puede_bloquear = false
+	combate.puede_bloquear = true
 	combate.bloqueo_probabilidad = original
 	enemigo.set("reduccion_bloqueo", original_reduccion)
 

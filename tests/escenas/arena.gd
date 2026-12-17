@@ -128,7 +128,8 @@ func _comprobar_ficha_8_4(warrok: Node2D) -> void:
 	_comprobar("sin poise", is_zero_approx(c.poise))
 	_comprobar("reacciones al daño activas",
 		c.reaccion_contraatacar > 0.0 and c.reaccion_bloquear > 0.0
-		and c.reaccion_retroceder > 0.0 and c.esquivar_tras_golpe > 0.0)
+		and c.esquivar_tras_golpe > 0.0)
+	_comprobar("nunca retrocede al recibir daño", is_zero_approx(c.reaccion_retroceder))
 	var suma := c.esquivar_tras_golpe + c.reaccion_contraatacar \
 		+ c.reaccion_bloquear + c.reaccion_retroceder
 	_comprobar("las reacciones suman como mucho 1", suma <= 1.0, "suma=%.2f" % suma)

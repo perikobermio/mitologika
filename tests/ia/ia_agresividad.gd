@@ -1,7 +1,7 @@
 extends SceneTree
 ## IA enemiga menos evasiva y más centrada en buscar ataques:
-## - la ficha de Warrok no huye ni cura, esquiva pocas veces y prioriza
-##   contraatacar sobre retroceder;
+## - la ficha de Warrok no huye ni cura, bloquea muy poco, esquiva pocas
+##   veces y prioriza contraatacar;
 ## - la táctica usa el alcance real de los ataques (no un distancia_ataque
 ##   genérico mayor que la zona) para acercarse hasta donde puede golpear;
 ## - con el héroe quieto, Warrok se acerca y ataca en vez de orbitar fuera de
@@ -29,10 +29,51 @@ func _initialize() -> void:
 		"prioriza contraatacar (%.2f) sobre retroceder (%.2f)" % [
 			d.reaccion_contraatacar, d.reaccion_retroceder])
 	_check(not d.retroceder_si_cerca, "no retrocede solo porque el héroe se acerque")
+	_check(is_zero_approx(d.reaccion_retroceder),
+		"nunca elige la reacción de retroceder")
+	_check(d.strafe and d.strafe_velocidad <= 0.1 and d.strafe_cambio >= 4.0,
+		"hace strafe muy muy poco (vel %.2f, cambio %.1f s)" % [
+			d.strafe_velocidad, d.strafe_cambio])
+	_check(d.distancia_preferida <= 60.0,
+		"se acerca para atacar con todo su arsenal (preferida %.0f px)" % d.distancia_preferida)
+	_check(d.puede_bloquear and d.bloqueo_probabilidad > 0.0
+		and d.bloqueo_probabilidad <= 0.1 and d.bloqueo_cooldown >= 8.0,
+		"bloquea muy poco (prob %.2f, cooldown %.1f s)" % [
+			d.bloqueo_probabilidad, d.bloqueo_cooldown])
 	_check(d.cooldown_min <= 1.2 and d.cooldown_max <= 2.2
 		and d.ataque_retardo_max <= 0.2,
 		"cadencia más corta y menos retardo para buscar ataques (%.1f-%.1f s)" % [
 			d.cooldown_min, d.cooldown_max])
+	_check(not d.correr_persecucion and not def_ia.movimiento.correr_patrulla,
+		"solo camina; nunca pide carrera")
+	_check(def_ia.movimiento.patrulla_radio <= 100.0
+		and def_ia.movimiento.patrulla_pausa_min >= 1.0,
+		"se mueve menos también patrullando (radio %.0f px)" % def_ia.movimiento.patrulla_radio)
+
+	# ---------------------------------------------- Pesos de los perfiles ----
+	var por_clave := {}
+	for perfil in def_ia.combate.perfiles:
+		por_clave[perfil.clave()] = perfil
+	var p1: PerfilAtaqueIA = por_clave.get("1")
+	var p2: PerfilAtaqueIA = por_clave.get("2")
+	var p3: PerfilAtaqueIA = por_clave.get("3")
+	var p12: PerfilAtaqueIA = por_clave.get("1>2")
+	var p123: PerfilAtaqueIA = por_clave.get("1>2>3")
+	var pemb: PerfilAtaqueIA = por_clave.get("2>3")
+	_check(p1 != null and p2 != null and p3 != null and p12 != null
+		and p123 != null and pemb != null,
+		"declara todo su arsenal: tres ataques, dos combos y emboscada")
+	if p1 != null and p2 != null and p3 != null and p12 != null \
+			and p123 != null and pemb != null:
+		_check(p1.peso_base > 0.0 and p2.peso_base > 0.0 and p3.peso_base > 0.0
+			and p12.peso_base > 0.0 and p123.peso_base > 0.0,
+			"todos los ataques y combos por defecto tienen peso")
+		_check(pemb.es_emboscada and pemb.peso_base > 0.0 and pemb.peso_base <= 0.1,
+			"los intentos de emboscada son muy muy raros (peso %.2f)" % pemb.peso_base)
+		for perfil in def_ia.combate.perfiles:
+			if perfil != pemb:
+				_check(not perfil.es_emboscada,
+					"solo el perfil raro es de emboscada (%s)" % perfil.clave())
 
 	# --------------------------------------- Alcance real y táctica ----------
 	var mundo := Node2D.new()
@@ -69,6 +110,18 @@ func _initialize() -> void:
 		and enemigo.cerebro.tactica.moverse,
 		"fuera de alcance se acerca para atacar (modo=%s)"
 			% enemigo.cerebro.tactica.modo)
+
+	# ------------------------- Nunca retroceder, ni con el héroe encima ----
+	enemigo.global_position = heroe.global_position + Vector2(0, 25)
+	enemigo.movimiento.encarar(enemigo.movimiento.angulo_hacia(heroe.global_position))
+	enemigo.cerebro.tactica.fijar_alcance(alcance_real)
+	enemigo.cerebro.tactica.planear(0.1, heroe, true, heroe.global_position)
+	_check(enemigo.cerebro.tactica.modo != "retroceder",
+		"con el objetivo encima no retrocede (modo=%s)"
+			% enemigo.cerebro.tactica.modo)
+	var hacia_heroe: Vector2 = (heroe.global_position - enemigo.global_position).normalized()
+	_check(enemigo.cerebro.tactica.direccion_final().dot(hacia_heroe) >= -0.001,
+		"su dirección nunca se aleja del objetivo")
 
 	# ------------------------------- Combate real: se acerca y ataca ----------
 	enemigo.global_position = heroe.global_position + Vector2(0, dist_fuera + 20.0)

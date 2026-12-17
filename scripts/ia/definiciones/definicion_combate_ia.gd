@@ -22,7 +22,8 @@ extends Resource
 @export var banda_muerta := 14.0
 ## Si el objetivo se pega más que esto, el enemigo retrocede (px).
 @export var distancia_retroceso := 55.0
-## Activa el retroceso cuando el objetivo entra en `distancia_retroceso`.
+## Activa el retroceso táctico cuando el objetivo está demasiado cerca. Si es
+## `false`, el enemigo nunca retrocede: se queda en su sitio o ataca.
 @export var retroceder_si_cerca := true
 ## Corre al acercarse si el modelo tiene clip de carrera; si no, anda.
 @export var correr_persecucion := true
@@ -34,7 +35,8 @@ extends Resource
 @export var strafe_radio := 0.0
 ## Segundos entre cambios de sentido del strafe.
 @export var strafe_cambio := 1.6
-## Peso del movimiento tangencial frente a la corrección radial (0..1).
+## Peso del movimiento tangencial frente a la corrección radial (0..1). Más
+## bajo = mucho menos strafe.
 @export_range(0.0, 1.0, 0.05) var strafe_velocidad := 0.55
 ## Distancia a la que los aliados se repelen (px). 0 desactiva la separación.
 @export var separacion_aliados := 44.0
