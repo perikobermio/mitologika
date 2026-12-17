@@ -25,3 +25,4 @@ cargable = true
 carga_umbral = 0.1
 carga_ventana_clip_inicio = 0.2
 carga_ventana_duracion = 1.0
+coste_stamina = 50.0

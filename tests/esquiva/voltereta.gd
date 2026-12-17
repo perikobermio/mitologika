@@ -1,14 +1,14 @@
 extends SceneTree
-## Voltereta (`definiciones/esquivas/artzai/voltereta.tres`), mismo toque que
-## el paso rápido según el contexto (opción Bloodborne):
-##  - sin enemigo fijado, un toque en cualquier dirección rueda hacia ella:
-##    gira hacia allí, reproduce `roll` ajustado a su duración, recorre su
+## Voltereta (`definiciones/esquivas/artzai/voltereta.tres`), la acción de rodar:
+##  - se lanza con el cuadrado del mando (`JOY_BUTTON_X`) o X del teclado, en
+##    la dirección del movimiento (o la mirada si no hay dirección);
+##  - gira hacia allí, reproduce `roll` ajustado a su duración, recorre su
 ##    distancia, cuesta 25 de stamina y no deja fantasmas;
-##  - con enemigo fijado, el toque hacia él rueda; a los lados y atrás, paso
-##    rápido;
+##  - con y sin enemigo fijado rueda en cualquier dirección;
+##  - el toque corto del stick no rueda (solo da paso rápido con fijado);
 ##  - invulnerable solo dentro de su ventana;
-##  - X tras la voltereta lanza la estocada tras esquiva;
-##  - desactivada (`habilitado`), el toque sin fijado no hace nada.
+##  - X (cruz) tras la voltereta lanza la estocada tras esquiva;
+##  - desactivada (`habilitado`), el botón no hace nada.
 
 var fallos := 0
 var heroe: Node
@@ -42,17 +42,19 @@ func _initialize() -> void:
 	if v == null:
 		quit(1)
 		return
+	_check(_tiene_boton("rodar", JOY_BUTTON_X), "rodar está asignado al cuadrado (JOY_BUTTON_X)")
+	_check(_tiene_tecla("rodar", KEY_X), "rodar está asignado a X del teclado")
 	var defensa = heroe.get("defensa")
 	var estados = heroe.get("estados")
 	var cuerpo = heroe.get("_cuerpo")
 
-	# --- Sin fijado: toque a la derecha → voltereta hacia la derecha.
+	# --- Botón de rodar + stick a la derecha → voltereta hacia la derecha.
 	_rellenar_stamina()
 	var stamina := _stamina()
 	var inicio: Vector2 = heroe.global_position
-	await _toque_stick(Vector2.RIGHT)
+	await _rodar(Vector2.RIGHT)
 	_check(estados.accion == "paso" and defensa.paso_def == v,
-		"sin fijado, el toque lanza la voltereta")
+		"el cuadrado lanza la voltereta")
 	_check(is_equal_approx(stamina - _stamina(), v.coste_stamina),
 		"cuesta %.0f de stamina (%.1f)" % [v.coste_stamina, stamina - _stamina()])
 	_check(absf(wrapf(mov.mira - PI * 0.5, -PI, PI)) < 0.1, "gira hacia donde rueda")
@@ -68,10 +70,25 @@ func _initialize() -> void:
 		"recorre ~%.0f px hacia la derecha (%.0f)" % [esperado, recorrido.length()])
 	await create_timer(0.3).timeout
 
+	# --- Sin dirección: rueda hacia la mirada actual.
+	_rellenar_stamina()
+	heroe.global_position = Vector2(500, 420)
+	mov.encarar(0.0)
+	await create_timer(0.2).timeout
+	inicio = heroe.global_position
+	await _rodar()
+	_check(estados.accion == "paso" and defensa.paso_def == v,
+		"sin dirección el cuadrado rueda hacia la mirada")
+	await create_timer(v.duracion_total() + 0.05).timeout
+	recorrido = ControladorMovimiento.pantalla_a_suelo(heroe.global_position - inicio)
+	_check(recorrido.y < 0.0 and absf(recorrido.length() - esperado) < esperado * 0.15,
+		"recorre ~%.0f px hacia delante (%.0f)" % [esperado, recorrido.length()])
+	await create_timer(0.3).timeout
+
 	# --- Invulnerable solo en su ventana.
 	_rellenar_stamina()
 	var vida := _vida()
-	await _toque_stick(Vector2.LEFT)
+	await _rodar(Vector2.LEFT)
 	await create_timer(0.15).timeout
 	_check(v.invulnerable_en(defensa.t_paso), "en la ventana de invulnerabilidad (%.2f s)" % defensa.t_paso)
 	heroe.recibir_golpe(10.0, enemigo)
@@ -87,7 +104,7 @@ func _initialize() -> void:
 
 	# --- X tras la voltereta: estocada tras esquiva.
 	_rellenar_stamina()
-	await _toque_stick(Vector2.UP)
+	await _rodar(Vector2.UP)
 	await _pulsar_ataque()
 	for i in 90:
 		if estados.accion != "paso":
@@ -98,14 +115,30 @@ func _initialize() -> void:
 		"X durante la voltereta lanza la estocada tras esquiva")
 	await _esperar_libre()
 
-	# --- Con fijado: hacia el enemigo rueda; de lado, paso rápido.
+	# --- Con fijado: el cuadrado rueda en cualquier dirección; el toque del
+	# stick da el paso rápido.
 	heroe.global_position = Vector2(500, 420)
 	enemigo.global_position = Vector2(700, 420)
 	heroe.call("_fijar", enemigo)
 	await create_timer(0.4).timeout
 	_rellenar_stamina()
-	await _toque_stick(Vector2.RIGHT)
-	_check(defensa.paso_def == v, "con fijado, el toque hacia el enemigo lanza la voltereta")
+	var inicio_lateral: Vector2 = heroe.global_position
+	await _rodar(Vector2.UP)
+	_check(defensa.paso_def == v, "con fijado, el cuadrado de lado también lanza la voltereta")
+	_check(absf(wrapf(mov.mira, -PI, PI)) < 0.2,
+		"con fijado, rueda mirando hacia la dirección elegida (%.2f)" % mov.mira)
+	await create_timer(v.duracion_total() + 0.05).timeout
+	var rec_lateral := ControladorMovimiento.pantalla_a_suelo(heroe.global_position - inicio_lateral)
+	_check(rec_lateral.y < 0.0 and absf(rec_lateral.length() - esperado) < esperado * 0.15,
+		"con fijado, se desplaza hacia la dirección elegida (%.0f)" % rec_lateral.length())
+	await create_timer(0.3).timeout
+	var hacia_enemigo := mov.angulo_hacia(enemigo.global_position)
+	_check(absf(wrapf(mov.mira - hacia_enemigo, -PI, PI)) < 0.2,
+		"al acabar la voltereta vuelve a mirar al enemigo")
+	heroe.global_position = Vector2(500, 420)
+	_rellenar_stamina()
+	await _rodar(Vector2.RIGHT)
+	_check(defensa.paso_def == v, "con fijado, el cuadrado hacia el enemigo lanza la voltereta")
 	await create_timer(v.duracion_total() + 0.3).timeout
 	heroe.global_position = Vector2(500, 420)
 	_rellenar_stamina()
@@ -113,14 +146,21 @@ func _initialize() -> void:
 	_check(defensa.paso_def != null and defensa.paso_def.id == "paso_rapido",
 		"con fijado, el toque lateral lanza el paso rápido")
 	await create_timer(0.6).timeout
+
+	# --- Sin fijado el toque del stick no rueda.
 	heroe.get("objetivo").soltar()
 	await create_timer(0.3).timeout
-
-	# --- Desactivada: el toque sin fijado no hace nada.
-	v.habilitado = false
+	heroe.global_position = Vector2(500, 420)
 	_rellenar_stamina()
 	await _toque_stick(Vector2.RIGHT)
-	_check(estados.accion != "paso", "desactivada, el toque sin fijado no hace nada")
+	_check(estados.accion != "paso", "sin fijado, el toque del stick no rueda")
+	await create_timer(0.3).timeout
+
+	# --- Desactivada: el botón no hace nada.
+	v.habilitado = false
+	_rellenar_stamina()
+	await _rodar(Vector2.RIGHT)
+	_check(estados.accion != "paso", "desactivada, el botón de rodar no hace nada")
 	v.habilitado = true
 	quit(1 if fallos > 0 else 0)
 
@@ -153,6 +193,27 @@ func _esperar_libre() -> void:
 	await create_timer(0.4).timeout
 
 
+## Pulsa el cuadrado (`JOY_BUTTON_X`) mientras el stick apunta a `dir` (o
+## centrado si es cero).
+func _rodar(dir := Vector2.ZERO) -> void:
+	_stick(dir)
+	await physics_frame
+	var b := InputEventJoypadButton.new()
+	b.device = 0
+	b.button_index = JOY_BUTTON_X
+	b.pressed = true
+	Input.parse_input_event(b)
+	await physics_frame
+	await physics_frame
+	var r := InputEventJoypadButton.new()
+	r.device = 0
+	r.button_index = JOY_BUTTON_X
+	r.pressed = false
+	Input.parse_input_event(r)
+	_stick(Vector2.ZERO)
+	await physics_frame
+
+
 ## Toque corto del stick: 3 frames desviado, vuelta al centro y dos frames
 ## (`physics_frame` llega antes del proceso de los nodos).
 func _toque_stick(dir: Vector2) -> void:
@@ -175,6 +236,20 @@ func _stick(direccion: Vector2) -> void:
 	y.axis = JOY_AXIS_LEFT_Y
 	y.axis_value = direccion.y
 	Input.parse_input_event(y)
+
+
+func _tiene_boton(accion: String, boton: int) -> bool:
+	for ev in InputMap.action_get_events(accion):
+		if ev is InputEventJoypadButton and ev.button_index == boton:
+			return true
+	return false
+
+
+func _tiene_tecla(accion: String, tecla: int) -> bool:
+	for ev in InputMap.action_get_events(accion):
+		if ev is InputEventKey and ev.physical_keycode == tecla:
+			return true
+	return false
 
 
 func _check(condicion: bool, mensaje: String) -> void:

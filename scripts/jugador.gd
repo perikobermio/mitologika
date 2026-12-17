@@ -21,21 +21,26 @@ class_name Jugador
 ## Controles: WASD, flechas o stick izquierdo para andar. X (cruz) o Espacio
 ## lanza el ataque ligero. Círculo o F: un toque lanza el pesado; mantenido
 ## más que el `carga_umbral` de su DefinicionAtaque empieza el ataque cargado,
-## que golpea al soltar.
+## que golpea al soltar. Cuadrado o X del teclado rueda en la dirección del
+## movimiento (o hacia la mirada si no hay dirección). Un toque corto del stick
+## izquierdo o de los cursores solo lanza el paso rápido con enemigo fijado.
 ## Tab/L3 fija el objetivo, R/R3 pasa al siguiente y un flick del stick
 ## derecho cambia de objetivo hacia esa dirección.
 
 ## Botones del mando (nombres de PlayStation): X (cruz) ataque ligero, círculo
-## ataque pesado, L3 fija y R3 pasa de objetivo.
+## ataque pesado, cuadrado rueda, L3 fija y R3 pasa de objetivo.
 const MANDO_BOTONES := {
 	"atacar": JOY_BUTTON_A,
 	"ataque_pesado": JOY_BUTTON_B,
+	"rodar": JOY_BUTTON_X,
 	"fijar": JOY_BUTTON_LEFT_STICK,
 	"fijar_siguiente": JOY_BUTTON_RIGHT_STICK,
 }
-## Teclado: Espacio ataque ligero, F ataque pesado, Tab fija y R pasa de objetivo.
+## Teclado: Espacio ataque ligero, F ataque pesado, X rueda, Tab fija y R pasa
+## de objetivo.
 const TECLAS := {"atacar": KEY_SPACE, "ataque_pesado": KEY_F,
-	"correr": KEY_SHIFT, "fijar": KEY_TAB, "fijar_siguiente": KEY_R}
+	"rodar": KEY_X, "correr": KEY_SHIFT, "fijar": KEY_TAB,
+	"fijar_siguiente": KEY_R}
 ## Acciones del mando que van en un eje: R2 corre.
 const MANDO_EJES := {
 	"correr": [JOY_AXIS_TRIGGER_RIGHT, 0.5],
@@ -59,10 +64,12 @@ const ENTRADAS_ATAQUE := {
 const UMBRAL_CARGA := 0.2
 ## Esquivas que puede lanzar un toque corto del stick izquierdo o de los
 ## cursores (ids de `DefinicionPersonaje.esquivas`), en orden de preferencia.
-## Sale la primera activada cuyo contexto encaja (`DefinicionEsquiva.aplica`):
-## con fijado, paso rápido a los lados y atrás, voltereta hacia delante; sin
-## fijado, voltereta. El detector del toque usa los ajustes de la primera.
-const ESQUIVAS_TOQUE := ["paso_rapido", "voltereta"]
+## Solo el paso rápido, y solo con enemigo fijado (`DefinicionEsquiva.aplica`);
+## sin fijado el toque no hace nada. El detector del toque usa los ajustes de
+## la primera.
+const ESQUIVAS_TOQUE := ["paso_rapido"]
+## Esquiva que lanza el botón de rodar (cuadrado del mando o X del teclado).
+const ESQUIVA_RODAR := "voltereta"
 ## Movimiento del mando: solo el stick izquierdo.
 const MANDO_MOVIMIENTO := {
 	"mando_izquierda": [JOY_AXIS_LEFT_X, -1.0],
@@ -285,6 +292,10 @@ func _actualizar_control(delta: float) -> void:
 		_reiniciar_reposo()
 		animacion.detener_reposo()
 		return
+	if _leer_rodar():
+		_reiniciar_reposo()
+		animacion.detener_reposo()
+		return
 	if _toque != Vector2.ZERO \
 			and defensa.empezar_paso(_elegir_esquiva(_toque), _toque):
 		_reiniciar_reposo()
@@ -407,9 +418,10 @@ func _lanzar_tras_esquiva() -> bool:
 	return combate.empezar_ataque_id(id)
 
 
-## Toques cortos del stick izquierdo y de los cursores (paso rápido). Se leen
-## todos los frames, también durante otras acciones, para que un gesto hecho a
-## medias no dispare la esquiva después; solo se usa estando libre.
+## Toques cortos del stick izquierdo y de los cursores (paso rápido con
+## enemigo fijado). Se leen todos los frames, también durante otras acciones,
+## para que un gesto hecho a medias no dispare la esquiva después; solo se usa
+## estando libre.
 func _leer_toques(delta: float) -> void:
 	var def: DefinicionEsquiva = null
 	if definicion:
@@ -426,19 +438,30 @@ func _leer_toques(delta: float) -> void:
 	_toque = stick if stick != Vector2.ZERO else cursores
 
 
-## Esquiva para un toque en `direccion` según el contexto: con enemigo fijado
-## importa si el toque va hacia él (delante) o no.
+## Botón de rodar (cuadrado o X del teclado): voltereta en la dirección del
+## movimiento o, si no hay, hacia la mirada actual. Devuelve true si arrancó.
+func _leer_rodar() -> bool:
+	if not Input.is_action_just_pressed("rodar") or definicion == null:
+		return false
+	var def := definicion.esquiva_por_id(ESQUIVA_RODAR)
+	if def == null or not def.habilitado:
+		return false
+	var dir := _leer_movimiento()
+	if dir.length() <= 0.01:
+		dir = ControladorMovimiento.vector_de(movimiento.mira)
+	return defensa.empezar_paso(def, dir)
+
+
+## Esquiva para un toque en `direccion`: solo el paso rápido y solo con enemigo
+## fijado (`DefinicionEsquiva.aplica`). Sin fijado devuelve null.
 func _elegir_esquiva(direccion: Vector2) -> DefinicionEsquiva:
-	if definicion == null:
+	if definicion == null or not objetivo.fijado or objetivo.objetivo == null:
 		return null
-	var fijado: bool = objetivo.fijado and objetivo.objetivo != null
-	var rel := 0.0
-	if fijado:
-		rel = ControladorMovimiento.angulo_de(direccion) \
-			- movimiento.angulo_hacia(objetivo.objetivo.global_position)
+	var rel := ControladorMovimiento.angulo_de(direccion) \
+		- movimiento.angulo_hacia(objetivo.objetivo.global_position)
 	for id in ESQUIVAS_TOQUE:
 		var e := definicion.esquiva_por_id(id)
-		if e != null and e.aplica(fijado, rel):
+		if e != null and e.aplica(true, rel):
 			return e
 	return null
 

@@ -6,3 +6,4 @@
 script = ExtResource("1_esquiva")
 id = "paso_rapido"
 nombre = "Paso rápido"
+con_fijado = 1

@@ -1,13 +1,12 @@
 class_name DefinicionEsquiva
 extends Resource
-## Una esquiva por datos (punto 4 de «combate souls.pdf»). Las lanza un toque
-## corto del stick izquierdo (o de los cursores); cuál sale depende del
-## contexto (`sin_fijado`, `con_fijado`), como en Bloodborne:
-##  - paso rápido: con enemigo fijado, a los lados y hacia atrás. Sin
-##    animación propia: el cuerpo marcha hacia ese lado y deja imágenes
-##    fantasma (`scripts/efectos/imagen_fantasma.gd`).
-##  - voltereta: sin enemigo fijado (cualquier dirección) y, con él, hacia
-##    delante. Reproduce su clip (`animacion`) ajustado a su duración.
+## Una esquiva por datos (punto 4 de «combate souls.pdf»):
+##  - paso rápido: dash que lanza un toque corto del stick izquierdo (o de los
+##    cursores) con enemigo fijado. Sin animación propia: el cuerpo marcha
+##    hacia ese lado y deja imágenes fantasma (`scripts/efectos/imagen_fantasma.gd`).
+##  - voltereta: se lanza con el botón de rodar (cuadrado / X del teclado) en
+##    la dirección del movimiento. Reproduce su clip (`animacion`) ajustado a su
+##    duración.
 ##
 ## Para añadir otra esquiva: crear su .tres en `definiciones/esquivas/<personaje>/`
 ## y meterla en `DefinicionPersonaje.esquivas`.
@@ -80,8 +79,8 @@ extends Resource
 @export_group("")
 
 
-## ¿Sale en este contexto? `rel` es el ángulo (radianes) entre la dirección
-## del toque y la del enemigo fijado (0 = hacia él).
+## ¿Sale con el toque corto del stick? `rel` es el ángulo (radianes) entre la
+## dirección del toque y la del enemigo fijado (0 = hacia él).
 func aplica(fijado: bool, rel: float) -> bool:
 	if not habilitado:
 		return false

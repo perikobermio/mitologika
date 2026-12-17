@@ -2,7 +2,8 @@ extends SceneTree
 ## Paso rápido del héroe (`definiciones/esquivas/artzai/paso_rapido.tres`):
 ##  - con enemigo fijado, un toque corto del stick izquierdo o de un cursor
 ##    lanza un dash de `distancia` px en esa dirección sin dejar de mirarlo;
-##  - sin enemigo fijado, manteniendo el stick o durante un ataque no sale;
+##  - sin enemigo fijado el toque no hace nada (rodar es el cuadrado);
+##  - mantener el stick o hacer el gesto durante un ataque no lanza el paso;
 ##  - cuesta su stamina y sin ella no sale;
 ##  - es invulnerable solo dentro de su ventana;
 ##  - deja imágenes fantasma que se desvanecen.
@@ -42,11 +43,11 @@ func _initialize() -> void:
 	var defensa = heroe.get("defensa")
 	var estados = heroe.get("estados")
 
-	# --- Sin enemigo fijado no hay paso rápido (sale la voltereta).
+	# --- Sin enemigo fijado el toque del stick no hace nada (rodar es el cuadrado).
 	await _toque_stick(Vector2.UP)
 	await physics_frame
-	_check(defensa.paso_def == null or defensa.paso_def.id != "paso_rapido",
-		"sin enemigo fijado no hay paso rápido")
+	_check(estados.accion == "" and defensa.paso_def == null,
+		"sin enemigo fijado el toque del stick no lanza nada")
 	await create_timer(1.0).timeout
 	heroe.global_position = Vector2(500, 420)
 	mov.encarar(PI * 0.5)
@@ -96,6 +97,18 @@ func _initialize() -> void:
 	await physics_frame
 	_check(estados.accion == "paso", "un toque corto de cursor lanza el paso")
 	await create_timer(def.duracion_total() + 0.1).timeout
+
+	# --- Con fijado, el toque hacia el enemigo también da el paso.
+	_rellenar_stamina()
+	heroe.global_position = Vector2(500, 420)
+	await _toque_stick(Vector2.RIGHT)
+	await physics_frame
+	_check(estados.accion == "paso" and defensa.paso_def == def,
+		"con fijado, el toque hacia el enemigo lanza el paso")
+	await create_timer(def.duracion_total() + 0.15).timeout
+	heroe.global_position = Vector2(500, 420)
+	mov.encarar(PI * 0.5)
+	await create_timer(0.2).timeout
 
 	# --- Invulnerabilidad: dentro de la ventana no hay daño; después, sí.
 	_rellenar_stamina()

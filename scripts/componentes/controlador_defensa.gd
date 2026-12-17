@@ -415,7 +415,10 @@ func puede_paso(def: DefinicionEsquiva) -> bool:
 
 
 ## Arranca el paso rápido hacia `direccion` (entrada de pantalla, como el
-## stick). La mirada no cambia: con objetivo fijado sigue en el enemigo.
+## stick). El paso rápido no cambia la mirada (con objetivo fijado sigue en el
+## enemigo); si tiene clip propio (voltereta), el cuerpo mira hacia la
+## dirección del recorrido también con objetivo fijado y al acabar vuelve a
+## mirar al enemigo.
 func empezar_paso(def: DefinicionEsquiva, direccion: Vector2) -> bool:
 	var p = personaje
 	if direccion == Vector2.ZERO or not puede_paso(def):
@@ -428,10 +431,7 @@ func empezar_paso(def: DefinicionEsquiva, direccion: Vector2) -> bool:
 	t_paso = 0.0
 	_t_fantasma = 0.0
 	if _con_clip():
-		# Sin objetivo, el cuerpo rueda hacia donde esquiva; con objetivo la
-		# mirada sigue en el enemigo.
-		if not p._mirada_fija():
-			p.movimiento.encarar(ControladorMovimiento.angulo_de(paso_direccion))
+		p.movimiento.encarar(ControladorMovimiento.angulo_de(paso_direccion))
 		_ajustar_clip(def)
 		p.animacion.poner(def.animacion, true)
 	_dejar_fantasma()
@@ -442,6 +442,12 @@ func empezar_paso(def: DefinicionEsquiva, direccion: Vector2) -> bool:
 func _con_clip() -> bool:
 	return paso_def != null and paso_def.animacion != "" \
 		and personaje.animacion.puede(paso_def.animacion)
+
+
+## ¿La esquiva en curso orienta el cuerpo hacia su dirección? Solo la que tiene
+## clip propio (la voltereta); el paso rápido mantiene la mirada.
+func paso_orienta_direccion() -> bool:
+	return _con_clip()
 
 
 ## Ajusta la velocidad del clip para que dure lo que la esquiva.

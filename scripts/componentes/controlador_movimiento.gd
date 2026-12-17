@@ -267,6 +267,12 @@ func modo_orientacion() -> Orientacion:
 		return ORIENTACION["magia"]
 	if p.estados.accion == "attack":
 		return p.combate.orientacion()
+	if p.estados.accion == "paso":
+		# El paso rápido mantiene la mirada (con fijado, en el enemigo); la
+		# voltereta, que tiene clip propio, mira hacia donde rueda.
+		if p.defensa != null and p.defensa.paso_orienta_direccion():
+			return Orientacion.QUIETA
+		return Orientacion.OBJETIVO
 	return ORIENTACION.get(p.estados.accion, Orientacion.OBJETIVO)
 
 
