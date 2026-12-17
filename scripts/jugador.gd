@@ -97,6 +97,10 @@ var _entrada_pendiente := ""
 var _t_entrada := 0.0
 ## Entrada que mantiene la carga del ataque en curso.
 var _entrada_carga := ""
+## Buffer de ataque: una sola pulsación hecha durante la recuperación del
+## ataque anterior que se lanzará como ataque suelto al terminar este.
+var _ataque_buffer_entrada := ""
+var _ataque_buffer_t := 0.0
 ## Tiempo acumulado desde la última interacción. Al llegar a
 ## `espera_idle_inicial` arranca el idle ambiental.
 var _t_reposo := 0.0
@@ -158,6 +162,9 @@ const REGLAS_ATAQUE := {
 	"giro_seguimiento_max": [5.0, -1.0, 2000.0],
 	"telegrafia_momento": [0.01, 0.0, 3.0],
 	"telegrafia_duracion": [0.01, 0.0, 3.0],
+	# Campos de DefinicionZona (radio/ángulo de la hitbox de cada ataque).
+	"radio": [5.0, 0.0, 600.0],
+	"angulo": [0.05, 0.0, 3.1416],
 }
 ## Unidades mostradas en F3 para las propiedades de ataque y clip.
 const UNIDADES_ATAQUE := {
@@ -172,6 +179,7 @@ const UNIDADES_ATAQUE := {
 	"camara_lenta_duracion": "s", "camara_lenta_escala": "×",
 	"barrido_inicio": "clip", "contacto": "clip", "barrido_fin": "clip",
 	"estela_inicio": "clip", "estela_fin": "clip",
+	"radio": "px", "angulo": "rad",
 }
 ## Filas visibles a la vez en el panel F3 (el resto se desplaza con ↑/↓).
 const DEBUG_VISIBLES := 20
@@ -216,6 +224,7 @@ func _configurar_control() -> void:
 func _physics_process(delta: float) -> void:
 	_leer_toques(delta)
 	_seguir_tras_esquiva(delta)
+	_actualizar_buffer_ataque(delta)
 	if not estados.muerto and Input.is_action_just_pressed("fijar"):
 		objetivo.alternar()
 	if not estados.muerto and Input.is_action_just_pressed("fijar_siguiente"):
@@ -296,8 +305,9 @@ func _fijar(enemigo: Node2D) -> void:
 	objetivo.fijar(enemigo)
 
 
-## Personaje libre: lanza el ataque de la entrada pulsada; si no, anda. Sin
-## buffer todavía (punto 3.3): una pulsación durante el ataque se pierde.
+## Personaje libre: lanza el ataque de la entrada pulsada; si no, anda. Durante
+## la recuperación de un ataque, la pulsación queda en el buffer de ataque
+## (`_actualizar_buffer_ataque`) y sale al terminar el anterior.
 func _actualizar_control(delta: float) -> void:
 	if _lanzar_tras_esquiva():
 		_reiniciar_reposo()
@@ -331,6 +341,54 @@ func _actualizar_control(delta: float) -> void:
 	var quieto := input.length() < 0.1 and estados.accion == "" \
 		and movimiento.locomocion() == "idle" and not objetivo.fijado
 	_seguir_idle_ambiental(delta, quieto)
+
+
+## Guarda una pulsación de ataque hecha durante la recuperación del ataque en
+## curso (solo una: la última sobrescribe). Si el ataque se interrumpe, se
+## descarta. No se bufferiza durante la preparación ni el impacto.
+func _actualizar_buffer_ataque(delta: float) -> void:
+	if _ataque_buffer_entrada != "":
+		if estados.muerto or not (estados.accion == "attack" \
+				or estados.accion == "recuperacion"):
+			_limpiar_ataque_buffer()
+		elif Input.is_action_pressed(_ataque_buffer_entrada):
+			_ataque_buffer_t += delta
+	if estados.muerto:
+		return
+	var en_recuperacion := estados.accion == "recuperacion" \
+		or (estados.accion == "attack" and combate.en_recuperacion())
+	if not en_recuperacion:
+		return
+	for entrada in ENTRADAS_ATAQUE:
+		if Input.is_action_just_pressed(entrada):
+			_ataque_buffer_entrada = entrada
+			_ataque_buffer_t = 0.0
+
+
+## Ataque suelto guardado durante la recuperación del anterior. Devuelve su id
+## o "" si no hay; consume la pulsación. Si es un ataque con carga y el botón
+## sigue pulsado, pasa la decisión toque/carga al flujo normal.
+func _ataque_buffer_pendiente() -> String:
+	if _ataque_buffer_entrada == "":
+		return ""
+	var entrada := _ataque_buffer_entrada
+	var mantenido := _ataque_buffer_t
+	var pulsada := Input.is_action_pressed(entrada)
+	_limpiar_ataque_buffer()
+	var datos: Dictionary = ENTRADAS_ATAQUE.get(entrada, {})
+	if datos.is_empty() or definicion == null:
+		return ""
+	if _variante(datos, "mantener") != "" and pulsada:
+		_entrada_pendiente = entrada
+		_t_entrada = mantenido
+		return ""
+	return _variante(datos, "toque")
+
+
+## Olvida la pulsación de ataque guardada en el buffer.
+func _limpiar_ataque_buffer() -> void:
+	_ataque_buffer_entrada = ""
+	_ataque_buffer_t = 0.0
 
 
 ## Decide el ataque de este frame según `ENTRADAS_ATAQUE`. Devuelve true si
@@ -655,8 +713,8 @@ func _ataques_heroe() -> Array[DefinicionAtaque]:
 
 
 ## Filas editables: ajustes generales, todos los parámetros de cada ataque
-## (y de su clip) y los de cada esquiva. Se descubren de la definición para que
-## un campo nuevo aparezca en F3 sin tocar el panel.
+## (y de su clip y su zona) y los de cada esquiva. Se descubren de la
+## definición para que un campo nuevo aparezca en F3 sin tocar el panel.
 func _montar_filas_debug() -> void:
 	_debug_filas.clear()
 	for fila in AJUSTES:
@@ -665,6 +723,8 @@ func _montar_filas_debug() -> void:
 		_agregar_filas_propiedades(a, "", a.resource_path, a)
 		if a.clip != null:
 			_agregar_filas_propiedades(a.clip, "clip.", a.clip.resource_path, a)
+		if a.zona != null:
+			_agregar_filas_propiedades(a.zona, "zona.", a.resource_path, a)
 	if definicion:
 		for e in definicion.esquivas:
 			if e == null:
@@ -680,9 +740,9 @@ func _montar_filas_debug() -> void:
 		fila["original"] = _valor_fila(fila)
 
 
-## Añade una fila por cada variable exportada del recurso (DefinicionAtaque o
-## DefinicionClip). Las numéricas, bool y enum se editan; textos y recursos se
-## muestran solo lectura.
+## Añade una fila por cada variable exportada del recurso (DefinicionAtaque,
+## DefinicionClip o DefinicionZona). Las numéricas, bool y enum se editan;
+## textos y recursos se muestran solo lectura.
 func _agregar_filas_propiedades(objeto: Resource, prefijo: String, archivo: String,
 		ataque: DefinicionAtaque) -> void:
 	# La lista del script conserva las propiedades ocultas por _validate_property
@@ -810,7 +870,9 @@ func _valor_fila(fila: Dictionary) -> float:
 		match String(fila.get("tipo", "")):
 			"enum":
 				var ops: Array = fila.get("opciones", [])
-				return float(ops.find(String(valor)))
+				if typeof(valor) == TYPE_INT or typeof(valor) == TYPE_FLOAT:
+					return float(int(round(float(valor))))
+				return float(ops.find(str(valor)))
 			"bool":
 				return 1.0 if bool(valor) else 0.0
 			"entero", "numero":
@@ -849,7 +911,11 @@ func _poner_fila(fila: Dictionary, valor: float) -> void:
 				if ops.is_empty():
 					return
 				var idx := clampi(int(round(valor)), 0, ops.size() - 1)
-				obj.set(prop, String(ops[idx]))
+				var actual = obj.get(prop)
+				if typeof(actual) == TYPE_INT or typeof(actual) == TYPE_FLOAT:
+					obj.set(prop, idx)
+				else:
+					obj.set(prop, String(ops[idx]))
 				return
 			"numero":
 				obj.set(prop, valor)

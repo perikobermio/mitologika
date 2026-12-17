@@ -67,6 +67,17 @@ extends Resource
 ## Usa las mismas claves bool que `condiciones`.
 @export var condiciones_continuar := {}
 
+@export_group("Nivel de IA")
+## Nivel mínimo (1..20) para que este perfil pueda elegirse. 1 = disponible
+## para cualquier enemigo; valores altos lo reservan a IAs listas.
+@export_range(1, 20, 1) var nivel_minimo := 1
+## Emboscada: exige un objetivo de espaldas o la apertura del encuentro y que
+## la IA tenga desbloqueada la capacidad `NivelIA.EMBOSCADA` (nivel 13+).
+@export var es_emboscada := false
+## Ataque de poder: requiere `NivelIA.ATAQUE_PODER` (nivel 8+). Marca el golpe
+## como opción de castigo, no lo hace más fuerte por sí solo.
+@export var es_poder := false
+
 @export_group("Telegrafía y compromiso")
 @export var telegrafia_color := Color(1.0, 0.9, 0.7)
 @export var telegrafia_sonido: AudioStream

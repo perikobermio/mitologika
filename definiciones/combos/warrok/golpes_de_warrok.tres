@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DefinicionCombo" format=3]
+
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_combo.gd" id="1_combo"]
+[ext_resource type="Resource" path="res://definiciones/ataques/warrok/attack.tres" id="2_attack"]
+[ext_resource type="Resource" path="res://definiciones/ataques/warrok/attack2.tres" id="3_attack2"]
+[ext_resource type="Resource" path="res://definiciones/ataques/warrok/attack3.tres" id="4_attack3"]
+
+[resource]
+script = ExtResource("1_combo")
+id = "golpes_de_warrok"
+nombre = "Golpes de Warrok"
+entrada = "atacar"
+ataques = [ExtResource("2_attack"), ExtResource("3_attack2"), ExtResource("4_attack3")]
+escala_dano = [1.0, 1.0, 1.0]

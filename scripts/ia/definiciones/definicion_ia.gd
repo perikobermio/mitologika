@@ -20,6 +20,12 @@ enum Arquetipo { SOLDADO, BRUTO, ARQUERO, ESCUDERO, ELITE, JEFE }
 ## Semilla del RNG propio. 0 = desfase derivado de la instancia (cada enemigo
 ## tiene su fase); distinto de 0 = desfase determinista para tests.
 @export var semilla := 0
+
+@export_group("Nivel de IA")
+## Nivel de inteligencia del arquetipo (1..20): 1 es un enemigo tonto que
+## ataca sin más y 20 uno muy listo (emboscadas, ataques combinados, de poder y
+## coordinación). Ver `NivelIA` para las franjas y rasgos desbloqueados.
+@export_range(1, 20, 1) var nivel_ia := NivelIA.DEFECTO
 ## Color del overlay de depuración del arquetipo.
 @export var depuracion_color := Color.CYAN
 

@@ -1,9 +1,8 @@
-[gd_resource type="Resource" script_class="DefinicionEsquiva" format=3]
+[gd_resource type="Resource" script_class="DefinicionEsquiva" format=3 uid="uid://bvm2vi0jcrpwu"]
 
-[ext_resource type="Script" path="res://scripts/definiciones/definicion_esquiva.gd" id="1_esquiva"]
+[ext_resource type="Script" uid="uid://d35rrsenyopi6" path="res://scripts/definiciones/definicion_esquiva.gd" id="1_esquiva"]
 
 [resource]
 script = ExtResource("1_esquiva")
-id = "paso_rapido"
 nombre = "Paso rápido"
 con_fijado = 1

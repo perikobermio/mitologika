@@ -25,6 +25,7 @@ func _initialize() -> void:
 	_probar_hiperarmadura()
 	_probar_reaccion()
 	await _probar_sin_huida()
+	await _probar_movimiento()
 	print("arena_ia: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
 	quit(1 if fallos > 0 else 0)
 
@@ -44,15 +45,13 @@ func _probar_hiperarmadura() -> void:
 
 
 func _probar_reaccion() -> void:
-	# El sparring estático no elige reacción al daño; la ficha sí la tiene, y es
-	# lo que se prueba aquí.
-	warrok.set("estatico", false)
+	# El sparring móvil elige reacción al daño según los pesos de la ficha.
+	_check(not bool(warrok.get("estatico")), "el sparring de la arena no es estático")
 	var vistas := {}
 	for i in 30:
 		_reset()
 		warrok.call("recibir_golpe", 5.0, artzai)
 		vistas[warrok.call("reaccion_pendiente")] = true
-	warrok.set("estatico", true)
 	_check(vistas.size() >= 3, "reacciona de varias formas a los golpes (%s)" % [vistas.keys()])
 
 
@@ -71,6 +70,14 @@ func _probar_sin_huida() -> void:
 			_cocer()
 	_check(not huyo, "con poca vida no huye")
 	_check(warrok.vida <= vida0, "no se cura")
+
+
+func _probar_movimiento() -> void:
+	_reset()
+	var pos0: Vector2 = warrok.global_position
+	await create_timer(0.6).timeout
+	_check(warrok.global_position.distance_to(pos0) > 2.0,
+		"el sparring móvil se desplaza (%.1f px)" % warrok.global_position.distance_to(pos0))
 
 
 func _reset() -> void:

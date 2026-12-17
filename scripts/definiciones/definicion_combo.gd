@@ -4,7 +4,10 @@ extends Resource
 ##
 ## Cada combo se parametriza por separado (daño, tiempos, zonas, animaciones y
 ## recuperación final). No comparte estado con los demás: el controlador de
-## combate guarda el combo activo y lo usa para encadenar sus ataques.
+## combate guarda el combo activo y lo usa para encadenar sus ataques. Se
+## guarda en `definiciones/combos/<personaje>/` y sus ataques son
+## `DefinicionAtaque` externos que también se pueden reutilizar en otros
+## personajes o combos.
 ##
 ## El campo `entrada` queda preparado para que cada combo pueda lanzarse desde
 ## una acción distinta; de momento el jugador usa la acción de ataque estándar

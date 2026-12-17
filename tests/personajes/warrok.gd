@@ -107,6 +107,8 @@ func _comprobar_combo(def: DefinicionPersonaje) -> void:
 	_check(combo != null, "la ficha trae combo")
 	if combo == null:
 		return
+	_check(combo.resource_path == "res://definiciones/combos/warrok/golpes_de_warrok.tres",
+		"el combo vive en su propio .tres externo")
 	_check(combo.total() == 3, "el combo tiene tres golpes normales")
 	_check(combo.ataque_corto == null, "no hay variante de golpe de poder")
 	_check(combo.id == def.combo_inicial, "combo_inicial apunta al combo")
@@ -115,6 +117,12 @@ func _comprobar_combo(def: DefinicionPersonaje) -> void:
 		_check(a != null, "existe el golpe %d" % i)
 		if a == null:
 			continue
+		_check(a.resource_path == "res://definiciones/ataques/warrok/%s.tres" % a.id,
+			"el golpe %d es un DefinicionAtaque externo (%s)" % [i, a.resource_path])
+		_check(a.clip != null and a.clip.resource_path
+				== "res://definiciones/clips/warrok/%s.tres" % a.clip.animacion,
+			"el golpe %d apunta a su DefinicionClip externo (%s)" % [i,
+				a.clip.resource_path if a.clip else "sin clip"])
 		# Fase IA 8.3: la patada (golpe 3) no admite parry.
 		if i == 3:
 			_check(not a.parryable, "el golpe 3 (patada) no es parryable")

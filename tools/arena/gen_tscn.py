@@ -19,7 +19,7 @@ e_script = E('Script', 'res://scripts/arena.gd')
 e_fondo = E('Texture2D', D['fondo'])
 e_columna = E('Texture2D', D['columna_textura'])
 e_artzai = E('PackedScene', 'res://scenes/artzai.tscn')
-e_warrok = E('PackedScene', 'res://scenes/warrok_enemigo.tscn')
+e_warrok = E('PackedScene', 'res://scenes/warrok.tscn')
 
 sub = []
 forma_id = {}
@@ -69,7 +69,8 @@ N.append('[node name="Artzai" parent="Mundo" instance=ExtResource("%s")]\n'
          % (e_artzai, ax, ay))
 wx, wy = D['warrok']
 N.append('[node name="Warrok" parent="Mundo" instance=ExtResource("%s")]\n'
-         'position = Vector2(%g, %g)\n' % (e_warrok, wx, wy))
+         'position = Vector2(%g, %g)\nsparring = true\n'
+         % (e_warrok, wx, wy))
 
 tex_w, tex_h = D['columna_textura_tamano']
 ancla_x, ancla_y = D['columna_ancla']

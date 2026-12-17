@@ -6,6 +6,9 @@ extends Resource
 
 @export_group("Movimiento")
 @export var walk_speed := 110.0
+## Velocidad de carrera = walk_speed × multiplicador_correr. Se edita aquí,
+## en la DefinicionMovimiento de cada personaje (para Artzai, en
+## `definiciones/artzai.tres` → movimiento) o en vivo en la fila «Correr» de F3.
 @export var multiplicador_correr := 1.9
 @export var velocidad_anim_caminar := 1.0
 @export var velocidad_anim_correr := 1.0

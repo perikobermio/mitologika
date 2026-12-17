@@ -699,6 +699,19 @@ func _quiere_encadenar_ataque() -> bool:
 	return false
 
 
+## Ataque suelto pedido durante la recuperación del ataque actual que debe
+## lanzarse en cuanto este termine (buffer de ataque del cerebro). "" = ninguno.
+## La IA no lo usa.
+func _ataque_buffer_pendiente() -> String:
+	return ""
+
+
+## Descarta la pulsación de ataque guardada en el buffer (la usa el combo al
+## encadenar o una interrupción).
+func _limpiar_ataque_buffer() -> void:
+	pass
+
+
 ## ¿Se permite arrancar el tercer golpe del combo? La base sí: la IA y el
 ## sparring no cambian. El Jugador lo sobrescribe para exigir una pulsación
 ## prolongada del tercer click.
@@ -784,6 +797,12 @@ func _mantiene_magia() -> bool:
 ## ¿La mirada está fijada a un objetivo?
 func _mirada_fija() -> bool:
 	return objetivo.activo()
+
+
+## ¿La IA de este personaje permite el rasgo `rasgo` de `NivelIA`? La base no
+## tiene IA (héroe): siempre true. `Enemigo` lo consulta en su cerebro.
+func _ia_permite(_rasgo: String) -> bool:
+	return true
 
 
 ## Corriendo, ¿encara la dirección de avance aunque haya objetivo fijado?

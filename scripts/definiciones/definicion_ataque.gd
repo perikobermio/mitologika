@@ -4,7 +4,9 @@ extends Resource
 ## Resources). Cada ataque declara su animación, sus fases, su daño, su hitbox
 ## y sus propiedades; el sistema común de Personaje lo ejecuta sin saber de qué
 ## personaje se trata. Para crear un ataque nuevo basta con un .tres de este
-## tipo (p. ej. `definiciones/ataques/artzai/ataque_ligero.tres`).
+## tipo en `definiciones/ataques/<personaje>/` (p. ej.
+## `definiciones/ataques/artzai/ataque_ligero.tres` o
+## `definiciones/ataques/warrok/attack.tres`).
 ##
 ## Los primeros grupos son los parámetros comunes a todos los ataques. Los
 ## grupos del final (Efectos, Parry, Selección IA, Compromiso, Telegrafía y los

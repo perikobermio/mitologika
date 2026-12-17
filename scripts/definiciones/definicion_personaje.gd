@@ -3,6 +3,11 @@ extends Resource
 ## Ficha completa de un personaje: movimiento, cuerpo, estadísticas, hitboxes
 ## del cuerpo, combo de ataques y magias. Un personaje nuevo se crea con un
 ## .tres de este tipo (o heredando de él) y una escena con el controlador.
+## Cada `DefinicionAtaque` y su `DefinicionClip` viven en
+## `definiciones/ataques/<personaje>/` y `definiciones/clips/<personaje>/`,
+## igual para héroes y enemigos; como el ataque referencia el nombre lógico del
+## clip (`animacion`), el mismo ataque se puede reutilizar con otro modelo que
+## mapee esa animación en su `DefinicionCuerpo.animaciones_3d`.
 
 @export var nombre := "personaje"
 ## Ficha de IA del personaje. Null = comportamiento heredado (compatibilidad).
@@ -71,10 +76,15 @@ func esquiva_por_id(id: String) -> DefinicionEsquiva:
 	return null
 
 
+## Ataque del repertorio por id (ataques sueltos o de un combo; null si no existe).
 func ataque_por_id(id: String) -> DefinicionAtaque:
 	for a in ataques:
 		if a != null and a.id == id:
 			return a
+	for a in todos_los_ataques():
+		var atk := a as DefinicionAtaque
+		if atk != null and atk.id == id:
+			return atk
 	return null
 
 
@@ -89,24 +99,27 @@ func combo_por_defecto() -> DefinicionCombo:
 	return combos[0] as DefinicionCombo
 
 
-## Todos los ataques de todos los combos (y del legado si no hay combos).
-## Lo usa el cuerpo 3D para registrar las velocidades de cada animación.
+## Todos los ataques de todos los combos (y del legado si no hay combos),
+## sin duplicados: una misma `DefinicionAtaque` puede estar en el repertorio
+## suelto y en uno o varios combos. Lo usa el cuerpo 3D para registrar las
+## velocidades y marcas de cada animación.
 func todos_los_ataques() -> Array:
 	var lista: Array = []
 	for a in ataques:
-		if a != null:
+		if a is DefinicionAtaque and not lista.has(a):
 			lista.append(a)
 	for c in combos:
 		if c is DefinicionCombo:
 			var combo := c as DefinicionCombo
 			for a in combo.ataques:
-				if a is DefinicionAtaque:
+				if a is DefinicionAtaque and not lista.has(a):
 					lista.append(a)
-			if combo.ataque_corto is DefinicionAtaque:
+			if combo.ataque_corto is DefinicionAtaque \
+					and not lista.has(combo.ataque_corto):
 				lista.append(combo.ataque_corto)
 	if lista.is_empty():
 		for a in combo:
-			if a is DefinicionAtaque:
+			if a is DefinicionAtaque and not lista.has(a):
 				lista.append(a)
 	return lista
 

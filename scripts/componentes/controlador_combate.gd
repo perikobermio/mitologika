@@ -460,6 +460,8 @@ func fraccion_carga() -> float:
 ## declara, de la ficha de IA), velocidad y giro máximo. Sin ficha ni valor
 ## propio (el héroe) no hay seguimiento y la orientación sigue como siempre.
 func _resolver_seguimiento(def: DefinicionAtaque) -> Vector3:
+	if not personaje._ia_permite(NivelIA.SEGUIMIENTO):
+		return Vector3.ZERO
 	var ficha: DefinicionCombateIA = personaje._ficha_combate_ia()
 	var fraccion := def.seguimiento
 	if fraccion < 0.0:
@@ -609,9 +611,20 @@ func seguir_recuperacion() -> void:
 	var p = personaje
 	t_recuperacion += p.get_physics_process_delta_time()
 	if t_recuperacion >= recuperacion:
-		p.estados.accion = ""
 		t_recuperacion = 0.0
+		var id_buffer: String = p._ataque_buffer_pendiente()
+		if id_buffer != "" and empezar_ataque_id(id_buffer):
+			return
+		p.estados.accion = ""
 		p.animacion.poner("idle")
+
+
+## ¿El ataque en curso está en su fase de recuperación (después de la
+## preparación y del impacto)?
+func en_recuperacion() -> bool:
+	if ataque_def == null:
+		return false
+	return t_ataque >= ataque_def.anticipacion_efectiva() + ataque_def.activo_efectivo()
 
 
 ## El ataque impacta: abre la ventana de daño y lanza onda/efecto una sola vez.
@@ -744,9 +757,15 @@ func terminar_golpe() -> void:
 			if forzado is int and int(forzado) > 0:
 				siguiente = int(forzado)
 		if empezar_ataque(siguiente):
+			p._limpiar_ataque_buffer()
 			return
 		# Sin stamina para el siguiente golpe: el combo termina aquí. El golpe
 		# actual ya se reprodujo entero, así que no se corta ninguna animación.
+	# Buffer de ataque (héroe): un clic de más durante la recuperación sale
+	# como ataque suelto en cuanto termina el anterior, aunque no sea combo.
+	var id_buffer: String = p._ataque_buffer_pendiente()
+	if id_buffer != "" and empezar_ataque_id(id_buffer):
+		return
 	p.estados.accion = ""
 	cola_ataque = false
 	ataque_actual = 0

@@ -30,6 +30,9 @@ var selector: SelectorAtaque
 var pila: PilaIntenciones
 var def_movimiento: DefinicionMovimientoIA
 var def_combate: DefinicionCombateIA
+## Nivel de IA efectivo (1..20) de esta instancia. Sale de `DefinicionIA`;
+## los componentes lo consultan vía `permite()` sin mutar la ficha.
+var nivel_ia := NivelIA.DEFECTO
 ## Punto de origen al que vuelve el leash. Se fija en cada `configurar()` con la
 ## posición actual del personaje: los tests y las escenas lo reconfiguran al
 ## colocarlo, y al revivir se adopta el punto de reaparición como hogar.
@@ -55,6 +58,8 @@ var curas_restantes := 0
 func configurar(p: Personaje) -> void:
 	personaje = p
 	definicion = p.definicion.ia if p and p.definicion else null
+	nivel_ia = NivelIA.normalizar(definicion.nivel_ia if definicion \
+		else NivelIA.DEFECTO)
 	var def_percepcion: DefinicionPercepcion = DefinicionPercepcion.new()
 	if definicion and definicion.percepcion:
 		def_percepcion = definicion.percepcion
@@ -77,20 +82,25 @@ func configurar(p: Personaje) -> void:
 		_ultima_pos = p.global_position
 	navegacion.fijar_hogar(hogar)
 	tactica = MovimientoTacticoIA.new()
-	tactica.configurar(p, def_combate, semilla)
+	tactica.configurar(p, def_combate, semilla, nivel_ia)
 	selector = SelectorAtaque.new()
 	# RNG propio del selector: misma semilla base desplazada para no acoplar
 	# las tiradas de ataque con las de movimiento/defensa.
-	selector.configurar(p, def_combate, semilla + 104729)
+	selector.configurar(p, def_combate, semilla + 104729, nivel_ia)
 	pila = PilaIntenciones.new()
 	coordinacion = CoordinacionGrupoIA.new()
-	coordinacion.configurar(p, def_combate)
+	coordinacion.configurar(p, def_combate, nivel_ia)
 	_t_combate = 0.0
 	_volvio_a_casa = false
 	recargar_recursos()
 	# Con ficha de IA el enemigo empieza patrullando. Sin ficha se queda en el
 	# cerebro antiguo para no cambiar el comportamiento de una ficha sin IA.
 	modos.modo = MaquinaModosIA.PATRULLA if definicion else MaquinaModosIA.LEGADO
+
+
+## ¿La IA tiene desbloqueado el rasgo `rasgo` para su nivel actual?
+func permite(rasgo: String) -> bool:
+	return NivelIA.permite(nivel_ia, rasgo)
 
 
 ## Pipeline de 8.1: percepción → asimilar estímulos → memoria → transiciones.
@@ -336,6 +346,8 @@ func fraccion_vida() -> float:
 func _debe_huir() -> bool:
 	if def_combate == null or def_combate.huir_salud <= 0.0 or huidas_restantes <= 0:
 		return false
+	if not permite(NivelIA.SUPERVIVENCIA):
+		return false
 	if personaje == null or bool(personaje.get("estatico")):
 		return false
 	if _esta_muerto(memoria.objetivo):
@@ -364,7 +376,7 @@ func _seguir_huida() -> void:
 
 ## Consume una curación (la ejecuta `Enemigo` tras `curar_tiempo` quieto).
 func consumir_cura() -> bool:
-	if curas_restantes <= 0:
+	if curas_restantes <= 0 or not permite(NivelIA.SUPERVIVENCIA):
 		return false
 	curas_restantes -= 1
 	return true
@@ -465,7 +477,7 @@ func al_morir() -> void:
 ## Avisa a los enemigos dentro del radio con la última posición conocida.
 ## No usa `call_group` para poder filtrar por distancia y excluirse.
 func _alertar_aliados() -> void:
-	if personaje == null or not personaje.is_inside_tree():
+	if personaje == null or not personaje.is_inside_tree() or not permite(NivelIA.GRUPO):
 		return
 	var arbol := personaje.get_tree()
 	if arbol == null:
@@ -530,7 +542,7 @@ func resumen() -> String:
 	var id := "legado"
 	if definicion:
 		id = definicion.id
-	return "IA[%s] modo=%s consciencia=%.2f objetivo=%s ultima=(%.0f, %.0f) ve=%s estimulo=%s" % [
-		id, modo, consciencia, objetivo, ultima.x, ultima.y,
+	return "IA[%s nivel=%s modo=%s consciencia=%.2f objetivo=%s ultima=(%.0f, %.0f) ve=%s estimulo=%s]" % [
+		id, NivelIA.resumen(nivel_ia), modo, consciencia, objetivo, ultima.x, ultima.y,
 		"si" if visible else "no", estimulo if estimulo != "" else "-"
 	]

@@ -9,7 +9,10 @@ extends Resource
 ## reparte el clip así: la preparación reproduce [0, contacto], el impacto
 ## [contacto, barrido_fin] y la recuperación [barrido_fin, 1].
 ##
-## Un clip nuevo se crea con un .tres de este tipo en `definiciones/clips/<personaje>/`.
+## Un clip nuevo se crea con un .tres de este tipo en
+## `definiciones/clips/<personaje>/`. El nombre lógico de `animacion` es el que
+## enlaza con `DefinicionCuerpo.animaciones_3d` del personaje: dos modelos con
+## el mismo nombre lógico pueden compartir el mismo `DefinicionAtaque`.
 
 ## Nombre lógico de la animación (para Artzai, el nombre normalizado en
 ## snake_case de su FBX, p. ej. "standing_melee_attack_backhand"). Tiene que

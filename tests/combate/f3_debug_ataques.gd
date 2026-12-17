@@ -39,6 +39,10 @@ func _initialize() -> void:
 				and not _buscar_fila(filas, "clip.contacto", a.clip.resource_path).is_empty() \
 				and not _buscar_fila(filas, "clip.estela_fin", a.clip.resource_path).is_empty(),
 			"%s: F3 muestra las marcas de su DefinicionClip" % a.id)
+		_check(not _buscar_fila(filas, "zona.radio", a.resource_path).is_empty() \
+				and not _buscar_fila(filas, "zona.angulo", a.resource_path).is_empty() \
+				and not _buscar_fila(filas, "zona.forma", a.resource_path).is_empty(),
+			"%s: F3 muestra la zona de golpe (radio, ángulo, forma)" % a.id)
 
 	# --- Abrir F3 y navegar con las flechas.
 	_pulsar(heroe, KEY_F3)
@@ -120,6 +124,17 @@ func _initialize() -> void:
 		_pulsar(heroe, KEY_ENTER)
 		_check(is_equal_approx(ataque.clip.contacto, cont_orig),
 			"Enter restaura el contacto del clip")
+
+		# Zona: `zona.radio` se edita en vivo y cambia el alcance del ataque.
+		var idx_radio := _indice_fila(filas, "zona.radio", archivo)
+		var radio_orig: float = ataque.zona.radio
+		heroe.set("_debug_fila", idx_radio)
+		_pulsar(heroe, KEY_LEFT)
+		_check(absf(ataque.zona.radio - (radio_orig - 5.0)) < 0.0001,
+			"← ajusta el radio de la zona en vivo (%.0f px)" % ataque.zona.radio)
+		_pulsar(heroe, KEY_ENTER)
+		_check(is_equal_approx(ataque.zona.radio, radio_orig),
+			"Enter restaura el radio de la zona")
 
 		# Texto y recurso: solo lectura.
 		var idx_id := _indice_fila(filas, "id", archivo)

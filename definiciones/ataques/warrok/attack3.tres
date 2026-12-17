@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DefinicionAtaque" format=3 uid="uid://c6qgdappcptbj"]
+
+[ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_ataque"]
+[ext_resource type="Script" uid="uid://cbywfi54lj73m" path="res://scripts/definiciones/definicion_zona.gd" id="2_zona"]
+[ext_resource type="Resource" path="res://definiciones/clips/warrok/attack3.tres" id="3_clip"]
+
+[sub_resource type="Resource" id="Resource_zona"]
+script = ExtResource("2_zona")
+forma = 1
+radio = 135.0
+angulo = 0.5235987755982988
+
+[resource]
+script = ExtResource("1_ataque")
+id = "attack3"
+clip = ExtResource("3_clip")
+anticipacion = 0.6
+activo = 0.12
+recuperacion = 0.4
+dano = 20.0
+zona = SubResource("Resource_zona")
+parryable = false
+ventana_parry = 0.07
+parry_inicio = 0.53
+parry_duracion = 0.07
+hiperarmadura = true

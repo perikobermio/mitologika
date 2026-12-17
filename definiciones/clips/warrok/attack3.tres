@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DefinicionClip" format=3]
+
+[ext_resource type="Script" path="res://scripts/definiciones/definicion_clip.gd" id="1_clip"]
+
+[resource]
+script = ExtResource("1_clip")
+animacion = "attack3"
+barrido_inicio = 0.17
+contacto = 0.452
+barrido_fin = 0.71

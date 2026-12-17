@@ -30,8 +30,10 @@ func _initialize() -> void:
 		"base: escala de la ficha de IA")
 	_check(is_equal_approx(base.distancia_ataque, def.ia.ajustes.distancia_ataque),
 		"base: distancia de ataque de la ficha de IA")
-	_check(base.fases_golpe.get("attack") == def.cuerpo.fases_golpe["attack"],
-		"base: tramos de golpe de la definición")
+	_check(base.fases_golpe.get("attack") == def.ataque_por_id("attack").clip.tramo_golpe()
+		and is_equal_approx(float(base.impactos_golpe.get("attack", -1.0)),
+			def.ataque_por_id("attack").clip.contacto),
+		"base: tramos e impacto de golpe derivados del clip del ataque")
 	_check(not base.sobrescrito_en_escena(&"walk_speed"), "base: nada sobrescrito")
 	base.queue_free()
 

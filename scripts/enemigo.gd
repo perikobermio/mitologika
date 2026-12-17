@@ -1079,6 +1079,8 @@ func _intentar_bloquear(dist: float) -> bool:
 	# reacción de la IA activa, no del sparring que sirve para medir daño.
 	if estatico:
 		return false
+	if not _ia_permite(NivelIA.BLOQUEO):
+		return false
 	var d := _def_combate()
 	if d == null or not d.puede_bloquear or d.bloqueo_probabilidad <= 0.0:
 		return false
@@ -1104,6 +1106,15 @@ func _decidir_esquiva(delta: float, objetivo: Node) -> bool:
 	var d := _def_combate()
 	if d == null or d.probabilidad_esquiva <= 0.0:
 		_esquiva_tras_golpe_pendiente = false
+		return false
+	# Nivel de IA: la esquiva tras un golpe va con las reacciones al daño; la
+	# esquiva reactiva al ver atacar al objetivo necesita `ESQUIVA_REACTIVA`.
+	if _esquiva_tras_golpe_pendiente \
+			and not _ia_permite(NivelIA.REACCION_DANO):
+		_esquiva_tras_golpe_pendiente = false
+	if not _esquiva_tras_golpe_pendiente \
+			and not _ia_permite(NivelIA.ESQUIVA_REACTIVA):
+		_t_reaccion_esquiva = -1.0
 		return false
 	# Igual que la guardia: un maniquí estático no se mueve ni esquiva.
 	if estatico:
@@ -1340,6 +1351,14 @@ func _ia_activa() -> bool:
 	return cerebro != null and not cerebro.usando_legado()
 
 
+## ¿La IA activa tiene desbloqueado el rasgo `rasgo` de `NivelIA`? Sin ficha de
+## IA o en LEGADO devuelve true para conservar el comportamiento base.
+func _ia_permite(rasgo: String) -> bool:
+	if cerebro == null or cerebro.definicion == null or cerebro.usando_legado():
+		return true
+	return cerebro.permite(rasgo)
+
+
 ## ¿Está alertado? Consulta de estado para el fijado de objetivo: permite
 ## adquirirlo aunque una pared tape su silueta, sin darle información que la IA
 ## no tenga ya. No ejecuta nada ni cambia de modo.
@@ -1555,10 +1574,11 @@ func recibir_golpe(cantidad: float, atacante: Node = null,
 		cerebro.recibir_dano(cantidad, atacante)
 	var d := _def_combate()
 	if d != null and not estatico and vida > 0.0 and danado:
-		_t_invulnerable = maxf(d.invulnerabilidad_post_golpe, 0.0)
-		# Con hiperarmadura o poise aguantando no hay reacción: sigue a lo suyo.
-		if not _ultimo_resistido and not _postura_rota:
-			_elegir_reaccion_dano(d)
+		if _ia_permite(NivelIA.REACCION_DANO):
+			_t_invulnerable = maxf(d.invulnerabilidad_post_golpe, 0.0)
+			# Con hiperarmadura o poise aguantando no hay reacción: sigue a lo suyo.
+			if not _ultimo_resistido and not _postura_rota:
+				_elegir_reaccion_dano(d)
 	# Postura rota: aturdido tras el parpadeo (el tinte amarillo manda).
 	if _postura_rota and vida > 0.0 and d != null:
 		aturdir(maxf(d.poise_aturdimiento, 0.0))
@@ -1673,6 +1693,8 @@ func _pedir_refuerzos() -> void:
 	var d := _def_combate()
 	if d == null or not d.pedir_refuerzos or not is_inside_tree():
 		return
+	if not _ia_permite(NivelIA.REFUERZOS):
+		return
 	var asesino: Node2D = _ultimo_atacante if is_instance_valid(_ultimo_atacante) else null
 	var grupo := "enemigos"
 	if definicion and definicion.grupo_propio != "":
@@ -1778,6 +1800,9 @@ func _elegir_reaccion_dano(d: DefinicionCombateIA) -> void:
 ## Contraatacar respeta el token de grupo: sin token espera hasta caducar.
 func _atender_reaccion_dano(delta: float) -> bool:
 	if _reaccion_pendiente == "":
+		return false
+	if not _ia_permite(NivelIA.REACCION_DANO):
+		_reaccion_pendiente = ""
 		return false
 	_t_caducidad_reaccion -= delta
 	if _t_caducidad_reaccion <= 0.0 or estatico:

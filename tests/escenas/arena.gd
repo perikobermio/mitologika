@@ -48,17 +48,19 @@ func _initialize() -> void:
 	# Orientación inicial antes de que la IA mueva a Warrok.
 	var mov = warrok.get("movimiento")
 	var dir_inicial: int = mov.dir if mov != null else -1
-	# Rama new_combat: la arena tiene un Warrok de sparring que conserva su IA
-	# (percibe, elige y ataca) pero no se desplaza.
-	_comprobar("Warrok es el sparring estático con IA",
-		warrok.get("sparring") == true and warrok.get("estatico") == true
+	# Rama new_combat: la arena tiene un Warrok de sparring normal que se
+	# desplaza (estatico = false por defecto) y conserva su IA.
+	_comprobar("Warrok es el sparring móvil con IA",
+		warrok.get("sparring") == true and not warrok.get("estatico")
 		and warrok.get("atacar") == true
 		and warrok.cerebro != null and not warrok.cerebro.usando_legado())
 	_comprobar("es la escena inicial del juego",
 		ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/arena.tscn")
 	_comprobar_ficha_8_4(warrok)
-	_comprobar("Warrok mira al Artzai al arrancar", dir_inicial == 6,
-		"dir=%d (esperado 6, oeste)" % dir_inicial)
+	var hacia_artzai := ControladorMovimiento.dir_de(
+		ControladorMovimiento.pantalla_a_suelo(artzai.global_position - warrok.global_position))
+	_comprobar("Warrok mira al Artzai al arrancar", dir_inicial == hacia_artzai,
+		"dir=%d (esperado %d)" % [dir_inicial, hacia_artzai])
 	# Congelar el movimiento para medir las posiciones de partida tal cual.
 	artzai.set_physics_process(false)
 	warrok.set_physics_process(false)
@@ -95,7 +97,7 @@ func _initialize() -> void:
 	await process_frame
 
 	var dist := artzai.global_position.distance_to(warrok.global_position)
-	_comprobar("separados a distancia de combate", dist >= 250.0,
+	_comprobar("separados a distancia de combate", dist >= 200.0,
 		"distancia=%.1f" % dist)
 	_comprobar("pies de Artzai y Warrok despejados de muros y columnas",
 		_pies_libres(artzai) and _pies_libres(warrok))

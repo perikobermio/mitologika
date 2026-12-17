@@ -25,6 +25,9 @@ const FACTOR_RADIO := 3.0
 
 var personaje: Personaje
 var definicion: DefinicionCombateIA
+## Nivel de IA (1..20): por debajo de `NivelIA.GRUPO` no hay slots ni cupo
+## compartido; cada enemigo pelea por su cuenta.
+var nivel := NivelIA.MAX
 
 var _aliados: Array[Node2D] = []
 var _miembros: Array[Node2D] = []
@@ -44,11 +47,13 @@ var _clave_reserva := ""
 static var _reservas := {}
 
 
-func configurar(p: Personaje, def: DefinicionCombateIA) -> void:
+func configurar(p: Personaje, def: DefinicionCombateIA,
+		nivel_ia := NivelIA.MAX) -> void:
 	if _reservado:
 		liberar_token()
 	personaje = p
 	definicion = def if def else DefinicionCombateIA.new()
+	nivel = NivelIA.normalizar(nivel_ia)
 	_aliados.clear()
 	_miembros.clear()
 	_t_aliados = 0.0
@@ -65,8 +70,17 @@ func configurar(p: Personaje, def: DefinicionCombateIA) -> void:
 ## Refresca la foto del grupo. `objetivo` null = sin coordinación: el enemigo
 ## conserva el token y no tiene slot (no está en combate compartido).
 func actualizar(delta: float, objetivo: Node2D) -> void:
-	_t += maxf(delta, 0.0)
 	_objetivo = objetivo
+	if not NivelIA.permite(nivel, NivelIA.GRUPO):
+		# IA tonta/básica: sin slots ni cupo compartido; siempre puede atacar.
+		_aliados.clear()
+		_miembros.clear()
+		_n = 1
+		_indice = 0
+		_tiene_token = true
+		_angulo = 0.0
+		return
+	_t += maxf(delta, 0.0)
 	_t_aliados -= maxf(delta, 0.0)
 	if _t_aliados <= 0.0:
 		_t_aliados = INTERVALO_ALIADOS

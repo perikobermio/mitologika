@@ -32,6 +32,7 @@ rango_max = 145.0
 angulo_max = 45.0
 cooldown = 0.0
 cooldown_aleatorio = 0.0
+nivel_minimo = 4
 
 [sub_resource type="Resource" id="Resource_perfil_3"]
 script = ExtResource("6_perfil")
@@ -42,6 +43,8 @@ rango_max = 135.0
 angulo_max = 30.0
 cooldown = 0.0
 cooldown_aleatorio = 0.0
+nivel_minimo = 8
+es_poder = true
 
 [sub_resource type="Resource" id="Resource_combo_12"]
 script = ExtResource("6_perfil")
@@ -56,6 +59,7 @@ cooldown_aleatorio = 0.0
 condiciones_continuar = {
 "objetivo_rodando": false
 }
+nivel_minimo = 6
 
 [sub_resource type="Resource" id="Resource_combo_123"]
 script = ExtResource("6_perfil")
@@ -76,6 +80,22 @@ condiciones_continuar = {
 "objetivo_bloqueando": false,
 "objetivo_rodando": false
 }
+nivel_minimo = 8
+es_poder = true
+
+[sub_resource type="Resource" id="Resource_emboscada"]
+script = ExtResource("6_perfil")
+combo_id = "golpes_de_warrok"
+indice = 2
+cadena = Array[int]([3])
+rango_max = 145.0
+angulo_max = 45.0
+peso_base = 1.4
+cooldown = 0.0
+cooldown_aleatorio = 0.0
+nivel_minimo = 13
+es_emboscada = true
+es_poder = true
 
 [sub_resource type="Resource" id="Resource_combate"]
 script = ExtResource("4_comb")
@@ -86,7 +106,7 @@ correr_persecucion = false
 cooldown_min = 2.2
 cooldown_max = 3.4
 ataque_retardo_max = 0.35
-perfiles = Array[ExtResource("6_perfil")]([SubResource("Resource_perfil_1"), SubResource("Resource_perfil_2"), SubResource("Resource_perfil_3"), SubResource("Resource_combo_12"), SubResource("Resource_combo_123")])
+perfiles = Array[ExtResource("6_perfil")]([SubResource("Resource_perfil_1"), SubResource("Resource_perfil_2"), SubResource("Resource_perfil_3"), SubResource("Resource_combo_12"), SubResource("Resource_combo_123"), SubResource("Resource_emboscada")])
 cooldown_global = 0.0
 stamina_minima_ataque = 0.0
 bloqueo_duracion = 1.2
