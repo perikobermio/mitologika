@@ -72,7 +72,7 @@ var muerto := false
 var reviviendo := false
 ## Segundos que quedan de aturdimiento (sin control voluntario).
 var aturdido := 0.0
-## Transiciones rechazadas (contador y la última) para el panel F3.
+## Transiciones rechazadas (contador y la última) para depuración.
 var rechazos := 0
 var ultimo_rechazo := ""
 

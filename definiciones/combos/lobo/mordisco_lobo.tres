@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DefinicionCombo" format=3]
+
+[ext_resource type="Script" uid="uid://cqvudpnjch8sj" path="res://scripts/definiciones/definicion_combo.gd" id="1_combo"]
+[ext_resource type="Resource" path="res://definiciones/ataques/lobo/ataque_mordisco.tres" id="2_mordisco"]
+
+[resource]
+script = ExtResource("1_combo")
+id = "mordisco_lobo"
+nombre = "Mordisco del lobo"
+ataques = [ExtResource("2_mordisco")]
+escala_dano = [1.0]

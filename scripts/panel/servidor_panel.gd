@@ -154,15 +154,20 @@ func _guardar(peer: StreamPeerTCP, cuerpo: String) -> void:
 
 func _listar_tres() -> Array:
 	var lista: Array = []
-	for base in [DIR_DEF, DIR_IA]:
-		var dir := DirAccess.open(base)
-		if dir == null:
-			continue
-		for nombre in dir.get_files():
-			if nombre.ends_with(".tres"):
-				lista.append(base.path_join(nombre))
+	_recoger_tres(DIR_DEF, lista)
 	lista.sort()
 	return lista
+
+
+func _recoger_tres(base: String, lista: Array) -> void:
+	var dir := DirAccess.open(base)
+	if dir == null:
+		return
+	for nombre in dir.get_files():
+		if nombre.ends_with(".tres"):
+			lista.append(base.path_join(nombre))
+	for sub in dir.get_directories():
+		_recoger_tres(base.path_join(sub), lista)
 
 
 func _ruta_valida(ruta: String) -> bool:

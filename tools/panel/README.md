@@ -34,7 +34,11 @@ En ese modo los `.tres` se guardan, pero no hay juego al que aplicarlos.
 ## Qué muestra
 
 - Barra lateral: **Personajes** (`artzai`, `warrok`...) y **Fichas de
-  IA** (`ia/warrok`...).
+  IA** (`ia/enemy/strong_slow_lv2`...).
+- En la ficha de un enemigo el campo `ia` es un desplegable para elegir
+  cualquiera de las fichas ya creadas en `definiciones/ia/` (o dejar el enemigo
+  sin IA, en modo legado). Cada ficha de IA es un nivel/conducta completa: no
+  guarda un nivel numérico dentro.
 - Cada archivo se abre en tarjetas por subrecurso: `Personaje`, `Ataque`,
   `Combo`, `Zona`, `Cuerpo`, `Movimiento`, `Percepción`, `Movimiento IA`,
   `Combate IA`, `Ajustes del enemigo`.
@@ -57,6 +61,12 @@ En ese modo los `.tres` se guardan, pero no hay juego al que aplicarlos.
   los recursos que ya usan los personajes (sin sustituir su identidad) y
   refresca colisiones, cuerpo 3D, combos, cerebro y estadísticas. No hay que
   reiniciar la escena.
+- Mientras el juego está en ejecución, `PanelVivo` también vigila
+  `res://definiciones/`: si guardas un `.tres` desde el Inspector de Godot o
+  un editor de texto, `RecargaEnVivo.recargar_cambios()` detecta la edición y
+  la aplica en vivo (incluido el modo debug F2). Los cambios del Inspector que
+  aún no se han guardado (`Ctrl+S` / icono de disquete) no están en el `.tres`
+  y el juego no puede verlos.
 
 ## Desactivarlo
 

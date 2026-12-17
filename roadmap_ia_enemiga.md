@@ -837,7 +837,7 @@ pase sus tests y la suite existente.
 **Implementado:** `scripts/ia/` (DefinicionIA, DefinicionPercepcion, CerebroIA,
 PercepcionEnemigo, MemoriaEnemigo, MaquinaModosIA y DepuracionIA),
 `DefinicionPersonaje.ia`, `Enemigo.cerebro` actualizado antes de la lógica
-legada, `definiciones/ia/warrok.tres` asignado a `warrok.tres` y
+legada, `definiciones/ia/enemy/strong_slow_lv2.tres` asignado a `warrok.tres` y
 `tests/ia/ia_compatibilidad.gd`. En 8.0 el modo inicial y único era `LEGADO`:
 `CerebroIA.actualizar()` no decidía, no movía y no atacaba. La fase 8.1 lo
 activa para los enemigos con `DefinicionIA`.
@@ -1534,7 +1534,7 @@ telegrafía, cooldown y compromiso.
 > **instancia > ficha > default**: `Enemigo._aplicar_ajustes()` solo escribe los
 > campos que la escena dejó en su valor por defecto, así dos instancias del
 > mismo enemigo se afinan por separado. Los campos a 0 no sobrescriben. Las
-> fichas `definiciones/ia/warrok.tres` ya lo declara y
+> fichas `definiciones/ia/enemy/strong_slow_lv2.tres` ya lo declara y
 > `scenes/warrok.tscn` dejó de duplicar sus valores. Tests: `tests/ia/ia_ajustes.gd`
 > y `tests/combate/parry_ventana_tiempo.gd` (ventana `parry_inicio`/`parry_duracion`).
 

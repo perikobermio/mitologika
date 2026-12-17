@@ -460,8 +460,6 @@ func fraccion_carga() -> float:
 ## declara, de la ficha de IA), velocidad y giro máximo. Sin ficha ni valor
 ## propio (el héroe) no hay seguimiento y la orientación sigue como siempre.
 func _resolver_seguimiento(def: DefinicionAtaque) -> Vector3:
-	if not personaje._ia_permite(NivelIA.SEGUIMIENTO):
-		return Vector3.ZERO
 	var ficha: DefinicionCombateIA = personaje._ficha_combate_ia()
 	var fraccion := def.seguimiento
 	if fraccion < 0.0:
@@ -662,8 +660,9 @@ func golpear() -> void:
 		zona.forma = DefinicionZona.Forma.CONO
 		zona.radio = p.alcance_golpe
 		zona.angulo = acos(-0.15)
-	# La zona se mide en pantalla: se orienta hacia donde se ve que mira.
-	var dir := ControladorMovimiento.direccion_pantalla(p.movimiento.mira).normalized()
+	# La zona se mide en el plano del suelo: se orienta hacia la mirada de suelo
+	# y `Hitbox.alcanza` la proyecta con ISO al comparar con el objetivo.
+	var dir := ControladorMovimiento.vector_de(p.movimiento.mira)
 	var multiplicador := 1.0
 	if multiplicador_forzado >= 0.0:
 		multiplicador = multiplicador_forzado
@@ -677,6 +676,8 @@ func golpear() -> void:
 ## Onda expansiva configurada en el ataque.
 func onda_expansiva(def: DefinicionAtaque) -> void:
 	var base: float = def.zona.radio if def.zona else personaje.alcance_golpe
+	# La onda crece también con la escala del personaje en la escena.
+	base *= Personaje.factor_escala_nodo(personaje)
 	crear_onda(base * def.onda_radio_mult, def.onda_dano, def.onda_duracion, def)
 	personaje._al_onda()
 

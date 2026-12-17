@@ -70,6 +70,9 @@ signal recurso_insuficiente(tipo: String)
 @export var crecimiento_stamina := 1.1
 
 @export_group("HUD")
+## Si es false, llegar a 0 PS no muestra la pantalla «HAS MUERTO» ni oculta el
+## HUD de combate (la arena revive a los 2 s sin cartel de muerte).
+@export var mostrar_pantalla_muerte := true
 @export var avatar: Texture2D = preload("res://assets/ui/avatar_brute.png")
 @export var color_ps := Color("#C41F28")
 @export var color_magia := Color("#7B3FC4")
@@ -219,6 +222,14 @@ func danar(cantidad: float) -> void:
 
 func curar(cantidad: float) -> void:
 	ps = minf(ps + cantidad, ps_max)
+	cambio.emit()
+
+
+## Activa o desactiva la pantalla de muerte (la usa la arena para no mostrarla).
+func configurar_pantalla_muerte(mostrar: bool) -> void:
+	if mostrar == mostrar_pantalla_muerte:
+		return
+	mostrar_pantalla_muerte = mostrar
 	cambio.emit()
 
 

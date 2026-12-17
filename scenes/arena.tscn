@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://c46nu7afi4k5l" path="res://assets/scenes/arena/columna.png" id="3"]
 [ext_resource type="PackedScene" uid="uid://vf6mkohyspac" path="res://scenes/artzai.tscn" id="4"]
 [ext_resource type="PackedScene" uid="uid://ctkmp12ledxhq" path="res://scenes/warrok.tscn" id="5_7ft05"]
+[ext_resource type="PackedScene" uid="uid://cp6vj6ksl2k7k" path="res://scenes/lobo.tscn" id="6_4ag8t"]
 
 [sub_resource type="RectangleShape2D" id="rect_670_8204_24_0"]
 size = Vector2(670.82, 24)
@@ -64,6 +65,12 @@ offset = Vector2(-52, -140)
 
 [node name="Warrok" parent="Mundo" unique_id=393256748 instance=ExtResource("5_7ft05")]
 position = Vector2(780, 374)
+estatico = true
+sparring = true
+usar_perspectiva = true
+
+[node name="Lobo" parent="Mundo" unique_id=214841379 instance=ExtResource("6_4ag8t")]
+position = Vector2(678, 289)
 scale = Vector2(0.5, 0.5)
 estatico = true
 sparring = true

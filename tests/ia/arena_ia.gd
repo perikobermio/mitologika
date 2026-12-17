@@ -20,7 +20,7 @@ func _initialize() -> void:
 	warrok = escena.get_node("Mundo/Warrok")
 	artzai.set_physics_process(false)
 	c = warrok.cerebro
-	_check(c.definicion.id == "warrok", "Warrok usa su ficha de IA")
+	_check(c.definicion.id == "enemy/strong_slow_lv2", "Warrok usa su ficha de IA")
 	_probar_sin_poise()
 	_probar_hiperarmadura()
 	_probar_reaccion()

@@ -16,9 +16,6 @@ extends RefCounted
 
 var personaje: Personaje
 var definicion: DefinicionCombateIA
-## Nivel de IA (1..20): por debajo de ciertos umbrales se desactivan strafe,
-## retroceso táctico y separación de aliados sin mutar la ficha.
-var nivel := NivelIA.MAX
 
 ## Plan del último frame.
 var modo := "quieto"
@@ -42,11 +39,10 @@ var _t_strafe := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
-func configurar(p: Personaje, def_combate: DefinicionCombateIA, semilla: int,
-		nivel_ia := NivelIA.MAX) -> void:
+func configurar(p: Personaje, def_combate: DefinicionCombateIA,
+		semilla: int) -> void:
 	personaje = p
 	definicion = def_combate if def_combate else DefinicionCombateIA.new()
-	nivel = NivelIA.normalizar(nivel_ia)
 	_rng.seed = semilla
 	_strafe_sentido = -1.0 if _rng.randi() % 2 == 0 else 1.0
 	_t_strafe = _rng.randf_range(0.0, maxf(definicion.strafe_cambio, 0.0))
@@ -102,24 +98,22 @@ func planear(delta: float, objetivo: Node2D, ve: bool, pos_conocida: Vector2) ->
 		moverse = true
 		correr = definicion.correr_persecucion and personaje.animacion.puede("run")
 		return
-	if definicion.retroceder_si_cerca and dist < definicion.distancia_retroceso \
-			and NivelIA.permite(nivel, NivelIA.RETROCESO):
+	if definicion.retroceder_si_cerca and dist < definicion.distancia_retroceso:
 		modo = "retroceder"
 		usar_navegacion = false
 		moverse = true
 		direccion = _direccion_alejarse(pos_conocida)
 		return
-	if dist < preferida - banda and NivelIA.permite(nivel, NivelIA.RETROCESO):
+	if dist < preferida - banda:
 		modo = "retroceder"
 		usar_navegacion = false
 		moverse = true
 		direccion = _direccion_alejarse(pos_conocida)
 		return
 
-	# Dentro de la banda: orbitar. Si el arquetipo no tiene strafe o el nivel de
-	# IA no lo ha desbloqueado, se queda quieto en la distancia preferida.
+	# Dentro de la banda: orbitar si el arquetipo tiene strafe; si no, quieto.
 	modo = "orbitar"
-	if not definicion.strafe or not NivelIA.permite(nivel, NivelIA.ESTRAFE):
+	if not definicion.strafe:
 		modo = "quieto"
 		return
 	_t_strafe -= maxf(delta, 0.0)
@@ -166,8 +160,7 @@ func _direccion_orbitar(pos: Vector2, dist: float) -> Vector2:
 ## 4 Hz; si dos enemigos comparten posición exacta, el desempate usa el
 ## `instance_id` para que no se queden pegados ni tiemblen.
 func _separacion(delta: float) -> Vector2:
-	if personaje == null or definicion.separacion_aliados <= 0.0 \
-			or not NivelIA.permite(nivel, NivelIA.SEPARACION):
+	if personaje == null or definicion.separacion_aliados <= 0.0:
 		return Vector2.ZERO
 	_t_aliados -= maxf(delta, 0.0)
 	if _t_aliados <= 0.0:

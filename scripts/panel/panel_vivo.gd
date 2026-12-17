@@ -6,11 +6,20 @@ extends Node
 ## servidor valida el recurso y llama a `RecargaEnVivo` para aplicarlo a los
 ## personajes que ya están en la escena.
 ##
+## También vigila `res://definiciones/` en disco: si un `.tres` se guarda desde
+## el Inspector de Godot o un editor externo con el juego en marcha, detecta el
+## cambio y lo aplica en vivo, igual que si se hubiera guardado en el panel.
+##
 ## Se desactiva con el ajuste de proyecto `mitologika/panel_vivo = false` o en
 ## builds de release. Para editarlo sin abrir el juego usa
 ## `tools/panel/servidor.gd`.
 
+## Cadencia de la comprobación de cambios en disco (segundos).
+const INTERVALO_VIGILANCIA := 0.25
+
 var _servidor: ServidorPanel
+var _huellas := {}
+var _t_vigilancia := 0.0
 
 
 func _ready() -> void:
@@ -21,16 +30,26 @@ func _ready() -> void:
 		return
 	if not bool(ProjectSettings.get_setting("mitologika/panel_vivo", true)):
 		return
+	_huellas = RecargaEnVivo.huella_definiciones()
 	_servidor = ServidorPanel.new()
-	if _servidor.iniciar(get_tree(), ServidorPanel.PUERTO,
-			Callable(self, "_aplicar_en_vivo")):
-		set_process(true)
+	_servidor.iniciar(get_tree(), ServidorPanel.PUERTO,
+			Callable(self, "_aplicar_en_vivo"))
+	set_process(true)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _servidor != null:
 		_servidor.procesar()
+	_t_vigilancia += delta
+	if _t_vigilancia < INTERVALO_VIGILANCIA:
+		return
+	_t_vigilancia = 0.0
+	RecargaEnVivo.recargar_cambios(get_tree(), _huellas)
 
 
 func _aplicar_en_vivo(ruta: String) -> bool:
-	return RecargaEnVivo.aplicar(get_tree(), ruta)
+	var ok := RecargaEnVivo.aplicar(get_tree(), ruta)
+	if ok:
+		# Ya aplicado por el panel: que la vigilancia no lo vuelva a cargar.
+		_huellas[ruta] = RecargaEnVivo.huella_archivo(ruta)
+	return ok

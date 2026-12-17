@@ -107,6 +107,12 @@ var _tiempo_decision := 0.0
 ## Tiempo hasta el próximo ataque en modo estático (corre siempre, también
 ## mientras ataca o está aturdido, para que el ritmo sea fijo).
 var _t_estatico := 0.0
+## Modo debug (F2): el sparring estático rota todos sus ataques cada
+## `intervalo_estatico`. `_indice_sparring_debug` apunta al siguiente golpe y
+## `_t_sparring_debug` es el reloj hasta el próximo.
+var _indice_sparring_debug := 0
+var _t_sparring_debug := 0.0
+var _sparring_debug_previo := false
 var _tw_flash: Tween
 ## Reloj del resumen de depuración (máximo una impresión por segundo).
 var _t_depuracion := 0.0
@@ -197,6 +203,7 @@ func _ready() -> void:
 	_crear_hud()
 	_actualizar_hud()
 	_t_estatico = intervalo_estatico
+	_t_sparring_debug = intervalo_estatico
 	_tiempo_decision = randf_range(0.0, pausa_max)
 	_elegir_direccion()
 	vida_cambiada.connect(_al_cambiar_vida)
@@ -287,6 +294,17 @@ func _physics_process(delta: float) -> void:
 	# Cooldowns propios de cada ataque (los que declaran `DefinicionAtaque.cooldown`).
 	for clave in _cooldowns_ataque.keys():
 		_cooldowns_ataque[clave] = maxf(float(_cooldowns_ataque[clave]) - delta, 0.0)
+	# Modo debug (F2): el sparring estático rota sus ataques con el ritmo fijo.
+	var sparring_debug := _sparring_debug_activo()
+	if sparring_debug and not _sparring_debug_previo:
+		_t_sparring_debug = maxf(intervalo_estatico, 0.01)
+		_indice_sparring_debug = 0
+		_bloqueando = false
+		_t_bloqueo = 0.0
+		_retardo_ataque = -1.0
+	_sparring_debug_previo = sparring_debug
+	if sparring_debug and not estados.muerto:
+		_t_sparring_debug -= delta
 	# El ritmo fijo solo existe en el maniquí sin IA (fallback legado).
 	if estatico and not estados.muerto and not _ia_activa():
 		_t_estatico -= delta
@@ -313,6 +331,11 @@ func _physics_process(delta: float) -> void:
 
 ## La IA sustituye al control del jugador.
 func _actualizar_control(delta: float) -> void:
+	# En modo debug, el sparring estático ignora la IA y alterna todos sus
+	# ataques cada `intervalo_estatico` (3 s por defecto).
+	if _sparring_debug_activo():
+		_control_sparring_debug()
+		return
 	# La navegación puede haber encontrado un hueco libre muy cercano para
 	# desencajarse. La IA decide el punto; aquí se ejecuta el desplazamiento
 	# corto (nunca atraviesa muros: la navegación lo verificó con la cápsula).
@@ -499,7 +522,7 @@ func _combatir(delta: float) -> void:
 	if estatico:
 		_quieto()
 		return
-	cerebro.tactica.fijar_alcance(distancia_ataque)
+	cerebro.tactica.fijar_alcance(_alcance_ataque_real())
 	cerebro.tactica.planear(delta, objetivo if ve else null, ve, destino)
 	if not cerebro.tactica.moverse:
 		_quieto()
@@ -533,6 +556,24 @@ func _combatir(delta: float) -> void:
 
 
 # ------------------------------------------------------- Defensa de la IA ----
+
+## Alcance real máximo de los ataques disponibles (radio de su zona, acotado
+## por el perfil si lo hay). La táctica se acota a este alcance para que el
+## enemigo no se quede orbitando fuera de su propio rango de golpe.
+func _alcance_ataque_real() -> float:
+	if _usa_perfiles() and cerebro != null and cerebro.selector != null:
+		var alcance_perfiles: float = cerebro.selector.alcance_maximo()
+		if alcance_perfiles > 0.0:
+			return alcance_perfiles
+	var maximo := 0.0
+	if combate != null:
+		for i in range(1, combate.total_combo() + 1):
+			var def := combate.ataque_por_indice(i)
+			if def != null and def.habilitado and def.zona != null \
+					and def.zona.radio > maximo:
+				maximo = def.zona.radio
+	return maximo if maximo > 0.0 else distancia_ataque
+
 
 ## Elige y arranca un golpe del combo activo. Con perfiles de utilidad decide
 ## `SelectorAtaque`; sin ellos se conserva el sorteo legado: solo entran los
@@ -1079,8 +1120,6 @@ func _intentar_bloquear(dist: float) -> bool:
 	# reacción de la IA activa, no del sparring que sirve para medir daño.
 	if estatico:
 		return false
-	if not _ia_permite(NivelIA.BLOQUEO):
-		return false
 	var d := _def_combate()
 	if d == null or not d.puede_bloquear or d.bloqueo_probabilidad <= 0.0:
 		return false
@@ -1106,15 +1145,6 @@ func _decidir_esquiva(delta: float, objetivo: Node) -> bool:
 	var d := _def_combate()
 	if d == null or d.probabilidad_esquiva <= 0.0:
 		_esquiva_tras_golpe_pendiente = false
-		return false
-	# Nivel de IA: la esquiva tras un golpe va con las reacciones al daño; la
-	# esquiva reactiva al ver atacar al objetivo necesita `ESQUIVA_REACTIVA`.
-	if _esquiva_tras_golpe_pendiente \
-			and not _ia_permite(NivelIA.REACCION_DANO):
-		_esquiva_tras_golpe_pendiente = false
-	if not _esquiva_tras_golpe_pendiente \
-			and not _ia_permite(NivelIA.ESQUIVA_REACTIVA):
-		_t_reaccion_esquiva = -1.0
 		return false
 	# Igual que la guardia: un maniquí estático no se mueve ni esquiva.
 	if estatico:
@@ -1314,6 +1344,90 @@ func _control_estatico() -> void:
 	combate.empezar_ataque(1)
 
 
+## ¿Estamos en modo debug (F2) con este enemigo como sparring estático?
+func _sparring_debug_activo() -> bool:
+	if not estatico or not sparring:
+		return false
+	var modo := get_node_or_null("/root/ModoDebug")
+	return modo != null and bool(modo.get("activo"))
+
+
+## Ataques que rota el sparring estático en modo debug: todos los del
+## personaje (repertorio, combos y variante corta si existe), en orden.
+func _ataques_sparring_debug() -> Array[DefinicionAtaque]:
+	var lista: Array[DefinicionAtaque] = []
+	if definicion != null:
+		for a in definicion.todos_los_ataques():
+			if a is DefinicionAtaque and (a as DefinicionAtaque).habilitado \
+					and not lista.has(a):
+				lista.append(a)
+	if lista.is_empty() and combate != null:
+		for i in range(1, combate.total_combo() + 1):
+			var a := combate.ataque_por_indice(i)
+			if a != null and a.habilitado and not lista.has(a):
+				lista.append(a)
+	return lista
+
+
+## Ataque elegido explícitamente en el panel debug para este enemigo. Si lo
+## hay, el sparring estático ejecuta siempre ese y no rota por la lista.
+func _ataque_elegido_debug() -> DefinicionAtaque:
+	var modo := get_node_or_null("/root/ModoDebug")
+	if modo == null or not bool(modo.get("activo")):
+		return null
+	if modo.get("seleccionado") != self:
+		return null
+	if modo.get("ataque_fijado") != true:
+		return null
+	var elegido: Variant = modo.call("ataque_actual")
+	if elegido is DefinicionAtaque and (elegido as DefinicionAtaque).habilitado:
+		return elegido as DefinicionAtaque
+	return null
+
+
+## Lanza el siguiente ataque del ciclo (salta los que no se puedan arrancar) o,
+## si hay uno elegido en el panel debug, siempre ese.
+func _lanzar_siguiente_ataque_sparring_debug() -> bool:
+	var lista := _ataques_sparring_debug()
+	if lista.is_empty():
+		return false
+	var elegido := _ataque_elegido_debug()
+	if elegido != null:
+		var i_elegido := lista.find(elegido)
+		if i_elegido < 0:
+			return false
+		_ultimo_ataque = i_elegido + 1
+		if combate.empezar_ataque_def(elegido, i_elegido + 1):
+			_indice_sparring_debug = (i_elegido + 1) % lista.size()
+			return true
+		return false
+	for intento in lista.size():
+		var i := _indice_sparring_debug % lista.size()
+		_indice_sparring_debug = (i + 1) % lista.size()
+		var def := lista[i]
+		_ultimo_ataque = i + 1
+		if combate.empezar_ataque_def(def, i + 1):
+			return true
+	return false
+
+
+## Control del sparring estático en modo debug: quieto, mirando al héroe y
+## rotando todos sus ataques cada `intervalo_estatico` segundos.
+func _control_sparring_debug() -> void:
+	var heroe := _heroe()
+	if heroe != null and not heroe.get("_muerto"):
+		_mirar_hacia(heroe.global_position)
+	_entrada_animacion = Vector2.ZERO
+	movimiento.mover(Vector2.ZERO, false)
+	estados.poner_locomocion(movimiento.locomocion())
+	if not atacar or heroe == null or heroe.get("_muerto"):
+		return
+	if _t_sparring_debug > 0.0:
+		return
+	if _lanzar_siguiente_ataque_sparring_debug():
+		_t_sparring_debug = maxf(intervalo_estatico, 0.01)
+
+
 ## El daño del enemigo lo gestiona su propia vida/HUD, no el Estado global.
 ## El sparring reacciona también cuando el golpe le pilla en reposo: al ser una
 ## instancia del héroe debe reproducir `hurt` igual que él. Se limita a ese modo
@@ -1349,14 +1463,6 @@ func _objetivo_ataque() -> Node2D:
 ## ¿Manda la IA nueva? Cierto con `DefinicionIA` y un modo distinto de LEGADO.
 func _ia_activa() -> bool:
 	return cerebro != null and not cerebro.usando_legado()
-
-
-## ¿La IA activa tiene desbloqueado el rasgo `rasgo` de `NivelIA`? Sin ficha de
-## IA o en LEGADO devuelve true para conservar el comportamiento base.
-func _ia_permite(rasgo: String) -> bool:
-	if cerebro == null or cerebro.definicion == null or cerebro.usando_legado():
-		return true
-	return cerebro.permite(rasgo)
 
 
 ## ¿Está alertado? Consulta de estado para el fijado de objetivo: permite
@@ -1574,11 +1680,10 @@ func recibir_golpe(cantidad: float, atacante: Node = null,
 		cerebro.recibir_dano(cantidad, atacante)
 	var d := _def_combate()
 	if d != null and not estatico and vida > 0.0 and danado:
-		if _ia_permite(NivelIA.REACCION_DANO):
-			_t_invulnerable = maxf(d.invulnerabilidad_post_golpe, 0.0)
-			# Con hiperarmadura o poise aguantando no hay reacción: sigue a lo suyo.
-			if not _ultimo_resistido and not _postura_rota:
-				_elegir_reaccion_dano(d)
+		_t_invulnerable = maxf(d.invulnerabilidad_post_golpe, 0.0)
+		# Con hiperarmadura o poise aguantando no hay reacción: sigue a lo suyo.
+		if not _ultimo_resistido and not _postura_rota:
+			_elegir_reaccion_dano(d)
 	# Postura rota: aturdido tras el parpadeo (el tinte amarillo manda).
 	if _postura_rota and vida > 0.0 and d != null:
 		aturdir(maxf(d.poise_aturdimiento, 0.0))
@@ -1601,6 +1706,9 @@ func recibir_alerta(pos: Vector2, objetivo: Node2D, fuerza: float, fuente: Node)
 
 func _al_revivir() -> void:
 	_muerto_enemigo = false
+	_t_sparring_debug = intervalo_estatico
+	_indice_sparring_debug = 0
+	_sparring_debug_previo = false
 	_cooldown = cooldown_ataque
 	_tiempo_decision = randf_range(0.0, pausa_max)
 	_elegir_direccion()
@@ -1692,8 +1800,6 @@ func _al_morir_ia() -> void:
 func _pedir_refuerzos() -> void:
 	var d := _def_combate()
 	if d == null or not d.pedir_refuerzos or not is_inside_tree():
-		return
-	if not _ia_permite(NivelIA.REFUERZOS):
 		return
 	var asesino: Node2D = _ultimo_atacante if is_instance_valid(_ultimo_atacante) else null
 	var grupo := "enemigos"
@@ -1800,9 +1906,6 @@ func _elegir_reaccion_dano(d: DefinicionCombateIA) -> void:
 ## Contraatacar respeta el token de grupo: sin token espera hasta caducar.
 func _atender_reaccion_dano(delta: float) -> bool:
 	if _reaccion_pendiente == "":
-		return false
-	if not _ia_permite(NivelIA.REACCION_DANO):
-		_reaccion_pendiente = ""
 		return false
 	_t_caducidad_reaccion -= delta
 	if _t_caducidad_reaccion <= 0.0 or estatico:

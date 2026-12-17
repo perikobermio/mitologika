@@ -7,16 +7,16 @@
 [ext_resource type="Script" uid="uid://bdxpmpcx0kj4k" path="res://scripts/definiciones/definicion_movimiento.gd" id="5_movimiento"]
 [ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="6_personaje"]
 [ext_resource type="Script" uid="uid://d35rrsenyopi6" path="res://scripts/definiciones/definicion_esquiva.gd" id="6_riipo"]
-[ext_resource type="Resource" uid="uid://cynsw7bqw3e03" path="res://definiciones/ia/warrok.tres" id="8_ia"]
-[ext_resource type="Resource" path="res://definiciones/combos/warrok/golpes_de_warrok.tres" id="9_combo"]
+[ext_resource type="Resource" uid="uid://e6c1msma8x4y" path="res://definiciones/ia/enemy/strong_slow_lv2.tres" id="8_ia"]
+[ext_resource type="Resource" uid="uid://cxeswyxh7sjpk" path="res://definiciones/combos/warrok/golpes_de_warrok.tres" id="9_combo"]
 
 [sub_resource type="Resource" id="cuerpo_warrok"]
 script = ExtResource("4_cuerpo")
 modelo_3d = ExtResource("3_glb")
 animaciones_3d = {
-"attack": "attack",
-"attack2": "attack2",
-"attack3": "attack3",
+"ataque_manotazo": "attack",
+"ataque_patada": "attack3",
+"ataque_punetazo": "attack2",
 "block": "block",
 "block_react": "block_react",
 "die": "die",
@@ -56,7 +56,7 @@ usar_perspectiva = true
 
 [sub_resource type="Resource" id="zona_cuerpo"]
 script = ExtResource("2_zona")
-radio = 16.0
+radio = 13.0
 
 [resource]
 script = ExtResource("6_personaje")

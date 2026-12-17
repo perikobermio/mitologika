@@ -44,8 +44,9 @@ func _comprobar_datos() -> void:
 		"Warrok no tiene reducción ni coste de guardia")
 	_check(not combate.puede_bloquear and is_zero_approx(combate.bloqueo_probabilidad),
 		"Warrok no tiene guardia en su ficha")
-	_check(combate.probabilidad_esquiva > 0.99 and combate.cooldown_esquiva > 0.0,
-		"Warrok usa esquiva reactiva en lugar de guardia")
+	_check(combate.probabilidad_esquiva > 0.0 and combate.probabilidad_esquiva <= 0.5
+		and combate.cooldown_esquiva >= 3.0,
+		"Warrok usa esquiva reactiva ocasional en lugar de guardia")
 	_check(enemigo.animacion.puede("dodge_back")
 		and enemigo.animacion.puede("dodge_left")
 		and enemigo.animacion.puede("dodge_right")

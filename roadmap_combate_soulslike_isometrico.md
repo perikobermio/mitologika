@@ -209,7 +209,7 @@ Las referencias siguientes sirven para comparar principios, no como requisitos a
 ### Precedencia y responsabilidad
 
 - Artzai: `definiciones/artzai.tres` trae `DefinicionPersonaje` y subrecursos de ataques/combos; `scenes/artzai.tscn` aporta overrides de modelo/inspector; `Jugador` resuelve input.
-- Warrok: `definiciones/warrok.tres` referencia `definiciones/ia/warrok.tres`; `scenes/warrok.tscn` es el sparring (`estatico = true`, `sparring = true`), `scenes/warrok_enemigo.tscn` la variante móvil.
+- Warrok: `definiciones/warrok.tres` referencia `definiciones/ia/enemy/strong_slow_lv2.tres`; `scenes/warrok.tscn` es el sparring (`estatico = true`, `sparring = true`), `scenes/warrok_enemigo.tscn` la variante móvil.
 - Parámetros de `AjustesEnemigo`: instancia de escena > recurso IA > defaults. Parámetros de `DefinicionAtaque` pueden ser sobreescritos en Inspector por el cuerpo/personaje para las fases de clip.
 - `ControladorCombate` no lee input. `Jugador` consume el buffer; `Enemigo` decide su objetivo/ataque; la máquina de estados autoriza la transición.
 - Godot 4.7 ofrece `Resource` serializable, anidable y editable; el patrón coincide con `DefinicionAtaque` y `DefinicionCombo` ya existentes. No es una razón por sí sola para añadir más niveles de recursos.
@@ -350,7 +350,7 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 | Ataques de agarre, guard counters, proyectiles y ataques de área con reglas completas | ⬜ o datos sin consumidor; validar uno por uno |
 | Ventanas de ataque enemigas con línea de visión, zona, stamina y condición en cada cadena | ✅ en selector/cadena actual |
 
-**Sistemas/archivos candidatos:** `controlador_defensa.gd`, `controlador_movimiento.gd`, `controlador_combate.gd`, `scripts/ia/selector_ataque.gd`, `scripts/ia/definiciones/perfil_ataque_ia.gd`, `definiciones/warrok.tres`, `definiciones/ia/warrok.tres`.
+**Sistemas/archivos candidatos:** `controlador_defensa.gd`, `controlador_movimiento.gd`, `controlador_combate.gd`, `scripts/ia/selector_ataque.gd`, `scripts/ia/definiciones/perfil_ataque_ia.gd`, `definiciones/warrok.tres`, `definiciones/ia/enemy/strong_slow_lv2.tres`.
 
 **Aceptación:** cada ataque declara una respuesta practicable; variar una respuesta altera riesgo/beneficio sin que Warrok reaccione a `Input`; atacar fuera de visión/alcance/ángulo no causa daño; rodar temprano/tarde se demuestra con timing real; no activar poderes de perfil que no están implementados.
 
@@ -371,7 +371,7 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 | Presets comprobables e Inspector con validación de referencias | ⬜ parcial; solo Warrok con `AjustesEnemigo` real |
 | IA de jefe y oleadas | ⬜ |
 
-**Sistemas/archivos candidatos:** `scripts/ia/`, `scripts/enemigo.gd`, `definiciones/ia/warrok.tres`, `definiciones/warrok.tres`, escenas de enemigos y pipeline de escena si se necesitan puntos de aparición. La geometría/escenas jugables generadas pertenecen a `escenas`.
+**Sistemas/archivos candidatos:** `scripts/ia/`, `scripts/enemigo.gd`, `definiciones/ia/enemy/strong_slow_lv2.tres`, `definiciones/warrok.tres`, escenas de enemigos y pipeline de escena si se necesitan puntos de aparición. La geometría/escenas jugables generadas pertenecen a `escenas`.
 
 **Aceptación:** con varios enemigos del mismo encuentro, los que esperan conservan movimiento/lectura; se liberan tokens tras muerte, interrupción, cambio de objetivo y fin de combo; pruebas deterministas con semilla y casos móviles/estáticos; ningún “arquero/bruto/jefe” se considera listo hasta tener modelo, clips, datos y test de integración.
 
@@ -470,7 +470,7 @@ Las fases son propuestas de trabajo. Cada ✅ describe el código existente; una
 - `roadmap_ia_enemiga.md` — fases 8.0–8.10 y detalles de navegación, ataques, coordinación y postura pendiente.
 - `roadmap_optimizacion.md` — límites de rendimiento relevantes: no cambiar tiempo de combate ni colisiones por optimización.
 - `.opencode/agents/*.md` — responsabilidades de `organizator`, `heroe`, `ia`, `hud`, `efectos`, `paneles`, `escenas`, `optimizacion` y `godot-tester`.
-- Código y datos: `scripts/personaje.gd`, `scripts/jugador.gd`, `scripts/enemigo.gd`, `scripts/componentes/`, `scripts/definiciones/`, `scripts/ia/`, `definiciones/artzai.tres`, `definiciones/warrok.tres`, `definiciones/ia/warrok.tres`, `scenes/artzai.tscn`, `scenes/warrok.tscn`, `scenes/warrok_enemigo.tscn`.
+- Código y datos: `scripts/personaje.gd`, `scripts/jugador.gd`, `scripts/enemigo.gd`, `scripts/componentes/`, `scripts/definiciones/`, `scripts/ia/`, `definiciones/artzai.tres`, `definiciones/warrok.tres`, `definiciones/ia/enemy/strong_slow_lv2.tres`, `scenes/artzai.tscn`, `scenes/warrok.tscn`, `scenes/warrok_enemigo.tscn`.
 - Tests: combate, combos, daño, buffer, parry, bloqueo, stamina, evasión, target lock, IA utilidad, cadenas, telegraph, anti-stunlock y tokens.
 - Historial visible: `git log -8 --oneline` terminaba en `d92cafb`; el árbol tenía cambios posteriores sin commit. Los cambios presentes no se consideran por ello aprobados o integrados.
 

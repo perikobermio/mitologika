@@ -41,9 +41,10 @@ func _comprobar_datos() -> void:
 	var nueva := DefinicionCombateIA.new()
 	_check(is_zero_approx(nueva.probabilidad_esquiva),
 		"la esquiva está desactivada por defecto")
-	_check(combate.probabilidad_esquiva > 0.99 and combate.cooldown_esquiva > 0.0
+	_check(combate.probabilidad_esquiva > 0.0 and combate.probabilidad_esquiva <= 0.5
+		and combate.cooldown_esquiva >= 3.0
 		and combate.reaccion_esquiva >= 0.0 and combate.esquivar_tras_golpe > 0.0,
-		"Warrok activa la esquiva reactiva y la posterior al golpe")
+		"Warrok esquiva de vez en cuando, no en cada ataque (%.2f)" % combate.probabilidad_esquiva)
 	_check(not combate.puede_bloquear and is_zero_approx(combate.bloqueo_probabilidad),
 		"Warrok no tiene guardia: su defensa es la esquiva")
 	_check(combate.invulnerabilidad_post_golpe > 0.0,

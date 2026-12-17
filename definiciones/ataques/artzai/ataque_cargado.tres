@@ -8,7 +8,7 @@
 script = ExtResource("2_zona")
 forma = 1
 radio = 85.0
-angulo = 1.7213645995715827
+angulo = 0.92
 
 [resource]
 script = ExtResource("1_ataque")

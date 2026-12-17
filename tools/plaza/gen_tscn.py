@@ -69,7 +69,7 @@ N.append('[node name="Artzai" parent="Mundo" instance=ExtResource("%s")]\n'
          'position = Vector2(%d, %d)\ndistancia_voltereta = 110.0\nsparring = true\n'
          'usar_perspectiva = true\n' % ((e_artzai,) + tuple(D['llegada'])))
 # Enemigo móvil de la plaza: Warrok es la única ficha de enemigo (ficha e IA en
-# definiciones/warrok.tres y definiciones/ia/warrok.tres). Su escena
+# definiciones/warrok.tres y definiciones/ia/enemy/strong_slow_lv2.tres). Su escena
 # `scenes/warrok_enemigo.tscn` ya trae `sparring = false`, `estatico = false` y
 # `atacar = true`, así que la plaza solo decide dónde aparece. Se llama
 # `Warrok2` porque la plaza tiene dos Warrok: `Mundo/Warrok` (sparring) y este

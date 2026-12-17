@@ -6,7 +6,7 @@ extends Resource
 ## personaje se trata. Para crear un ataque nuevo basta con un .tres de este
 ## tipo en `definiciones/ataques/<personaje>/` (p. ej.
 ## `definiciones/ataques/artzai/ataque_ligero.tres` o
-## `definiciones/ataques/warrok/attack.tres`).
+## `definiciones/ataques/warrok/ataque_manotazo.tres`, etc.).
 ##
 ## Los primeros grupos son los parámetros comunes a todos los ataques. Los
 ## grupos del final (Efectos, Parry, Selección IA, Compromiso, Telegrafía y los

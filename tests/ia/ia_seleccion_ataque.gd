@@ -362,15 +362,15 @@ func _probar_integracion_warrok() -> void:
 	var claves_perfiles := {}
 	for perfil in combate_ia.perfiles:
 		claves_perfiles[perfil.clave()] = true
-	_check(claves_perfiles.has("attack") and claves_perfiles.has("attack>2")
-		and claves_perfiles.has("attack>2>3"),
-		"Warrok declara ataques sueltos y los combos 1->2 y 1->2->3 (%s)" % [claves_perfiles.keys()])
+	_check(claves_perfiles.has("1") and claves_perfiles.has("1>2")
+		and claves_perfiles.has("1>2>3"),
+		"enemy/strong_slow_lv2 declara ataques sueltos y los combos 1->2 y 1->2->3 (%s)" % [claves_perfiles.keys()])
 	_check(cerebro.selector != null and cerebro.selector.tiene_perfiles(),
 		"el cerebro crea SelectorAtaque con los perfiles")
 	enemigo.movimiento.encarar(enemigo.movimiento.angulo_hacia(heroe.global_position))
 	await physics_frame
 
-	var ctx: Dictionary = enemigo.call("_contexto_ataque", 90.0, heroe)
+	var ctx: Dictionary = enemigo.call("_contexto_ataque", 50.0, heroe)
 	var claves := ["distancia", "angulo", "salud_propia", "salud_objetivo",
 		"stamina_propia", "objetivo_bloqueando", "objetivo_curando",
 		"objetivo_atacando", "objetivo_rodando", "objetivo_de_espaldas",
@@ -387,7 +387,7 @@ func _probar_integracion_warrok() -> void:
 		"contexto: un enemigo solo tiene token")
 	_check(bool(ctx["linea_vision"]), "contexto: línea de visión libre en campo abierto")
 	_check(cerebro.selector.hay_opciones(ctx),
-		"con perfiles hay ataque disponible a 90 px de frente")
+		"con perfiles hay ataque disponible a 50 px de frente")
 	_check(not cerebro.selector.hay_opciones(
 		enemigo.call("_contexto_ataque", 160.0, heroe)),
 		"a 160 px ningún perfil de Warrok llega")
@@ -403,14 +403,14 @@ func _probar_integracion_warrok() -> void:
 	muro.global_position = Vector2(600, 470)
 	mundo.add_child(muro)
 	await physics_frame
-	var ctx_muro: Dictionary = enemigo.call("_contexto_ataque", 100.0, heroe)
+	var ctx_muro: Dictionary = enemigo.call("_contexto_ataque", 50.0, heroe)
 	_check(not bool(ctx_muro["linea_vision"]),
 		"un muro en Capas.MUNDO corta la línea de visión del ataque")
 	_check(not cerebro.selector.hay_opciones(ctx_muro),
 		"sin línea de visión el selector no ofrece ataques con requisito")
 	muro.queue_free()
 	await physics_frame
-	_check(bool((enemigo.call("_contexto_ataque", 100.0, heroe) as Dictionary)["linea_vision"]),
+	_check(bool((enemigo.call("_contexto_ataque", 50.0, heroe) as Dictionary)["linea_vision"]),
 		"al quitar el muro vuelve la línea de visión")
 
 	# Token de grupo: con dos enemigos compartiendo objetivo y cupo 1, uno de
@@ -429,7 +429,7 @@ func _probar_integracion_warrok() -> void:
 		c.memoria.recordar(heroe.global_position)
 	cerebro.coordinacion.actualizar(0.05, heroe)
 	cerebro2.coordinacion.actualizar(0.05, heroe)
-	enemigo.call("_contexto_ataque", 80.0, heroe)
+	enemigo.call("_contexto_ataque", 50.0, heroe)
 	var con_token := 0
 	var sin_token := 0
 	for pareja in [[enemigo, cerebro], [segundo, cerebro2]]:
@@ -437,7 +437,7 @@ func _probar_integracion_warrok() -> void:
 		var c: CerebroIA = pareja[1]
 		nodo.movimiento.encarar(nodo.movimiento.angulo_hacia(heroe.global_position))
 		await physics_frame
-		var c_ctx: Dictionary = nodo.call("_contexto_ataque", 80.0, heroe)
+		var c_ctx: Dictionary = nodo.call("_contexto_ataque", 50.0, heroe)
 		if int(c_ctx["tokens_libres"]) >= 1:
 			con_token += 1
 		else:
@@ -451,14 +451,14 @@ func _probar_integracion_warrok() -> void:
 	for pareja in [[enemigo, cerebro], [segundo, cerebro2]]:
 		var nodo: Node2D = pareja[0]
 		var c: CerebroIA = pareja[1]
-		var c_ctx: Dictionary = nodo.call("_contexto_ataque", 80.0, heroe)
+		var c_ctx: Dictionary = nodo.call("_contexto_ataque", 50.0, heroe)
 		if int(c_ctx["tokens_libres"]) >= 1:
 			continue
 		nodo.estados.forzar("")
 		nodo.combate.reiniciar()
 		nodo.set("_cooldown", 0.0)
 		nodo.set("_retardo_ataque", -1.0)
-		var lanzado: bool = nodo.call("_lanzar_ataque", 80.0, heroe)
+		var lanzado: bool = nodo.call("_lanzar_ataque", 50.0, heroe)
 		_check(not lanzado and nodo.estados.accion != "attack",
 			"sin token no arranca ningún ataque")
 

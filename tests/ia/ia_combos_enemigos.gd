@@ -90,19 +90,19 @@ func _probar_pila() -> void:
 # --------------------------------------------------- Datos y selector ----
 
 func _probar_datos_y_selector() -> void:
-	var def_ia := load("res://definiciones/ia/warrok.tres") as DefinicionIA
-	_check(def_ia != null and def_ia.combate != null, "carga la ficha de IA de Warrok")
+	var def_ia := load("res://definiciones/ia/enemy/strong_slow_lv2.tres") as DefinicionIA
+	_check(def_ia != null and def_ia.combate != null, "carga la ficha de IA enemy/strong_slow_lv2")
 	if def_ia == null or def_ia.combate == null:
 		return
 	var por_clave := {}
 	for perfil in def_ia.combate.perfiles:
 		por_clave[perfil.clave()] = perfil
-	_check(por_clave.has("attack") and por_clave.has("attack2")
-		and por_clave.has("attack3") and por_clave.has("attack>2")
-		and por_clave.has("attack>2>3"),
-		"Warrok conserva ataques sueltos y añade los combos 1->2 y 1->2->3")
-	var p12: PerfilAtaqueIA = por_clave.get("attack>2")
-	var p123: PerfilAtaqueIA = por_clave.get("attack>2>3")
+	_check(por_clave.has("1") and por_clave.has("2")
+		and por_clave.has("3") and por_clave.has("1>2")
+		and por_clave.has("1>2>3"),
+		"enemy/strong_slow_lv2 declara ataques sueltos por índice y los combos 1->2 y 1->2->3")
+	var p12: PerfilAtaqueIA = por_clave.get("1>2")
+	var p123: PerfilAtaqueIA = por_clave.get("1>2>3")
 	if p12 != null:
 		_check(p12.cadena == [2], "perfil 1->2: cadena [2]")
 		_check(not p12.condiciones_continuar.is_empty(),
@@ -214,7 +214,7 @@ func _crear_entorno() -> void:
 	enemigo.set("estatico", true)
 	enemigo.set("sparring", false)
 	enemigo.set("atacar", false)
-	enemigo.global_position = Vector2(600, 420)
+	enemigo.global_position = Vector2(600, 450)
 	mundo.add_child(enemigo)
 	for i in 5:
 		await process_frame
@@ -264,7 +264,7 @@ func _reset_escenario() -> void:
 		enemigo.set("_modo_ia_previo", MaquinaModosIA.LEGADO)
 		enemigo.set("_ultimo_combo_resultado", "")
 		enemigo.set("_ultimo_combo_motivo", "")
-		enemigo.global_position = Vector2(600, 420)
+		enemigo.global_position = Vector2(600, 450)
 		enemigo.movimiento.encarar(enemigo.movimiento.angulo_hacia(heroe.global_position))
 	CoordinacionGrupoIA.limpiar_reservas()
 	heroe.global_position = Vector2(600, 500)
@@ -304,7 +304,7 @@ func _restaurar_pesos(pesos: Dictionary) -> void:
 		perfil.peso_base = pesos[perfil]
 
 
-func _iniciar_combo(clave: String, dist := 80.0) -> bool:
+func _iniciar_combo(clave: String, dist := 50.0) -> bool:
 	var pesos := _forzar_perfil(clave)
 	var ok: bool = enemigo.call("_lanzar_ataque", dist, heroe)
 	_restaurar_pesos(pesos)
@@ -341,7 +341,7 @@ func _probar_combo_12() -> void:
 	_reset_escenario()
 	await physics_frame
 	await physics_frame
-	var ok := _iniciar_combo("attack>2")
+	var ok := _iniciar_combo("1>2")
 	_check(ok, "1->2: el combo se elige antes de empezar")
 	_check(enemigo.estados.accion == "attack" and enemigo.combate.ataque_actual == 1,
 		"1->2: arranca por el golpe 1")
@@ -358,11 +358,11 @@ func _probar_combo_12() -> void:
 		"1->2: el token queda reservado al empezar el combo")
 	var r := await _esperar_fin_combo(enemigo)
 	_check(r.secuencia == [1, 2], "1->2: encadena exactamente [1, 2] (%s)" % [r.secuencia])
-	_check(terminadas == ["attack", "attack2"],
+	_check(terminadas == ["ataque_manotazo", "ataque_punetazo"],
 		"1->2: cada golpe termina su animación completa antes del siguiente (%s)" % [terminadas])
 	_check(telegrafias.size() == 2
-		and telegrafias[0]["id"] == "attack" and telegrafias[0]["parry"] == true
-		and telegrafias[1]["id"] == "attack2" and telegrafias[1]["parry"] == true,
+		and telegrafias[0]["id"] == "ataque_manotazo" and telegrafias[0]["parry"] == true
+		and telegrafias[1]["id"] == "ataque_punetazo" and telegrafias[1]["parry"] == true,
 		"1->2: telegrafía cada golpe con su parry (%s)" % [telegrafias])
 	var telegrafia_temprana := true
 	for aviso in telegrafias:
@@ -390,7 +390,7 @@ func _probar_combo_123() -> void:
 	_reset_escenario()
 	await physics_frame
 	await physics_frame
-	var ok := _iniciar_combo("attack>2>3")
+	var ok := _iniciar_combo("1>2>3")
 	_check(ok, "1->2->3: el combo completo se elige antes de empezar")
 	var plan: Dictionary = enemigo.call("plan_combo_actual")
 	var pasos: Array = plan.get("pasos", [])
@@ -400,12 +400,12 @@ func _probar_combo_123() -> void:
 	var r := await _esperar_fin_combo(enemigo, 10.0)
 	_check(r.secuencia == [1, 2, 3],
 		"1->2->3: encadena exactamente [1, 2, 3] (%s)" % [r.secuencia])
-	_check(terminadas == ["attack", "attack2", "attack3"],
+	_check(terminadas == ["ataque_manotazo", "ataque_punetazo", "ataque_patada"],
 		"1->2->3: encadena al terminar la animación completa de cada golpe (%s)" % [terminadas])
 	_check(telegrafias.size() == 3
-		and telegrafias[0]["id"] == "attack" and telegrafias[0]["parry"] == true
-		and telegrafias[1]["id"] == "attack2" and telegrafias[1]["parry"] == true
-		and telegrafias[2]["id"] == "attack3" and telegrafias[2]["parry"] == false,
+		and telegrafias[0]["id"] == "ataque_manotazo" and telegrafias[0]["parry"] == true
+		and telegrafias[1]["id"] == "ataque_punetazo" and telegrafias[1]["parry"] == true
+		and telegrafias[2]["id"] == "ataque_patada" and telegrafias[2]["parry"] == false,
 		"1->2->3: telegrafía cada golpe; la patada sin parry (%s)" % [telegrafias])
 	_check(str(enemigo.call("ultimo_combo_resultado")) == "completado"
 		and str(enemigo.call("ultimo_combo_motivo")) == "completado",
@@ -413,13 +413,13 @@ func _probar_combo_123() -> void:
 	_check(not cerebro.coordinacion.tiene_reserva() and cerebro.pila.vacia(),
 		"1->2->3: suelta token y vacía la pila")
 	# max_consecutivos=1 del combo completo: no se puede volver a elegir ya.
-	var perfil123 := _perfil_por_clave("attack>2>3")
-	var ctx: Dictionary = enemigo.call("_contexto_ataque", 80.0, heroe)
+	var perfil123 := _perfil_por_clave("1>2>3")
+	var ctx: Dictionary = enemigo.call("_contexto_ataque", 50.0, heroe)
 	if perfil123 != null:
 		_check(cerebro.selector.calcular_peso(perfil123, ctx) <= 0.0,
 			"1->2->3: max_consecutivos=1 impide encadenar dos combos completos seguidos")
 	# Con el objetivo bloqueando, el perfil completo no es válido.
-	var ctx_bloqueo := _ctx_selector({"distancia": 80.0,
+	var ctx_bloqueo := _ctx_selector({"distancia": 50.0,
 		"objetivo_bloqueando": true})
 	if perfil123 != null:
 		_check(cerebro.selector.calcular_peso(perfil123, ctx_bloqueo) <= 0.0,
@@ -430,7 +430,7 @@ func _probar_corte_condicion() -> void:
 	_reset_escenario()
 	await physics_frame
 	await physics_frame
-	_check(_iniciar_combo("attack>2>3"), "corte condición: arranca el combo completo")
+	_check(_iniciar_combo("1>2>3"), "corte condición: arranca el combo completo")
 	await physics_frame
 	heroe.estados.forzar("roll")   # objetivo rodando: corta la continuación
 	var r := await _esperar_fin_combo(enemigo, 10.0)
@@ -448,8 +448,8 @@ func _probar_corte_rango() -> void:
 	_reset_escenario()
 	await physics_frame
 	await physics_frame
-	_check(_iniciar_combo("attack>2"), "corte rango: arranca 1->2")
-	heroe.global_position = Vector2(600, 420 + 250)   # fuera del radio de attack2
+	_check(_iniciar_combo("1>2"), "corte rango: arranca 1->2")
+	heroe.global_position = Vector2(600, 420 + 250)   # fuera del radio de ataque_punetazo
 	var r := await _esperar_fin_combo(enemigo)
 	_check(r.secuencia == [1],
 		"corte rango: no encadena si el objetivo sale de rango (%s)" % [r.secuencia])
@@ -462,7 +462,7 @@ func _probar_corte_stamina() -> void:
 	_reset_escenario()
 	await physics_frame
 	await physics_frame
-	_check(_iniciar_combo("attack>2"), "corte stamina: arranca 1->2")
+	_check(_iniciar_combo("1>2"), "corte stamina: arranca 1->2")
 	var minimo_original := combate_ia.stamina_minima_ataque
 	combate_ia.stamina_minima_ataque = 50.0
 	enemigo.estadisticas.stamina = 5.0
@@ -481,7 +481,7 @@ func _probar_corte_dano() -> void:
 	_reset_escenario()
 	await physics_frame
 	await physics_frame
-	_check(_iniciar_combo("attack>2"), "corte daño: arranca 1->2")
+	_check(_iniciar_combo("1>2"), "corte daño: arranca 1->2")
 	await _esperar(0.12)
 	enemigo.call("recibir_golpe", 5.0, heroe)
 	_check(not bool(enemigo.call("combo_en_curso")),
@@ -503,7 +503,7 @@ func _probar_corte_aturdir() -> void:
 	_reset_escenario()
 	await physics_frame
 	await physics_frame
-	_check(_iniciar_combo("attack>2"), "corte aturdir: arranca 1->2")
+	_check(_iniciar_combo("1>2"), "corte aturdir: arranca 1->2")
 	await _esperar(0.1)
 	enemigo.aturdir(0.8)
 	_check(not bool(enemigo.call("combo_en_curso"))
@@ -519,7 +519,7 @@ func _probar_token_grupo() -> void:
 	segundo.set("estatico", true)
 	segundo.set("sparring", false)
 	segundo.set("atacar", false)
-	segundo.global_position = Vector2(520, 420)
+	segundo.global_position = Vector2(570, 470)
 	mundo.add_child(segundo)
 	for i in 5:
 		await process_frame
@@ -569,7 +569,7 @@ func _probar_token_grupo() -> void:
 		and not otro_cerebro.coordinacion.tiene_token(),
 		"token combo: con cupo 1 solo uno empieza con token")
 
-	var pesos := _forzar_perfil("attack>2")
+	var pesos := _forzar_perfil("1>2")
 	var dist := portador.global_position.distance_to(heroe.global_position)
 	var ok: bool = portador.call("_lanzar_ataque", dist, heroe)
 	_restaurar_pesos(pesos)
@@ -608,7 +608,7 @@ func _probar_corte_muerte() -> void:
 	_reset_escenario()
 	await physics_frame
 	await physics_frame
-	_check(_iniciar_combo("attack>2>3"), "corte muerte: arranca el combo completo")
+	_check(_iniciar_combo("1>2>3"), "corte muerte: arranca el combo completo")
 	await _esperar(0.12)
 	enemigo.call("recibir_golpe", 999.0, heroe)
 	_check(not bool(enemigo.call("combo_en_curso"))

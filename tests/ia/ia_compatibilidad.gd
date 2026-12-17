@@ -43,8 +43,8 @@ func _initialize() -> void:
 	var cerebro: CerebroIA = enemigo.get("cerebro")
 	_check(cerebro != null, "el enemigo crea su CerebroIA")
 	if def.ia != null:
-		_check(def.ia.id == "warrok", "la ficha de IA se llama warrok")
-		_check(def.ia.nombre == "Warrok", "la ficha de IA tiene nombre visible")
+		_check(def.ia.id == "enemy/strong_slow_lv2", "la ficha de IA se llama enemy/strong_slow_lv2")
+		_check(def.ia.nombre == "Enemy Strong Slow Lv2", "la ficha de IA tiene nombre visible")
 
 	# ------------------------------------------------- Valores por defecto ----
 	var d := DefinicionPercepcion.new()

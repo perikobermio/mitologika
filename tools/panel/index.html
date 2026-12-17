@@ -97,7 +97,7 @@
 "use strict";
 
 const ETIQUETAS = {
-  id:"Id", nombre:"Nombre", animacion:"Animación", dano:"Daño", coste_stamina:"Coste de stamina",
+  id:"Id", nombre:"Nombre", ia:"IA del enemigo (ficha reutilizable)", animacion:"Animación", dano:"Daño", coste_stamina:"Coste de stamina",
   tipo:"Tipo de ataque", peso:"Peso de selección", prioridad:"Prioridad", cooldown:"Cooldown propio (s)",
   anticipacion:"Anticipación (s)", activo:"Ventana activa (s)", recuperacion:"Recuperación (s)",
   curva_carga:"Curva de carga", ventana_parry:"Ventana parry (s antes del impacto)",
@@ -161,7 +161,7 @@ const DESTACADOS = new Set(["dano","radio","tipo","peso","prioridad","cooldown",
   "distancia_persecucion","cooldown_ataque","vision_rango","vision_angulo","vision_rango_cercano",
   "distancia_preferida","banda_muerta","leash_radio","leash_tiempo","patrulla_radio"]);
 
-const estado = { archivos:[], actual:null, lineas:[], eol:"\n", secciones:[] };
+const estado = { archivos:[], actual:null, lineas:[], eol:"\n", secciones:[], ext:{} };
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -269,6 +269,7 @@ function parsear(lineas) {
       if (m) { s.nombre = m[2]; if (m[1] === "nombre") break; }
     }
   }
+  estado.ext = ext;
   return secciones;
 }
 
@@ -336,7 +337,61 @@ function etiqueta(clave) {
 
 function crearInput(clave, valorOriginal, ln) {
   let input;
-  if (clave === "tipo") {
+  if (clave === "ia") {
+    // Selector de ficha de IA ya creada: cambia la ruta del ext_resource del
+    // personaje sin tocar el resto del .tres.
+    input = document.createElement("select");
+    const ref = valorOriginal.match(/^ExtResource\("([^"]+)"\)$/);
+    const actual = ref ? (estado.ext[ref[1]] || "") : "";
+    const opciones = estado.archivos.filter(r => r.startsWith("res://definiciones/ia/"));
+    if (actual && !opciones.includes(actual)) opciones.push(actual);
+    if (!ref) {
+      const o = document.createElement("option");
+      o.value = ""; o.textContent = "— Sin IA (legado) —";
+      input.appendChild(o);
+    }
+    for (const ruta of opciones) {
+      const o = document.createElement("option");
+      o.value = ruta;
+      o.textContent = ruta.replace("res://definiciones/", "");
+      input.appendChild(o);
+    }
+    input.value = actual;
+    input.addEventListener("change", () => {
+      const nueva = input.value;
+      if (!nueva) return;
+      if (ref) {
+        const refId = ref[1];
+        for (let i = 0; i < estado.lineas.length; i++) {
+          const l = estado.lineas[i];
+          if (l.trim().startsWith("[ext_resource") && l.includes(`id="${refId}"`)) {
+            estado.lineas[i] = l.replace(/path="[^"]*"/, `path="${nueva}"`)
+              .replace(/\s+uid="[^"]*"/, "");
+            break;
+          }
+        }
+        estado.ext[refId] = nueva;
+      } else {
+        let idNuevo = "ia_ref";
+        let n = 1;
+        while (estado.lineas.some(l => l.includes(`id="${idNuevo}"`))) idNuevo = `ia_ref_${n++}`;
+        let insertarEn = 1;
+        for (let i = 0; i < estado.lineas.length; i++) {
+          if (estado.lineas[i].trim().startsWith("[ext_resource")) insertarEn = i + 1;
+        }
+        estado.lineas.splice(insertarEn, 0,
+          `[ext_resource type="Resource" path="${nueva}" id="${idNuevo}"]`);
+        const idxLinea = ln.idx + (insertarEn <= ln.idx ? 1 : 0);
+        const original = estado.lineas[idxLinea];
+        const pref = original.slice(0, original.indexOf("=") + 1);
+        estado.lineas[idxLinea] = `${pref} ExtResource("${idNuevo}")`;
+        estado.secciones = parsear(estado.lineas);
+        pintar();
+      }
+      aviso("Cambio pendiente de guardar.");
+    });
+    return input;
+  } else if (clave === "tipo") {
     input = document.createElement("select");
     for (const t of ["ligero","fuerte","estocada","area","proyectil","magia"]) {
       const o = document.createElement("option"); o.value = t; o.textContent = t; input.appendChild(o);

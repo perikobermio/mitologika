@@ -33,9 +33,6 @@ var def_combate: DefinicionCombateIA
 ## Perfiles en el orden de la ficha. `_resueltos` guarda la misma lista con el
 ## `DefinicionAtaque` resuelto de cada uno.
 var perfiles: Array[PerfilAtaqueIA] = []
-## Nivel de IA (1..20) con el que se evalúan los perfiles: filtra
-## `nivel_minimo`, emboscadas/poder y las cadenas de combo.
-var nivel := NivelIA.MAX
 var rng := RandomNumberGenerator.new()
 ## Ajustes de puntuación expuestos para tests/afinado sin tocar la fórmula.
 var histeresis := HISTERESIS
@@ -55,12 +52,11 @@ var _stamina_max := 100.0
 ## Configura el selector para un personaje real: resuelve los perfiles de la
 ## ficha de combate contra su `DefinicionPersonaje`. Sin perfiles, el selector
 ## queda vacío y `Enemigo` conserva la selección legada por pesos.
-func configurar(p: Personaje, definicion: DefinicionCombateIA, semilla: int,
-		nivel_ia := NivelIA.MAX) -> void:
+func configurar(p: Personaje, definicion: DefinicionCombateIA,
+		semilla: int) -> void:
 	personaje = p
 	definicion_personaje = p.definicion if p else null
 	def_combate = definicion
-	nivel = NivelIA.normalizar(nivel_ia)
 	_stamina_max = maxf(p.stamina_max, 1.0) if p else 100.0
 	perfiles.clear()
 	if def_combate and def_combate.perfiles != null:
@@ -75,11 +71,10 @@ func configurar(p: Personaje, definicion: DefinicionCombateIA, semilla: int,
 ## Configuración sin escena para tests de utilidad: los perfiles usan solo sus
 ## propios rangos/ángulos o los ataques añadidos con `agregar_perfil()`.
 func configurar_sin_escena(lista: Array, definicion: DefinicionCombateIA = null,
-		semilla := 1, max_stamina := 100.0, nivel_ia := NivelIA.MAX) -> void:
+		semilla := 1, max_stamina := 100.0) -> void:
 	personaje = null
 	definicion_personaje = null
 	def_combate = definicion
-	nivel = NivelIA.normalizar(nivel_ia)
 	_stamina_max = maxf(max_stamina, 1.0)
 	perfiles.clear()
 	for perfil in lista:
@@ -114,11 +109,26 @@ func tiene_perfiles() -> bool:
 	return not perfiles.is_empty()
 
 
-## Cadena de combo que el nivel actual permite encadenar. Por debajo de
-## `NivelIA.COMBOS` el perfil con cadena se usa como golpe suelto (solo su
-## primer eslabón).
+## Alcance máximo efectivo de los perfiles utilizables: el menor entre su
+## `rango_max` y el radio real de la zona del ataque. Lo usa la táctica para
+## acercarse hasta una distancia desde la que de verdad pueda golpear.
+func alcance_maximo() -> float:
+	var maximo := 0.0
+	for resuelto in _resueltos:
+		if not bool(resuelto.get("resuelto", false)):
+			continue
+		var perfil: PerfilAtaqueIA = resuelto.get("perfil")
+		if perfil == null or perfil.peso_base <= 0.0:
+			continue
+		var ataque: DefinicionAtaque = resuelto.get("ataque")
+		maximo = maxf(maximo, _max_distancia(perfil, ataque))
+	return maximo
+
+
+## Cadena de combo declarada por el perfil. El nivel la incluye o no según su
+## propia definición (perfil con cadena vacía = golpe suelto).
 func _cadena_efectiva(perfil: PerfilAtaqueIA) -> Array[int]:
-	if perfil == null or not NivelIA.permite(nivel, NivelIA.COMBOS):
+	if perfil == null:
 		return []
 	return perfil.cadena
 
@@ -467,25 +477,9 @@ func _valido(resuelto: Dictionary, ctx: Dictionary) -> bool:
 	if perfil.coste_token > 0 \
 			and int(ctx.get("tokens_libres", 1)) < perfil.coste_token:
 		return false
-	if not _perfil_por_nivel(perfil, ctx):
-		return false
-	return true
-
-
-## Filtros dependientes del nivel de IA: `nivel_minimo` explícito del perfil,
-## emboscada (nivel 13+ y objetivo de espaldas o apertura) y ataque de poder
-## (nivel 8+).
-func _perfil_por_nivel(perfil: PerfilAtaqueIA, ctx: Dictionary) -> bool:
-	var n := NivelIA.normalizar(nivel)
-	if maxi(perfil.nivel_minimo, NivelIA.MIN) > n:
-		return false
-	if perfil.es_emboscada:
-		if not NivelIA.permite(n, NivelIA.EMBOSCADA):
-			return false
-		if not (bool(ctx.get("objetivo_de_espaldas", false)) \
+	if perfil.es_emboscada \
+			and not (bool(ctx.get("objetivo_de_espaldas", false)) \
 				or bool(ctx.get("apertura", false))):
-			return false
-	if perfil.es_poder and not NivelIA.permite(n, NivelIA.ATAQUE_PODER):
 		return false
 	return true
 

@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="DefinicionIA" format=3 uid="uid://b4om1fd1nxt82"]
+
+[ext_resource type="Script" uid="uid://dogcvn6eonfom" path="res://scripts/ia/definiciones/definicion_ia.gd" id="1_ia"]
+[ext_resource type="Script" uid="uid://1wt7vbywd2rw" path="res://scripts/ia/definiciones/definicion_percepcion.gd" id="2_perc"]
+[ext_resource type="Script" uid="uid://bohekv70tdd3w" path="res://scripts/ia/definiciones/definicion_movimiento_ia.gd" id="3_mov"]
+[ext_resource type="Script" uid="uid://dgo8hp37a214q" path="res://scripts/ia/definiciones/definicion_combate_ia.gd" id="4_comb"]
+[ext_resource type="Script" uid="uid://77olvmo6ef3p" path="res://scripts/ia/definiciones/ajustes_enemigo.gd" id="5_ajus"]
+[ext_resource type="Script" uid="uid://5k864mujm47w" path="res://scripts/ia/definiciones/perfil_ataque_ia.gd" id="6_perfil"]
+
+[sub_resource type="Resource" id="Resource_ajustes"]
+script = ExtResource("5_ajus")
+escala = 1.5
+radio_pies = 9.0
+distancia_ataque = 82.0
+distancia_persecucion = 300.0
+cooldown_ataque = 1.4
+
+[sub_resource type="Resource" id="Resource_perfil_mordisco"]
+script = ExtResource("6_perfil")
+rango_max = 100.0
+angulo_max = 55.0
+cooldown = 1.4
+cooldown_aleatorio = 0.35
+
+[sub_resource type="Resource" id="Resource_combate"]
+script = ExtResource("4_comb")
+distancia_preferida = 78.0
+banda_muerta = 16.0
+distancia_retroceso = 42.0
+retroceder_si_cerca = false
+strafe_cambio = 1.8
+strafe_velocidad = 0.45
+ataques_pesos = Array[float]([1.0])
+cooldown_min = 1.1
+cooldown_max = 1.8
+ataque_retardo_max = 0.12
+perfiles = Array[ExtResource("6_perfil")]([SubResource("Resource_perfil_mordisco")])
+cooldown_global = 0.3
+stamina_minima_ataque = 0.0
+seguimiento_ataque = 0.45
+giro_ataque = 220.0
+giro_ataque_max = 50.0
+radio_anillo = 110.0
+tiempo_token = 2.5
+reaccion_contraatacar = 0.25
+reaccion_retroceder = 0.1
+reaccion_retroceso_duracion = 0.5
+huidas_max = 0
+
+[sub_resource type="Resource" id="Resource_movimiento"]
+script = ExtResource("3_mov")
+patrulla_radio = 140.0
+
+[sub_resource type="Resource" id="Resource_percepcion"]
+script = ExtResource("2_perc")
+vision_rango = 430.0
+vision_angulo = 120.0
+vision_rango_cercano = 100.0
+oido_radio = 320.0
+oido_radio_correr = 430.0
+oido_radio_ataque = 340.0
+
+[resource]
+script = ExtResource("1_ia")
+id = "lobo"
+nombre = "Lobo Negro"
+percepcion = SubResource("Resource_percepcion")
+semilla = 37
+depuracion_color = Color(0.55, 0.65, 0.95, 1)
+movimiento = SubResource("Resource_movimiento")
+combate = SubResource("Resource_combate")
+ajustes = SubResource("Resource_ajustes")

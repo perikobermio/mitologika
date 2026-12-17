@@ -12,10 +12,11 @@ class_name Jugador
 ## `definiciones/ataques/artzai/` (animación, preparación, impacto,
 ## recuperación, velocidad, daño, bloqueable...). Se meten en
 ## `artzai.tres → ataques` y se asignan a un botón en `ENTRADAS_ATAQUE`. El
-## panel F3 los muestra en tabla y deja ajustar sus fases en vivo.
+## modo debug (F2, autoload `ModoDebug`) permite seleccionarlos y ajustar sus
+## parámetros en vivo.
 ##
-## También gestiona lo que es solo del jugador: el panel de depuración (F3) y
-## la sincronización con el HUD global (autoload Estado).
+## También gestiona lo que es solo del jugador: la sincronización con el HUD
+## global (autoload Estado).
 ##
 ## Controles: WASD, flechas o stick izquierdo para andar. X (cruz) o Espacio
 ## lanza el ataque ligero. Círculo o F: un toque lanza el pesado; mantenido
@@ -108,6 +109,10 @@ var _t_reposo := 0.0
 var _stick_objetivo_armado := true
 ## Enfriamiento entre cambios de objetivo con el stick derecho.
 var _t_stick_objetivo := 0.0
+## Flanco de subida de `bloquear`: solo una pulsación nueva (no mantenerlo ni
+## retomar la guardia con el botón todavía pulsado) abre la ventana perfecta.
+var _bloqueo_estaba_pulsado := false
+var _bloqueo_nuevo := false
 
 @export_group("Objetivo")
 ## Umbral del stick derecho para cambiar de enemigo fijado. Un flick por encima
@@ -121,84 +126,6 @@ var _t_stick_objetivo := 0.0
 ## interacción lo corta y reinicia la espera.
 @export_range(0.0, 30.0, 0.1) var espera_idle_inicial := 5.0
 
-var _debug_capa: CanvasLayer
-var _debug_label: Label
-var _debug_fondo: ColorRect
-var _debug_visible := false
-var _debug_fila := 0
-## Filas editables del panel: los AJUSTES fijos más tres por cada ataque del
-## héroe (preparación, impacto y recuperación). Cada fila guarda su valor
-## original para que Enter lo restaure.
-var _debug_filas: Array[Dictionary] = []
-## Parámetros generales del héroe que el panel F3 muestra y permite ajustar en
-## vivo. `paso` es el incremento normal (Mayús lo multiplica por 10).
-const AJUSTES := [
-	{"clave": "walk_speed", "archivo": "res://definiciones/artzai.tres",
-		"paso": 5.0, "min": 10.0, "max": 300.0, "dec": 0},
-	{"clave": "multiplicador_correr", "archivo": "res://definiciones/artzai.tres",
-		"paso": 0.05, "min": 1.0, "max": 4.0, "dec": 2, "unidad": "×"},
-	{"clave": "giro", "archivo": "res://definiciones/artzai.tres",
-		"paso": 30.0, "min": 90.0, "max": 2000.0, "dec": 0, "unidad": "°/s"},
-]
-## Paso, límites y decimales de las propiedades de DefinicionAtaque que no
-## traen @export_range propio. Las que sí lo traen lo leen de su propiedad.
-const REGLAS_ATAQUE := {
-	"anticipacion": [0.01, 0.0, 3.0],
-	"activo": [0.01, 0.0, 3.0],
-	"recuperacion": [0.01, 0.0, 3.0],
-	"dano": [1.0, 0.0, 999.0],
-	"coste_stamina": [1.0, 0.0, 200.0],
-	"onda_dano": [1.0, 0.0, 999.0],
-	"onda_radio_mult": [0.05, 0.0, 10.0],
-	"onda_duracion": [0.01, 0.0, 5.0],
-	"retardo": [0.01, 0.0, 3.0],
-	"ventana_golpe": [0.01, 0.0, 3.0],
-	"duracion": [0.01, 0.0, 5.0],
-	"velocidad_animacion": [0.05, 0.05, 5.0],
-	"peso": [0.1, 0.0, 100.0],
-	"prioridad": [1.0, 0.0, 99.0],
-	"cooldown": [0.05, 0.0, 30.0],
-	"giro_seguimiento": [5.0, -1.0, 2000.0],
-	"giro_seguimiento_max": [5.0, -1.0, 2000.0],
-	"telegrafia_momento": [0.01, 0.0, 3.0],
-	"telegrafia_duracion": [0.01, 0.0, 3.0],
-	# Campos de DefinicionZona (radio/ángulo de la hitbox de cada ataque).
-	"radio": [5.0, 0.0, 600.0],
-	"angulo": [0.05, 0.0, 3.1416],
-}
-## Unidades mostradas en F3 para las propiedades de ataque y clip.
-const UNIDADES_ATAQUE := {
-	"velocidad": "×", "curva_carga": "×", "carga_umbral": "s",
-	"carga_ventana_clip_inicio": "clip", "carga_ventana_escala": "×",
-	"carga_ventana_duracion": "s", "carga_dano_max": "×",
-	"avance": "px", "avance_inicio": "s", "avance_fin": "s",
-	"onda_radio_mult": "×", "onda_duracion": "s",
-	"velocidad_animacion": "×", "cooldown": "s",
-	"giro_seguimiento": "°/s", "giro_seguimiento_max": "°/s",
-	"telegrafia_momento": "s", "telegrafia_duracion": "s",
-	"camara_lenta_duracion": "s", "camara_lenta_escala": "×",
-	"barrido_inicio": "clip", "contacto": "clip", "barrido_fin": "clip",
-	"estela_inicio": "clip", "estela_fin": "clip",
-	"radio": "px", "angulo": "rad",
-}
-## Filas visibles a la vez en el panel F3 (el resto se desplaza con ↑/↓).
-const DEBUG_VISIBLES := 20
-## Parámetros de cada esquiva que se editan desde el panel.
-const FASES_ESQUIVA := [
-	{"clave": "habilitado", "paso": 1.0, "min": 0.0, "max": 1.0, "unidad": "", "dec": 0},
-	{"clave": "distancia", "paso": 5.0, "min": 0.0, "max": 400.0, "unidad": "px", "dec": 0},
-	{"clave": "duracion", "paso": 0.01, "min": 0.03, "max": 1.0, "unidad": "s"},
-	{"clave": "recuperacion", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
-	{"clave": "invulnerable_inicio", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
-	{"clave": "invulnerable_fin", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
-	{"clave": "coste_stamina", "paso": 1.0, "min": 0.0, "max": 100.0, "unidad": "", "dec": 0},
-	{"clave": "ventana_toque", "paso": 0.01, "min": 0.03, "max": 0.6, "unidad": "s"},
-	{"clave": "umbral_toque", "paso": 0.05, "min": 0.1, "max": 1.0, "unidad": ""},
-	{"clave": "ventana_ataque", "paso": 0.01, "min": 0.0, "max": 1.0, "unidad": "s"},
-]
-## Fotogramas por segundo de referencia para la columna de frame data.
-const FPS_REFERENCIA := 60.0
-
 # ---------------------------------------------- Fachada de compatibilidad ----
 var _fijado: bool:
 	get: return objetivo.fijado
@@ -211,7 +138,6 @@ func _ready() -> void:
 	if definicion == null:
 		definicion = preload("res://definiciones/artzai.tres")
 	super._ready()
-	_crear_debug()
 	estadisticas.usar_estado_global(_estado(), definicion)
 	# Cámara estable de la escena (cuando la escena ya está montada).
 	Camara.asegurar.call_deferred(self)
@@ -222,6 +148,9 @@ func _configurar_control() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var bloqueo_pulsado := Input.is_action_pressed("bloquear")
+	_bloqueo_nuevo = bloqueo_pulsado and not _bloqueo_estaba_pulsado
+	_bloqueo_estaba_pulsado = bloqueo_pulsado
 	_leer_toques(delta)
 	_seguir_tras_esquiva(delta)
 	_actualizar_buffer_ataque(delta)
@@ -567,9 +496,16 @@ func _leer_stick_izquierdo() -> Vector2:
 	return mando
 
 
-## Cursores del teclado (no cuentan con el panel F3 abierto: ajustan valores).
+## ¿El modo debug (F2) está editando un personaje? Entonces las flechas
+## ajustan sus filas y no mueven al héroe; WASD sigue disponible.
+func _editando_debug() -> bool:
+	var modo := get_node_or_null("/root/ModoDebug")
+	return modo != null and bool(modo.get("activo")) and modo.get("seleccionado") != null
+
+
+## Cursores del teclado (no cuentan mientras el modo debug edita valores).
 func _leer_cursores() -> Vector2:
-	if _debug_visible:
+	if _editando_debug():
 		return Vector2.ZERO
 	var v := Vector2.ZERO
 	if Input.is_physical_key_pressed(KEY_LEFT):
@@ -609,6 +545,18 @@ func _quiere_correr() -> bool:
 ## L1/LB (o Z) mantenido: la guardia es una postura.
 func _mantiene_bloqueo() -> bool:
 	return Input.is_action_pressed("bloquear")
+
+
+## El mismo botón de guardia hace bloqueo perfecto: su flanco de subida abre la
+## ventana de timing del ataque; mantenerlo un rato solo deja bloqueo normal.
+func _usa_bloqueo_perfecto() -> bool:
+	return true
+
+
+## Solo la pulsación nueva de L1/LB/Z abre la ventana perfecta; mantenerlo o
+## retomar la guardia tras atacar/rodar no la renueva.
+func _bloqueo_recien_pulsado() -> bool:
+	return _bloqueo_nuevo
 
 
 ## El ataque cargado sigue cargando mientras se mantenga su entrada.
@@ -669,368 +617,6 @@ func _estado() -> Node:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	_actualizar_debug()
-
-
-# ------------------------------------------------------------ Depuración ----
-
-## Panel de depuración (F3): ajustes del héroe editables en vivo, la tabla de
-## ataques (preparación, impacto y recuperación de cada uno) y el estado.
-func _crear_debug() -> void:
-	_debug_capa = CanvasLayer.new()
-	_debug_capa.layer = 20
-	add_child(_debug_capa)
-	_debug_fondo = ColorRect.new()
-	_debug_fondo.color = Color(0.0, 0.0, 0.0, 0.66)
-	_debug_fondo.position = Vector2(8, 84)
-	_debug_fondo.size = Vector2(960, 660)
-	_debug_fondo.visible = false
-	_debug_capa.add_child(_debug_fondo)
-	_debug_label = Label.new()
-	_debug_label.position = Vector2(16, 90)
-	# Letra de ancho fijo para que las columnas de la tabla cuadren.
-	var mono := SystemFont.new()
-	mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "monospace"])
-	_debug_label.add_theme_font_override("font", mono)
-	_debug_label.add_theme_font_size_override("font_size", 12)
-	_debug_label.add_theme_color_override("font_color", Color(1.0, 1.0, 0.55))
-	_debug_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	_debug_label.add_theme_constant_override("outline_size", 3)
-	_debug_label.visible = false
-	_debug_capa.add_child(_debug_label)
-	_montar_filas_debug()
-
-
-## Ataques del repertorio del héroe, en su orden.
-func _ataques_heroe() -> Array[DefinicionAtaque]:
-	var lista: Array[DefinicionAtaque] = []
-	if definicion == null:
-		return lista
-	for a in definicion.ataques:
-		if a != null and not lista.has(a):
-			lista.append(a)
-	return lista
-
-
-## Filas editables: ajustes generales, todos los parámetros de cada ataque
-## (y de su clip y su zona) y los de cada esquiva. Se descubren de la
-## definición para que un campo nuevo aparezca en F3 sin tocar el panel.
-func _montar_filas_debug() -> void:
-	_debug_filas.clear()
-	for fila in AJUSTES:
-		_debug_filas.append((fila as Dictionary).duplicate())
-	for a in _ataques_heroe():
-		_agregar_filas_propiedades(a, "", a.resource_path, a)
-		if a.clip != null:
-			_agregar_filas_propiedades(a.clip, "clip.", a.clip.resource_path, a)
-		if a.zona != null:
-			_agregar_filas_propiedades(a.zona, "zona.", a.resource_path, a)
-	if definicion:
-		for e in definicion.esquivas:
-			if e == null:
-				continue
-			for fase in FASES_ESQUIVA:
-				_debug_filas.append({
-					"clave": fase.clave, "ataque": e, "archivo": e.resource_path,
-					"nombre": "%s · %s" % [e.id, fase.clave],
-					"paso": fase.paso, "min": fase.min, "max": fase.max,
-					"dec": int(fase.get("dec", 2)), "unidad": fase.unidad,
-				})
-	for fila in _debug_filas:
-		fila["original"] = _valor_fila(fila)
-
-
-## Añade una fila por cada variable exportada del recurso (DefinicionAtaque,
-## DefinicionClip o DefinicionZona). Las numéricas, bool y enum se editan;
-## textos y recursos se muestran solo lectura.
-func _agregar_filas_propiedades(objeto: Resource, prefijo: String, archivo: String,
-		ataque: DefinicionAtaque) -> void:
-	# La lista del script conserva las propiedades ocultas por _validate_property
-	# (p. ej. las de carga en un ataque no cargable): F3 debe mostrar todas.
-	var propiedades: Array = objeto.get_property_list()
-	if objeto.get_script() != null:
-		propiedades = objeto.get_script().get_script_property_list()
-	for p in propiedades:
-		if not (int(p.get("usage", 0)) & PROPERTY_USAGE_SCRIPT_VARIABLE):
-			continue
-		var prop := String(p.get("name", ""))
-		if prop == "":
-			continue
-		var clave := prefijo + prop
-		var fila := {
-			"clave": clave, "propiedad": prop, "objeto": objeto, "ataque": ataque,
-			"archivo": archivo, "nombre": "%s · %s" % [ataque.id, clave],
-			"paso": 1.0, "min": 0.0, "max": 1.0, "dec": 0, "unidad": "",
-			"original": 0.0,
-		}
-		var tipo := int(p.get("type", TYPE_NIL))
-		var hint := int(p.get("hint", 0))
-		if tipo == TYPE_BOOL:
-			fila["tipo"] = "bool"
-		elif hint == PROPERTY_HINT_ENUM:
-			var ops: Array = Array(String(p.get("hint_string", "")).split(","))
-			fila["tipo"] = "enum"
-			fila["opciones"] = ops
-			fila["max"] = float(maxi(ops.size() - 1, 0))
-		elif tipo == TYPE_INT:
-			fila["tipo"] = "entero"
-			_aplicar_rango_ataque(fila, p, prop)
-			fila["dec"] = 0
-		elif tipo == TYPE_FLOAT:
-			fila["tipo"] = "numero"
-			_aplicar_rango_ataque(fila, p, prop)
-			fila["dec"] = _decimales_paso(float(fila["paso"]))
-		else:
-			fila["tipo"] = "recurso" if tipo == TYPE_OBJECT else "texto"
-			fila["solo_lectura"] = true
-		_debug_filas.append(fila)
-
-
-func _aplicar_rango_ataque(fila: Dictionary, p: Dictionary, prop: String) -> void:
-	var res := {"paso": 0.01, "min": 0.0, "max": 1000.0}
-	if int(p.get("hint", 0)) == PROPERTY_HINT_RANGE:
-		var partes := String(p.get("hint_string", "")).split(",")
-		if partes.size() >= 2:
-			res["min"] = float(partes[0])
-			res["max"] = float(partes[1])
-		if partes.size() >= 3:
-			res["paso"] = float(partes[2])
-	if REGLAS_ATAQUE.has(prop):
-		var r: Array = REGLAS_ATAQUE[prop]
-		res["paso"] = float(r[0])
-		res["min"] = float(r[1])
-		res["max"] = float(r[2])
-	fila["paso"] = float(res["paso"])
-	fila["min"] = float(res["min"])
-	fila["max"] = float(res["max"])
-	fila["unidad"] = String(UNIDADES_ATAQUE.get(prop, ""))
-
-
-func _decimales_paso(paso: float) -> int:
-	if paso >= 1.0:
-		return 0
-	if paso >= 0.1:
-		return 1
-	if paso >= 0.01:
-		return 2
-	return 3
-
-
-func _input(event: InputEvent) -> void:
-	if not (event is InputEventKey) or not event.pressed or event.echo:
-		return
-	if event.keycode == KEY_F3:
-		_debug_visible = not _debug_visible
-		_debug_label.visible = _debug_visible
-		_debug_fondo.visible = _debug_visible
-		get_viewport().set_input_as_handled()
-		return
-	if not _debug_visible or _debug_filas.is_empty():
-		return
-	var paso := 10.0 if event.shift_pressed else 1.0
-	match event.keycode:
-		KEY_UP:
-			_debug_fila = wrapi(_debug_fila - 1, 0, _debug_filas.size())
-		KEY_DOWN:
-			_debug_fila = wrapi(_debug_fila + 1, 0, _debug_filas.size())
-		KEY_LEFT:
-			_cambiar_ajuste(-paso)
-		KEY_RIGHT:
-			_cambiar_ajuste(paso)
-		KEY_ENTER, KEY_KP_ENTER:
-			_restaurar_ajuste()
-		_:
-			return
-	get_viewport().set_input_as_handled()
-
-
-## Cambia la fila seleccionada y la aplica al instante. Los cambios de un
-## ataque valen desde su siguiente golpe y no se guardan en el .tres.
-func _cambiar_ajuste(direccion: float) -> void:
-	var fila: Dictionary = _debug_filas[_debug_fila]
-	if bool(fila.get("solo_lectura", false)):
-		return
-	var valor: float = _valor_fila(fila) + direccion * float(fila.paso)
-	valor = clampf(valor, float(fila.get("min", -1e9)), float(fila.get("max", 1e9)))
-	_poner_fila(fila, valor)
-
-
-func _restaurar_ajuste() -> void:
-	var fila: Dictionary = _debug_filas[_debug_fila]
-	if bool(fila.get("solo_lectura", false)):
-		return
-	_poner_fila(fila, float(fila.get("original", 0.0)))
-
-
-func _valor_fila(fila: Dictionary) -> float:
-	var obj = fila.get("objeto", fila.get("ataque"))
-	if obj is Resource:
-		var prop := String(fila.get("propiedad", fila.clave))
-		var valor = obj.get(prop)
-		match String(fila.get("tipo", "")):
-			"enum":
-				var ops: Array = fila.get("opciones", [])
-				if typeof(valor) == TYPE_INT or typeof(valor) == TYPE_FLOAT:
-					return float(int(round(float(valor))))
-				return float(ops.find(str(valor)))
-			"bool":
-				return 1.0 if bool(valor) else 0.0
-			"entero", "numero":
-				return float(valor)
-			"texto", "recurso":
-				return 0.0
-			_:
-				if typeof(valor) == TYPE_BOOL:
-					return 1.0 if bool(valor) else 0.0
-				if typeof(valor) == TYPE_INT or typeof(valor) == TYPE_FLOAT:
-					return float(valor)
-				return 0.0
-	match fila.clave:
-		"walk_speed":
-			return walk_speed
-		"multiplicador_correr":
-			return multiplicador_correr
-		"giro":
-			return giro
-	return 0.0
-
-
-func _poner_fila(fila: Dictionary, valor: float) -> void:
-	var obj = fila.get("objeto", fila.get("ataque"))
-	if obj is Resource:
-		var prop := String(fila.get("propiedad", fila.clave))
-		match String(fila.get("tipo", "")):
-			"bool":
-				obj.set(prop, valor >= 0.5)
-				return
-			"entero":
-				obj.set(prop, int(round(valor)))
-				return
-			"enum":
-				var ops: Array = fila.get("opciones", [])
-				if ops.is_empty():
-					return
-				var idx := clampi(int(round(valor)), 0, ops.size() - 1)
-				var actual = obj.get(prop)
-				if typeof(actual) == TYPE_INT or typeof(actual) == TYPE_FLOAT:
-					obj.set(prop, idx)
-				else:
-					obj.set(prop, String(ops[idx]))
-				return
-			"numero":
-				obj.set(prop, valor)
-				return
-			"texto", "recurso":
-				return
-		# Filas antiguas sin tipo (esquivas): se conserva el tipo del valor actual.
-		var actual = obj.get(prop)
-		if typeof(actual) == TYPE_BOOL:
-			obj.set(prop, valor >= 0.5)
-		elif typeof(actual) == TYPE_INT:
-			obj.set(prop, int(round(valor)))
-		else:
-			obj.set(prop, valor)
-		return
-	match fila.clave:
-		"walk_speed":
-			walk_speed = valor
-		"multiplicador_correr":
-			multiplicador_correr = valor
-		"giro":
-			giro = valor
-
-
-## Texto que se muestra para el valor de una fila (enum con su nombre,
-## recursos con su ruta y textos tal cual).
-func _texto_valor_fila(fila: Dictionary) -> String:
-	match String(fila.get("tipo", "")):
-		"bool":
-			return "1" if _valor_fila(fila) >= 0.5 else "0"
-		"enum":
-			var ops: Array = fila.get("opciones", [])
-			if ops.is_empty():
-				return "-"
-			var idx := clampi(int(round(_valor_fila(fila))), 0, ops.size() - 1)
-			return String(ops[idx])
-		"texto", "recurso":
-			var obj = fila.get("objeto", fila.get("ataque"))
-			if not (obj is Resource):
-				return "-"
-			var valor = obj.get(String(fila.get("propiedad", fila.clave)))
-			if valor is Resource:
-				var ruta := String((valor as Resource).resource_path)
-				return ruta if ruta != "" else "(subrecurso)"
-			if valor == null:
-				return "—"
-			return str(valor)
-	return String.num(_valor_fila(fila), int(fila.get("dec", 2)))
-
-
-## Tabla de ataques: animación y fases en segundos y en fotogramas a 60 fps.
-func _tabla_ataques() -> String:
-	var t := "ATAQUES          animación     prep.    impacto  recup.   total\n"
-	for a in _ataques_heroe():
-		var prep := a.anticipacion_efectiva()
-		var imp := a.activo_efectivo()
-		var rec := a.recuperacion_efectiva()
-		t += "%-16s %-12s %5.2f s  %5.2f s  %5.2f s  %5.2f s\n" % [
-			a.id if a.habilitado else a.id + " (off)", a.animacion, prep, imp, rec, prep + imp + rec]
-		t += "%-16s %-12s %5d f  %5d f  %5d f  %5d f\n" % [
-			"", "", roundi(prep * FPS_REFERENCIA), roundi(imp * FPS_REFERENCIA),
-			roundi(rec * FPS_REFERENCIA), roundi((prep + imp + rec) * FPS_REFERENCIA)]
-	return t
-
-
-func _actualizar_debug() -> void:
-	if not _debug_visible or _debug_label == null:
-		return
-	var raw := Vector2.ZERO
-	for d in range(8):
-		var eje := Vector2(
-			Input.get_joy_axis(d, JOY_AXIS_LEFT_X),
-			Input.get_joy_axis(d, JOY_AXIS_LEFT_Y)
-		)
-		if eje.length() > raw.length():
-			raw = eje
-	var texto := "F3 · DEBUG DE ATAQUES\n"
-	var total := _debug_filas.size()
-	var inicio := 0
-	if total > 0:
-		_debug_fila = clampi(_debug_fila, 0, total - 1)
-		var actual: Dictionary = _debug_filas[_debug_fila]
-		inicio = clampi(_debug_fila - DEBUG_VISIBLES / 2, 0, maxi(total - DEBUG_VISIBLES, 0))
-		var fin := mini(total, inicio + DEBUG_VISIBLES)
-		texto += "Filas %d-%d de %d · Archivo: %s\n" % [
-			inicio + 1, fin, total, actual.get("archivo", "")]
-	texto += "↑↓ fila · ←→ valor · Mayús x10 · Enter reinicia\n\n"
-	var fin_visible := mini(total, inicio + DEBUG_VISIBLES)
-	for i in range(inicio, fin_visible):
-		var fila: Dictionary = _debug_filas[i]
-		var marca := ">" if i == _debug_fila else " "
-		var valor := _texto_valor_fila(fila)
-		var extra := "solo lectura" if bool(fila.get("solo_lectura", false)) \
-			else String(fila.get("unidad", ""))
-		texto += "%s %-46s %8s %s\n" % [marca, fila.get("nombre", fila.clave), valor, extra]
-	texto += "\n" + _tabla_ataques()
-	var fase := "-"
-	if estados.accion == "attack" and combate.ataque_def:
-		var d := combate.ataque_def
-		var tt := combate.t_ataque
-		if tt < d.anticipacion_efectiva():
-			fase = "preparación"
-		elif tt < d.anticipacion_efectiva() + d.activo_efectivo():
-			fase = "impacto"
-		else:
-			fase = "recuperación"
-		if combate.cargando or combate.t_carga > 0.0:
-			var etiqueta := "ventana" if combate.en_ventana_carga() else "precarga"
-			fase += " · %s %.2f/%.2f s (×%.2f)" % [etiqueta, combate.t_carga,
-				d.duracion_ventana_carga(), d.multiplicador_carga(combate.t_carga)]
-		fase = "%s · %s %.2f / %.2f s" % [d.id, fase, tt, d.duracion_total()]
-	texto += "\nataque=%s\naccion=%s  loco=%s  mira=%.2f  vel=%s\nrechazos=%d %s\nraw=%s  input=%s" % [
-		fase, estados.accion, estados.locomocion, movimiento.mira, velocity,
-		estados.rechazos, estados.ultimo_rechazo, raw, _leer_movimiento()]
-	_debug_label.text = texto
 
 
 # --------------------------------------------------------------- Entrada ----
@@ -1046,8 +632,8 @@ func _leer_movimiento() -> Vector2:
 		v.y -= 1.0
 	if Input.is_physical_key_pressed(KEY_S):
 		v.y += 1.0
-	# Con el panel F3 abierto, las flechas ajustan valores y no mueven.
-	if not _debug_visible:
+	# Mientras el modo debug edita valores, las flechas no mueven.
+	if not _editando_debug():
 		if Input.is_physical_key_pressed(KEY_LEFT):
 			v.x -= 1.0
 		if Input.is_physical_key_pressed(KEY_RIGHT):

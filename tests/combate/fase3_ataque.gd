@@ -77,36 +77,48 @@ func _probar_impacto_unico(heroe: Node, enemigo: Node) -> void:
 	heroe.combate.reiniciar()
 
 
-## El alcance se mide en alturas de personaje, no en píxeles de pantalla.
+## El alcance se mide en el plano del suelo (con ISO en vertical) y escala con
+## la profundidad del atacante.
 func _probar_profundidad(heroe: Node, enemigo: Node) -> void:
 	_preparar(heroe, enemigo)
-	enemigo.global_position = heroe.global_position + Vector2(0, -75)
+	var f_heroe_antes := float(heroe.animacion.factor_profundidad)
+	var f_enemigo_antes := float(enemigo.animacion.factor_perspectiva)
 	enemigo.factor_perspectiva = 1.0
 	var zona: DefinicionZona = heroe.combate.ataque_por_indice(1).zona
 	var dir := Vector2(0, -1)
 	heroe.animacion.factor_profundidad = 1.0
+	# Distancia de suelo dentro del alcance a factor 1 y fuera a 0.72; en
+	# pantalla la vertical se proyecta con ISO.
+	var r_hurt := float(enemigo.get("hurtbox").zona.radio) * float(enemigo.factor_perspectiva)
+	var dist_suelo := (float(zona.radio) + r_hurt) * 0.90
+	enemigo.global_position = heroe.global_position \
+		+ Vector2(0.0, -dist_suelo * ControladorMovimiento.ISO)
 	var cerca: bool = heroe.hitbox.alcanza(zona, enemigo, dir)
 	heroe.animacion.factor_profundidad = 0.72
 	var lejos: bool = heroe.hitbox.alcanza(zona, enemigo, dir)
 	_check(cerca and not lejos,
 		"el alcance escala con la profundidad (cerca=%s lejos=%s)" % [cerca, lejos])
+	heroe.animacion.factor_profundidad = f_heroe_antes
+	enemigo.animacion.factor_perspectiva = f_enemigo_antes
 	heroe.combate.reiniciar()
 
 
 ## Un muro entre los pies corta el golpe, aunque la zona llegue.
 func _probar_muros(heroe: Node, enemigo: Node, escena: Node) -> void:
 	_preparar(heroe, enemigo)
-	enemigo.global_position = heroe.global_position + Vector2(0, -50)
+	enemigo.global_position = heroe.global_position + Vector2(0, -35)
 	var muro := StaticBody2D.new()
 	muro.collision_layer = Capas.MUNDO
 	muro.collision_mask = 0
 	var forma := CollisionShape2D.new()
 	var caja := RectangleShape2D.new()
-	caja.size = Vector2(40, 40)
+	# Muro fino entre ambos: no debe solaparse con los cuerpos (si los atraviesa,
+	# la resolución de colisión los empuja y el test deja de medir el muro).
+	caja.size = Vector2(40, 10)
 	forma.shape = caja
 	muro.add_child(forma)
 	escena.add_child(muro)
-	muro.global_position = heroe.global_position + Vector2(0, -25)
+	muro.global_position = heroe.global_position + Vector2(0, -17.5)
 	await physics_frame
 	await physics_frame
 
@@ -117,6 +129,10 @@ func _probar_muros(heroe: Node, enemigo: Node, escena: Node) -> void:
 	muro.queue_free()
 	await physics_frame
 	await physics_frame
+	# Reabre el ataque tras los frames de espera: el objeto de prueba puede
+	# haber consumido su ventana con el muro.
+	_preparar(heroe, enemigo)
+	heroe.combate.abrir_ventana()
 	heroe.combate.golpear()
 	var dano: float = heroe.combate.ataque_por_indice(1).dano
 	_check(is_equal_approx(enemigo.get("vida"), 100.0 - dano), "sin muro el mismo golpe entra")
@@ -129,7 +145,8 @@ func _preparar(heroe: Node, enemigo: Node) -> void:
 	heroe.combate.reiniciar()
 	heroe.global_position = Vector2(600, 420)
 	heroe.movimiento.encarar(0.0)
-	enemigo.global_position = heroe.global_position + Vector2(0, -70)
+	# En pantalla la vertical es ISO (0.5): -35 px son 70 px de suelo.
+	enemigo.global_position = heroe.global_position + Vector2(0, -35)
 	enemigo.estados.forzar("")
 	enemigo.set("vida", 100.0)
 	heroe.call("_empezar_ataque", 1)

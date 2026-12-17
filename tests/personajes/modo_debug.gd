@@ -51,16 +51,24 @@ func _initialize() -> void:
 	_check(contorno.r > 0.9 and contorno.g < 0.2 and contorno.b < 0.2 and contorno.a > 0.8,
 		"el contorno de la marca es rojo intenso")
 
-	# --- El círculo se proyecta al suelo como elipse 2:1 (selección isométrica).
+	# --- La marca roja proyecta el círculo del suelo en isométrico 2:1, igual
+	# que `Hitbox.alcanza` mide la hurtbox en el plano del suelo.
 	var marca_heroe: Node2D = heroe.hurtbox.get_node("MarcaDebugHurtbox")
-	var puntos: PackedVector2Array = marca_heroe.call("_puntos_elipse", Vector2.ZERO, 20.0, 10.0)
+	var radio_marca: float = float(heroe.hurtbox.zona.radio) \
+		* float(heroe.factor_perspectiva) * Personaje.factor_escala_nodo(heroe)
+	var puntos: PackedVector2Array = marca_heroe.call("_puntos_elipse",
+		Vector2.ZERO, radio_marca, radio_marca * ControladorMovimiento.ISO)
 	var max_x := 0.0
 	var max_y := 0.0
 	for punto in puntos:
 		max_x = maxf(max_x, absf(punto.x))
 		max_y = maxf(max_y, absf(punto.y))
-	_check(puntos.size() >= 16 and absf((max_y / max_x) - 0.5) < 0.01,
-		"la marca del suelo respeta la perspectiva isométrica 2:1 (%.2f)" % (max_y / max_x))
+	_check(puntos.size() >= 16
+		and absf(max_x - radio_marca) < 0.01
+		and absf(max_y - radio_marca * ControladorMovimiento.ISO) < 0.01
+		and absf((max_y / max_x) - ControladorMovimiento.ISO) < 0.01,
+		"la marca de hurtbox respeta la proyección isométrica 2:1 (%.1f × %.1f)"
+			% [max_x, max_y])
 
 	# --- La marca sigue al personaje (posición global de mundo).
 	heroe.global_position += Vector2(37.0, 19.0)

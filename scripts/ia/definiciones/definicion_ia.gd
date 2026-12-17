@@ -1,7 +1,12 @@
 class_name DefinicionIA
 extends Resource
-## Ficha de IA de un arquetipo de enemigo. Es el punto de entrada de los datos:
-## un enemigo nuevo se define con un `.tres` de este tipo y sus subrecursos.
+## Ficha de IA de un enemigo. Es el punto de entrada de los datos: un enemigo
+## nuevo se define con un `.tres` de este tipo y sus subrecursos.
+##
+## Cada `.tres` de `definiciones/ia/` es un nivel/conducta completa (por
+## ejemplo `enemy/strong_slow_lv2.tres`): no guarda un nivel numérico de inteligencia, sino
+## las capacidades y perfiles que ese nivel usa tal cual. Los enemigos eligen
+## una ficha ya creada en `DefinicionPersonaje.ia`.
 ##
 ## Desde 8.2 incluye percepción, movimiento táctico (navegación, patrulla,
 ## leash y strafe) y ajustes comunes. Combate avanzado, grupo y jefe se añaden
@@ -21,12 +26,7 @@ enum Arquetipo { SOLDADO, BRUTO, ARQUERO, ESCUDERO, ELITE, JEFE }
 ## tiene su fase); distinto de 0 = desfase determinista para tests.
 @export var semilla := 0
 
-@export_group("Nivel de IA")
-## Nivel de inteligencia del arquetipo (1..20): 1 es un enemigo tonto que
-## ataca sin más y 20 uno muy listo (emboscadas, ataques combinados, de poder y
-## coordinación). Ver `NivelIA` para las franjas y rasgos desbloqueados.
-@export_range(1, 20, 1) var nivel_ia := NivelIA.DEFECTO
-## Color del overlay de depuración del arquetipo.
+## Color del overlay de depuración de la ficha.
 @export var depuracion_color := Color.CYAN
 
 @export_group("Movimiento")

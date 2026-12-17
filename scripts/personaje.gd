@@ -121,6 +121,11 @@ var agachado := false
 @export var parry_ventana_fin := 0.24
 ## Tiempo que queda aturdido el atacante al acertar el parry.
 @export var parry_aturdimiento := 2.2
+## Tiempo mínimo sin guardia tras soltarla antes de que una nueva pulsación de
+## bloqueo pueda abrir la ventana de bloqueo perfecto. El bloqueo normal
+## sigue disponible al instante; solo evita encadenar pulsaciones buscando la
+## ventana perfecta.
+@export var bloqueo_perfecto_rearme := 0.18
 ## Retroceso al bloquear un golpe.
 @export var retroceso_bloqueo := 140.0
 @export var duracion_retroceso := 0.18
@@ -298,6 +303,20 @@ var factor_perspectiva: float:
 ## Escala de profundidad sin `escala_heroe` (movimiento y distancias).
 var factor_profundidad: float:
 	get: return animacion.factor_profundidad if animacion else 1.0
+
+
+## Escala uniforme del nodo en la escena (`Node2D.scale`, el Scale del Inspector
+## de la instancia en `arena.tscn`, `plaza.tscn`, etc.). Las zonas de golpe y
+## hurt la multiplican junto con sus factores de perspectiva para crecer
+## proporcionalmente con el personaje sin añadir parámetros nuevos. Usa la media
+## de los ejes (el personaje se escala de forma uniforme); 1 para nodos que no
+## son Node2D.
+static func factor_escala_nodo(nodo: Node) -> float:
+	if not (nodo is Node2D):
+		return 1.0
+	var n := nodo as Node2D
+	var s: Vector2 = n.global_scale if n.is_inside_tree() else n.scale
+	return maxf((absf(s.x) + absf(s.y)) * 0.5, 0.001)
 ## Nodos visuales.
 var _visual: Node2D:
 	get: return animacion.visual
@@ -452,6 +471,7 @@ func _aplicar_definicion() -> void:
 		_def_siempre(&"coste_bloqueo", m.coste_bloqueo)
 		_def_siempre(&"coste_parry", m.coste_parry)
 		_def_siempre(&"coste_voltereta", m.coste_voltereta)
+		_def_valor(&"bloqueo_perfecto_rearme", m.bloqueo_perfecto_rearme, 0.18)
 		_def_valor(&"escala_heroe", m.escala_heroe, 1.0)
 		if _capas_definicion:
 			_def_siempre(&"usar_perspectiva", m.usar_perspectiva)
@@ -486,7 +506,9 @@ func _aplicar_definicion() -> void:
 		var impactos: Dictionary = c.impactos_golpe.duplicate(true)
 		impactos.merge(definicion.impactos_golpe_desde_ataques(), true)
 		_def_diccionario(&"impactos_golpe", impactos)
-	_def_siempre(&"zona_cuerpo", definicion.zona_cuerpo)
+	# La zona del cuerpo es identidad de la definición: la definición es la
+	# fuente de verdad y un valor serializado en la escena no la pisa.
+	zona_cuerpo = definicion.zona_cuerpo
 	_def_valor(&"vida_max", definicion.vida_base, 100.0)
 	_def_valor(&"magia_max", definicion.magia_base, 100.0)
 	_def_valor(&"recarga_magia", definicion.recarga_magia, 8.0)
@@ -617,6 +639,7 @@ static func _estado_escena(ruta: String) -> SceneState:
 func _physics_process(delta: float) -> void:
 	if buffer:
 		buffer.actualizar(delta)
+	defensa.actualizar(delta)
 	animacion.actualizar_perspectiva(delta)
 	movimiento.empezar_frame()
 	movimiento.decidir_orientacion()
@@ -765,6 +788,19 @@ func _quiere_parry() -> bool:
 	return false
 
 
+## ¿Este personaje usa el bloqueo perfecto con el mismo botón de guardia?
+## La base no (enemigos y personajes sin input); el Jugador lo activa.
+func _usa_bloqueo_perfecto() -> bool:
+	return false
+
+
+## ¿La guardia que se está iniciando viene de una pulsación nueva del botón?
+## La base sí; el Jugador lo limita al flanco de subida de `bloquear` para que
+## mantenerlo (o retomar la guardia tras atacar) no renueve la ventana perfecta.
+func _bloqueo_recien_pulsado() -> bool:
+	return true
+
+
 ## ¿Pide correr ahora mismo? El Jugador mira la tecla; la IA no corre.
 func _quiere_correr() -> bool:
 	return false
@@ -797,12 +833,6 @@ func _mantiene_magia() -> bool:
 ## ¿La mirada está fijada a un objetivo?
 func _mirada_fija() -> bool:
 	return objetivo.activo()
-
-
-## ¿La IA de este personaje permite el rasgo `rasgo` de `NivelIA`? La base no
-## tiene IA (héroe): siempre true. `Enemigo` lo consulta en su cerebro.
-func _ia_permite(_rasgo: String) -> bool:
-	return true
 
 
 ## Corriendo, ¿encara la dirección de avance aunque haya objetivo fijado?
@@ -926,7 +956,7 @@ func _empezar_accion(nombre: String, clip := "") -> void:
 	combate.golpe_dado = false
 	animacion.poner(anim)
 	if nombre == "block":
-		defensa.empezar_bloqueo()
+		defensa.empezar_bloqueo(_bloqueo_recien_pulsado())
 
 
 ## Arranca el golpe 1..n del combo (ver ControladorCombate.empezar_ataque).

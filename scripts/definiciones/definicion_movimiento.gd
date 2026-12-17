@@ -8,7 +8,8 @@ extends Resource
 @export var walk_speed := 110.0
 ## Velocidad de carrera = walk_speed × multiplicador_correr. Se edita aquí,
 ## en la DefinicionMovimiento de cada personaje (para Artzai, en
-## `definiciones/artzai.tres` → movimiento) o en vivo en la fila «Correr» de F3.
+## `definiciones/artzai.tres` → movimiento) o en vivo en la fila
+## «multiplicador_correr» del modo debug F2.
 @export var multiplicador_correr := 1.9
 @export var velocidad_anim_caminar := 1.0
 @export var velocidad_anim_correr := 1.0
@@ -56,6 +57,9 @@ extends Resource
 ## Fuerza y duración del retroceso al bloquear un golpe.
 @export var retroceso_bloqueo := 140.0
 @export var duracion_retroceso := 0.18
+## Tiempo mínimo sin guardia antes de que una nueva pulsación de bloqueo pueda
+## abrir la ventana de bloqueo perfecto (0 = sin rearme).
+@export var bloqueo_perfecto_rearme := 0.18
 ## Stamina que cuesta defender un impacto, un parry acertado o una voltereta.
 @export var coste_bloqueo := 10.0
 @export var coste_parry := 8.0

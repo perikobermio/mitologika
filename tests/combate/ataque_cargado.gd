@@ -17,7 +17,7 @@ extends SceneTree
 ##  - mantener hasta agotar la duración libera el golpe automáticamente con
 ##    `carga_dano_max` (si el clip no llegó antes al contacto);
 ##  - al acabar vuelve a estar libre y respeta los parámetros de la ficha;
-##  - el panel F3 muestra los nombres exactos de las propiedades y el archivo
+##  - el modo debug F2 muestra los nombres exactos de las propiedades y el archivo
 ##    que hay que editar.
 
 var fallos := 0
@@ -87,29 +87,43 @@ func _initialize() -> void:
 			def.carga_dano_max),
 		"el multiplicador va lineal de 1× a carga_dano_max en la ventana")
 
-	# --- Panel F3: nombres exactos de propiedad y archivo que se edita.
-	var fila_carga := {}
-	for f in heroe.get("_debug_filas"):
-		if String(f.get("clave", "")) == "carga_ventana_clip_inicio" \
-				and String(f.get("archivo", "")).ends_with("ataque_cargado.tres"):
-			fila_carga = f
-			break
-	_check(not fila_carga.is_empty()
-		and String(fila_carga.get("nombre", "")).ends_with("carga_ventana_clip_inicio")
-		and String(fila_carga.get("archivo", "")).ends_with("ataque_cargado.tres"),
-		"F3 usa el nombre de la propiedad y muestra el archivo a editar (%s)"
-			% fila_carga.get("archivo", "sin archivo"))
-	var fila_umbral := {}
-	for f in heroe.get("_debug_filas"):
-		if String(f.get("clave", "")) == "carga_umbral" \
-				and String(f.get("archivo", "")).ends_with("ataque_cargado.tres"):
-			fila_umbral = f
-			break
-	_check(not fila_umbral.is_empty()
-		and String(fila_umbral.get("nombre", "")).begins_with("ataque_cargado")
-		and String(fila_umbral.get("archivo", "")).ends_with("ataque_cargado.tres"),
-		"F3 expone carga_umbral en el ataque cargado (%s)"
-			% fila_umbral.get("archivo", "sin archivo"))
+	# --- Debug F2: nombres exactos de propiedad y archivo que se edita.
+	var modo_debug: Node = root.get_node_or_null("ModoDebug")
+	_check(modo_debug != null, "el modo debug F2 está disponible")
+	if modo_debug != null:
+		modo_debug.call("seleccionar", heroe)
+		var indice_cargado := -1
+		var ataques_debug: Array = modo_debug.call("ataques_personaje")
+		for i in ataques_debug.size():
+			if String(ataques_debug[i].id) == "ataque_cargado":
+				indice_cargado = i
+				break
+		_check(indice_cargado >= 0, "el debug lista el ataque cargado del héroe")
+		if indice_cargado >= 0:
+			modo_debug.call("seleccionar_ataque_indice", indice_cargado)
+		var filas_debug: Array = modo_debug.call("filas_parametros")
+		var fila_carga := {}
+		for f in filas_debug:
+			if String(f.get("clave", "")) == "carga_ventana_clip_inicio" \
+					and String(f.get("archivo", "")).ends_with("ataque_cargado.tres"):
+				fila_carga = f
+				break
+		_check(not fila_carga.is_empty()
+			and String(fila_carga.get("nombre", "")).ends_with("carga_ventana_clip_inicio")
+			and String(fila_carga.get("archivo", "")).ends_with("ataque_cargado.tres"),
+			"el debug F2 usa el nombre de la propiedad y muestra el archivo a editar (%s)"
+				% fila_carga.get("archivo", "sin archivo"))
+		var fila_umbral := {}
+		for f in filas_debug:
+			if String(f.get("clave", "")) == "carga_umbral" \
+					and String(f.get("archivo", "")).ends_with("ataque_cargado.tres"):
+				fila_umbral = f
+				break
+		_check(not fila_umbral.is_empty()
+			and String(fila_umbral.get("nombre", "")).begins_with("ataque_cargado")
+			and String(fila_umbral.get("archivo", "")).ends_with("ataque_cargado.tres"),
+			"el debug F2 expone carga_umbral en el ataque cargado (%s)"
+				% fila_umbral.get("archivo", "sin archivo"))
 
 	# --- Umbral por ataque cargado: `carga_umbral` se lee de `ataque_cargado`.
 	var umbral_orig := def.carga_umbral

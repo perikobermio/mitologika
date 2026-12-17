@@ -8,9 +8,9 @@ extends SceneTree
 ## su primer golpe.
 ##
 ## Los valores de `impactos_golpe` son los medidos sobre el rig Mixamo:
-##   attack  (Zombie Attack(1), recorte 15..55): f33 -> 0,450
-##   attack2 (Zombie Punching,  recorte 20..55): f39 -> 0,543
-##   attack3 (Zombie Kicking,   recorte  8..50): f27 -> 0,452
+##   ataque_manotazo (Zombie Attack(1), recorte 15..55): f33 -> 0,450
+##   ataque_punetazo (Zombie Punching,  recorte 20..55): f39 -> 0,543
+##   ataque_patada (Zombie Kicking,   recorte  8..50): f27 -> 0,452
 
 var fallos := 0
 ## Ventanas de parry declaradas por cada golpe.
@@ -69,8 +69,8 @@ func _comprobar_ficha(def: DefinicionPersonaje) -> void:
 	_check(ia != null, "la ficha trae DefinicionIA")
 	if ia == null:
 		return
-	_check(ia.id == "warrok", "la IA se identifica como warrok")
-	_check(ia.nombre == "Warrok", "la IA tiene nombre visible")
+	_check(ia.id == "enemy/strong_slow_lv2", "la IA se identifica como enemy/strong_slow_lv2")
+	_check(ia.nombre == "Enemy Strong Slow Lv2", "la IA tiene nombre visible")
 	_check(ia.arquetipo == DefinicionIA.Arquetipo.BRUTO,
 		"el arquetipo es BRUTO")
 	_check(ia.percepcion != null, "la IA declara percepción")
@@ -93,10 +93,11 @@ func _comprobar_ficha(def: DefinicionPersonaje) -> void:
 		_check(not combate.correr_persecucion
 			and ia.movimiento != null and not ia.movimiento.correr_patrulla,
 			"la IA no pide carrera: persigue y patrulla caminando")
-		_check(combate.probabilidad_esquiva > 0.99 and combate.cooldown_esquiva > 0.0
+		_check(combate.probabilidad_esquiva > 0.0 and combate.probabilidad_esquiva <= 0.5
+			and combate.cooldown_esquiva >= 3.0
 			and combate.reaccion_esquiva >= 0.0 and combate.esquivar_tras_golpe > 0.0
 			and combate.invulnerabilidad_post_golpe > 0.0,
-			"usa esquiva reactiva para intentar esquivar los golpes")
+			"usa esquiva reactiva ocasional para evitar algunos golpes")
 		_check(combate.grupo_activo and combate.max_atacantes >= 1
 			and combate.radio_anillo > 0.0 and combate.slots_grupo >= 2,
 			"declara coordinación de grupo")
@@ -117,6 +118,7 @@ func _comprobar_combo(def: DefinicionPersonaje) -> void:
 		_check(a != null, "existe el golpe %d" % i)
 		if a == null:
 			continue
+		_check(a.nombre != "", "el golpe %d tiene nombre visible (%s)" % [i, a.nombre])
 		_check(a.resource_path == "res://definiciones/ataques/warrok/%s.tres" % a.id,
 			"el golpe %d es un DefinicionAtaque externo (%s)" % [i, a.resource_path])
 		_check(a.clip != null and a.clip.resource_path
@@ -192,7 +194,7 @@ func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 		_check(bool(cuerpo.call("tiene", clave)),
 			"el clip %s está mapeado en el cuerpo" % clip)
 
-	for clave in ["idle", "walk", "run", "attack", "attack2", "attack3",
+	for clave in ["idle", "walk", "run", "ataque_manotazo", "ataque_punetazo", "ataque_patada",
 			"block", "block_react", "dodge_back", "dodge_forward", "dodge_left",
 			"dodge_right", "hurt", "die", "levantarse", "walk_back", "run_back",
 			"walk_left", "walk_right", "run_left", "run_right"]:
@@ -230,12 +232,12 @@ func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 			if tramo.size() == 2:
 				_check(impacto >= float(tramo[0]) and impacto <= float(tramo[1]),
 					"el impacto de %s cae en su barrido" % a.animacion)
-	_check(is_equal_approx(float(impactos.get("attack", -1.0)), 0.45),
-		"el contacto de attack está en 0,450")
-	_check(is_equal_approx(float(impactos.get("attack2", -1.0)), 0.543),
-		"el contacto de attack2 está en 0,543")
-	_check(is_equal_approx(float(impactos.get("attack3", -1.0)), 0.452),
-		"el contacto de attack3 está en 0,452")
+	_check(is_equal_approx(float(impactos.get("ataque_manotazo", -1.0)), 0.45),
+		"el contacto de ataque_manotazo está en 0,450")
+	_check(is_equal_approx(float(impactos.get("ataque_punetazo", -1.0)), 0.543),
+		"el contacto de ataque_punetazo está en 0,543")
+	_check(is_equal_approx(float(impactos.get("ataque_patada", -1.0)), 0.452),
+		"el contacto de ataque_patada está en 0,452")
 
 	# La IA nueva manda; no es el cerebro legado.
 	var cerebro = enemigo.get("cerebro")
@@ -249,8 +251,8 @@ func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 		_check(combate.impacto_sincronizado,
 			"el impacto lo avisa el cuerpo, no un temporizador")
 		_check(combate.empezar_ataque(1), "arranca el golpe 1 desde la escena")
-		_check(str(cuerpo.call("animacion_actual")) == "attack",
-			"el cuerpo reproduce attack")
+		_check(str(cuerpo.call("animacion_actual")) == "ataque_manotazo",
+			"el cuerpo reproduce ataque_manotazo")
 		_check(bool(cuerpo.get("usar_ventanas")), "el ataque usa ventanas")
 		_check(is_equal_approx(float(cuerpo.get("anticipacion")), 0.5),
 			"la anticipación llega al cuerpo (0,50 s)")
@@ -282,7 +284,7 @@ func _comprobar_escena_enemigo(def: DefinicionPersonaje) -> void:
 		"la variante ejecuta la IA con DefinicionIA")
 	if cerebro:
 		_check(cerebro.definicion == def.ia,
-			"la variante lee definiciones/ia/warrok.tres")
+			"la variante lee definiciones/ia/enemy/strong_slow_lv2.tres")
 		_check(not cerebro.def_combate.puede_bloquear
 			and cerebro.def_combate.probabilidad_esquiva > 0.0,
 			"la variante no bloquea y usa esquiva")

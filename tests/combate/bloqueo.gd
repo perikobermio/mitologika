@@ -18,7 +18,9 @@ func _initialize() -> void:
 	heroe.movimiento.encarar(heroe.movimiento.angulo_hacia(enemigo.global_position))
 	estado.ps = estado.ps_max
 	Input.action_press("bloquear")
-	await create_timer(0.12).timeout
+	# Fuera de la ventana de bloqueo perfecto (0.37–0.50 del ataque): con 0.30 s
+	# de guardia la pulsación cae antes de la ventana y el golpe es normal.
+	await create_timer(0.30).timeout
 	var x0: float = heroe.global_position.x
 	enemigo.call("_empezar_ataque", 1)
 	enemigo.call("_al_golpear")

@@ -1,31 +1,60 @@
 class_name ControladorDefensa
 extends ComponentePersonaje
-## DefenseController del roadmap: bloqueo, parry y esquiva.
+## DefenseController del roadmap: bloqueo, bloqueo perfecto/parry y esquiva.
 ##
-## - Bloqueo: mientras se mantiene, reduce el daño, deja andar despacio y el
-##   golpe recibido empuja hacia atrás.
-## - Parry: ventana precisa desde que se pulsa; si un golpe llega dentro de
-##   ella, se anula y el atacante queda aturdido. Fuera de la ventana, el resto
-##   de la acción deja al personaje expuesto (castigo por fallar).
+## - Bloqueo: mientras se mantiene reduce el daño, deja andar despacio y el
+##   golpe recibido empuja hacia atrás. La pulsación que entra en guardia abre
+##   además la ventana de **bloqueo perfecto** con el mismo botón.
+## - Bloqueo perfecto: si el golpe llega dentro de la ventana del ataque, se
+##   anula, aturde al atacante y no cobra stamina. Solo cuenta la pulsación
+##   inicial: mantener la guardia no renueva la ventana y soltarla y volver a
+##   pulsarla demasiado pronto choca con `bloqueo_perfecto_rearme`. Fuera de la
+##   ventana el bloqueo es normal (80 % menos daño, stamina y retroceso).
+## - Parry: se conserva la acción separada heredada (`empezar_parry`) para
+##   tests, IA y add-ons; el héroe ya no la necesita para el bloqueo perfecto.
 ## - Esquiva: voltereta en la dirección elegida, con invulnerabilidad.
 ##
 ## Los tiempos y fuerzas se configuran en la raíz del personaje (grupo Defensa).
 
-## Tiempo transcurrido de la acción de parry.
+## Tiempo transcurrido de la acción de parry heredada.
 var t_parry := 0.0
+## Tiempo desde que se pulsó el bloqueo actual (ventana de bloqueo perfecto).
+var t_bloqueo := 0.0
 ## Tiempo restante de la reacción al golpe bloqueado (`block_react`).
 var t_reaccion := 0.0
+## ¿La pulsación actual de bloqueo aún puede dar bloqueo perfecto?
+var _perfecto_disponible := false
+## Tiempo de rearme que queda tras soltar la guardia para admitir otra ventana
+## perfecta (anti-spam de pulsaciones).
+var _rearme_perfecto := 0.0
+
+
+## Avanza los relojes propios del controlador. La llama el personaje cada
+## frame de física aunque no esté bloqueando.
+func actualizar(delta: float) -> void:
+	_rearme_perfecto = maxf(_rearme_perfecto - maxf(delta, 0.0), 0.0)
 
 
 # ---------------------------------------------------------------- Bloqueo ----
 
 ## Al empezar la acción "block": pose con el arma en alto y cuerpo agachado.
-func empezar_bloqueo() -> void:
+## `fresco` es true solo si viene de una pulsación nueva del botón: abre la
+## ventana de bloqueo perfecto (si el rearme ya expiró). Retomar la guardia con
+## el botón aún mantenido entra en bloqueo normal sin ventana perfecta.
+func empezar_bloqueo(fresco := true) -> void:
 	var p = personaje
 	t_reaccion = 0.0
+	t_bloqueo = 0.0
+	_perfecto_disponible = p._usa_bloqueo_perfecto() and fresco \
+		and _rearme_perfecto <= 0.0
 	if p.animacion.cuerpo:
 		p.animacion.retener(p.pose_bloqueo)
 		p.animacion.agachar(true)
+
+
+## ¿Está disponible la ventana de bloqueo perfecto en la guardia actual?
+func perfecto_disponible() -> bool:
+	return _perfecto_disponible
 
 
 ## Clip de guardia para una entrada de movimiento concreta. Devuelve `block`
@@ -61,6 +90,7 @@ func seguir_bloqueo() -> void:
 	if not p._mantiene_bloqueo():
 		salir_bloqueo()
 		return
+	t_bloqueo += p.get_physics_process_delta_time()
 	var input: Vector2 = p._leer_movimiento()
 	# Correr cancela la guardia: el héroe baja el arma y queda expuesto. Si solo
 	# se pulsa correr sin dirección no se sale; la guardia sigue siendo postura.
@@ -98,6 +128,9 @@ func seguir_bloqueo() -> void:
 func salir_bloqueo() -> void:
 	var p = personaje
 	t_reaccion = 0.0
+	t_bloqueo = 0.0
+	_perfecto_disponible = false
+	_rearme_perfecto = maxf(_rearme_perfecto, p.bloqueo_perfecto_rearme)
 	p.animacion.agachar(false)
 	var en_movimiento := _esta_moviendose()
 	# La IA sale de la guardia de forma directa: su `block` es un clip de estar
@@ -141,6 +174,9 @@ func amortiguar(cantidad: float, atacante: Node, ataque: DefinicionAtaque = null
 		if not p.estadisticas.pagar_stamina(p.coste_bloqueo):
 			_romper_guardia()
 			return cantidad
+		# Un golpe amortiguado fuera de la ventana consume la pulsación: la
+		# guardia sigue, pero ya no puede volverse perfecta hasta soltar.
+		_perfecto_disponible = false
 		cantidad *= 1.0 - p.reduccion_bloqueo
 		aplicar_retroceso(atacante)
 		if p.animacion.puede("block_react"):
@@ -167,6 +203,9 @@ func cubre(atacante: Node) -> bool:
 func _romper_guardia() -> void:
 	var p = personaje
 	t_reaccion = 0.0
+	t_bloqueo = 0.0
+	_perfecto_disponible = false
+	_rearme_perfecto = maxf(_rearme_perfecto, p.bloqueo_perfecto_rearme)
 	p.animacion.liberar()
 	p.animacion.agachar(false)
 	p.estados.accion = ""
@@ -235,22 +274,36 @@ func cancelar_parry() -> void:
 		p.animacion.poner("idle")
 
 
-## ¿El golpe llega dentro de la ventana de parry?
+## ¿El golpe llega dentro de la ventana de parry o bloqueo perfecto?
 ##
 ## La ventana se declara en el **tiempo del ataque** (`parry_inicio` +
 ## `parry_duracion`, o el legado `ventana_parry`) y, si el ataque no la trae, en
 ## los ajustes del arquetipo (`AjustesEnemigo.parry_inicio/parry_duracion`).
-## `t_parry` es el tiempo desde la pulsación; como la comprobación ocurre al
-## impactar, la pulsación cae en el ataque en `tiempo_impacto - t_parry`.
+## El tiempo `t` es lo que pasó desde la pulsación (botón de bloqueo actual, o
+## `t_parry` en la acción parry heredada); como la comprobación ocurre al
+## impactar, la pulsación cae en el ataque en `tiempo_impacto - t`.
+##
+## En la guardia unificada solo puede ser perfecto el primer toque de la
+## pulsación, el atacante debe entrar en el arco frontal y el golpe debe traer
+## su `DefinicionAtaque` (un daño sin ataque no tiene timing que juzgar).
 ##
 ## Los ataques sin ventana propia (el héroe, magia, onda) conservan la ventana
 ## fija del defensor `parry_ventana_inicio/fin`.
 func en_ventana_parry(ataque: DefinicionAtaque = null, atacante: Node = null) -> bool:
 	var p = personaje
-	if p.estados.accion != "parry":
+	var t := 0.0
+	if p.estados.accion == "parry":
+		t = t_parry
+	elif p.estados.accion == "block":
+		if not p._usa_bloqueo_perfecto() or not _perfecto_disponible:
+			return false
+		if ataque == null or not cubre(atacante):
+			return false
+		t = t_bloqueo
+	else:
 		return false
 	if ataque == null:
-		return _en_ventana_fija()
+		return _en_ventana_fija(t)
 
 	var combate: ControladorCombate = _combate_de(atacante)
 	if combate != null:
@@ -259,8 +312,8 @@ func en_ventana_parry(ataque: DefinicionAtaque = null, atacante: Node = null) ->
 		var impacto := combate.tiempo_impacto(ataque)
 		var ventana := combate.ventana_parry(ataque)
 		if ventana == Vector2.ZERO:
-			return _en_ventana_fija()
-		return _cae_en(impacto - t_parry, ventana)
+			return _en_ventana_fija(t)
+		return _cae_en(impacto - t, ventana)
 
 	# Sin el controlador del atacante (regla pura, tests o daño ambiental): se
 	# resuelve con lo que declare el propio ataque.
@@ -268,18 +321,18 @@ func en_ventana_parry(ataque: DefinicionAtaque = null, atacante: Node = null) ->
 		return false
 	if ataque.parry_inicio <= 0.0 and ataque.parry_duracion <= 0.0 \
 			and ataque.ventana_parry > 0.0:
-		return t_parry <= ataque.ventana_parry
+		return t <= ataque.ventana_parry
 	var impacto_sin_atacante := ataque.anticipacion_efectiva()
 	var ventana_sin_atacante := ataque.ventana_parry_resuelta(impacto_sin_atacante)
 	if ventana_sin_atacante == Vector2.ZERO:
-		return _en_ventana_fija()
-	return _cae_en(impacto_sin_atacante - t_parry, ventana_sin_atacante)
+		return _en_ventana_fija(t)
+	return _cae_en(impacto_sin_atacante - t, ventana_sin_atacante)
 
 
-## Ventana fija del defensor, medida desde que pulsa el parry.
-func _en_ventana_fija() -> bool:
+## Ventana fija del defensor, medida desde que pulsa el parry o el bloqueo.
+func _en_ventana_fija(t: float) -> bool:
 	var p = personaje
-	return t_parry >= p.parry_ventana_inicio and t_parry <= p.parry_ventana_fin
+	return t >= p.parry_ventana_inicio and t <= p.parry_ventana_fin
 
 
 ## ¿La pulsación, situada en el tiempo del ataque, cae dentro de la ventana?
@@ -307,12 +360,21 @@ func intentar_parry(atacante: Node, ataque: DefinicionAtaque = null) -> bool:
 	return true
 
 
-## Parry perfecto: anula el golpe, aturde al atacante y deja al personaje libre
-## para contraatacar durante el aturdimiento.
+## Bloqueo perfecto / parry acertado: anula el golpe y aturde al atacante.
+## Con el botón de guardia unificado la acción `block` sigue activa (la guardia
+## no se rompe y no se cobra stamina); esta pulsación ya no repite perfecto
+## hasta soltar y volver a pulsar. La acción `parry` heredada vuelve a bloquear
+## si el botón sigue pulsado, como antes.
 func parry_exitoso(atacante: Node) -> void:
 	var p = personaje
 	if atacante != null and is_instance_valid(atacante) and atacante.has_method("aturdir"):
 		atacante.aturdir(p.parry_aturdimiento)
+	if p.estados.accion == "block":
+		_perfecto_disponible = false
+		t_reaccion = 0.0
+		p._al_parry()
+		p.animacion.destello(Color(1.8, 1.8, 1.8, 1.0), 0.20)
+		return
 	p.estados.accion = ""
 	t_parry = 0.0
 	p.animacion.liberar()

@@ -66,13 +66,16 @@ func _refrescar_estado() -> void:
 	var ps := float(estado.get("ps"))
 	var ps_max := float(estado.get("ps_max"))
 	var muerto := ps <= 0.0
-	esquina.visible = not muerto
+	var pantalla: Variant = estado.get("mostrar_pantalla_muerte")
+	var con_pantalla := true if pantalla == null else bool(pantalla)
+	var muerte_visible := muerto and con_pantalla
+	esquina.visible = not muerte_visible
 	if atajos:
-		atajos.visible = not muerto
-	aviso_muerte.mostrar(muerto)
+		atajos.visible = not muerte_visible
+	aviso_muerte.mostrar(muerte_visible)
 	atenuador.poner_vida_baja(not muerto and ps <= ps_max * 0.25)
 	# Al morir se apaga también lo que vive en el espacio de mundo.
-	get_tree().call_group("hud_mundo", "ocultar_por_muerte", muerto)
+	get_tree().call_group("hud_mundo", "ocultar_por_muerte", muerte_visible)
 
 
 func _al_danado(_cantidad: float) -> void:

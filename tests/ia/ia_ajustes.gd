@@ -6,7 +6,7 @@ extends SceneTree
 ## se comprueba que los ajustes alimentan la ventana de parry por defecto de sus
 ## ataques y el veto `parryable` del arquetipo.
 
-const FICHA_IA_WARROK := "res://definiciones/ia/warrok.tres"
+const FICHA_IA_WARROK := "res://definiciones/ia/enemy/strong_slow_lv2.tres"
 const FICHA_WARROK := "res://definiciones/warrok.tres"
 const ESCENA := "res://scenes/warrok.tscn"
 

@@ -35,7 +35,7 @@ func _initialize() -> void:
 	c.curas_restantes = 0
 	c.huidas_restantes = 0
 	c.pila.apilar(IntencionIA.new("prueba", {}))
-	enemigo.set("_cooldowns_ataque", {"attack": 5.0})
+	enemigo.set("_cooldowns_ataque", {"ataque_manotazo": 5.0})
 	enemigo.set("_poise_acumulado", 12.0)
 	enemigo.set("_reaccion_pendiente", "contraatacar")
 	enemigo.set("_t_caducidad_reaccion", 5.0)

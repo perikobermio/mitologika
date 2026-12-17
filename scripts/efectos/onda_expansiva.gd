@@ -97,13 +97,15 @@ func _calcular_limites() -> void:
 			excluir.append((e as CollisionObject2D).get_rid())
 	for i in RAYOS:
 		var a := -PI + (float(i) + 0.5) / float(RAYOS) * TAU
-		# Perfil visual: la onda está achatada en Y; el rayo se lanza en la
-		# dirección del mundo que corresponde a ese ángulo local.
+		# El perfil se indexa por ángulo del plano del suelo: el frente es un
+		# círculo de radio `radio` en suelo, achatado en pantalla por ISO.
 		var local := Vector2(cos(a), sin(a))
-		var mundo := Vector2(local.x, local.y * achatado)
-		_limites_visual[i] = _rayo(espacio, origen, mundo.normalized(), radio * mundo.length(), excluir)
-		# Perfil de daño: círculo completo de `radio` en coordenadas de mundo.
-		_limites_dano[i] = _rayo(espacio, origen, Vector2(cos(a), sin(a)), radio, excluir)
+		var mundo_visual := Vector2(local.x, local.y * achatado)
+		_limites_visual[i] = _rayo(espacio, origen, mundo_visual.normalized(),
+			radio * mundo_visual.length(), excluir)
+		var mundo_suelo := ControladorMovimiento.suelo_a_pantalla(local)
+		_limites_dano[i] = _rayo(espacio, origen, mundo_suelo.normalized(),
+			radio * mundo_suelo.length(), excluir)
 	_textura_limites = _textura_de(_limites_visual)
 	if _mat:
 		_mat.set_shader_parameter("limites", _textura_limites)
@@ -152,7 +154,10 @@ func _avanzar(p: float) -> void:
 			continue
 		if _golpeados.has(objetivo) or objetivo.get("_muerto"):
 			continue
-		var v: Vector2 = (objetivo as Node2D).global_position - global_position
+		# La onda cubre el mismo radio de suelo en todas las direcciones;
+		# la Y de pantalla se deshace con ISO antes de medir.
+		var v: Vector2 = ControladorMovimiento.pantalla_a_suelo(
+			(objetivo as Node2D).global_position - global_position)
 		var d := v.length() / radio
 		if d > p:
 			continue

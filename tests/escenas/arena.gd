@@ -123,7 +123,7 @@ func _comprobar_ficha_8_4(warrok: Node2D) -> void:
 		and is_equal_approx(warrok.velocidad_anim_caminar, 0.7))
 	_comprobar("Warrok usa su definición",
 		def != null and def.resource_path == "res://definiciones/warrok.tres")
-	_comprobar("ficha de IA warrok", warrok.cerebro.definicion.id == "warrok")
+	_comprobar("ficha de IA warrok", warrok.cerebro.definicion.id == "enemy/strong_slow_lv2")
 	var c: DefinicionCombateIA = warrok.cerebro.def_combate
 	_comprobar("sin poise", is_zero_approx(c.poise))
 	_comprobar("reacciones al daño activas",

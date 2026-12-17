@@ -8,6 +8,11 @@ extends RefCounted
 ## Así los componentes que guardan referencias (cerebro, navegación, táctica,
 ## combate) ven los valores nuevos sin reconectar nada.
 ##
+## También recarga en vivo los recursos de datos separados (`DefinicionAtaque`,
+## `DefinicionClip`, `DefinicionCombo`, `DefinicionEsquiva`, `DefinicionZona`):
+## actualiza los personajes que los usan y refresca el editor del modo debug.
+## La definición es la fuente de verdad de zonas, daño, tiempos y marcas.
+##
 ## Después refresca los personajes afectados: colisiones, cuerpo 3D, combos,
 ## cerebro y estadísticas. Los cambios de escala/radio de `AjustesEnemigo` se
 ## aplican a los enemigos en vivo.
@@ -16,6 +21,54 @@ const PROPIEDADES_IGNORADAS := [
 	"script", "resource_path", "resource_name", "resource_local_to_scene",
 	"resource_scene_unique_id",
 ]
+
+
+## Huella del contenido actual de todos los `.tres` de una carpeta de
+## definiciones. Sirve para detectar cambios guardados desde fuera del panel
+## (Inspector de Godot, editor de texto) sin tener que reiniciar el juego.
+static func huella_definiciones(base := "res://definiciones") -> Dictionary:
+	var huellas := {}
+	_recoger_huellas(base, huellas)
+	return huellas
+
+
+## Huella de un único recurso. Cadena vacía si no se puede leer.
+static func huella_archivo(ruta: String) -> int:
+	return hash(FileAccess.get_file_as_string(ruta))
+
+
+static func _recoger_huellas(base: String, huellas: Dictionary) -> void:
+	var dir := DirAccess.open(base)
+	if dir == null:
+		return
+	for nombre in dir.get_files():
+		if nombre.ends_with(".tres"):
+			var ruta := base.path_join(nombre)
+			huellas[ruta] = huella_archivo(ruta)
+	for sub in dir.get_directories():
+		_recoger_huellas(base.path_join(sub), huellas)
+
+
+## Compara la carpeta de definiciones con `huellas` (que se actualiza al día),
+## aplica en vivo cada `.tres` nuevo o modificado y devuelve las rutas
+## recargadas. `aplicar()` conserva la identidad de los recursos en uso, así
+## que el modo debug y los personajes ven los valores nuevos al instante.
+static func recargar_cambios(arbol: SceneTree, huellas: Dictionary) -> Array[String]:
+	var cambiados: Array[String] = []
+	var actuales := huella_definiciones()
+	for ruta in huellas.keys():
+		if not actuales.has(ruta):
+			huellas.erase(ruta)
+	for ruta in actuales:
+		var huella: int = int(actuales[ruta])
+		if huellas.has(ruta) and int(huellas[ruta]) == huella:
+			continue
+		# Se marca vista incluso si `aplicar` falla (p. ej. un recurso ajeno o
+		# todavía a medio escribir): si vuelve a cambiar, se reintentará.
+		huellas[ruta] = huella
+		if aplicar(arbol, ruta):
+			cambiados.append(ruta)
+	return cambiados
 
 
 static func aplicar(arbol: SceneTree, ruta: String) -> bool:
@@ -34,6 +87,11 @@ static func aplicar(arbol: SceneTree, ruta: String) -> bool:
 	_copiar(viejo as Resource, nuevo as Resource, {})
 	var es_ia := viejo is DefinicionIA
 	var es_personaje := viejo is DefinicionPersonaje
+	var es_dato := viejo is DefinicionAtaque or viejo is DefinicionClip \
+		or viejo is DefinicionCombo or viejo is DefinicionEsquiva \
+		or viejo is DefinicionZona
+	if not (es_ia or es_personaje or es_dato):
+		return false
 	for nodo in arbol.get_nodes_in_group("personajes"):
 		var p := nodo as Personaje
 		if p == null:
@@ -42,7 +100,44 @@ static func aplicar(arbol: SceneTree, ruta: String) -> bool:
 			_refrescar_personaje(p)
 		elif es_ia and p.definicion != null and p.definicion.ia == viejo:
 			_refrescar_ia(p)
-	return es_ia or es_personaje
+		elif es_dato and p.definicion != null \
+				and _definicion_usa(p.definicion, viejo as Resource):
+			_refrescar_personaje(p)
+	if es_ia or es_personaje or es_dato:
+		var modo := arbol.root.get_node_or_null("ModoDebug")
+		if modo != null and modo.has_method("refrescar_definicion"):
+			modo.call("refrescar_definicion")
+	return true
+
+
+## ¿La definición del personaje referencia `res` directa o indirectamente
+## (repertorio, combo, clip, zona, esquiva)?
+static func _definicion_usa(def: DefinicionPersonaje, res: Resource) -> bool:
+	if def == res or def.zona_cuerpo == res:
+		return true
+	for e in def.esquivas:
+		if e == res:
+			return true
+	for c in def.combos:
+		if c == res:
+			return true
+	for a in def.ataques:
+		if _ataque_usa(a, res):
+			return true
+	for a in def.combo:
+		if _ataque_usa(a, res):
+			return true
+	for a in def.todos_los_ataques():
+		if _ataque_usa(a, res):
+			return true
+	return false
+
+
+static func _ataque_usa(a: Variant, res: Resource) -> bool:
+	if not (a is DefinicionAtaque):
+		return false
+	var ataque := a as DefinicionAtaque
+	return ataque == res or ataque.clip == res or ataque.zona == res
 
 
 ## Copia las propiedades exportadas de `nuevo` sobre `viejo`. Los subrecursos

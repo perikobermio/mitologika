@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_clip")
-animacion = "attack3"
+animacion = "ataque_patada"
 barrido_inicio = 0.17
 contacto = 0.452
 barrido_fin = 0.71

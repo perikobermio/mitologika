@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="DefinicionPersonaje" format=3 uid="uid://byd67wf8k0sx6"]
+
+[ext_resource type="Script" uid="uid://dphwpql840g4u" path="res://scripts/definiciones/definicion_ataque.gd" id="1_ataque"]
+[ext_resource type="Script" uid="uid://cbywfi54lj73m" path="res://scripts/definiciones/definicion_zona.gd" id="2_zona"]
+[ext_resource type="PackedScene" uid="uid://bllrvrnsjxwcg" path="res://assets/characters/lobo/lobo_negro.glb" id="3_glb"]
+[ext_resource type="Script" uid="uid://b3uc7pkcymm2k" path="res://scripts/definiciones/definicion_cuerpo.gd" id="4_cuerpo"]
+[ext_resource type="Script" uid="uid://d35rrsenyopi6" path="res://scripts/definiciones/definicion_esquiva.gd" id="5_6pq3e"]
+[ext_resource type="Script" uid="uid://bdxpmpcx0kj4k" path="res://scripts/definiciones/definicion_movimiento.gd" id="5_movimiento"]
+[ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="6_personaje"]
+[ext_resource type="Resource" uid="uid://b4om1fd1nxt82" path="res://definiciones/ia/lobo.tres" id="8_ia"]
+[ext_resource type="Resource" path="res://definiciones/combos/lobo/mordisco_lobo.tres" id="9_combo"]
+
+[sub_resource type="Resource" id="cuerpo_lobo"]
+script = ExtResource("4_cuerpo")
+modelo_3d = ExtResource("3_glb")
+animaciones_3d = {
+"ataque_mordisco": "Morder",
+"attack": "Morder",
+"attack2": "Morder",
+"attack3": "Morder",
+"block": "Idle",
+"block_react": "Idle",
+"die": "Morir",
+"dodge_back": "Correr",
+"dodge_forward": "Correr",
+"dodge_left": "Correr",
+"dodge_right": "Correr",
+"hurt": "Recibir_Dano",
+"idle": "Idle",
+"levantarse": "Idle",
+"run": "Correr",
+"run_back": "Correr",
+"run_left": "Correr",
+"run_right": "Correr",
+"walk": "Correr",
+"walk_back": "Correr",
+"walk_left": "Correr",
+"walk_right": "Correr"
+}
+pose_reposo = 0.0
+estela = 3
+usar_fases_ataque = true
+ruta_sprites = ""
+
+[sub_resource type="Resource" id="movimiento_lobo"]
+script = ExtResource("5_movimiento")
+walk_speed = 112.0
+multiplicador_correr = 1.85
+velocidad_anim_correr = 1.25
+radio_pies = 9.0
+escala_heroe = 1.5
+usar_perspectiva = true
+
+[sub_resource type="Resource" id="zona_cuerpo"]
+script = ExtResource("2_zona")
+radio = 16.0
+
+[resource]
+script = ExtResource("6_personaje")
+nombre = "lobo"
+ia = ExtResource("8_ia")
+grupo_propio = "enemigos"
+grupo_objetivos = "heroe"
+vida_base = 90.0
+magia_base = 0.0
+recarga_magia = 0.0
+movimiento = SubResource("movimiento_lobo")
+cuerpo = SubResource("cuerpo_lobo")
+zona_cuerpo = SubResource("zona_cuerpo")
+combos = [ExtResource("9_combo")]
+combo_inicial = "mordisco_lobo"
