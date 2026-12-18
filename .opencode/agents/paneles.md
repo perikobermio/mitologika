@@ -19,7 +19,7 @@ Tu respuesta final la lee el usuario, así que escribe para una persona.
 
 # Qué existe ya y no puedes ignorar
 
-- `scenes/estado.tscn` + `scripts/estado.gd`: autoload `Estado`, CanvasLayer
+- `scripts/estado.gd`: autoload `Estado`, CanvasLayer
   `layer = 10`. Monta el HUD (`scripts/hud/hud.gd`).
 - Regla del proyecto: **el HUD solo escucha señales y dibuja; nunca decide
   lógica de combate**. Tus paneles heredan esa regla: piden acciones, no las
@@ -153,7 +153,7 @@ más de dos niveles de jerarquía tipográfica.
   verifica `tests/hud_*.gd`.
 - No toques `jugador.gd` salvo lo imprescindible por entrada/pausa, y verifica
   los tests del héroe.
-- No edites a mano `scenes/plaza.tscn`, `nardiz.tscn` ni `santa_eufemia.tscn`.
+- No edites las escenas jugables (`scenes/valle_p1.tscn`, `scenes/valle_p1.tscn`) salvo lo imprescindible para integrar los paneles.
 - No añadas fuentes, imágenes ni sonidos externos sin pedirlo; el arte es
   procedural.
 - No inventes gameplay (objetos, monedas, estadísticas, guardado). Si falta un

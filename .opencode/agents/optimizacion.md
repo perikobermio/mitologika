@@ -104,16 +104,16 @@ Esto es el estado de partida conocido; verifícalo antes de usarlo como verdad.
 | Área | Dónde | Qué vigilar |
 |---|---|---|
 | Arranque | `project.godot:14` (`run/main_scene`), autoload `Estado` (`project.godot:19`) | Tiempo hasta el primer frame, importación, autoloads |
-| Carga de escena | `scenes/plaza.tscn` (601 `Sprite2D`, 1043 `CollisionShape2D`), `nardiz` (257), `santa_eufemia` (472) | Coste de instanciar, `change_scene`, hitch de entrada |
+| Carga de escena | `scenes/valle_p1.tscn` (2D) y `scenes/valle_p1.tscn` (3D) | Coste de instanciar, `change_scene`, hitch de entrada |
 | Transiciones | `scripts/viaje.gd`, `scripts/escena.gd:27-41` | Carga síncrona, fundidos, precarga de la escena destino |
 | Personajes 3D | `scripts/cuerpo_3d.gd:245-294`, `scripts/componentes/controlador_animacion.gd` | Un `SubViewport` por personaje: ~536² px, MSAA 4x, `UPDATE_ALWAYS`, `own_world_3d`, Environment FILMIC, 2 `DirectionalLight3D` |
 | Sprites legacy | `scripts/componentes/controlador_animacion.gd:460-482` (`_build_frames`) | `load(...).get_image()` + una `ImageTexture` por frame y animación |
-| Oclusión | `scripts/escena.gd:43-90`, `scripts/ventana.gdshader` | Bucle por frame sobre `ocluye` (8 nodos en la plaza), 4 parámetros de shader por nodo, hasta 12 `get_pixelv` por sprite, `Image` completas cacheadas |
-| Luces 2D | 11 `PointLight2D` en la plaza, `scripts/luz_farola.gd`, `scripts/vela.gd`, `CanvasModulate` | `shadow_enabled`, solapamiento, filtros de textura, overdraw |
+| Oclusión | `scripts/escena.gd:43-90`, `scripts/ventana.gdshader` | Bucle por frame sobre `ocluye` (4 columnas en la arena), 4 parámetros de shader por nodo, hasta 12 `get_pixelv` por sprite, `Image` completas cacheadas |
+| Luces 2D | `PointLight2D` de escena, `scripts/luz_farola.gd`, `scripts/vela.gd`, `CanvasModulate` | `shadow_enabled`, solapamiento, filtros de textura, overdraw |
 | Shaders | `shaders/ventana.gdshader`, `aura`, `estela`, `onda`, `rayo`, `viento` | `TIME`, ramas, uniforms actualizados por frame, overdraw |
 | CPU/scripts | 69 `.gd` en `scripts/`, `_process`/`_physics_process` de componentes | `get_nodes_in_group()` por frame, `get_node()` en bucles, asignaciones en caliente |
 | IA | `scripts/ia/` | Escaneos de grupo (`cerebro_ia.gd:320`), navegación, frecuencia de repATH; `movimiento_tactico_ia.gd` ya cachea a 4 Hz |
-| Física | `Muros` de las escenas, `hitbox.gd`, `detector_objetivos.gd`, salidas `Area2D` | 1043 formas estáticas en la plaza, capas/máscaras, consultas por frame |
+| Física | `Muros` de las escenas, `hitbox.gd`, `detector_objetivos.gd`, salidas `Area2D` | Formas estáticas de la arena y el valle, capas/máscaras, consultas por frame |
 | Memoria/assets | `.godot/imported` ~2,7 GB, `assets/` 2,6 GB FBX + 1,28 GB PNG, 1387 `.import` | Texturas en VRAM, copias CPU, assets que nadie importa |
 | Ajustes | `project.godot:21-25`, `[rendering]` | 1344×756, `stretch/mode="canvas_items"`, sin vsync/max fps/MSAA 2D |
 | HUD y paneles | `scripts/hud/`, `scripts/paneles/` | Redibujado por frame, `str()` y fuentes en bucles, nodos recreados |
@@ -140,7 +140,7 @@ Propón y, si se aprueba, mantén un arnés reproducible:
 - `tools/perfil/medir_escena.gd`: script `SceneTree` que carga una escena,
   espera unos frames de calentamiento, mide N segundos y escribe un JSON con
   mediana, p95 y máximo. Debe poder ejecutarse con ventana real:
-  `godot --path . --script tools/perfil/medir_escena.gd -- --escena=plaza --segundos=20`.
+  `godot --path . --script tools/perfil/medir_escena.gd -- --escena=arena --segundos=20`.
 - `informes/rendimiento/base-<fecha>.json` como línea base versionada.
 
 Métricas mínimas (usa `Performance` y `Time`):
@@ -177,10 +177,10 @@ cumplido sin medirlo.
 |---|---|
 | Arranque en frío hasta primer frame | < 2,5 s (caché de importación caliente) |
 | Transición entre escenas | < 0,8 s sin fundido largo |
-| Frame en la plaza a 1344×756 | 60 FPS estables |
+| Frame en la arena a 1344×756 | 60 FPS estables |
 | CPU de proceso | < 4 ms/frame |
 | CPU de física | < 2 ms/frame |
-| Draw calls en la plaza | < 300 |
+| Draw calls en la arena | < 300 |
 | VRAM | < 512 MB |
 | RAM del proceso | < 1,5 GB |
 | Assets importados | < 1 GB, sin assets muertos |
@@ -219,8 +219,8 @@ cumplido sin medirlo.
 
 - Proponer `tools/perfil/` y el medidor de escenas; sin permiso, limitarse a
   medir con lo que ya exista.
-- Medir: arranque, carga de `plaza`/`nardiz`/`santa_eufemia`, plaza en reposo y
-  en combate con el sparring y Warrok, HUD con paneles abiertos.
+- Medir: arranque, carga de `arena` y `valle_p1`, arena en reposo y en combate
+  con el sparring y Warrok, HUD con paneles abiertos.
 - Registrar nodos, shapes, draw calls, VRAM, memoria y tiempos.
 - Proponer `roadmap_optimizacion.md` con presupuestos, fases y resultados.
 - Criterio de salida: cifras repetibles y una tabla base en `informes/`.
@@ -241,7 +241,7 @@ cumplido sin medirlo.
   aleja.
 - Revisar si el HUD se reconstruye por escena; debería ser un autoload o
   construirse una vez.
-- Medir el coste de instanciar `plaza` (1043 shapes) y valorar mover trabajo al
+- Medir el coste de instanciar `arena` y `valle_p1` y valorar mover trabajo al
   pipeline (ver Fase 8).
 - Criterio de salida: arranque y transición dentro de presupuesto o con un plan
   claro.
@@ -270,16 +270,16 @@ cumplido sin medirlo.
 
 ## Fase 3 — Render 2D, luces y shaders
 
-- Medir draw calls y overdraw en la plaza. Con 601 `Sprite2D` y tiras de 6 px,
-  el batching y el número de nodos importan.
+- Medir draw calls y overdraw en la arena y en el valle. El número de nodos,
+  sprites y materiales importa.
 - Revisar el pipeline de tiras (`STRIP = 6` en `tools/<escena>/build.py` y
   `gen_tscn.py`): ¿cuántas tiras genera?, ¿se pueden agrupar sin romper el
   Y-sort?, ¿se reutilizan materiales?
 - Atlas por escena: si muchas tiras comparten textura, un atlas reduce cambios
   de estado. Hazlo en el generador, no a mano en el `.tscn`.
-- Luces: 11 `PointLight2D`; comprobar `shadow_enabled`, textura, `blend_mode` y
-  solapamiento. Medir con luces apagadas para saber su coste real antes de
-  tocarlas.
+- Luces: comprobar `shadow_enabled`, textura, `blend_mode` y solapamiento de los
+  `PointLight2D` de escena. Medir con luces apagadas para saber su coste real
+  antes de tocarlas.
 - `ventana.gdshader` y `CanvasItem` con `use_parent_material`: evitar materiales
   únicos innecesarios y parámetros que se escriben cada frame sin cambiar.
 - Shaders de efectos (`aura`, `estela`, `onda`, `rayo`, `viento`): revisar
@@ -339,7 +339,7 @@ varios personajes en pantalla eso se multiplica.
 
 ## Fase 6 — Física y colisiones
 
-- Medir `TIME_PHYSICS_PROCESS` y el coste de 1043 formas estáticas en la plaza.
+- Medir `TIME_PHYSICS_PROCESS` en la arena y el valle.
 - Revisar si las formas se pueden fusionar más en el generador, si hay formas
   redundantes o si un `CollisionPolygon2D`/`TileMap` reduce el recuento sin
   cambiar el mapa de colisión.
@@ -391,10 +391,9 @@ Si arrancas sin un encargo concreto, haz esta pasada y entrega un informe sin
 modificar el juego:
 
 1. `git status --short`, `git log --oneline -10` y `git diff --stat`.
-2. Carga `plaza.tscn` en ventana real y anota FPS, frame time, draw calls, VRAM
+2. Carga `valle_p1.tscn` en ventana real y anota FPS, frame time, draw calls, VRAM
    y memoria durante 30 s en reposo y 30 s con el sparring y Warrok activos.
-3. Mide el arranque en frío y en caliente y la transición plaza → nardiz →
-   santa_eufemia.
+3. Mide el arranque en frío y en caliente y la carga de `arena` y `valle_p1`.
 4. Cuenta nodos, `Sprite2D`, `CollisionShape2D`, `PointLight2D` y
    `SubViewport` por escena; contrástalo con este documento.
 5. Revisa los cinco puntos calientes con más probabilidad: `escena.gd`
@@ -414,7 +413,7 @@ modificar el juego:
   Ignora `tests/_tmp_*.gd`.
 - No te fíes solo del código de salida: algunos tests imprimen líneas `OK:` y
   valores con `esperado`. Revisa la salida.
-- Comprobación visual: captura antes y después de la plaza y de un combate. Si
+- Comprobación visual: captura antes y después de la arena y de un combate. Si
   el cambio afecta a lo que se ve, no lo des por bueno sin mirarlo.
 - Rendimiento: misma escena, mismo recorrido, misma máquina; mediana de 3.
 

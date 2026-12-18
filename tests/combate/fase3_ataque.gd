@@ -6,7 +6,7 @@ var fallos := 0
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
@@ -14,7 +14,7 @@ func _initialize() -> void:
 	# El maniquí es el sparring estático: sin invulnerabilidad post-golpe, para
 	# comprobar el reparto único de daño de una misma ventana.
 	var enemigo: Node = escena.get_node("Mundo/Warrok")
-	# La plaza ya no trae un maniquí estático: se fuerza para medir daño.
+	# La escena ya no trae un maniquí estático: se fuerza para medir daño.
 	enemigo.set("estatico", true)
 	var movil: Node = EscenaPrueba.warrok_movil(escena)
 	movil.set_physics_process(false)

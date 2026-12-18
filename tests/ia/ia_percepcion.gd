@@ -12,7 +12,7 @@ var cerebro: CerebroIA
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
@@ -21,7 +21,7 @@ func _initialize() -> void:
 	enemigo = EscenaPrueba.warrok_movil(escena)
 	heroe.set_physics_process(false)
 	enemigo.set_physics_process(false)
-	# Este test mide el cerebro vivo; el maniquí de la plaza no gasta IA al
+	# Este test mide el cerebro vivo; el maniquí de la escena no gasta IA al
 	# recibir daño (eso lo cubre ia_compatibilidad), así que se trata como un
 	# sparring normal con la física apagada.
 	enemigo.set("estatico", false)

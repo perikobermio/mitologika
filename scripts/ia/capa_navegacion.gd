@@ -2,14 +2,13 @@ class_name CapaNavegacion
 extends RefCounted
 ## Capa de navegación 2D opcional para las escenas jugables.
 ##
-## Las escenas (`plaza`, `nardiz`, `santa_eufemia`) se generan con el pipeline
-## `tools/<escena>/`; editar a mano sus `.tscn` rompería la regeneración. En vez
-## de eso, esta capa se resuelve en runtime la primera vez que un enemigo con
-## IA necesita navegar:
+## Las escenas con mapa generado pueden traer una máscara de distancias
+## `assets/scenes/<escena>/navegacion.png`; esta capa se resuelve en runtime la
+## primera vez que un enemigo con IA necesita navegar:
 ##
 ## 1. Si la escena ya trae un `NavigationRegion2D`, se reutiliza.
-## 2. Si existe `assets/scenes/<escena>/navegacion.png` (lo genera el pipeline
-##    desde la máscara de suelo transitable), se construye el navmesh a partir
+## 2. Si existe `assets/scenes/<escena>/navegacion.png` (máscara de suelo
+##    transitable), se construye el navmesh a partir
 ##    de ese mapa de distancias. Cada píxel vale la distancia en px al borde
 ##    bloqueado (0..63); las celdas cuya holgura no llega al radio real del
 ##    cuerpo del enemigo se descartan. Es la vía buena: refleja el suelo real y
@@ -217,7 +216,7 @@ static func _transformacion_mascara(raiz: Node) -> Transform2D:
 
 
 ## Ruta de la máscara a partir del archivo de la escena:
-## `res://scenes/plaza.tscn` -> `res://assets/scenes/plaza/navegacion.png`.
+## `res://scenes/<escena>.tscn` -> `res://assets/scenes/<escena>/navegacion.png`.
 static func _ruta_mascara(raiz: Node) -> String:
 	var archivo := raiz.scene_file_path
 	if archivo == "":

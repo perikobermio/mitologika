@@ -14,7 +14,7 @@ var heroe: Node
 
 
 func _initialize() -> void:
-	escena = load("res://scenes/plaza.tscn").instantiate()
+	escena = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
@@ -22,7 +22,7 @@ func _initialize() -> void:
 	mundo = escena.get_node("Mundo")
 	heroe = escena.get_node("Mundo/Artzai")
 	heroe.set_physics_process(false)
-	# Aislar la prueba: la plaza trae el maniquí y Warrok. El controlador se
+	# Aislar la prueba: la escena trae el maniquí y Warrok. El controlador se
 	# actualiza a mano para que cada caso sea determinista.
 	for n in get_nodes_in_group("enemigos"):
 		n.queue_free()

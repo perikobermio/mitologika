@@ -79,7 +79,7 @@ func _initialize() -> void:
 			% [marca_heroe.global_position, heroe.global_position])
 
 	# --- Un personaje creado con el modo activo también recibe su marca.
-	var nuevo: Node = load("res://scenes/warrok.tscn").instantiate()
+	var nuevo: Node = EscenaPrueba.warrok_2d()
 	nuevo.global_position = Vector2(420, 500)
 	escena.get_node("Mundo").add_child(nuevo)
 	await process_frame

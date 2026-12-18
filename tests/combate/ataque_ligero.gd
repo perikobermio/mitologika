@@ -16,7 +16,7 @@ var enemigo: Node
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
@@ -25,7 +25,7 @@ func _initialize() -> void:
 	enemigo.set("estatico", true)
 	enemigo.set("atacar", false)
 	enemigo.set_physics_process(false)
-	# Otros enemigos de la plaza, lejos y quietos.
+	# Otros enemigos de la escena, lejos y quietos.
 	for n in get_nodes_in_group("enemigos"):
 		if n != enemigo:
 			n.global_position = Vector2(9000, 420)

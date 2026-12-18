@@ -210,7 +210,7 @@ func _crear_entorno() -> void:
 	mundo.add_child(heroe)
 	await process_frame
 	heroe.set_physics_process(false)
-	enemigo = load("res://scenes/warrok.tscn").instantiate()
+	enemigo = EscenaPrueba.warrok_2d()
 	enemigo.set("estatico", true)
 	enemigo.set("sparring", false)
 	enemigo.set("atacar", false)
@@ -515,7 +515,7 @@ func _probar_corte_aturdir() -> void:
 
 func _probar_token_grupo() -> void:
 	_reset_escenario()
-	var segundo: Node2D = load("res://scenes/warrok.tscn").instantiate()
+	var segundo: Node2D = EscenaPrueba.warrok_2d()
 	segundo.set("estatico", true)
 	segundo.set("sparring", false)
 	segundo.set("atacar", false)

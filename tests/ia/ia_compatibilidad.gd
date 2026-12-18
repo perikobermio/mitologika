@@ -23,7 +23,7 @@ func _initialize() -> void:
 	heroe.set_physics_process(false)
 	mundo.add_child(heroe)
 
-	var enemigo: Node2D = load("res://scenes/warrok.tscn").instantiate()
+	var enemigo: Node2D = EscenaPrueba.warrok_2d()
 	# `warrok.tscn` ya no es sparring por sí misma: lo decide cada instancia.
 	enemigo.set("sparring", true)
 	enemigo.global_position = Vector2(900, 620)

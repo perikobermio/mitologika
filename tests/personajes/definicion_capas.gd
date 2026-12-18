@@ -18,7 +18,7 @@ func _initialize() -> void:
 	var m := def.movimiento
 
 	# Escena base sola: todo de la definición.
-	var base: Node = load("res://scenes/warrok.tscn").instantiate()
+	var base: Node = EscenaPrueba.warrok_2d()
 	root.add_child(base)
 	await process_frame
 	_check(is_equal_approx(base.walk_speed, m.walk_speed),
@@ -40,9 +40,11 @@ func _initialize() -> void:
 	# Escena que instancia a Warrok y le cambia dos valores a mano.
 	var escena := Node2D.new()
 	escena.name = "EscenaCapas"
-	var w: Node = load("res://scenes/warrok.tscn").instantiate()
+	var w: Node = EscenaPrueba.warrok_2d("Warrok")
 	escena.add_child(w)
 	w.owner = escena
+	for nodo_hijo in w.find_children("*", "", true, false):
+		nodo_hijo.owner = escena
 	w.set("walk_speed", 55.0)
 	w.set("ps_max", 999.0)
 	var empaquetada := PackedScene.new()
@@ -215,8 +217,6 @@ func _probar_parametros_generales(def: DefinicionPersonaje,
 	m.reposo_tercer_ataque = false
 	m.fraccion_carga = 0.66
 	m.ventana_golpe = 0.22
-	m.umbral_stick_objetivo = 0.7
-	m.espera_stick_objetivo = 0.4
 	m.espera_idle_inicial = 9.0
 	ficha.sparring = true
 	ficha.tiempo_revivir = 2.5
@@ -228,7 +228,7 @@ func _probar_parametros_generales(def: DefinicionPersonaje,
 	ficha.ia.probabilidad_parar = 0.6
 	ficha.ia.depurar_ia = true
 
-	var e: Enemigo = load("res://scenes/warrok.tscn").instantiate() as Enemigo
+	var e: Enemigo = EscenaPrueba.warrok_2d() as Enemigo
 	e.definicion = ficha
 	root.add_child(e)
 	await process_frame
@@ -285,17 +285,13 @@ func _probar_parametros_generales(def: DefinicionPersonaje,
 	ficha_h.movimiento = def_h.movimiento.duplicate(true) as DefinicionMovimiento
 	ficha_h.movimiento.velocidad_uniforme_suelo = true
 	ficha_h.movimiento.voltereta_uniforme_suelo = false
-	ficha_h.movimiento.umbral_stick_objetivo = 0.7
-	ficha_h.movimiento.espera_stick_objetivo = 0.4
 	ficha_h.movimiento.espera_idle_inicial = 9.0
 	var h: Node = load("res://scenes/artzai.tscn").instantiate()
 	h.set("definicion", ficha_h)
 	root.add_child(h)
 	await process_frame
-	_check(is_equal_approx(float(h.get("umbral_stick_objetivo")), 0.7)
-		and is_equal_approx(float(h.get("espera_stick_objetivo")), 0.4)
-		and is_equal_approx(float(h.get("espera_idle_inicial")), 9.0),
-		"héroe: los ajustes de entrada/jugador salen de la definición")
+	_check(is_equal_approx(float(h.get("espera_idle_inicial")), 9.0),
+		"héroe: los ajustes de jugador salen de la definición")
 	_check(bool(h.get_node("Movimiento").get("velocidad_uniforme_suelo"))
 		and not bool(h.get_node("Movimiento").get("voltereta_uniforme_suelo")),
 		"héroe: uniformidad de velocidad y voltereta salen de la definición")

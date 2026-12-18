@@ -6,10 +6,10 @@ extends SceneTree
 ## Uso:
 ##     godot --headless --path . -s tools/exportar_arbol_animacion.gd
 ##
-## Crea tools/arboles/<personaje>.tscn por cada personaje de la plaza. Son
+## Crea tools/arboles/<personaje>.tscn por cada personaje de la escena. Son
 ## copias para mirar: el juego no las usa (el árbol se regenera al arrancar).
 
-const ESCENA := "res://scenes/plaza.tscn"
+const ESCENA := "res://scenes/valle_p1.tscn"
 const DESTINO := "res://tools/arboles"
 
 

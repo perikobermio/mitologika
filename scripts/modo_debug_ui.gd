@@ -102,7 +102,12 @@ func _actualizar() -> void:
 		lineas.append("Clic en un personaje para seleccionarlo")
 		_poner_texto(lineas)
 		return
-	lineas.append("Personaje: %s · Radio de hurt: %.1f px" % [_nombre(p), _radio_hurt(p)])
+	if p is Node3D:
+		lineas.append("Personaje: %s · Radio de hurt: %s" % [
+			_nombre(p), _texto_radio(_radio_hurt(p), true)])
+	else:
+		lineas.append("Personaje: %s · Radio de hurt: %s" % [
+			_nombre(p), _texto_radio(_radio_hurt(p), false)])
 	var ataques: Array = _modo.call("ataques_personaje")
 	if not ataques.is_empty():
 		var sel_a := int(_modo.call("indice_ataque"))
@@ -176,10 +181,17 @@ func _recortar(texto: String, ancho: int) -> String:
 	return texto.left(ancho - 1) + "…"
 
 
+func _texto_radio(radio: float, es_3d: bool) -> String:
+	return ("%.2f m" % radio) if es_3d else ("%.1f px" % radio)
+
+
 func _radio_hurt(p: Node) -> float:
 	var h: Variant = p.get("hurtbox")
 	if h != null and h.zona != null:
 		return float(h.zona.radio)
+	var r: Variant = p.get("radio_hurtbox")
+	if r != null:
+		return float(r)
 	return 0.0
 
 

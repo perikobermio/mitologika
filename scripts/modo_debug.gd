@@ -34,8 +34,9 @@ const FACTOR_RAPIDO_RUEDA := 5.0
 
 ## ¿Está activo el modo debug?
 var activo := false
-## Personaje seleccionado con el ratón (null = ninguno).
-var seleccionado: Node2D
+## Personaje seleccionado con el ratón (null = ninguno). Puede ser un
+## personaje 2D (`Personaje`) o uno 3D (`HeroeValle`/`Objetivo3D`).
+var seleccionado: Node
 ## ¿El jugador eligió explícitamente un ataque del personaje seleccionado?
 ## Se activa al pulsar/clicar un ataque (no al elegir solo el personaje). Con
 ## él, la zona del ataque queda siempre visible y el sparring estático ejecuta
@@ -95,8 +96,7 @@ func _atender_raton(event: InputEventMouseButton) -> void:
 						seleccionar_fila(int(accion.get("indice", 0)))
 				get_viewport().set_input_as_handled()
 				return
-			var punto := get_viewport().get_canvas_transform().affine_inverse() * event.position
-			seleccionar(personaje_en(punto))
+			seleccionar(_personaje_bajo_pantalla(event.position))
 			get_viewport().set_input_as_handled()
 		MOUSE_BUTTON_WHEEL_UP:
 			var mult := FACTOR_RAPIDO_RUEDA if event.shift_pressed else 1.0
@@ -160,7 +160,8 @@ func activar(valor: bool) -> void:
 
 ## Selecciona un personaje (o ninguno con null) y monta sus parámetros.
 func seleccionar(p: Node) -> void:
-	if p != null and (not is_instance_valid(p) or not (p is Node2D) or not p.is_inside_tree()):
+	if p != null and (not is_instance_valid(p) or not (p is Node2D or p is Node3D) \
+			or not p.is_inside_tree()):
 		p = null
 	if p == seleccionado:
 		return
@@ -280,6 +281,43 @@ func ajustar_radio_hurt(cantidad: float) -> bool:
 		return false
 	parametro_cambiado.emit(seleccionado, "hurt.radio")
 	return true
+
+
+## Personaje bajo un punto de pantalla: raycast 3D si la escena tiene cámara
+## 3D y personajes 3D; en las escenas 2D mantiene la selección por mundo 2D.
+func _personaje_bajo_pantalla(pos: Vector2) -> Node:
+	var cam3 := get_viewport().get_camera_3d()
+	if cam3 != null and (not get_tree().get_nodes_in_group("heroe_3d").is_empty() \
+			or not get_tree().get_nodes_in_group("enemigos_3d").is_empty()):
+		return personaje_3d_en(pos)
+	var punto := get_viewport().get_canvas_transform().affine_inverse() * pos
+	return personaje_en(punto)
+
+
+## Personaje 3D bajo un punto de pantalla, mediante rayo de la cámara.
+func personaje_3d_en(pos: Vector2) -> Node:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return null
+	var origen := cam.project_ray_origin(pos)
+	var dir := cam.project_ray_normal(pos)
+	var consulta := PhysicsRayQueryParameters3D.create(
+		origen, origen + dir * 500.0, 6)
+	consulta.collide_with_areas = false
+	var espacio := get_viewport().world_3d.direct_space_state
+	if espacio == null:
+		return null
+	var golpe := espacio.intersect_ray(consulta)
+	if golpe.is_empty():
+		return null
+	var actual := golpe.get("collider") as Node
+	while actual != null:
+		if actual is Node3D and actual.is_inside_tree() \
+				and (actual.is_in_group("heroe_3d") or actual.is_in_group("enemigos_3d")) \
+				and (actual as Node3D).visible:
+			return actual
+		actual = actual.get_parent()
+	return null
 
 
 ## Personaje cuyo cuerpo o anillo de hurt contiene el punto de mundo `punto`.

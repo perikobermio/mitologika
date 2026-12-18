@@ -1,7 +1,7 @@
 # Mitologika — instrucciones del proyecto
 
 Juego isométrico en **Godot 4.7** con GDScript. Escena principal:
-`scenes/plaza.tscn`.
+`scenes/valle_p1.tscn`.
 
 ## Estructura
 
@@ -37,13 +37,14 @@ funcionando.
 
 ## Escenas (`escenas`)
 
-Las escenas jugables (`plaza`, `nardiz`, `santa_eufemia`) se generan con el
-pipeline `tools/<escena>/` (`key.py` → `build.py` → `gen_tscn.py`). Para crear
-o regenerar una escena, valora usar el agente `escenas`.
+La escena principal y jugable es `scenes/valle_p1.tscn` (el valle 3D). Las
+pruebas 2D de componentes construyen su propia escena mínima con
+`EscenaPrueba.escena_abierta()`. Para crear o ajustar escenas, valora usar el
+agente `escenas`.
 
-No edites a mano los `.tscn` generados: cambia las capas o el `build.py` y
-regenera. Si cambias una salida, actualiza también la escena de vuelta y
-`hoja_ruta.md`.
+Si una escena se genera con pipeline, no edites a mano su `.tscn`: cambia las
+capas o el `build.py` y regenera. Si cambias una salida, actualiza también la
+escena de vuelta y `hoja_ruta.md`.
 
 ## HUD (`hud`)
 

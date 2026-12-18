@@ -1,8 +1,8 @@
-[gd_scene format=3 uid="uid://h7yocm2t1re3"]
+[gd_scene format=3 uid="uid://dd4tgiw1wrjcy"]
 
-[ext_resource type="Script" uid="uid://b0b2umpfyb010" path="res://scripts/arena.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://dqkmblksmcgym" path="res://assets/scenes/arena/fondo.png" id="2"]
-[ext_resource type="Texture2D" uid="uid://c46nu7afi4k5l" path="res://assets/scenes/arena/columna.png" id="3"]
+[ext_resource type="Script" path="res://scripts/arena.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/scenes/arena/fondo.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/scenes/arena/columna.png" id="3"]
 [ext_resource type="PackedScene" uid="uid://vf6mkohyspac" path="res://scenes/artzai.tscn" id="4"]
 [ext_resource type="PackedScene" uid="uid://ctkmp12ledxhq" path="res://scenes/warrok.tscn" id="5_7ft05"]
 [ext_resource type="PackedScene" uid="uid://cp6vj6ksl2k7k" path="res://scenes/lobo.tscn" id="6_4ag8t"]

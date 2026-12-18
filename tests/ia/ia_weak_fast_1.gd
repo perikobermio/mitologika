@@ -69,7 +69,7 @@ func _probar_ciclo_strafe(def_ia: DefinicionIA) -> void:
 	var objetivo := Node2D.new()
 	objetivo.global_position = Vector2(700, 400)
 	mundo.add_child(objetivo)
-	var lobo: Node2D = load("res://scenes/lobo.tscn").instantiate()
+	var lobo: Node2D = EscenaPrueba.lobo_2d()
 	lobo.global_position = objetivo.global_position + Vector2(97, 0)
 	mundo.add_child(lobo)
 	lobo.set_physics_process(false)
@@ -111,7 +111,7 @@ func _probar_retroceso_ocasional(def_ia: DefinicionIA) -> void:
 	var objetivo := Node2D.new()
 	objetivo.global_position = Vector2(700, 400)
 	mundo.add_child(objetivo)
-	var lobo: Node2D = load("res://scenes/lobo.tscn").instantiate()
+	var lobo: Node2D = EscenaPrueba.lobo_2d()
 	lobo.global_position = objetivo.global_position + Vector2(80, 0)
 	mundo.add_child(lobo)
 	lobo.set_physics_process(false)
@@ -155,7 +155,7 @@ func _probar_manada(def_ia: DefinicionIA) -> void:
 	heroe.movimiento.encarar(PI * 0.5)   # mira al este
 	var lobos: Array[Node2D] = []
 	for i in 3:
-		var l: Node2D = load("res://scenes/lobo.tscn").instantiate()
+		var l: Node2D = EscenaPrueba.lobo_2d()
 		l.global_position = heroe.global_position + Vector2(-36 + i * 36, 100)
 		mundo.add_child(l)
 		lobos.append(l)
@@ -241,7 +241,7 @@ func _probar_cadencia_real() -> void:
 	heroe.global_position = Vector2(900, 400)
 	mundo.add_child(heroe)
 	heroe.set_physics_process(false)
-	var lobo: Node2D = load("res://scenes/lobo.tscn").instantiate()
+	var lobo: Node2D = EscenaPrueba.lobo_2d()
 	lobo.global_position = heroe.global_position + Vector2(180, 0)
 	mundo.add_child(lobo)
 	for i in 6:

@@ -20,7 +20,7 @@ func _initialize() -> void:
 	var heroe: Node = load("res://scenes/artzai.tscn").instantiate()
 	heroe.global_position = Vector2(5000, 5000)   # lejos: la IA normal no lo ve
 	mundo.add_child(heroe)
-	var enemigo: Node = load("res://scenes/warrok.tscn").instantiate()
+	var enemigo: Node = EscenaPrueba.warrok_2d()
 	enemigo.set("estatico", true)
 	enemigo.set("sparring", true)
 	enemigo.set("atacar", true)
@@ -122,7 +122,7 @@ func _initialize() -> void:
 
 	# --- Cualquier enemigo visible entra en sparring estático con el modo debug,
 	# aunque no sea sparring/estático en su escena.
-	var otro: Node = load("res://scenes/warrok.tscn").instantiate()
+	var otro: Node = EscenaPrueba.warrok_2d()
 	otro.set("estatico", false)
 	otro.set("sparring", false)
 	otro.set("atacar", true)

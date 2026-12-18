@@ -1,84 +1,21 @@
-[gd_scene format=3 uid="uid://ctkmp12ledxhq"]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" uid="uid://b4f56dpqmttdm" path="res://scripts/enemigo.gd" id="1"]
-[ext_resource type="Resource" uid="uid://baq2na7eneycr" path="res://definiciones/warrok.tres" id="ficha"]
-[ext_resource type="Script" path="res://scripts/sombra_dinamica.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_animacion.gd" id="c0"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_movimiento.gd" id="c1"]
-[ext_resource type="Script" path="res://scripts/componentes/maquina_estados.gd" id="c2"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_combate.gd" id="c3"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_defensa.gd" id="c4"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_objetivo.gd" id="c5"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_estadisticas.gd" id="c6"]
-[ext_resource type="Script" path="res://scripts/componentes/controlador_magia.gd" id="c7"]
-[ext_resource type="Script" path="res://scripts/componentes/hitbox.gd" id="c8"]
-[ext_resource type="Script" path="res://scripts/componentes/hurtbox.gd" id="c9"]
-[ext_resource type="Script" path="res://scripts/componentes/detector_objetivos.gd" id="c10"]
+[ext_resource type="Script" path="res://scripts/valle3d/enemigo_valle.gd" id="1_enemigo"]
+[ext_resource type="Resource" uid="uid://baq2na7eneycr" path="res://definiciones/warrok.tres" id="2_ficha"]
 
-[sub_resource type="CircleShape2D" id="pies"]
-radius = 5.0
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_warrok"]
+radius = 0.55
+height = 1.8
 
-[sub_resource type="Gradient" id="Gradient_sombra"]
-offsets = PackedFloat32Array(0, 0.55, 1)
-colors = PackedColorArray(0, 0, 0, 0.65, 0, 0, 0, 0.45, 0, 0, 0, 0)
+[node name="Warrok" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 1
+floor_snap_length = 0.6
+floor_max_angle = 0.802851
+script = ExtResource("1_enemigo")
+definicion = ExtResource("2_ficha")
+radio_hurtbox = 0.72
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_sombra"]
-gradient = SubResource("Gradient_sombra")
-width = 48
-height = 24
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0.0)
-
-[node name="Warrok" type="CharacterBody2D" unique_id=393256748]
-motion_mode = 1
-script = ExtResource("1")
-definicion = ExtResource("ficha")
-
-[node name="Visual" type="Node2D" parent="."]
-
-[node name="SombraPies" type="Sprite2D" parent="Visual"]
-texture = SubResource("GradientTexture2D_sombra")
-scale = Vector2(0.7, 0.45)
-
-[node name="Sombras" type="Node2D" parent="Visual"]
-script = ExtResource("2")
-
-[node name="Sprite" type="AnimatedSprite2D" parent="Visual"]
-scale = Vector2(0.42, 0.42)
-
-[node name="Pies" type="CollisionShape2D" parent="."]
-shape = SubResource("pies")
-
-[node name="Animacion" type="Node" parent="."]
-script = ExtResource("c0")
-
-[node name="Movimiento" type="Node" parent="."]
-script = ExtResource("c1")
-
-[node name="Estados" type="Node" parent="."]
-script = ExtResource("c2")
-
-[node name="Combate" type="Node" parent="."]
-script = ExtResource("c3")
-
-[node name="Defensa" type="Node" parent="."]
-script = ExtResource("c4")
-
-[node name="Objetivo" type="Node" parent="."]
-script = ExtResource("c5")
-
-[node name="Estadisticas" type="Node" parent="."]
-script = ExtResource("c6")
-
-[node name="Magia" type="Node" parent="."]
-script = ExtResource("c7")
-
-[node name="Hitbox" type="Node2D" parent="."]
-script = ExtResource("c8")
-
-[node name="Hurtbox" type="Node2D" parent="."]
-script = ExtResource("c9")
-
-[node name="DetectorObjetivos" type="Node2D" parent="."]
-script = ExtResource("c10")
+[node name="Forma" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_warrok")

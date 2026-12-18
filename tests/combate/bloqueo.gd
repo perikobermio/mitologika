@@ -2,7 +2,7 @@ extends SceneTree
 ## Comprueba que cubrirse reduce el daño y lanza al héroe hacia atrás.
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 5:
 		await process_frame

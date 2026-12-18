@@ -2,7 +2,7 @@ extends PointLight2D
 ## Parpadeo de llama, distinto en cada farola: al arrancar cada una sortea su
 ## propio ritmo, amplitud y frecuencia de bajones, así que nunca van a la vez.
 ##
-## Si `inestable` está activo (plaza.gd lo sortea entre todas las farolas), el
+## Si `inestable` está activo (quien monte las farolas lo sortea entre todas), el
 ## temblor es mucho más fuerte y la luz se apaga de vez en cuando un instante,
 ## a veces con chisporroteos al volver.
 

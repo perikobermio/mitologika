@@ -1,14 +1,12 @@
-[gd_scene load_steps=8 format=3 uid="uid://crebuoswvfb2y"]
+[gd_scene format=3 uid="uid://crebuoswvfb2y"]
 
 [ext_resource type="Script" uid="uid://cqa1u72142ksn" path="res://scripts/valle_p1.gd" id="1_valle"]
 [ext_resource type="PackedScene" uid="uid://dikqeo8qqwyp7" path="res://assets/scenes/valle_p1/valle_p1.glb" id="2_mapa"]
-[ext_resource type="Script" path="res://scripts/heroe_valle.gd" id="3_heroe"]
-[ext_resource type="PackedScene" path="res://assets/characters/brute/brute.glb" id="4_modelo"]
-[ext_resource type="Script" path="res://scripts/camara_valle.gd" id="5_camara"]
-
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_heroe"]
-radius = 0.35
-height = 1.9
+[ext_resource type="Script" uid="uid://b5wn53hamjn3n" path="res://scripts/heroe_valle.gd" id="3_heroe"]
+[ext_resource type="PackedScene" uid="uid://cxaxwgwmc81t0" path="res://assets/characters/brute/brute.glb" id="4_modelo"]
+[ext_resource type="Script" uid="uid://d0gjenemg2k03" path="res://scripts/camara_valle.gd" id="5_camara"]
+[ext_resource type="PackedScene" path="res://scenes/warrok.tscn" id="6_warrok"]
+[ext_resource type="PackedScene" path="res://scenes/lobo.tscn" id="7_lobo"]
 
 [sub_resource type="Environment" id="Environment_valle"]
 background_mode = 1
@@ -27,39 +25,55 @@ adjustment_brightness = 0.95
 adjustment_contrast = 1.06
 adjustment_saturation = 0.82
 
-[node name="ValleP1" type="Node3D"]
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_heroe"]
+radius = 0.35
+height = 1.9
+
+[node name="ValleP1" type="Node3D" unique_id=1658220374]
 script = ExtResource("1_valle")
 
-[node name="Mundo" parent="." instance=ExtResource("2_mapa")]
+[node name="Mundo" parent="." unique_id=431306270 instance=ExtResource("2_mapa")]
 
-[node name="Entorno" type="WorldEnvironment" parent="."]
+[node name="Entorno" type="WorldEnvironment" parent="." unique_id=32417782]
 environment = SubResource("Environment_valle")
 
-[node name="Sol" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-55, -35, 0)
+[node name="Sol" type="DirectionalLight3D" parent="." unique_id=2078732763]
+transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81915206, 0.57357645, -0.6710101, 0.46984634, 0, 0, 0)
 light_color = Color(0.86, 0.9, 1, 1)
 light_energy = 1.05
 shadow_enabled = true
 
-[node name="LuzRellena" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-35, 140, 0)
+[node name="LuzRellena" type="DirectionalLight3D" parent="." unique_id=562972191]
+transform = Transform3D(-0.76604444, -0.36868784, 0.5265408, 0, 0.81915206, 0.57357645, -0.64278764, 0.43938506, -0.62750685, 0, 0, 0)
 light_color = Color(0.55, 0.62, 0.72, 1)
 light_energy = 0.25
 
-[node name="Heroe" type="CharacterBody3D" parent="."]
+[node name="Heroe" type="CharacterBody3D" parent="." unique_id=1641738389]
 collision_layer = 2
-collision_mask = 1
-floor_snap_length = 0.6
 floor_max_angle = 0.802851
+floor_snap_length = 0.6
 script = ExtResource("3_heroe")
 
-[node name="Forma" type="CollisionShape3D" parent="Heroe"]
+[node name="Forma" type="CollisionShape3D" parent="Heroe" unique_id=828973145]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("CapsuleShape3D_heroe")
 
-[node name="Modelo" parent="Heroe" instance=ExtResource("4_modelo")]
+[node name="Modelo" parent="Heroe" unique_id=128430376 instance=ExtResource("4_modelo")]
 
-[node name="Camara" type="Camera3D" parent="."]
+[node name="Objetivo3D" parent="." unique_id=906231489 instance=ExtResource("6_warrok")]
+estatico = true
+atacar = false
+
+[node name="Warrok" parent="." unique_id=1090882828 instance=ExtResource("6_warrok")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 1.94, 2.7)
+
+[node name="Lobo1" parent="." unique_id=481322910 instance=ExtResource("7_lobo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 1.74, 18)
+
+[node name="Lobo2" parent="." unique_id=595847287 instance=ExtResource("7_lobo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 1.81, -4)
+
+[node name="Camara" type="Camera3D" parent="." unique_id=62820533]
 projection = 1
 current = true
 size = 26.0
@@ -67,21 +81,22 @@ near = 0.1
 far = 200.0
 script = ExtResource("5_camara")
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=2050456390]
 
-[node name="Ayuda" type="Label" parent="HUD"]
-offset_left = 16.0
-offset_top = 12.0
-offset_right = 860.0
-offset_bottom = 40.0
+[node name="Ayuda" type="Label" parent="HUD" unique_id=1213797627]
+offset_left = 340.0
+offset_top = 10.0
+offset_right = 1332.0
+offset_bottom = 58.0
 theme_override_colors/font_color = Color(0.86, 0.83, 0.72, 0.92)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 15
-text = "WASD / flechas o stick: moverse   ·   Shift / R2: correr   ·   R: volver al inicio"
+theme_override_font_sizes/font_size = 13
+text = "WASD/flechas o stick izq.: moverse · Stick der.: rotar cámara · Mayús/R2: correr · Espacio/X: ligero (combo) · F/Círculo: pesado (mantener: cargado)
+X/Cuadrado: rodar · Z/L1: cubrir · V/R1: parry · C/L2: rayo · E/↑: poción · Tab/L3: fijar/soltar · Home/Start: volver"
 
-[node name="Zona" type="Label" parent="HUD"]
+[node name="Zona" type="Label" parent="HUD" unique_id=1375468350]
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -95,3 +110,12 @@ theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 16
 text = "Valle del baserri"
+
+[node name="Lobo3" parent="." unique_id=151758789 instance=ExtResource("7_lobo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.939411, 0, 1.8721046)
+
+[node name="Lobo4" parent="." unique_id=1082701969 instance=ExtResource("7_lobo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.68813, 0, 4.770464)
+
+[node name="Lobo5" parent="." unique_id=311368460 instance=ExtResource("7_lobo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.73457, 0, 1.7484741)

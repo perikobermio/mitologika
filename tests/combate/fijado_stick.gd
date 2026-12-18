@@ -1,7 +1,7 @@
 extends SceneTree
-## Con más de un enemigo visible y uno fijado, el stick derecho cambia de
-## objetivo hacia la dirección del flick. Sin fijado o con un solo enemigo no
-## hace nada.
+## El stick derecho ya no cambia de objetivo: se reserva para rotar la cámara.
+## El fijado se cambia con `fijar_siguiente` (R/R3). Con varios enemigos
+## visibles, mover el stick derecho no debe alterar el objetivo actual.
 
 var fallos := 0
 var heroe: Node
@@ -10,7 +10,7 @@ var e2: Node
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
@@ -31,7 +31,7 @@ func _initialize() -> void:
 	e2.global_position = Vector2(400, 420)
 	escena.get_node("Mundo").add_child(e2)
 
-	# La plaza puede traer otros enemigos (p. ej. Warrok): fuera de pantalla y
+	# La escena puede traer otros enemigos (p. ej. Warrok): fuera de pantalla y
 	# sin IA para que el test controle el número de candidatos.
 	for n in get_nodes_in_group("enemigos"):
 		if n != e1 and n != e2:
@@ -44,54 +44,24 @@ func _initialize() -> void:
 	await process_frame
 	heroe.call("_fijar", e1)
 	await process_frame
-	_check(heroe.get("_objetivo") == e1, "empieza fijado al enemigo de la derecha")
+	_check(heroe.get("_objetivo") == e1, "empieza fijado a e1")
 
-	# Flick a la izquierda: elige el enemigo que queda a la izquierda.
-	_flick(-1.0, 0.0)
-	await create_timer(0.10).timeout
-	_check(heroe.get("_objetivo") == e2,
-		"el stick izquierdo fija el enemigo de la izquierda")
-
-	# Centrar y flick a la derecha: vuelve al de la derecha.
+	# El stick derecho ya no cambia el fijado en ninguna dirección.
+	for direccion in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+		_flick(direccion.x, direccion.y)
+		await create_timer(0.15).timeout
+		_check(heroe.get("_objetivo") == e1,
+			"el stick derecho (%s) no cambia el objetivo" % str(direccion))
 	_flick(0.0, 0.0)
-	await create_timer(0.10).timeout
-	_flick(1.0, 0.0)
-	await create_timer(0.10).timeout
-	_check(heroe.get("_objetivo") == e1,
-		"el stick derecho fija el enemigo de la derecha")
-
-	# Sin fijado, el stick no fija a nadie.
-	heroe.objetivo.soltar()
 	await create_timer(0.05).timeout
-	_flick(-1.0, 0.0)
-	await create_timer(0.10).timeout
-	_check(not heroe.get("_fijado"), "sin fijado el stick no elige objetivo")
 
-	# El objetivo actual puede estar fuera de pantalla: basta con que quede otro
-	# enemigo visible para poder cambiar.
-	_flick(0.0, 0.0)
-	await create_timer(0.10).timeout
-	e2.global_position = Vector2(5000, 420)
+	# R/R3 (`fijar_siguiente`) sigue pasando al siguiente objetivo.
+	Input.action_press("fijar_siguiente")
 	await process_frame
-	heroe.call("_fijar", e2)
+	Input.action_release("fijar_siguiente")
 	await process_frame
-	_check(heroe.objetivo.hay_otro(),
-		"hay otro enemigo visible aunque el fijado esté fuera de pantalla")
-	_flick(1.0, 0.0)
-	await create_timer(0.10).timeout
-	_check(heroe.get("_objetivo") == e1,
-		"con el fijado fuera de pantalla el stick pasa al visible")
-
-	# Con un solo enemigo visible no hay a quién cambiar.
-	_flick(0.0, 0.0)
-	await create_timer(0.10).timeout
-	heroe.call("_fijar", e1)
-	await process_frame
-	_check(not heroe.objetivo.hay_otro(), "queda un solo enemigo seleccionable")
-	_flick(-1.0, 0.0)
-	await create_timer(0.10).timeout
-	_check(heroe.get("_objetivo") == e1,
-		"con un solo enemigo el stick mantiene el fijado")
+	_check(heroe.get("_objetivo") != e1 and heroe.get("_objetivo") == e2,
+		"fijar_siguiente cambia al siguiente objetivo")
 
 	print("fijado_stick: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
 	quit(1 if fallos > 0 else 0)

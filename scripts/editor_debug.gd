@@ -131,23 +131,46 @@ func montar() -> void:
 	if def is Resource:
 		archivo_def = String((def as Resource).resource_path)
 
-	# --- Hurtbox del cuerpo: su radio en vivo.
+	# --- Hurtbox del cuerpo: su radio en vivo (2D en zona; 3D en radio_hurtbox).
 	var h: Variant = personaje.get("hurtbox")
+	var radio_3d: Variant = personaje.get("radio_hurtbox")
 	if h != null and h.zona != null:
 		filas.append({
 			"clave": "hurt.radio", "nombre": "hurt · radio",
 			"tipo": "numero", "paso": 1.0, "min": 0.0, "max": 500.0,
 			"dec": 1, "unidad": "px", "archivo": archivo_def, "original": 0.0,
 		})
+	elif radio_3d != null:
+		filas.append({
+			"clave": "hurt.radio", "nombre": "hurt · radio",
+			"tipo": "numero", "paso": 0.05, "min": 0.0, "max": 10.0,
+			"dec": 2, "unidad": "m", "archivo": archivo_def, "original": 0.0,
+		})
 
-	# --- Ajustes generales del personaje.
-	for ajuste in AJUSTES:
-		var fila: Dictionary = (ajuste as Dictionary).duplicate()
-		fila["tipo"] = "numero"
-		fila["nombre"] = String(fila.clave)
-		fila["archivo"] = archivo_def
-		fila["original"] = 0.0
-		filas.append(fila)
+	# --- Ajustes generales del personaje (2D o 3D).
+	if personaje.get("walk_speed") != null:
+		for ajuste in AJUSTES:
+			var fila: Dictionary = (ajuste as Dictionary).duplicate()
+			fila["tipo"] = "numero"
+			fila["nombre"] = String(fila.clave)
+			fila["archivo"] = archivo_def
+			fila["original"] = 0.0
+			filas.append(fila)
+	elif personaje.get("velocidad_caminar") != null:
+		for datos in [
+			{"clave": "velocidad_caminar", "paso": 0.1, "min": 0.5, "max": 20.0,
+				"dec": 2, "unidad": "m/s"},
+			{"clave": "velocidad_correr", "paso": 0.1, "min": 0.5, "max": 30.0,
+				"dec": 2, "unidad": "m/s"},
+			{"clave": "giro", "paso": 1.0, "min": 0.0, "max": 200.0,
+				"dec": 0, "unidad": "°/s"},
+		]:
+			var fila3: Dictionary = (datos as Dictionary).duplicate()
+			fila3["tipo"] = "numero"
+			fila3["nombre"] = String(fila3.clave)
+			fila3["archivo"] = archivo_def
+			fila3["original"] = 0.0
+			filas.append(fila3)
 
 	# --- Esquivas del personaje.
 	if def is DefinicionPersonaje:
@@ -311,11 +334,18 @@ func _valor_fila(fila: Dictionary) -> float:
 	match String(fila.clave):
 		"hurt.radio":
 			var h: Variant = personaje.get("hurtbox") if personaje != null else null
-			return float(h.zona.radio) if h != null and h.zona != null else 0.0
+			if h != null and h.zona != null:
+				return float(h.zona.radio)
+			var r: Variant = personaje.get("radio_hurtbox") if personaje != null else null
+			return float(r) if r != null else 0.0
 		"walk_speed":
 			return _prop_personaje("walk_speed", 0.0)
 		"multiplicador_correr":
 			return _prop_personaje("multiplicador_correr", 0.0)
+		"velocidad_caminar":
+			return _prop_personaje("velocidad_caminar", 0.0)
+		"velocidad_correr":
+			return _prop_personaje("velocidad_correr", 0.0)
 		"giro":
 			return _prop_personaje("giro", 0.0)
 	return 0.0
@@ -359,13 +389,21 @@ func _poner_fila(fila: Dictionary, valor: float) -> void:
 		return
 	match String(fila.clave):
 		"hurt.radio":
-			var z := _zona_hurt_editable()
-			if z != null:
-				z.radio = valor
+			var h: Variant = personaje.get("hurtbox") if personaje != null else null
+			if h != null and h.zona != null:
+				var z := _zona_hurt_editable()
+				if z != null:
+					z.radio = valor
+			elif personaje != null and personaje.get("radio_hurtbox") != null:
+				personaje.set("radio_hurtbox", maxf(valor, 0.0))
 		"walk_speed":
 			_poner_personaje("walk_speed", valor)
 		"multiplicador_correr":
 			_poner_personaje("multiplicador_correr", valor)
+		"velocidad_caminar":
+			_poner_personaje("velocidad_caminar", valor)
+		"velocidad_correr":
+			_poner_personaje("velocidad_correr", valor)
 		"giro":
 			_poner_personaje("giro", valor)
 

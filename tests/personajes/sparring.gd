@@ -16,7 +16,7 @@ func _initialize() -> void:
 	heroe.set("sparring", true)
 	heroe.global_position = Vector2(600, 420)
 	mundo.add_child(heroe)
-	enemigo = load("res://scenes/warrok.tscn").instantiate()
+	enemigo = EscenaPrueba.warrok_2d()
 	enemigo.set("sparring", true)
 	enemigo.global_position = Vector2(900, 620)
 	mundo.add_child(enemigo)

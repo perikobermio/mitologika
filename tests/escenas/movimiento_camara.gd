@@ -7,7 +7,7 @@ extends SceneTree
 ##  - Con velocidad uniforme en suelo, la vertical en pantalla va a la mitad.
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 3:
 		await process_frame

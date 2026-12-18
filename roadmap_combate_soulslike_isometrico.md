@@ -1,7 +1,7 @@
 # Roadmap de combate Soulslike isométrico — Mitologika
 
 - **Fecha de revisión:** 2026-12-14
-- **Ámbito:** Artzai, Warrok, sparring de la plaza, combate compartido y base de IA enemiga.
+- **Ámbito:** Artzai, Warrok, sparring, combate compartido y base de IA enemiga.
 - **Proyecto:** Godot 4.7; simulación de personajes en `CharacterBody2D`, modelos 3D renderizados en `SubViewport`.
 - **Documento histórico:** `roadmap_combate_soulslike_isometrico.pdf`. Este Markdown conserva sus ocho fases como referencia, pero sustituye el plan genérico por el inventario comprobado del proyecto y una propuesta de siguientes pasos.
 - **Relación con otros documentos:** `hoja_ruta.md` es la hoja viva general; `roadmap_ia_enemiga.md` desarrolla la fase IA 8; `roadmap_optimizacion.md` cubre rendimiento. El PDF de HUD (`roadmap_hud_soulslike_isometrico.pdf`) sigue siendo su fuente específica.
@@ -92,7 +92,7 @@ Las referencias siguientes sirven para comparar principios, no como requisitos a
 - **Datos actuales:** `DefinicionAtaque` define `id`, animación, `dano`, `coste_stamina`, `zona`, `anticipacion`, `activo`, `recuperacion`, `curva_carga`, `parryable`, `parry_inicio`, `parry_duracion`, alias legados, telegraph, propiedades de onda/efecto y seguimiento. `DefinicionCombo` agrupa ataques, escala de daño y recuperación final.
 - **Artzai:** `definiciones/artzai.tres` declara el combo `doble_tajo_y_salto`: primer tajo 18 de daño / 10 stamina; segundo 22 / 12; remate 30 / 25 y escala de daño 1,2. `attack3_simple` hace 26 / 12 sin la onda del remate. Las duraciones estándar son respectivamente `0,35 + 0,10 + 0,15 s`, `0,30 + 0,12 + 0,30 s`, `0,45 + 0,12 + 0,75 s` y `0,30 + 0,12 + 0,30 s`.
 - **Warrok:** los ataques definidos tienen startup/active/recovery `0,50/0,12/0,35 s`, `0,60/0,15/0,45 s` y `0,60/0,12/0,40 s`. El tercero no admite parry. La ficha de IA puede elegir perfiles y combina 1→2 o 1→2→3.
-- **Referencias de escenas:** `scenes/warrok.tscn` es el sparring estático; `scenes/warrok_enemigo.tscn`, el enemigo móvil. Las pruebas de la plaza pueden resolver `Mundo/Warrok2` o `Mundo/Warrok` según la escena cargada; `Warrok2` no es una ficha nueva de personaje.
+- **Referencias de escenas:** `scenes/warrok.tscn` es el sparring; las pruebas pueden resolver `Mundo/Warrok` o crearse su propio Warrok con `EscenaPrueba.warrok_movil()`.
 - **Ventana activa:** el cuerpo anuncia contacto según el tiempo del clip retimado; el controlador abre una ventana corta, muestrea la hitbox y recuerda objetivos ya alcanzados para no duplicar daño durante el barrido. El test debe cubrir duración, duplicados, paredes, zona y hurtbox.
 - **Fases:** con ventanas estándar, startup + active + recovery son segundos; `Cuerpo3D` retima la animación y sincroniza golpe con señales. Compatibilidad mantiene datos legados basados en `retardo`, `ventana_golpe` o fracciones de clip.
 - **Movesets:** hay secuencias propias de Artzai y Warrok, así como animaciones de ataque diferenciadas. No hay clase/recurso de `Arma`, equipamiento que sustituya moveset, cadenas de entrada múltiples por arma ni repertorio de modelos/arquetipos. No documentar “sistema de armas” como implementado.
@@ -131,7 +131,7 @@ Las referencias siguientes sirven para comparar principios, no como requisitos a
 
 ### 3.7 Target lock
 
-- ✅ Fijar objetivo cercano/visible o alertado, cambiar siguiente/anterior y cambiar por flick del stick derecho; orientación instantánea al fijar; indicador en mundo; objetivo se releva si muere/desaparece.
+- ✅ Fijar objetivo cercano/visible o alertado, cambiar siguiente/anterior; orientación instantánea al fijar; indicador en mundo; objetivo se releva si muere/desaparece. El stick derecho se reserva para rotar la cámara en el valle 3D.
 - 🟡 La adquisición es por cercanía ordenada; la dirección de stick selecciona por producto angular; no hay puntaje Inspector por visibilidad, amenaza, distancia útil, ángulo de pantalla, boss-priority o estabilidad de selección.
 - ✅ El modo de fijado mantiene al objetivo aunque se oculte; la detección inicial exige que esté en pantalla y visible o alertado. No pierde lock automáticamente al salir de vista.
 - 🟡 `Camara` sigue al Artzai, no compone una cámara de combate alrededor de él y el target. La opción de encuadre dinámico queda pendiente.

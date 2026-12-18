@@ -9,7 +9,7 @@ propuesta priorizada. **No apliques cambios**: mide, analiza y propón. Solo
 puedes escribir el informe en `informes/`.
 
 Si se indica un alcance, céntrate en él; si no, audita el árbol de trabajo y la
-escena principal (`scenes/plaza.tscn`), siguiendo la "Auditoría inicial
+escena principal (`scenes/valle_p1.tscn`), siguiendo la "Auditoría inicial
 obligatoria" del agente.
 
 Termina con la tabla antes/después disponible y una lista de cambios propuestos

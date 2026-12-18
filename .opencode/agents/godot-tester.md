@@ -240,7 +240,7 @@ Dos o tres frases con la conclusión.
 |---|---|---|
 | `scripts/componentes/viejo.gd` | Sin referencias en escenas, recursos ni tests | Borrado |
 | `scenes/x.tscn.uid` | No existe `scenes/x.tscn` | Borrado |
-| `tools/plaza/capa_extra.png` | Sin referencias, pero es entrada del pipeline | Conservado (DEUDA) |
+| `tools/<escena>/capa_extra.png` | Sin referencias, pero es entrada del pipeline | Conservado (DEUDA) |
 
 ## Estado del roadmap
 

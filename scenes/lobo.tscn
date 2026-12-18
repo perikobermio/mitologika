@@ -1,84 +1,21 @@
-[gd_scene format=3 uid="uid://cp6vj6ksl2k7k"]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" uid="uid://b4f56dpqmttdm" path="res://scripts/enemigo.gd" id="1"]
-[ext_resource type="Script" uid="uid://71scwhs1qrjk" path="res://scripts/sombra_dinamica.gd" id="2"]
-[ext_resource type="Script" uid="uid://cjerdhjwmgswp" path="res://scripts/componentes/controlador_animacion.gd" id="c0"]
-[ext_resource type="Script" uid="uid://dsfko1hrlioyv" path="res://scripts/componentes/controlador_movimiento.gd" id="c1"]
-[ext_resource type="Script" uid="uid://b0vf38qiloy2q" path="res://scripts/componentes/maquina_estados.gd" id="c2"]
-[ext_resource type="Script" uid="uid://dqi2sm1un4pk0" path="res://scripts/componentes/controlador_combate.gd" id="c3"]
-[ext_resource type="Script" uid="uid://xnanusfyxbii" path="res://scripts/componentes/controlador_defensa.gd" id="c4"]
-[ext_resource type="Script" uid="uid://bdb82qs2ujjh8" path="res://scripts/componentes/controlador_objetivo.gd" id="c5"]
-[ext_resource type="Script" uid="uid://ch72unckuesob" path="res://scripts/componentes/controlador_estadisticas.gd" id="c6"]
-[ext_resource type="Script" uid="uid://crv68wncxnjip" path="res://scripts/componentes/controlador_magia.gd" id="c7"]
-[ext_resource type="Script" uid="uid://c3k5aqhc3xy2q" path="res://scripts/componentes/hitbox.gd" id="c8"]
-[ext_resource type="Script" uid="uid://b8gjn2kub8ypt" path="res://scripts/componentes/hurtbox.gd" id="c9"]
-[ext_resource type="Script" uid="uid://c1o3ip8js3mlb" path="res://scripts/componentes/detector_objetivos.gd" id="c10"]
-[ext_resource type="Resource" uid="uid://byd67wf8k0sx6" path="res://definiciones/lobo.tres" id="ficha"]
+[ext_resource type="Script" path="res://scripts/valle3d/enemigo_valle.gd" id="1_enemigo"]
+[ext_resource type="Resource" uid="uid://byd67wf8k0sx6" path="res://definiciones/lobo.tres" id="2_ficha"]
 
-[sub_resource type="Gradient" id="Gradient_sombra"]
-offsets = PackedFloat32Array(0, 0.55, 1)
-colors = PackedColorArray(0, 0, 0, 0.65, 0, 0, 0, 0.45, 0, 0, 0, 0)
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lobo"]
+radius = 0.44
+height = 1.15
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_sombra"]
-gradient = SubResource("Gradient_sombra")
-width = 48
-height = 24
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0)
+[node name="Lobo" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 1
+floor_snap_length = 0.6
+floor_max_angle = 0.802851
+script = ExtResource("1_enemigo")
+definicion = ExtResource("2_ficha")
+radio_hurtbox = 0.55
 
-[sub_resource type="CircleShape2D" id="pies"]
-radius = 5.0
-
-[node name="Lobo" type="CharacterBody2D" unique_id=446224136]
-motion_mode = 1
-script = ExtResource("1")
-definicion = ExtResource("ficha")
-
-[node name="Visual" type="Node2D" parent="." unique_id=1139485760]
-
-[node name="SombraPies" type="Sprite2D" parent="Visual" unique_id=67171376]
-scale = Vector2(0.7, 0.45)
-texture = SubResource("GradientTexture2D_sombra")
-
-[node name="Sombras" type="Node2D" parent="Visual" unique_id=508464325]
-script = ExtResource("2")
-
-[node name="Sprite" type="AnimatedSprite2D" parent="Visual" unique_id=1102317862]
-scale = Vector2(0.42, 0.42)
-
-[node name="Pies" type="CollisionShape2D" parent="." unique_id=535508188]
-shape = SubResource("pies")
-
-[node name="Animacion" type="Node" parent="." unique_id=1353271450]
-script = ExtResource("c0")
-
-[node name="Movimiento" type="Node" parent="." unique_id=416520139]
-script = ExtResource("c1")
-
-[node name="Estados" type="Node" parent="." unique_id=1630551178]
-script = ExtResource("c2")
-
-[node name="Combate" type="Node" parent="." unique_id=416727991]
-script = ExtResource("c3")
-
-[node name="Defensa" type="Node" parent="." unique_id=365907382]
-script = ExtResource("c4")
-
-[node name="Objetivo" type="Node" parent="." unique_id=127955594]
-script = ExtResource("c5")
-
-[node name="Estadisticas" type="Node" parent="." unique_id=1689700937]
-script = ExtResource("c6")
-
-[node name="Magia" type="Node" parent="." unique_id=1643517507]
-script = ExtResource("c7")
-
-[node name="Hitbox" type="Node2D" parent="." unique_id=373735084]
-script = ExtResource("c8")
-
-[node name="Hurtbox" type="Node2D" parent="." unique_id=1082934825]
-script = ExtResource("c9")
-
-[node name="DetectorObjetivos" type="Node2D" parent="." unique_id=270089996]
-script = ExtResource("c10")
+[node name="Forma" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, 0)
+shape = SubResource("CapsuleShape3D_lobo")

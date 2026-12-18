@@ -105,7 +105,7 @@ func _crear_caja(mundo: Node2D, pos: Vector2, tam: Vector2) -> void:
 
 
 func _crear_enemigo(mundo: Node2D, pos: Vector2) -> Node2D:
-	var e: Node2D = load("res://scenes/warrok.tscn").instantiate()
+	var e: Node2D = EscenaPrueba.warrok_2d()
 	e.global_position = pos
 	mundo.add_child(e)
 	e.set("atacar", false)

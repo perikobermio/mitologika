@@ -78,7 +78,6 @@ no asumas que el código está mal.
 - `definiciones/warrok.tres` — única ficha de enemigo/sparring (tres golpes,
   guardia, esquiva y coordinación de grupo). `scenes/warrok.tscn` es el maniquí
   estático y `scenes/warrok_enemigo.tscn` la variante móvil.
-- `scenes/personaje.tscn` — componentes base reutilizables.
 - `tests/` — pruebas headless. Las de enemigo/combate que no puedes romper:
   `sparring_estatico`, `sparring`, `combate`, `combos`, `dano_combo`,
   `fijado`, `distancias_perspectiva`, `estelas_brute`, `interrupciones`.
@@ -143,7 +142,7 @@ Reglas de arquitectura:
    casa.
 9. **Parametrización.** Un arquetipo nuevo se crea con un `.tres`; si hay que
    tocar código para un enemigo concreto, la abstracción está mal.
-10. **Compatibilidad.** El sparring de la plaza (`estatico`, `atacar`,
+10. **Compatibilidad.** El sparring (`estatico`, `atacar`,
     `intervalo_estatico`) y los tests existentes no se rompen.
 11. **Rendimiento.** Tick escalonado, LOD de IA, caché de objetivos y cero
     `get_nodes_in_group()` por frame.
@@ -239,9 +238,9 @@ y no dependas del orden de `get_nodes_in_group`.
   `definiciones/artzai.tres`, cámara, magia del héroe) salvo que sea
   imprescindible por un cambio compartido; en ese caso avísalo y pasa sus tests.
 - **No** cambies el HUD ni el balance desde la IA; el HUD solo escucha y dibuja.
-- **No** edites a mano las escenas generadas (`plaza`, `nardiz`,
-  `santa_eufemia`). Si necesitas navegación o puntos de spawn, coordina con el
-  pipeline de `tools/<escena>/` o con el agente `escenas`.
+- **No** edites a mano las escenas jugables (`scenes/valle_p1.tscn`,
+  `scenes/valle_p1.tscn`) salvo lo imprescindible para integrar la IA. Si
+  necesitas navegación o puntos de spawn, coordina con el agente `escenas`.
 - **No** borres la IA actual hasta que la nueva cubra lo que ya funciona.
 - **No** inventes resultados de tests: ejecútalos.
 

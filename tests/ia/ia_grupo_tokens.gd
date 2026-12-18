@@ -22,7 +22,7 @@ func _initialize() -> void:
 	mundo.add_child(objetivo)
 
 	for i in 3:
-		var e: Node = load("res://scenes/warrok.tscn").instantiate()
+		var e: Node = EscenaPrueba.warrok_2d()
 		e.global_position = objetivo.global_position + [
 			Vector2(-90, 0), Vector2(90, 0), Vector2(0, 90)][i]
 		mundo.add_child(e)
@@ -89,7 +89,7 @@ func _initialize() -> void:
 
 	# ------------------------------------------------ Uno solo ----
 	d.max_atacantes = 1
-	var solo: Node = load("res://scenes/warrok.tscn").instantiate()
+	var solo: Node = EscenaPrueba.warrok_2d()
 	solo.global_position = Vector2(3000, 3000)
 	mundo.add_child(solo)
 	await process_frame

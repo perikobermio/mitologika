@@ -1,24 +1,25 @@
 extends SceneTree
 ## Fase 1.5 (cámara isométrica estable): comprueba que
-##  - la plaza (escenario de una pantalla) monta una Camara quieta y centrada
-##    aunque el héroe se mueva;
+##  - una escena de una pantalla monta una Camara quieta y centrada aunque el
+##    héroe se mueva;
 ##  - el temblor va en píxeles enteros y vuelve exactamente a su sitio;
 ##  - en un escenario más grande sigue al objetivo sin salirse de los límites.
 
 func _initialize() -> void:
-	change_scene_to_file("res://scenes/plaza.tscn")
+	var escena_prueba := EscenaPrueba.escena_abierta()
+	root.add_child(escena_prueba)
 	for i in 10:
 		await process_frame
-	var heroe: Node2D = current_scene.get_node("Mundo/Artzai")
+	var heroe: Node2D = escena_prueba.get_node("Mundo/Artzai")
 	var cam := root.get_viewport().get_camera_2d()
-	print("plaza: es Camara=", cam is Camara, " pos=", cam.position, " (esperado true, (672, 378))")
+	print("escena: es Camara=", cam is Camara, " pos=", cam.position, " (esperado true, (672, 378))")
 
 	var inicio := cam.position
 	heroe.global_position = Vector2(300, 300)
 	await create_timer(0.3).timeout
 	heroe.global_position = Vector2(1100, 650)
 	await create_timer(0.3).timeout
-	print("plaza: quieta=", cam.position == inicio, " (esperado true)")
+	print("escena: quieta=", cam.position == inicio, " (esperado true)")
 
 	# Temblor: desvíos enteros y vuelta exacta.
 	Camara.sacudir_en(heroe, 9.0, 0.32)

@@ -21,7 +21,7 @@ func _initialize() -> void:
 	heroe = load("res://scenes/artzai.tscn").instantiate()
 	heroe.global_position = Vector2(380, 420)
 	mundo.add_child(heroe)
-	enemigo = load("res://scenes/warrok.tscn").instantiate()
+	enemigo = EscenaPrueba.warrok_2d()
 	enemigo.global_position = Vector2(380, 520)
 	mundo.add_child(enemigo)
 	for i in 6:

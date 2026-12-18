@@ -2,7 +2,7 @@ extends SceneTree
 ## Prueba de combate: héroe 3D contra el enemigo 3D grande.
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 3:
 		await process_frame
@@ -13,7 +13,7 @@ func _initialize() -> void:
 	# Esta prueba comprueba la muerte definitiva, no el modo sparring.
 	heroe.set("sparring", false)
 	enemigo.set("sparring", false)
-	# Prueba la IA que persigue y ataca, no el muñeco estático de la plaza.
+	# Prueba la IA que persigue y ataca, no el muñeco estático de la escena.
 	enemigo.set("estatico", false)
 	heroe.global_position = Vector2(820, 520)
 	enemigo.global_position = Vector2(870, 540)

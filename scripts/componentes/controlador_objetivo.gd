@@ -61,7 +61,7 @@ func anterior() -> void:
 	fijar(lista[indice])
 
 
-## ¿Hay más de un objetivo seleccionable? Lo usa el cambio con stick derecho.
+## ¿Hay más de un objetivo seleccionable? Lo usa el cambio de objetivo (R/R3).
 func hay_varios() -> bool:
 	return _candidatos().size() > 1
 

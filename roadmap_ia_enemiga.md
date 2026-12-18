@@ -14,7 +14,7 @@ enemigo tenga su propia IA parametrizable** sin duplicar código.
 
 La IA actual del enemigo es un cerebro mínimo de ~180 líneas: si el héroe está
 cerca, persigue; si está a distancia de ataque y el cooldown lo permite, golpea;
-si no, deambula. Funciona para el sparring de la plaza, pero no permite crear
+si no, deambula. Funciona para el sparring, pero no permite crear
 tipos de enemigo con personalidad propia, no coordina grupos, no percibe con
 conos de visión, no usa navegación, no tiene fases de jefe y no se puede
 balancear desde el Inspector.
@@ -87,7 +87,6 @@ se salta a la otra.
 | Datos | `scripts/definiciones/definicion_personaje.gd` | Movimiento, cuerpo, stats, combos, magias. |
 | Ataques | `scripts/definiciones/definicion_ataque.gd` | `anticipacion`, `activo`, `recuperacion`, zona, daño, onda. |
 | Zonas | `scripts/definiciones/definicion_zona.gd` | Círculo, cono, rectángulo, en píxeles de pantalla. |
-| Escena | `scenes/personaje.tscn` | Componentes base reutilizables. |
 | Enemigo de datos | `definiciones/warrok.tres` | Única ficha: tres golpes, IA, guardia y esquiva. |
 
 ### 2.2 Lo que la IA actual no hace
@@ -118,7 +117,7 @@ se salta a la otra.
    `sparring`, `estatico`, posiciones). La nueva IA no puede romperlos.
 6. **Sin dependencias nuevas obligatorias**. Si se usa LimboAI/Beehave, debe
    ser opcional y no bloquear el arranque headless.
-7. **Sparring de la plaza** debe seguir funcionando: `estatico = true` (sin
+7. **Sparring** debe seguir funcionando: `estatico = true` (sin
    desplazamiento), IA pura con percepción, giro y ataque, y revivir al morir.
    `atacar = false` lo deja como maniquí que percibe pero no golpea.
 
@@ -862,7 +861,7 @@ y `correr_patrulla` en `false`), así que solo usa locomoción `walk`. Lo cubren
    `probabilidad_parar` funcionando igual.
 5. Añadir `DepuracionIA` básico (F3: modo, objetivo, distancia, acción).
 6. Crear `tests/ia/ia_compatibilidad.gd` que compare el comportamiento actual con
-   el del cerebro nuevo en la plaza.
+   el del cerebro nuevo en la arena.
 
 **Archivos:** `scripts/ia/*`, `scripts/personaje.gd`,
 `scripts/enemigo.gd`, `scripts/definiciones/definicion_personaje.gd`,
@@ -870,7 +869,7 @@ y `correr_patrulla` en `false`), así que solo usa locomoción `walk`. Lo cubren
 
 **Aceptación**
 
-- `plaza.tscn` se comporta igual: el sparring no se mueve y, con `atacar`,
+- La escena de sparring se comporta igual: el sparring no se mueve y, con `atacar`,
   golpea cada 3 s.
 - Los tests `warrok_ia_compartida`, `combate`, `combos`, `dano_combo`,
   `estelas_brute`, `distancias_perspectiva` pasan.
@@ -961,9 +960,9 @@ sin IA. `tests/warrok_ia_compartida.gd` cubre la IA compartida actual y
   y el desfase con semilla 0 usa `get_instance_id()`.
 - `terminar_busqueda()` limpia `tiene_rastro`, presupuesto y estímulo al volver
   a `PATRULLA`.
-- `tools/plaza/gen_tscn.py` emite el contrato del sparring (`sparring`,
-  `estatico`, `atacar = true`, stats, distancias, pausas y escala), para que
-  regenerar la plaza no rompa al sparring con IA ni el revivir.
+- Las escenas emiten el contrato del sparring (`sparring`, `estatico`,
+  `atacar = true`, stats, distancias, pausas y escala), para que cualquier
+  escena nueva no rompa al sparring con IA ni el revivir.
 
 **Tareas**
 
@@ -1058,8 +1057,7 @@ Siguiente: 8.3.
 
 1. `NavegacionEnemigo`:
    - `NavigationAgent2D` si hay `NavigationRegion2D`; si no, steering directo.
-   - `NavigationRegion2D` en `plaza`, `nardiz` y `santa_eufemia` (o una capa
-     de navegación generada en el pipeline de escenas).
+   - `NavigationRegion2D` en la escena o una capa de navegación generada en runtime.
    - La capa usa la máscara `navegacion.png` del pipeline: cada píxel vale la
      distancia al bloqueo y el navmesh exige la holgura del **cuerpo real**
      (`radio_pies × escala_heroe`) más un margen (6 px o 0,75 celdas). Así
@@ -1090,9 +1088,8 @@ Siguiente: 8.3.
    - Al volver, se cura y resetea cooldowns.
 4. Tests: `ia_navegacion.gd`, `ia_atasco.gd`, `ia_desatasco.gd`,
    `ia_leash.gd`, `ia_patrulla.gd`, `ia_spacing.gd` e `ia_persecucion.gd`
-   (persecución real en la plaza con el cuerpo grande de Warrok, farola
-   intermedia y comprobación de que el centro del cuerpo no entra en la máscara
-   bloqueada).
+   (persecución real de Warrok en una escena abierta con un pilar intermedio y
+   comprobación de que no lo atraviesa).
 
 **Reglas**
 
@@ -1171,7 +1168,7 @@ telegrafía, cooldown y compromiso.
 >   - zarpazo (`attack`, «Zombie Attack»): 45°;
 >   - puñetazo (`attack2`): 45°;
 >   - patada (`attack3`): 30°.
-> - **Resultado con entrada real**, en un punto despejado de la plaza:
+> - **Resultado con entrada real**, en un punto despejado de la escena:
 >   - Los tres golpes alcanzan a un héroe quieto delante.
 >   - Con el héroe debajo de Warrok, apartarse corriendo al empezar la carga
 >     esquiva sin seguimiento y recibe el golpe con él. Para evitarlo hace falta
@@ -1619,7 +1616,7 @@ telegrafía, cooldown y compromiso.
 
 **Aceptación**
 
-- 50 enemigos en la plaza mantienen 60 FPS en el hardware objetivo.
+- 50 enemigos en la arena mantienen 60 FPS en el hardware objetivo.
 - No hay picos > 4 ms por frame.
 - Los enemigos lejanos no consumen raycasts.
 
@@ -1637,7 +1634,7 @@ telegrafía, cooldown y compromiso.
 2. Documentar cada `DefinicionIA` y sus campos.
 3. Pasar la suite completa de tests.
 4. Revisar rendimiento y telemetría.
-5. Añadir el enemigo de prueba al gym y a la plaza.
+5. Añadir el enemigo de prueba al gym y a la escena de pruebas.
 6. Escribir un informe breve en `informes/` con métricas y decisiones.
 
 **Aceptación**
@@ -1804,7 +1801,7 @@ el enemigo recuerda su última posición y estado; no se teletransporta.
 | El enemigo se atasca en paredes. | Se rompe el combate. | Navegación, stuck timeout, leash, tests con obstáculos. |
 | Dogpiling en grupos. | Combate ilegible. | Director, tokens, anillos, roles. |
 | La IA lee inputs. | Se siente tramposa. | Solo estímulos del mundo, probabilidad y cooldown. |
-| El sparring se rompe. | Tests y plaza. | Compatibilidad y tests desde 8.0. |
+| El sparring se rompe. | Tests y escena. | Compatibilidad y tests desde 8.0. |
 | Los datos se desincronizan. | Ataques inexistentes. | Validación en Inspector y tests de presets. |
 | El rendimiento cae. | Tirones. | Tick escalonado, LOD, caché, estrés. |
 | El jefe es injusto. | Mala experiencia. | Fases teach/test/twist, contra para cada ataque, transiciones. |
@@ -1912,7 +1909,7 @@ Implementa la Fase IA <N> del roadmap_ia_enemiga.md. Antes de tocar código:
 3. Propón archivos nuevos y cambios, y espera aprobación.
 
 Reglas:
-- No rompas los tests existentes ni el sparring de la plaza.
+- No rompas los tests existentes ni el sparring.
 - La IA solo decide; MaquinaEstados ejecuta y compromete.
 - Datos en Resources; nada de números mágicos por arquetipo.
 - Sin dependencias nuevas obligatorias.

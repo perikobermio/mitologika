@@ -6,7 +6,7 @@ aplicar cambios sin permiso explícito.
 
 ## Objetivo
 
-Mantener 60 FPS estables en la plaza y en combate, reducir tiempos de carga y
+Mantener 60 FPS estables en la arena y en combate, reducir tiempos de carga y
 memoria, y dejar margen para GPU débiles, sin cambiar jugabilidad ni aspecto.
 
 ## Presupuestos
@@ -16,10 +16,10 @@ medirlo con `tools/perfil/medir_escena.gd`.
 
 | Presupuesto | Objetivo |
 |---|---|
-| Frame en la plaza a 1344×756 | 60 FPS estables (16,6 ms) |
+| Frame en la arena a 1344×756 | 60 FPS estables (16,6 ms) |
 | Frame p95 en combate | < 16,6 ms |
 | CPU de física | < 2 ms |
-| Draw calls en la plaza | < 300 |
+| Draw calls en la arena | < 300 |
 | Carga de escena | < 0,8 s |
 | VRAM | < 512 MB |
 | RAM del proceso | < 1,5 GB |
@@ -35,7 +35,7 @@ medirlo con `tools/perfil/medir_escena.gd`.
 
 | Configuración | Frame | FPS | Draw | Prims | VRAM |
 |---|---:|---:|---:|---:|---:|
-| Plaza completa | 5,54 ms | 177 | 530 | 56.536 | 186 MB |
+| Escena 2D antigua (histórica) | 5,54 ms | 177 | 530 | 56.536 | 186 MB |
 | Sin cuerpos 3D | 4,48 ms | 217 | 500 | 8.262 | 100 MB |
 | Sin oclusión | 4,28 ms | 226 | 530 | 56.536 | 186 MB |
 | Cuerpos res. 2,0 | 5,36 ms | 184 | 530 | 42.998 | 141 MB |

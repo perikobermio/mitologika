@@ -93,7 +93,7 @@ func _initialize() -> void:
 	heroe.global_position = Vector2(600, 400)
 	heroe.set_physics_process(false)
 	mundo.add_child(heroe)
-	var enemigo: Node = load("res://scenes/warrok.tscn").instantiate()
+	var enemigo: Node = EscenaPrueba.warrok_2d()
 	enemigo.global_position = Vector2(600, 520)
 	mundo.add_child(enemigo)
 	for i in 6:

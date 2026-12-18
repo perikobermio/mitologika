@@ -6,7 +6,7 @@ extends SceneTree
 ##  - el rayo de visión no se corta con cuerpos de personajes, solo con muros.
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
@@ -56,7 +56,7 @@ func _initialize() -> void:
 
 	# Visión: el cuerpo de otro personaje no tapa; el muro sí.
 	var detector: DetectorObjetivos = heroe.get("detector_objetivos")
-	# (zona de la plaza sin muros entre x 560 y 720 a la altura y 420)
+	# (zona de la escena sin muros entre x 560 y 720 a la altura y 420)
 	muro.position = Vector2(2000, 420)
 	heroe.global_position = Vector2(560, 420)
 	enemigo.global_position = Vector2(720, 420)

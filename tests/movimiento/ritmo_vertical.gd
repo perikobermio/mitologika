@@ -12,7 +12,7 @@ var cuerpo
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
@@ -21,7 +21,7 @@ func _initialize() -> void:
 	enemigo.set("sparring", false)
 	enemigo.set_physics_process(false)
 	enemigo.global_position = Vector2(3000, 3000)
-	# Los sparrings de la plaza atacan cada pocos segundos: si un golpe cae en
+	# Los sparrings de la escena atacan cada pocos segundos: si un golpe cae en
 	# mitad de una medición, la reacción al daño frena al héroe. Lejos y quietos.
 	for n in get_nodes_in_group("enemigos"):
 		if n != enemigo:

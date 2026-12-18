@@ -7,8 +7,8 @@ extends SceneTree
 ##
 ## Uso (ventana real, para GPU; añade --headless solo para lógica/carga):
 ##   godot --path . --script tools/perfil/medir_escena.gd -- \
-##     --escena=plaza --segundos=20 --calentamiento=2 \
-##     --salida=informes/rendimiento/base-plaza.json
+##     --escena=arena --segundos=20 --calentamiento=2 \
+##     --salida=informes/rendimiento/base-arena.json
 ##
 ## Notas:
 ## - En headless las métricas de render (draw calls, VRAM) no son válidas.
@@ -19,7 +19,7 @@ extends SceneTree
 const VERSION := 1
 
 var _cfg := {
-	"escena": "plaza",
+	"escena": "valle_p1",
 	"segundos": 20.0,
 	"calentamiento": 2.0,
 	"salida": "",

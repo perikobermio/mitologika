@@ -1,7 +1,7 @@
 extends SceneTree
 ## Warrok, ficha única de sparring y enemigo.
 ##
-## Comprueba la cadena completa sin depender de la colocación en la plaza:
+## Comprueba la cadena completa sin depender de la colocación en la escena:
 ## la ficha carga, el GLB trae los clips mapeados, el combo son golpes normales
 ## con su ventana de parry y fases de contacto, la IA bloquea muy poco y usa la
 ## esquiva direccional, y las escenas reutilizables montan el cuerpo y arrancan
@@ -27,12 +27,9 @@ func _initialize() -> void:
 	_comprobar_ficha(def)
 	_comprobar_combo(def)
 
-	var escena := load("res://scenes/warrok.tscn") as PackedScene
-	_check(escena != null, "carga scenes/warrok.tscn")
-	if escena == null:
-		_finalizar()
-		return
-	var enemigo: Node = escena.instantiate()
+	var enemigo: Node = EscenaPrueba.warrok_2d("Warrok")
+	_check(enemigo is CharacterBody2D and enemigo.get("definicion") == def,
+		"el fixture 2D de Warrok usa la ficha warrok")
 	root.add_child(enemigo)
 	for i in 6:
 		await process_frame
@@ -265,11 +262,7 @@ func _comprobar_escena(def: DefinicionPersonaje, enemigo: Node) -> void:
 ## sin `sparring` (no revive). Es la escena que usa el segundo Warrok de una
 ## escena jugable (la colocación la decide el pipeline).
 func _comprobar_escena_enemigo(def: DefinicionPersonaje) -> void:
-	var escena := load("res://scenes/warrok.tscn") as PackedScene
-	_check(escena != null, "carga scenes/warrok.tscn")
-	if escena == null:
-		return
-	var enemigo := escena.instantiate()
+	var enemigo: Node = EscenaPrueba.warrok_2d("WarrokEnemigo")
 	root.add_child(enemigo)
 	for i in 6:
 		await process_frame

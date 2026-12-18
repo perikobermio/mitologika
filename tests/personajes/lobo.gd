@@ -63,17 +63,12 @@ func _initialize() -> void:
 			_check(atk.zona != null and atk.zona.forma == DefinicionZona.Forma.CONO
 				and atk.zona.radio > 0.0, "zona de mordisco en cono")
 
-	var escena := load("res://scenes/lobo.tscn") as PackedScene
-	_check(escena != null, "carga scenes/lobo.tscn")
-	if escena == null:
-		_finalizar()
-		return
-	var lobo: Node = escena.instantiate()
+	var lobo: Node = EscenaPrueba.lobo_2d("Lobo")
 	root.add_child(lobo)
 	for i in 8:
 		await process_frame
-	_check(lobo is CharacterBody2D, "la escena monta un CharacterBody2D con IA")
-	_check(lobo.get("definicion") == def, "la escena usa la ficha del lobo")
+	_check(lobo is CharacterBody2D, "el fixture 2D monta un CharacterBody2D con IA")
+	_check(lobo.get("definicion") == def, "el fixture 2D usa la ficha del lobo")
 	_check(not bool(lobo.get("sparring")) and not bool(lobo.get("estatico")),
 		"nace como enemigo móvil, no como sparring")
 	_check(lobo.is_in_group("enemigos"), "termina en el grupo enemigos")

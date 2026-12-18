@@ -63,7 +63,7 @@ func _initialize() -> void:
 		_check(en_glb.has(str(mapa_def[clave])),
 			"el clip mapeado %s existe en el GLB" % str(mapa_def[clave]))
 
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 5:
 		await process_frame

@@ -26,8 +26,7 @@ class_name Jugador
 ## guardia: reduce el daño por el arco frontal, gasta stamina por golpe y deja
 ## andar despacio; correr con dirección la cancela. Un toque corto del stick
 ## izquierdo o de los cursores solo lanza el paso rápido con enemigo fijado.
-## Tab/L3 fija el objetivo, R/R3 pasa al siguiente y un flick del stick
-## derecho cambia de objetivo hacia esa dirección.
+## Tab/L3 fija el objetivo y R/R3 pasa al siguiente.
 
 ## Botones del mando (nombres de PlayStation): X (cruz) ataque ligero, círculo
 ## ataque pesado, cuadrado rueda, L1/LB bloquea, L3 fija y R3 pasa de objetivo.
@@ -105,21 +104,10 @@ var _ataque_buffer_t := 0.0
 ## Tiempo acumulado desde la última interacción. Al llegar a
 ## `espera_idle_inicial` arranca el idle ambiental.
 var _t_reposo := 0.0
-## El stick derecho ya disparó un cambio y espera a volver al centro.
-var _stick_objetivo_armado := true
-## Enfriamiento entre cambios de objetivo con el stick derecho.
-var _t_stick_objetivo := 0.0
 ## Flanco de subida de `bloquear`: solo una pulsación nueva (no mantenerlo ni
 ## retomar la guardia con el botón todavía pulsado) abre la ventana perfecta.
 var _bloqueo_estaba_pulsado := false
 var _bloqueo_nuevo := false
-
-@export_group("Objetivo")
-## Umbral del stick derecho para cambiar de enemigo fijado. Un flick por encima
-## elige el enemigo visible en esa dirección; si no hay, cicla.
-@export_range(0.2, 1.0, 0.05) var umbral_stick_objetivo := 0.5
-## Tiempo mínimo entre cambios con el stick mientras se mantiene desviado.
-@export var espera_stick_objetivo := 0.18
 
 @export_group("Idle ambiental")
 ## Segundos quieto antes de entrar en el `idle_unarmed` en bucle. Cualquier
@@ -158,7 +146,6 @@ func _physics_process(delta: float) -> void:
 		objetivo.alternar()
 	if not estados.muerto and Input.is_action_just_pressed("fijar_siguiente"):
 		objetivo.siguiente()
-	_cambiar_objetivo_con_stick(delta)
 	objetivo.actualizar()
 	# Desde la guardia se puede atacar o rodar sin soltar L1/LB; al terminar,
 	# si sigue pulsado, `_actualizar_control` vuelve a `block`.
@@ -176,57 +163,6 @@ func _physics_process(delta: float) -> void:
 	if e:
 		e.bloqueando = estados.accion == "block" and not estados.muerto
 	_toque = Vector2.ZERO
-
-
-## Cambia de objetivo con el stick derecho cuando hay otro enemigo visible. Un
-## flick elige el de esa dirección; si no hay, cicla. Mantener el stick desviado
-## repite el cambio cada `espera_stick_objetivo`; volver al centro lo rearma.
-func _cambiar_objetivo_con_stick(delta: float) -> void:
-	if _t_stick_objetivo > 0.0:
-		_t_stick_objetivo = maxf(_t_stick_objetivo - delta, 0.0)
-	if not objetivo.fijado or estados.muerto:
-		_stick_objetivo_armado = true
-		return
-	var stick := _leer_stick_derecho()
-	var desviado := stick.length() >= umbral_stick_objetivo
-	if not _stick_objetivo_armado:
-		if not desviado:
-			_stick_objetivo_armado = true
-			return
-		if _t_stick_objetivo <= 0.0 and objetivo.hay_otro():
-			_t_stick_objetivo = espera_stick_objetivo
-			_aplicar_cambio_stick(stick)
-		return
-	if _t_stick_objetivo > 0.0 or not desviado:
-		return
-	if not objetivo.hay_otro():
-		return
-	_stick_objetivo_armado = false
-	_t_stick_objetivo = espera_stick_objetivo
-	_aplicar_cambio_stick(stick)
-
-
-## Elige el enemigo de la dirección del flick o, si no hay, cicla.
-func _aplicar_cambio_stick(stick: Vector2) -> void:
-	if objetivo.hacia(stick):
-		return
-	if stick.x < -0.01:
-		objetivo.anterior()
-	else:
-		objetivo.siguiente()
-
-
-## Stick derecho del mando con más desvío (0 si todos están centrados).
-func _leer_stick_derecho() -> Vector2:
-	var stick := Vector2.ZERO
-	for d in range(8):
-		var eje := Vector2(
-			Input.get_joy_axis(d, JOY_AXIS_RIGHT_X),
-			Input.get_joy_axis(d, JOY_AXIS_RIGHT_Y)
-		)
-		if eje.length() > stick.length():
-			stick = eje
-	return stick
 
 
 ## Fija un enemigo concreto (API que usan escenas y tests).
@@ -610,7 +546,7 @@ func _al_revivir() -> void:
 		estadisticas.curar_todo(true)
 
 
-## Autoload con PS, magia y stamina (scenes/estado.tscn); null si no está cargado.
+## Autoload con PS, magia y stamina (scripts/estado.gd); null si no está cargado.
 func _estado() -> Node:
 	return get_node_or_null("/root/Estado")
 

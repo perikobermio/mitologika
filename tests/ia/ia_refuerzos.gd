@@ -54,7 +54,7 @@ func _initialize() -> void:
 
 
 func _enemigo(pos: Vector2) -> Node2D:
-	var e: Node2D = load("res://scenes/warrok.tscn").instantiate()
+	var e: Node2D = EscenaPrueba.warrok_2d()
 	e.global_position = pos
 	mundo.add_child(e)
 	return e

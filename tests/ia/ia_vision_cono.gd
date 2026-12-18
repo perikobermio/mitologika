@@ -13,7 +13,7 @@ var muro: StaticBody2D
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 5:
 		await process_frame
@@ -26,7 +26,7 @@ func _initialize() -> void:
 	cerebro.configurar(enemigo)
 	percepcion = cerebro.percepcion
 
-	# Zona despejada lejos de los muros de la plaza.
+	# Zona despejada de la escena de prueba.
 	enemigo.global_position = Vector2(3000, 3000)
 	enemigo.movimiento.encarar(0.0)   # mira al norte
 	await physics_frame

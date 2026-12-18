@@ -8,7 +8,6 @@ extends SceneTree
 
 const FICHA_IA_WARROK := "res://definiciones/ia/enemy/strong_slow_lv2.tres"
 const FICHA_WARROK := "res://definiciones/warrok.tres"
-const ESCENA := "res://scenes/warrok.tscn"
 
 var fallos := 0
 var ajustes_warrok: AjustesEnemigo
@@ -44,12 +43,12 @@ func _probar_ficha() -> void:
 			"la ficha de Warrok fija distancias y cooldown")
 
 
-## Instancia `scenes/warrok.tscn` con la ficha indicada. `escala`/`radio`/
+## Instancia un enemigo 2D de pruebas con la ficha indicada. `escala`/`radio`/
 ## `distancia` a 0 no tocan el campo (mandan los ajustes); con valor, la
 ## instancia lo sobrescribe por código (`sobrescribir`).
 func _instancia(ficha: DefinicionPersonaje, escala: float,
 		radio: float, distancia := 0.0) -> Enemigo:
-	var e := load(ESCENA).instantiate() as Enemigo
+	var e := EscenaPrueba.warrok_2d() as Enemigo
 	e.definicion = ficha
 	e.sparring = true
 	e.estatico = true
@@ -135,7 +134,7 @@ func _probar_parry_defecto() -> void:
 	e.queue_free()
 	await process_frame
 	var ficha2 := _ficha_con_ajustes(0.3, 0.1, true)
-	var override := load(ESCENA).instantiate() as Enemigo
+	var override := EscenaPrueba.warrok_2d() as Enemigo
 	override.definicion = ficha2
 	override.sparring = true
 	override.sobrescribir(&"parry_inicio", 0.4)

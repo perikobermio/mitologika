@@ -11,12 +11,12 @@ config_version=5
 [application]
 
 config/name="Mitologika"
-run/main_scene="res://scenes/arena.tscn"
+run/main_scene="res://scenes/valle_p1.tscn"
 config/features=PackedStringArray("4.7")
 
 [autoload]
 
-Estado="*res://scenes/estado.tscn"
+Estado="*res://scripts/estado.gd"
 PanelVivo="*res://scripts/panel/panel_vivo.gd"
 CamaraLenta="*res://scripts/efectos/camara_lenta.gd"
 ModoDebug="*res://scripts/modo_debug.gd"

@@ -32,7 +32,7 @@ func _initialize() -> void:
 		RUTA_ATAQUE_ARTZAI: ruta_ataque_l,
 	})
 
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 5:
 		await physics_frame

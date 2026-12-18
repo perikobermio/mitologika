@@ -9,11 +9,25 @@ var fallos := 0
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/arena.tscn").instantiate()
+	var escena: Node = EscenaPrueba.arena_con_warrok()
 	root.add_child(escena)
 	for i in 5:
 		await physics_frame
-	var mundo: Node = escena.get_node("Mundo")
+	var mundo: Node2D = escena.get_node("Mundo")
+	# Enemigos ocultos y visibles equivalentes a la antigua arena, construidos
+	# en la escena sintética (sin depender de scenes/arena.tscn).
+	var oculto_lobo: Node2D = EscenaPrueba.lobo_2d()
+	oculto_lobo.name = "Lobo"
+	oculto_lobo.visible = false
+	oculto_lobo.global_position = Vector2(359, 401)
+	mundo.add_child(oculto_lobo)
+	for i in [0, 1]:
+		var l: Node2D = EscenaPrueba.lobo_2d()
+		l.name = "Lobo%d" % (i + 2)
+		l.global_position = Vector2(1000 + i * 90, 500)
+		mundo.add_child(l)
+	for i in 4:
+		await physics_frame
 
 	# --- Enemigos ocultos en la escena: inertes de verdad. Se detectan por su
 	# estado real para que el test no dependa de cuáles oculta la escena.
@@ -85,7 +99,7 @@ func _initialize() -> void:
 
 	# --- Ocultar un enemigo visible en caliente también lo vuelve inerte.
 	heroe.set_physics_process(true)
-	var nuevo: Node = load("res://scenes/warrok.tscn").instantiate()
+	var nuevo: Node = EscenaPrueba.warrok_2d()
 	nuevo.global_position = Vector2(400, 520)
 	mundo.add_child(nuevo)
 	for i in 4:

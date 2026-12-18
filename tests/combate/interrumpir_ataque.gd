@@ -3,7 +3,7 @@ extends SceneTree
 ## rival: ni el enemigo ni el héroe pueden cobrarse un golpe lanzado antes.
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/plaza.tscn").instantiate()
+	var escena: Node = EscenaPrueba.escena_abierta()
 	root.add_child(escena)
 	for i in 5:
 		await process_frame

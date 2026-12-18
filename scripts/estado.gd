@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Estado del artzai (autoload "Estado", escena scenes/estado.tscn): PS, magia,
+## Estado del artzai (autoload "Estado", script scripts/estado.gd): PS, magia,
 ## stamina y nivel. La magia se gasta al lanzar rayos; la stamina, al arrancar
 ## cada golpe del combo. Ambas se rellenan solas poco a poco si no se usan.
 ##
@@ -10,8 +10,8 @@ extends CanvasLayer
 ## Los paneles (pausa) viven en otra `CanvasLayer` (`Paneles`, layer 20) con
 ## `PROCESS_MODE_ALWAYS`, para seguir leyendo Start/Esc con el árbol detenido.
 ##
-## Todo se ajusta en el inspector de scenes/estado.tscn. Los máximos crecen con
-## el nivel: valor = base * crecimiento ^ (nivel - 1). Las barras se alargan
+## Todo se ajusta con las variables exportadas de este script. Los máximos
+## crecen con el nivel: valor = base * crecimiento ^ (nivel - 1). Las barras se alargan
 ## con el máximo, para que se note que el artzai es más fuerte.
 
 const HUDJuegoScript := preload("res://scripts/hud/hud.gd")
@@ -82,7 +82,7 @@ signal recurso_insuficiente(tipo: String)
 @export var px_por_punto := 1.6
 @export var largo_max_barra := 420.0
 ## Estilos completos opcionales (EstiloBarra). Si se asignan, mandan sobre los
-## colores y el largo de arriba. Se editan en el Inspector de estado.tscn.
+## colores y el largo de arriba. Se asignan en el Inspector del autoload Estado.
 ## Para el bloque del jugador: `mostrar_fondo = false`,
 ## `usar_adornos_finos = true` y `numeros_fuera = true` (PS 16 px con números;
 ## magia y stamina 8 px sin números, pegadas debajo con `hilo_superior` apagado

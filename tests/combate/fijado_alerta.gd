@@ -21,7 +21,7 @@ func _initialize() -> void:
 	heroe = load("res://scenes/artzai.tscn").instantiate()
 	mundo.add_child(heroe)
 	heroe.set_physics_process(false)
-	ia = load("res://scenes/warrok.tscn").instantiate()
+	ia = EscenaPrueba.warrok_2d()
 	ia.global_position = Vector2(800, 420)
 	mundo.add_child(ia)
 	ia.set_physics_process(false)

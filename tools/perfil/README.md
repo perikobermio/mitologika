@@ -13,22 +13,22 @@ Ventana real (métricas de GPU válidas):
 
 ```sh
 godot --path . --script tools/perfil/medir_escena.gd -- \
-  --escena=plaza --segundos=20 --calentamiento=2 \
-  --salida=informes/rendimiento/base-plaza.json
+  --escena=valle_p1 --segundos=20 --calentamiento=2 \
+  --salida=informes/rendimiento/base-valle.json
 ```
 
 Solo lógica/carga (GPU no válida):
 
 ```sh
 godot --headless --path . --script tools/perfil/medir_escena.gd -- \
-  --escena=plaza --segundos=5 --salida=informes/rendimiento/headless-plaza.json
+  --escena=valle_p1 --segundos=5 --salida=informes/rendimiento/headless-valle.json
 ```
 
 Parámetros:
 
 | Parámetro | Defecto | Descripción |
 |---|---|---|
-| `--escena` | `plaza` | Nombre en `scenes/` o ruta `res://` |
+| `--escena` | `valle_p1` | Nombre en `scenes/` o ruta `res://` |
 | `--segundos` | `20` | Ventana de medición |
 | `--calentamiento` | `2` | Segundos antes de medir |
 | `--salida` | `informes/rendimiento/base-<fecha>.json` | Ruta del JSON |

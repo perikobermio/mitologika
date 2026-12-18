@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// Apaga los colores del artzai para que case con la plaza nocturna.
+// Apaga los colores del artzai para que case con una escena nocturna.
 
 uniform float desaturar : hint_range(0.0, 1.0) = 0.45;
 uniform vec3 tinte : source_color = vec3(0.78, 0.76, 0.80);

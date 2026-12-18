@@ -27,7 +27,7 @@ pdftotext -layout roadmap_hud_soulslike_isometrico.pdf -
 
 # Estado actual (verifícalo antes de tocar nada)
 
-- `scripts/estado.gd` (autoload `Estado`, `scenes/estado.tscn`): mezcla estado
+- `scripts/estado.gd` (autoload `Estado`): mezcla estado
   del héroe y HUD. Monta el HUD por código dentro de un `CanvasLayer`: marco con
   avatar y tres barras (`PS`, `MAGIA`, `STAMINA`) con relleno, estela de daño
   retardado, brillo y parpadeo de aviso. Escala con el nivel.
@@ -155,7 +155,7 @@ di qué vas a hacer, qué archivos tocarás y cómo se prueba.
 - Preserva `Estado` y sus señales; el héroe y los componentes dependen de ella.
 - Si falta una señal, añádela de forma mínima en el componente y verifica que
   no rompe sus tests.
-- No edites escenas generadas (`plaza`, `nardiz`, `santa_eufemia`).
+- No edites las escenas jugables (`scenes/valle_p1.tscn`, `scenes/valle_p1.tscn`) salvo lo imprescindible para integrar el HUD.
 - No borres el HUD actual hasta que el nuevo cubra lo que ya funciona.
 - Responde en español: qué fase toca, qué cambiaste, cómo se prueba y qué
   queda pendiente.

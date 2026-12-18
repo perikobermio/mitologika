@@ -73,10 +73,6 @@ extends Resource
 @export_range(0.0, 0.6, 0.01) var buffer_ventana := 0.18
 
 @export_group("Jugador")
-## Umbral del stick derecho para cambiar de objetivo fijado.
-@export_range(0.2, 1.0, 0.05) var umbral_stick_objetivo := 0.5
-## Tiempo mínimo entre cambios de objetivo con el stick mantenido.
-@export var espera_stick_objetivo := 0.18
 ## Segundos quieto antes de entrar en `idle_unarmed` en bucle.
 @export_range(0.0, 30.0, 0.1) var espera_idle_inicial := 5.0
 

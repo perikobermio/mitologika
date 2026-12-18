@@ -109,7 +109,7 @@ Orden del barrido:
    - `scripts/definiciones/definicion_cuerpo.gd`: `estela`,
      `usar_fases_ataque`, `px_por_metro`, `resolucion`, `encuadre`.
 5. **Escenas y orden de dibujado**
-   - `scenes/plaza.tscn` y las escenas generadas solo como lectura.
+   - `scenes/valle_p1.tscn` y el resto de escenas solo como lectura.
    - `scripts/escena.gd`: grupo `ocluye`, ventana de oclusión y Y-sort.
    - `scripts/camara.gd`: temblor y límites.
    - `scripts/capas.gd`: `Capas.MUNDO`.
@@ -521,7 +521,7 @@ No declares un efecto «terminado» solo porque compila o porque los tests pasan
 - Hardcodear la estatura, la escala o la posición del cuerpo.
 - Usar `get_nodes_in_group()` o `find_children()` cada frame.
 - Añadir un postproceso de pantalla completa sin medir y sin aprobación.
-- Editar a mano `scenes/plaza.tscn`, `nardiz` o `santa_eufemia`.
+- Editar a mano `scenes/valle_p1.tscn` o el resto de escenas jugables.
 - Tocar `project.godot`, inputs, autoloads o renderer sin necesidad.
 - Cambiar nombres de campos que los tests leen sin migrarlos.
 - Declarar un efecto terminado sin revisión visual.

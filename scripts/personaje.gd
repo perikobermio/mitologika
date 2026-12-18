@@ -306,7 +306,7 @@ var factor_profundidad: float:
 
 
 ## Escala uniforme del nodo en la escena (`Node2D.scale`, el Scale del Inspector
-## de la instancia en `arena.tscn`, `plaza.tscn`, etc.). Las zonas de golpe y
+## de la instancia en `arena.tscn`, etc.). Las zonas de golpe y
 ## hurt la multiplican junto con sus factores de perspectiva para crecer
 ## proporcionalmente con el personaje sin añadir parámetros nuevos. Usa la media
 ## de los ejes (el personaje se escala de forma uniforme); 1 para nodos que no
