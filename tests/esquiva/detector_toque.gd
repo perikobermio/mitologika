@@ -55,8 +55,8 @@ func _initialize() -> void:
 	_pasar(d, Vector2.DOWN, 4)
 	_check(_pasar(d, Vector2.ZERO, 1).is_equal_approx(Vector2.DOWN), "pulsación corta de cursor → toque")
 
-	# Ajustes estrictos por defecto de `DefinicionEsquiva` (0,85 / 0,10 s):
-	# un gesto suave o demasiado lento no debe disparar la esquiva.
+	# Configuración estricta explícita (0,85 / 0,10 s): un gesto suave o
+	# demasiado lento no debe disparar la esquiva.
 	var estricto := DetectorToque.new()
 	estricto.configurar(0.25, 0.85, 0.10)
 	_pasar(estricto, Vector2.ZERO, 2)

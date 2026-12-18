@@ -19,32 +19,38 @@ cooldown_ataque = 1.4
 script = ExtResource("6_perfil")
 rango_max = 100.0
 angulo_max = 55.0
-cooldown = 1.4
-cooldown_aleatorio = 0.35
+cooldown = 0.8
+cooldown_aleatorio = 0.0
+max_consecutivos = -1
 
 [sub_resource type="Resource" id="Resource_combate"]
 script = ExtResource("4_comb")
-distancia_preferida = 78.0
-banda_muerta = 16.0
-distancia_retroceso = 42.0
-retroceder_si_cerca = false
-strafe_cambio = 1.8
+distancia_preferida = 100.0
+banda_muerta = 3.0
+distancia_retroceso = 94.0
+acecho_rapidez = 0.25
+strafe_cambio = 0.45
 strafe_velocidad = 0.45
+strafe_rapidez = 0.25
+strafe_duracion = 0.45
+strafe_pausa = 0.95
+retroceso_duracion = 0.35
+retroceso_pausa = 1.0
+retroceso_rapidez = 0.25
+separacion_aliados = 70.0
+separacion_peso = 1.0
 ataques_pesos = Array[float]([1.0])
-cooldown_min = 1.1
-cooldown_max = 1.8
-ataque_retardo_max = 0.12
+cooldown_min = 1.4
+cooldown_max = 1.4
 perfiles = Array[ExtResource("6_perfil")]([SubResource("Resource_perfil_mordisco")])
 cooldown_global = 0.3
 stamina_minima_ataque = 0.0
 seguimiento_ataque = 0.45
 giro_ataque = 220.0
 giro_ataque_max = 50.0
-radio_anillo = 110.0
-tiempo_token = 2.5
-reaccion_contraatacar = 0.25
-reaccion_retroceder = 0.1
-reaccion_retroceso_duracion = 0.5
+radio_anillo = 90.0
+tiempo_token = 2.4
+flanquear_por_detras = true
 huidas_max = 0
 
 [sub_resource type="Resource" id="Resource_movimiento"]
@@ -62,8 +68,8 @@ oido_radio_ataque = 340.0
 
 [resource]
 script = ExtResource("1_ia")
-id = "lobo"
-nombre = "Lobo Negro"
+id = "enemy/weak_fast_1"
+nombre = "Weak Fast 1"
 percepcion = SubResource("Resource_percepcion")
 semilla = 37
 depuracion_color = Color(0.55, 0.65, 0.95, 1)

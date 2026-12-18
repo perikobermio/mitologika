@@ -157,6 +157,7 @@ func _initialize() -> void:
 	var inst_h: Node = cargada_h.get_node("Artzai")
 	_check(is_equal_approx(float(inst_h.get("walk_speed")), 150.0),
 		"héroe instancia: walk_speed explícito manda (%.0f)" % inst_h.get("walk_speed"))
+	await _probar_parametros_generales(def, def_h)
 	_check(is_equal_approx(float(inst_h.get("multiplicador_velocidad_ataque")),
 			hm.multiplicador_velocidad_ataque),
 		"héroe instancia: lo no tocado sigue saliendo de la definición")
@@ -181,6 +182,125 @@ func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(RUTA_TMP_HEROE))
 	print("definicion_capas: ", "OK" if fallos == 0 else "%d FALLO(S)" % fallos)
 	quit(1 if fallos > 0 else 0)
+
+
+## Todos los bloques de la definición alimentan sus campos del nodo: locomoción,
+## defensa, combate base, entrada, jugador, comportamiento enemigo y sparring.
+func _probar_parametros_generales(def: DefinicionPersonaje,
+		def_h: DefinicionPersonaje) -> void:
+	var ficha: DefinicionPersonaje = def.duplicate(false) as DefinicionPersonaje
+	ficha.movimiento = def.movimiento.duplicate(true) as DefinicionMovimiento
+	ficha.ia = def.ia.duplicate(true) as DefinicionIA
+	var m := ficha.movimiento
+	m.velocidad_uniforme_suelo = true
+	m.voltereta_uniforme_suelo = false
+	m.duracion_parry = 0.77
+	m.duracion_pocima = 3.3
+	m.parry_ventana_inicio = 0.11
+	m.parry_ventana_fin = 0.44
+	m.parry_aturdimiento = 4.4
+	m.alcance_golpe = 123.0
+	m.danio_golpe = 44.0
+	m.retardo_golpe = 0.33
+	m.angulo_golpe = 0.9
+	m.multiplicador_radio_onda = 3.3
+	m.danio_onda = 66.0
+	m.attack_speed = 2.2
+	m.danio = 55.0
+	m.buffer_ventana = 0.29
+	m.carga_segundo_ataque = 0.7
+	m.carga_tercer_ataque = 0.8
+	m.reposo_primer_ataque = true
+	m.reposo_segundo_ataque = true
+	m.reposo_tercer_ataque = false
+	m.fraccion_carga = 0.66
+	m.ventana_golpe = 0.22
+	m.umbral_stick_objetivo = 0.7
+	m.espera_stick_objetivo = 0.4
+	m.espera_idle_inicial = 9.0
+	ficha.sparring = true
+	ficha.tiempo_revivir = 2.5
+	ficha.ia.atacar = false
+	ficha.ia.estatico = true
+	ficha.ia.intervalo_estatico = 4.2
+	ficha.ia.pausa_min = 0.3
+	ficha.ia.pausa_max = 1.1
+	ficha.ia.probabilidad_parar = 0.6
+	ficha.ia.depurar_ia = true
+
+	var e: Enemigo = load("res://scenes/warrok.tscn").instantiate() as Enemigo
+	e.definicion = ficha
+	root.add_child(e)
+	await process_frame
+	var campos := {
+		"duracion_parry": m.duracion_parry,
+		"duracion_pocima": m.duracion_pocima,
+		"parry_ventana_inicio": m.parry_ventana_inicio,
+		"parry_ventana_fin": m.parry_ventana_fin,
+		"parry_aturdimiento": m.parry_aturdimiento,
+		"alcance_golpe": m.alcance_golpe,
+		"danio_golpe": m.danio_golpe,
+		"retardo_golpe": m.retardo_golpe,
+		"angulo_golpe": m.angulo_golpe,
+		"multiplicador_radio_onda": m.multiplicador_radio_onda,
+		"danio_onda": m.danio_onda,
+		"attack_speed": m.attack_speed,
+		"danio": m.danio,
+		"buffer_ventana": m.buffer_ventana,
+		"carga_segundo_ataque": m.carga_segundo_ataque,
+		"carga_tercer_ataque": m.carga_tercer_ataque,
+		"reposo_primer_ataque": m.reposo_primer_ataque,
+		"reposo_segundo_ataque": m.reposo_segundo_ataque,
+		"reposo_tercer_ataque": m.reposo_tercer_ataque,
+		"fraccion_carga": m.fraccion_carga,
+		"ventana_golpe": m.ventana_golpe,
+		"sparring": ficha.sparring,
+		"tiempo_revivir": ficha.tiempo_revivir,
+		"atacar": ficha.ia.atacar,
+		"estatico": ficha.ia.estatico,
+		"intervalo_estatico": ficha.ia.intervalo_estatico,
+		"pausa_min": ficha.ia.pausa_min,
+		"pausa_max": ficha.ia.pausa_max,
+		"probabilidad_parar": ficha.ia.probabilidad_parar,
+		"depurar_ia": ficha.ia.depurar_ia,
+	}
+	var malos: Array[String] = []
+	for clave in campos:
+		var actual = e.get(clave)
+		if typeof(campos[clave]) == TYPE_FLOAT:
+			if not is_equal_approx(float(actual), float(campos[clave])):
+				malos.append("%s=%s (def %s)" % [clave, actual, campos[clave]])
+		elif actual != campos[clave]:
+			malos.append("%s=%s (def %s)" % [clave, actual, campos[clave]])
+	_check(malos.is_empty(), "enemigo: todos los campos de definición se aplican al nodo %s"
+		% str(malos))
+	_check(bool(e.get_node("Movimiento").get("velocidad_uniforme_suelo"))
+		and not bool(e.get_node("Movimiento").get("voltereta_uniforme_suelo")),
+		"enemigo: uniformidad de velocidad y voltereta salen de la definición")
+	e.queue_free()
+	await process_frame
+
+	# El héroe (Jugador) también recibe sus exports de DefinicionMovimiento.
+	var ficha_h: DefinicionPersonaje = def_h.duplicate(false) as DefinicionPersonaje
+	ficha_h.movimiento = def_h.movimiento.duplicate(true) as DefinicionMovimiento
+	ficha_h.movimiento.velocidad_uniforme_suelo = true
+	ficha_h.movimiento.voltereta_uniforme_suelo = false
+	ficha_h.movimiento.umbral_stick_objetivo = 0.7
+	ficha_h.movimiento.espera_stick_objetivo = 0.4
+	ficha_h.movimiento.espera_idle_inicial = 9.0
+	var h: Node = load("res://scenes/artzai.tscn").instantiate()
+	h.set("definicion", ficha_h)
+	root.add_child(h)
+	await process_frame
+	_check(is_equal_approx(float(h.get("umbral_stick_objetivo")), 0.7)
+		and is_equal_approx(float(h.get("espera_stick_objetivo")), 0.4)
+		and is_equal_approx(float(h.get("espera_idle_inicial")), 9.0),
+		"héroe: los ajustes de entrada/jugador salen de la definición")
+	_check(bool(h.get_node("Movimiento").get("velocidad_uniforme_suelo"))
+		and not bool(h.get_node("Movimiento").get("voltereta_uniforme_suelo")),
+		"héroe: uniformidad de velocidad y voltereta salen de la definición")
+	h.queue_free()
+	await process_frame
 
 
 func _check(condicion: bool, mensaje: String) -> void:

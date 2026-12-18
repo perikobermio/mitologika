@@ -126,6 +126,7 @@ velocidad_anim_caminar = 3.43
 velocidad_anim_correr = 2.65
 velocidad_anim_ataque = 4.0
 velocidad_anim_esquivar = 2.0
+velocidad_uniforme_suelo = true
 multiplicador_velocidad_ataque = 1.15
 duracion_ataque = 0.85
 recuperacion_tras_combo = 0.8

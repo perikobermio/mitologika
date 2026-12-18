@@ -20,7 +20,7 @@
 import bpy
 import math
 import os
-from mathutils import Matrix
+from mathutils import Matrix, Quaternion, Vector
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 MOVES = os.path.join(RAIZ, "assets", "moves", "Warrok")
@@ -157,10 +157,14 @@ def hornear_mixamo(ruta, nombre, src_ini=None, src_fin=None,
 def hornear_strafe_zombi(ruta_lateral, nombre, target_frames):
     """Mezcla las piernas del strafe Mixamo con el torso de Zombie Running.
 
-    Se conservan las piernas laterales originales (paso, rodillas y pies) y el
-    resto de la pose sale del ciclo zombi de Warrok: torso encorvado y brazos
-    colgantes/oscilantes. Ambas fuentes comparten el rig Mixamo de 81 huesos.
-    La traslación XZ de la cadera se anula porque el movimiento lo aplica Godot.
+    Las piernas se retargetean en espacio de mundo: los dos rigs Mixamo tienen
+    proporciones y orientaciones de reposo distintas, así que copiar el
+    cuaternión local tal cual convertía el paso lateral en un paso hacia
+    delante. Se conserva el delta de rotación global de la pierna de origen y
+    se aplica sobre la pose de reposo de Warrok; el torso y los brazos siguen
+    saliendo de Zombie Running. Después se ajusta la altura de la cadera para
+    que el pie de apoyo no se hunda. La traslación horizontal de la cadera se
+    anula porque el movimiento lo aplica Godot.
     """
     arm_lateral, objetos_laterales = importar_fbx(ruta_lateral)
     arm_zombi, objetos_zombi = importar_fbx(
@@ -182,12 +186,16 @@ def hornear_strafe_zombi(ruta_lateral, nombre, target_frames):
     n_out = int(target_frames)
     comunes_lateral = {b.name for b in arm_lateral.data.bones} & warrok_names
     comunes_zombi = {b.name for b in arm_zombi.data.bones} & warrok_names
-    piernas = {
+    piernas = [
         "mixamorig:LeftUpLeg", "mixamorig:LeftLeg",
         "mixamorig:LeftFoot", "mixamorig:LeftToeBase",
         "mixamorig:RightUpLeg", "mixamorig:RightLeg",
         "mixamorig:RightFoot", "mixamorig:RightToeBase",
-    }
+    ]
+    piernas = [n for n in piernas if n in warrok_names]
+    rest_lateral = {n: arm_lateral.data.bones[n].matrix_local.to_quaternion()
+                    for n in piernas if n in arm_lateral.data.bones}
+    rest_warrok = {b.name: b.matrix_local.to_quaternion() for b in warrok.data.bones}
 
     def muestrear(arm, huesos, frame):
         base = int(math.floor(frame))
@@ -202,17 +210,25 @@ def hornear_strafe_zombi(ruta_lateral, nombre, target_frames):
             for n in huesos
         }
 
+    def muestrear_mundo(arm, huesos, frame):
+        base = int(math.floor(frame))
+        scene.frame_set(base, subframe=frame - base)
+        bpy.context.view_layer.update()
+        return {n: arm.pose.bones[n].matrix.to_quaternion().normalized()
+                for n in huesos}
+
     act = nueva_accion(nombre)
     for i in range(n_out + 1):
         fase = i / float(n_out) if n_out > 0 else 0.0
-        pose_piernas = muestrear(
-            arm_lateral, comunes_lateral,
-            lateral_ini + fase * (lateral_fin - lateral_ini))
-        pose_zombi = muestrear(
-            arm_zombi, comunes_zombi,
-            zombi_ini + fase * (zombi_fin - zombi_ini))
+        frame_lateral = lateral_ini + fase * (lateral_fin - lateral_ini)
+        frame_zombi = zombi_ini + fase * (zombi_fin - zombi_ini)
+        pose_zombi = muestrear(arm_zombi, comunes_zombi, frame_zombi)
+        mundo_lateral = muestrear_mundo(arm_lateral, rest_lateral.keys(), frame_lateral)
+        # Torso, brazos, cabeza y cadera desde Zombie Running.
         for n in warrok_names:
-            pose = pose_piernas.get(n) if n in piernas else pose_zombi.get(n)
+            if n in piernas:
+                continue
+            pose = pose_zombi.get(n)
             if pose is None:
                 continue
             dp = warrok.pose.bones[n]
@@ -221,11 +237,49 @@ def hornear_strafe_zombi(ruta_lateral, nombre, target_frames):
             if n == "mixamorig:Hips":
                 dp.location.x = 0.0
                 dp.location.z = 0.0
+        bpy.context.view_layer.update()
+        hips_pb = warrok.pose.bones["mixamorig:Hips"]
+        hips_pose = hips_pb.matrix.to_quaternion().normalized()
+        parent_pose = {"mixamorig:Hips": hips_pose}
+        # Piernas retargeteadas en espacio de mundo, de proximal a distal.
+        for n in piernas:
+            if n not in mundo_lateral:
+                continue
+            pb = warrok.pose.bones[n]
+            parent_name = pb.parent.name if pb.parent else "mixamorig:Hips"
+            p_pose = parent_pose[parent_name]
+            p_rest = rest_warrok[parent_name]
+            r_rest = rest_warrok[n]
+            delta = (mundo_lateral[n] @ rest_lateral[n].inverted()).normalized()
+            g_tgt = (delta @ r_rest).normalized()
+            rest_rel = (p_rest.inverted() @ r_rest).normalized()
+            basis = (rest_rel.inverted() @ p_pose.inverted() @ g_tgt).normalized()
+            pb.rotation_mode = "QUATERNION"
+            pb.rotation_quaternion = basis
+            pb.location = (0.0, 0.0, 0.0)
+            pb.scale = (1.0, 1.0, 1.0)
+            parent_pose[n] = g_tgt
+        # Ajustar la cadera para que el pie de apoyo no se hunda en el suelo.
+        bpy.context.view_layer.update()
+        zs = [(warrok.matrix_world @ warrok.pose.bones[n].head).z
+              for n in ("mixamorig:LeftToe_End", "mixamorig:RightToe_End",
+                        "mixamorig:LeftFoot", "mixamorig:RightFoot")
+              if n in warrok.pose.bones]
+        if zs:
+            dz_world = -0.02 - min(zs)
+            if abs(dz_world) > 1e-5:
+                arm_delta = warrok.matrix_world.to_3x3().inverted() @ Vector((0.0, 0.0, dz_world))
+                hips_rest = warrok.data.bones["mixamorig:Hips"]
+                hips_pb.location = hips_pb.location + (
+                    hips_rest.matrix_local.to_3x3().inverted() @ arm_delta)
+        # Claves de todos los huesos de Warrok.
+        for n in warrok_names:
+            dp = warrok.pose.bones[n]
             dp.keyframe_insert("rotation_quaternion", frame=i)
             dp.keyframe_insert("location", frame=i)
             dp.keyframe_insert("scale", frame=i)
     cerrar_accion(act, n_out)
-    print("  strafe zombi", os.path.basename(ruta_lateral), "->",
+    print("  strafe zombi retarget", os.path.basename(ruta_lateral), "->",
           nombre, n_out + 1, "frames")
 
     eliminar_objetos(objetos_laterales + objetos_zombi)

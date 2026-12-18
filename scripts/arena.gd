@@ -33,8 +33,10 @@ func _configurar_sin_muerte() -> void:
 	for hijo in $Mundo.get_children():
 		if hijo is Personaje:
 			var p := hijo as Personaje
-			p.sparring = true
-			p.tiempo_revivir = TIEMPO_REVIVIR
+			# Overrides de la arena: una recarga en vivo de la definición no
+			# debe quitar el revive ni acortar su espera.
+			p.sobrescribir(&"sparring", true)
+			p.sobrescribir(&"tiempo_revivir", TIEMPO_REVIVIR)
 	var estado := get_node_or_null("/root/Estado")
 	if estado != null and estado.has_method("configurar_pantalla_muerte"):
 		_pantalla_muerte_anterior = bool(estado.get("mostrar_pantalla_muerte"))

@@ -11,7 +11,7 @@ enum { REPOSO, FUERA, ESPERA }
 
 var zona_reposo := 0.25
 var umbral := 0.7
-var ventana := 0.15
+var ventana := 0.25
 
 var _estado := ESPERA
 var _t := 0.0

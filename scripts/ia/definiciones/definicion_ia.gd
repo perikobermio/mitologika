@@ -46,6 +46,21 @@ enum Arquetipo { SOLDADO, BRUTO, ARQUERO, ESCUDERO, ELITE, JEFE }
 ## estos valores; los campos a 0 no sobrescriben nada.
 @export var ajustes: AjustesEnemigo
 
+@export_group("Comportamiento")
+## Interruptores de comportamiento heredados por el nodo `Enemigo` salvo que la
+## instancia de escena los escriba explícitamente.
+@export var atacar := true
+## Muñeco quieto: la IA percibe y decide, pero no se desplaza.
+@export var estatico := false
+## Ritmo del maniquí sin `DefinicionIA` (fallback legado).
+@export var intervalo_estatico := 3.0
+## Movimiento aleatorio del cerebro legado: pausas y probabilidad de parar.
+@export var pausa_min := 0.8
+@export var pausa_max := 2.8
+@export_range(0.0, 1.0) var probabilidad_parar := 0.25
+## Imprime el resumen de la IA una vez por segundo.
+@export var depurar_ia := false
+
 # TODO(IA 8.5): @export var grupo: DefinicionGrupoIA
 #   Roles, tokens y anillos cerca/lejos.
 # TODO(IA 8.6): @export var jefe: DefinicionJefeIA

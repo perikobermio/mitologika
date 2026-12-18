@@ -422,6 +422,8 @@ func _probar_integracion_warrok() -> void:
 		await process_frame
 	segundo.set_physics_process(false)
 	var cerebro2: CerebroIA = segundo.get("cerebro")
+	var grupo_original := combate_ia.grupo_activo
+	combate_ia.grupo_activo = true
 	combate_ia.max_atacantes = 1
 	combate_ia.tiempo_token = 0.0
 	for c in [cerebro, cerebro2]:
@@ -462,6 +464,7 @@ func _probar_integracion_warrok() -> void:
 		_check(not lanzado and nodo.estados.accion != "attack",
 			"sin token no arranca ningún ataque")
 
+	combate_ia.grupo_activo = grupo_original
 	mundo.queue_free()
 	await process_frame
 

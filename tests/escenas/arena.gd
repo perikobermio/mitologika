@@ -118,9 +118,11 @@ func _comprobar_ficha_8_4(warrok: Node2D) -> void:
 	_comprobar("Warrok no hereda de la escena del héroe",
 		warrok.scene_file_path == "res://scenes/warrok.tscn"
 		and not _hereda_de(warrok.scene_file_path, "artzai"))
-	_comprobar("walk_speed 140 y paso 0,7 de la definición",
-		is_equal_approx(warrok.walk_speed, 140.0)
-		and is_equal_approx(warrok.velocidad_anim_caminar, 0.7))
+	var mov_def: DefinicionMovimiento = def.movimiento if def != null else null
+	_comprobar("walk_speed y velocidad de animación salen de la definición",
+		mov_def != null
+		and is_equal_approx(warrok.walk_speed, mov_def.walk_speed)
+		and is_equal_approx(warrok.velocidad_anim_caminar, mov_def.velocidad_anim_caminar))
 	_comprobar("Warrok usa su definición",
 		def != null and def.resource_path == "res://definiciones/warrok.tres")
 	_comprobar("ficha de IA warrok", warrok.cerebro.definicion.id == "enemy/strong_slow_lv2")

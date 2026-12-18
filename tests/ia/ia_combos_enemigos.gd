@@ -546,6 +546,8 @@ func _probar_token_grupo() -> void:
 
 	var max_orig := combate_ia.max_atacantes
 	var tiempo_orig := combate_ia.tiempo_token
+	var grupo_orig := combate_ia.grupo_activo
+	combate_ia.grupo_activo = true
 	combate_ia.max_atacantes = 1
 	combate_ia.tiempo_token = 0.0
 	# Delta > INTERVALO_ALIADOS para forzar el refresco de la foto del grupo
@@ -599,6 +601,7 @@ func _probar_token_grupo() -> void:
 		"token combo: la reserva se libera al terminar el combo")
 	combate_ia.max_atacantes = max_orig
 	combate_ia.tiempo_token = tiempo_orig
+	combate_ia.grupo_activo = grupo_orig
 	segundo.queue_free()
 	await process_frame
 	CoordinacionGrupoIA.limpiar_reservas()

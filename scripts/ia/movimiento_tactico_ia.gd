@@ -36,6 +36,17 @@ var _aliados: Array[Node2D] = []
 var _t_aliados := 0.0
 var _strafe_sentido := 1.0
 var _t_strafe := 0.0
+## Escala de velocidad del plan actual (1 = normal; strafe lento < 1).
+var rapidez_escala := 1.0
+## Ráfagas de strafe intermitente: activo solo durante `strafe_duracion` y
+## luego quieto `strafe_pausa` (con ambas a 0 el strafe es continuo).
+var _tiene_ciclo_rafaga := false
+var _rafaga_activa := false
+var _t_rafaga := 0.0
+## Retroceso ocasional: alterna pausas quietas con pasos atrás cortos y lentos.
+var _tiene_ciclo_retroceso := false
+var _retroceso_activo := false
+var _t_retroceso := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -49,6 +60,9 @@ func configurar(p: Personaje, def_combate: DefinicionCombateIA,
 	distancia_objetivo = definicion.distancia_preferida
 	_aliados.clear()
 	_t_aliados = 0.0
+	rapidez_escala = 1.0
+	_reiniciar_rafaga()
+	_reiniciar_rafaga_retroceso()
 
 
 ## Ajusta la distancia de parada al alcance real de ataque del enemigo: no
@@ -72,6 +86,7 @@ func planear(delta: float, objetivo: Node2D, ve: bool, pos_conocida: Vector2) ->
 	correr = false
 	usar_navegacion = true
 	direccion = Vector2.ZERO
+	rapidez_escala = 1.0
 	separacion = _separacion(delta)
 	if personaje == null:
 		return
@@ -87,6 +102,9 @@ func planear(delta: float, objetivo: Node2D, ve: bool, pos_conocida: Vector2) ->
 		destino = pos_conocida
 		moverse = dist > definicion.banda_muerta
 		correr = definicion.correr_persecucion and personaje.animacion.puede("run")
+		rapidez_escala = clampf(definicion.acecho_rapidez, 0.05, 1.0)
+		_reiniciar_rafaga()
+		_reiniciar_rafaga_retroceso()
 		return
 
 	var preferida := distancia_objetivo if distancia_objetivo > 0.0 \
@@ -97,25 +115,36 @@ func planear(delta: float, objetivo: Node2D, ve: bool, pos_conocida: Vector2) ->
 		destino = pos_conocida
 		moverse = true
 		correr = definicion.correr_persecucion and personaje.animacion.puede("run")
+		rapidez_escala = clampf(definicion.acecho_rapidez, 0.05, 1.0)
+		_reiniciar_rafaga()
+		_reiniciar_rafaga_retroceso()
 		return
-	if definicion.retroceder_si_cerca and dist < definicion.distancia_retroceso:
+	var en_retroceso := definicion.retroceder_si_cerca and (
+		dist < definicion.distancia_retroceso or dist < preferida - banda)
+	if en_retroceso:
+		if not _rafaga_retroceso_activa(delta):
+			modo = "quieto"
+			moverse = false
+			_reiniciar_rafaga()
+			return
 		modo = "retroceder"
 		usar_navegacion = false
 		moverse = true
 		direccion = _direccion_alejarse(pos_conocida)
+		rapidez_escala = clampf(definicion.retroceso_rapidez, 0.05, 1.0)
+		_reiniciar_rafaga()
 		return
-	if definicion.retroceder_si_cerca \
-			and dist < preferida - banda:
-		modo = "retroceder"
-		usar_navegacion = false
-		moverse = true
-		direccion = _direccion_alejarse(pos_conocida)
-		return
+	_reiniciar_rafaga_retroceso()
 
 	# Dentro de la banda: orbitar si el arquetipo tiene strafe; si no, quieto.
 	modo = "orbitar"
 	if not definicion.strafe:
 		modo = "quieto"
+		_reiniciar_rafaga()
+		return
+	if not _rafaga_strafe_activa(delta):
+		modo = "quieto"
+		moverse = false
 		return
 	_t_strafe -= maxf(delta, 0.0)
 	if _t_strafe <= 0.0:
@@ -124,6 +153,120 @@ func planear(delta: float, objetivo: Node2D, ve: bool, pos_conocida: Vector2) ->
 	usar_navegacion = false
 	moverse = true
 	direccion = _direccion_orbitar(pos_conocida, dist)
+	rapidez_escala = clampf(definicion.strafe_rapidez, 0.05, 1.0)
+
+
+## Reinicia el ciclo de ráfagas (lo llama el ejecutor al lanzar un ataque para
+## que tras cada mordisco empiece una nueva ráfaga lenta de strafe).
+func reiniciar_strafe() -> void:
+	_reiniciar_rafaga()
+
+
+## Dirección lenta de flanqueo para rodear al objetivo hasta el slot sin
+## cruzar por encima de él: tangente alrededor del objetivo + corrección radial.
+## Con `strafe_rapidez` baja, el flanqueador tarda en llegar a la espalda.
+func direccion_flanqueo(centro: Vector2, slot: Vector2) -> Vector2:
+	if personaje == null:
+		return Vector2.ZERO
+	var actual := ControladorMovimiento.pantalla_a_suelo(
+		personaje.global_position - centro)
+	var objetivo := ControladorMovimiento.pantalla_a_suelo(slot - centro)
+	if objetivo.length() < 0.01:
+		return Vector2.ZERO
+	if actual.length() < 0.01:
+		actual = ControladorMovimiento.vector_de(PI * 0.5)
+	var ang_actual := ControladorMovimiento.angulo_de(actual)
+	var ang_objetivo := ControladorMovimiento.angulo_de(objetivo)
+	var dif := wrapf(ang_objetivo - ang_actual, -PI, PI)
+	var radial := actual.normalized()
+	var tangente := ControladorMovimiento.vector_de(ang_actual + PI * 0.5)
+	if dif < 0.0:
+		tangente = -tangente
+	var peso_tan := clampf(absf(dif) / 0.55, 0.0, 1.0)
+	var error := actual.length() - objetivo.length()
+	# La corrección radial se limita a un cuarto del peso tangencial: el
+	# flanqueador rodea en strafe y solo corrige el radio poco a poco.
+	var correccion := clampf(-error / maxf(definicion.banda_muerta * 4.0, 12.0),
+		-0.25, 0.25)
+	var dir := tangente * peso_tan + radial * correccion
+	if dir.length() < 0.01:
+		return Vector2.ZERO
+	return dir.normalized()
+
+
+## Empuje de separación de aliados para modos que no pasan por `planear`.
+func empuje_separacion(delta: float) -> Vector2:
+	return _separacion(delta)
+
+
+func _reiniciar_rafaga_retroceso() -> void:
+	if definicion != null and (definicion.retroceso_duracion > 0.0 \
+			or definicion.retroceso_pausa > 0.0):
+		_tiene_ciclo_retroceso = true
+		_retroceso_activo = false
+		_t_retroceso = maxf(definicion.retroceso_pausa, 0.001)
+	else:
+		_tiene_ciclo_retroceso = false
+		_retroceso_activo = true
+		_t_retroceso = 0.0
+
+
+func _rafaga_retroceso_activa(delta: float) -> bool:
+	if not _tiene_ciclo_retroceso:
+		return true
+	var dt := maxf(delta, 0.0)
+	if not _retroceso_activo:
+		_t_retroceso -= dt
+		if _t_retroceso > 0.0:
+			return false
+		_retroceso_activo = true
+		_t_retroceso = maxf(definicion.retroceso_duracion, 0.0)
+		if _t_retroceso <= 0.0:
+			_retroceso_activo = false
+			_t_retroceso = maxf(definicion.retroceso_pausa, 0.001)
+			return false
+	_t_retroceso -= dt
+	if _t_retroceso <= 0.0:
+		_retroceso_activo = false
+		_t_retroceso = maxf(definicion.retroceso_pausa, 0.001)
+		return false
+	return true
+
+
+func _reiniciar_rafaga() -> void:
+	if definicion != null and (definicion.strafe_duracion > 0.0 \
+			or definicion.strafe_pausa > 0.0):
+		var dur := maxf(definicion.strafe_duracion, 0.0)
+		_tiene_ciclo_rafaga = true
+		_rafaga_activa = dur > 0.0
+		_t_rafaga = dur if dur > 0.0 else maxf(definicion.strafe_pausa, 0.001)
+	else:
+		_tiene_ciclo_rafaga = false
+		_rafaga_activa = true
+		_t_rafaga = 0.0
+
+
+## Avanza el ciclo de interfaz de strafe y devuelve si toca moverse ahora.
+func _rafaga_strafe_activa(delta: float) -> bool:
+	if not _tiene_ciclo_rafaga:
+		return true
+	var dt := maxf(delta, 0.0)
+	if not _rafaga_activa:
+		_t_rafaga -= dt
+		if _t_rafaga > 0.0:
+			return false
+		_rafaga_activa = true
+		_t_rafaga = maxf(definicion.strafe_duracion, 0.0)
+		if _t_rafaga <= 0.0:
+			_rafaga_activa = false
+			_t_rafaga = maxf(definicion.strafe_pausa, 0.001)
+			return false
+	_t_rafaga -= dt
+	if _t_rafaga <= 0.0:
+		_rafaga_activa = false
+		_t_rafaga = maxf(definicion.strafe_pausa, 0.001)
+		return false
+	return true
 
 
 ## Dirección de suelo para alejarse del objetivo en línea recta.

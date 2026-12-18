@@ -53,9 +53,10 @@ static func _recoger_huellas(base: String, huellas: Dictionary) -> void:
 ## aplica en vivo cada `.tres` nuevo o modificado y devuelve las rutas
 ## recargadas. `aplicar()` conserva la identidad de los recursos en uso, así
 ## que el modo debug y los personajes ven los valores nuevos al instante.
-static func recargar_cambios(arbol: SceneTree, huellas: Dictionary) -> Array[String]:
+static func recargar_cambios(arbol: SceneTree, huellas: Dictionary,
+		base := "res://definiciones") -> Array[String]:
 	var cambiados: Array[String] = []
-	var actuales := huella_definiciones()
+	var actuales := huella_definiciones(base)
 	for ruta in huellas.keys():
 		if not actuales.has(ruta):
 			huellas.erase(ruta)
@@ -87,9 +88,7 @@ static func aplicar(arbol: SceneTree, ruta: String) -> bool:
 	_copiar(viejo as Resource, nuevo as Resource, {})
 	var es_ia := viejo is DefinicionIA
 	var es_personaje := viejo is DefinicionPersonaje
-	var es_dato := viejo is DefinicionAtaque or viejo is DefinicionClip \
-		or viejo is DefinicionCombo or viejo is DefinicionEsquiva \
-		or viejo is DefinicionZona
+	var es_dato := _es_recurso_definicion(viejo as Resource)
 	if not (es_ia or es_personaje or es_dato):
 		return false
 	for nodo in arbol.get_nodes_in_group("personajes"):
@@ -110,34 +109,59 @@ static func aplicar(arbol: SceneTree, ruta: String) -> bool:
 	return true
 
 
-## ¿La definición del personaje referencia `res` directa o indirectamente
-## (repertorio, combo, clip, zona, esquiva)?
+## ¿La definición del personaje referencia `res` directa o indirectamente?
+## Recorre todos los recursos de definición anidados (movimiento, cuerpo, zona,
+## ataques, clips, combos, esquivas, magias, IA, ajustes, percepción, perfiles
+## tácticos...), no una lista fija de tipos.
 static func _definicion_usa(def: DefinicionPersonaje, res: Resource) -> bool:
-	if def == res or def.zona_cuerpo == res:
+	return _recurso_contiene(def, res, {})
+
+
+static func _recurso_contiene(valor: Variant, res: Resource,
+		vistos: Dictionary) -> bool:
+	if valor == null:
+		return false
+	if valor is Array:
+		for item in valor:
+			if _recurso_contiene(item, res, vistos):
+				return true
+		return false
+	if valor is Dictionary:
+		for item in valor.values():
+			if _recurso_contiene(item, res, vistos):
+				return true
+		return false
+	if not (valor is Resource):
+		return false
+	if valor == res:
 		return true
-	for e in def.esquivas:
-		if e == res:
-			return true
-	for c in def.combos:
-		if c == res:
-			return true
-	for a in def.ataques:
-		if _ataque_usa(a, res):
-			return true
-	for a in def.combo:
-		if _ataque_usa(a, res):
-			return true
-	for a in def.todos_los_ataques():
-		if _ataque_usa(a, res):
+	var recurso := valor as Resource
+	if not _es_recurso_definicion(recurso):
+		return false
+	var id := recurso.get_instance_id()
+	if vistos.has(id):
+		return false
+	vistos[id] = true
+	var script: Script = recurso.get_script()
+	if script == null:
+		return false
+	for p in script.get_script_property_list():
+		if (int(p.get("usage", 0)) & PROPERTY_USAGE_STORAGE) == 0:
+			continue
+		var nombre := String(p.get("name", ""))
+		if nombre == "" or nombre in PROPIEDADES_IGNORADAS:
+			continue
+		if _recurso_contiene(recurso.get(nombre), res, vistos):
 			return true
 	return false
 
 
-static func _ataque_usa(a: Variant, res: Resource) -> bool:
-	if not (a is DefinicionAtaque):
+static func _es_recurso_definicion(res: Resource) -> bool:
+	if res == null or res.get_script() == null:
 		return false
-	var ataque := a as DefinicionAtaque
-	return ataque == res or ataque.clip == res or ataque.zona == res
+	var ruta := String((res as Resource).get_script().resource_path)
+	return ruta.begins_with("res://scripts/definiciones/") \
+		or ruta.begins_with("res://scripts/ia/definiciones/")
 
 
 ## Copia las propiedades exportadas de `nuevo` sobre `viejo`. Los subrecursos
@@ -173,9 +197,6 @@ static func _refrescar_personaje(p: Personaje) -> void:
 	if p.modelo_3d != null:
 		modelo_antes = p.modelo_3d.resource_path
 	var animaciones_antes: Dictionary = p.animaciones_3d.duplicate()
-	# Ajustes del arquetipo (escala, radio, distancias, parry) antes de recolocar.
-	if p is Enemigo:
-		(p as Enemigo).aplicar_ajustes_en_vivo()
 	p._aplicar_definicion()
 	p._configurar_colisiones()
 	if p.hurtbox:
@@ -193,9 +214,16 @@ static func _refrescar_personaje(p: Personaje) -> void:
 			modelo_despues = p.modelo_3d.resource_path
 		if modelo_antes != modelo_despues or animaciones_antes != p.animaciones_3d:
 			p.animacion.montar()
-		elif p.animacion.cuerpo:
-			p.animacion.cuerpo.animaciones = p.animaciones_3d
+		else:
+			# El cuerpo y los sprites cacheados (velocidades, fases, mezclas,
+			# carga, estela) se recalculan sin recrear el modelo.
+			p.animacion.refrescar_parametros()
 	if p.estadisticas:
+		var estado = p.estadisticas.get("estado")
+		if estado != null and estado.has_method("configurar"):
+			# El héroe refleja sus máximos del autoload Estado: al cambiar la
+			# ficha hay que reconfigurarlo antes de rellenar.
+			estado.call("configurar", p.definicion)
 		p.estadisticas.llenar()
 		if ratio > 0.0:
 			p.estadisticas.vida = maxf(p.vida_max * ratio, 1.0)
@@ -205,9 +233,10 @@ static func _refrescar_personaje(p: Personaje) -> void:
 
 
 static func _refrescar_ia(p: Personaje) -> void:
-	if p is Enemigo:
-		(p as Enemigo).aplicar_ajustes_en_vivo()
+	p._aplicar_definicion()
 	p._configurar_colisiones()
+	if p.animacion:
+		p.animacion.refrescar_parametros()
 	var cerebro: CerebroIA = p.get("cerebro") as CerebroIA
 	if cerebro:
 		cerebro.configurar(p)

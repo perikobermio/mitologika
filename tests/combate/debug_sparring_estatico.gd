@@ -1,8 +1,9 @@
 extends SceneTree
-## Modo debug (F2): un enemigo sparring estático (estatico = true, sparring =
-## true) permanece quieto, mira al héroe y va alternando todos sus ataques cada
-## `intervalo_estatico` (3 s por defecto). Sin el modo debug conserva su IA
-## normal; al salir del modo también deja de rotar.
+## Modo debug (F2): todos los enemigos visibles entran en modo sparring
+## estático (aunque no tengan `estatico`/`sparring` en la escena): permanecen
+## quietos, miran al héroe y alternan todos sus ataques cada `intervalo_estatico`
+## (3 s por defecto). Sin el modo debug conservan su IA normal; al salir del
+## modo dejan de rotar y vuelven a su comportamiento sin cambiar sus flags.
 
 var fallos := 0
 
@@ -119,19 +120,37 @@ func _initialize() -> void:
 	var tras_apagar := await _esperar_sin_ataque(enemigo, 0.6)
 	_check(tras_apagar, "al salir del modo debug deja de alternar ataques")
 
-	# --- Un enemigo que no es sparring estático no entra en este ciclo.
+	# --- Cualquier enemigo visible entra en sparring estático con el modo debug,
+	# aunque no sea sparring/estático en su escena.
 	var otro: Node = load("res://scenes/warrok.tscn").instantiate()
-	otro.set("estatico", true)
+	otro.set("estatico", false)
 	otro.set("sparring", false)
 	otro.set("atacar", true)
 	otro.set("intervalo_estatico", 0.1)
+	otro.set("_t_pausa_patrulla", 999.0)
 	otro.global_position = Vector2(1200, 500)
 	mundo.add_child(otro)
-	await physics_frame
+	for i in 5:
+		await physics_frame
+	otro.set("_t_pausa_patrulla", 999.0)
+	otro.movimiento.mover(Vector2.ZERO, false)
+	otro.movimiento.velocidad = Vector2.ZERO
+	otro.velocity = Vector2.ZERO
+	otro.global_position = Vector2(1200, 500)
+	var pos_otro: Vector2 = otro.global_position
 	modo.call("activar", true)
-	var quieto_otro := await _esperar_sin_ataque(otro, 0.4)
-	_check(quieto_otro, "un enemigo que no es sparring no usa el ciclo de debug")
+	var ciclo_otro := await _recoger_ataques(otro, 1, 2.0)
+	_check(ciclo_otro.ids.size() == 1,
+		"un enemigo normal también entra en sparring estático en modo debug (%s)"
+			% [ciclo_otro.ids])
+	_check(otro.global_position.distance_to(pos_otro) < 0.5,
+		"el enemigo normal queda quieto como sparring estático")
+	_check(not bool(otro.get("estatico")) and not bool(otro.get("sparring")),
+		"no se le cambian los flags estatico/sparring de la escena")
+	await _esperar_libre(otro, 5.0)
 	modo.call("activar", false)
+	var tras_otro := await _esperar_sin_ataque(otro, 0.4)
+	_check(tras_otro, "al salir del modo debug el enemigo normal deja el ciclo")
 
 	mundo.queue_free()
 	await process_frame

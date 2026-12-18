@@ -26,6 +26,7 @@ func _initialize() -> void:
 		await process_frame
 	heroe.set_physics_process(false)
 	var d: DefinicionCombateIA = enemigos[0].cerebro.def_combate
+	d.grupo_activo = true
 	d.max_atacantes = 1
 	d.tiempo_token = 0.0
 	d.probabilidad_esquiva = 0.0

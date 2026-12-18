@@ -212,8 +212,11 @@ func _recalcular() -> void:
 		_angulo = 0.0
 		return
 
-	var slots := maxi(definicion.slots_grupo, _n)
-	_angulo = wrapf(float(maxi(_indice, 0)) * TAU / float(slots), -PI, PI)
+	if definicion.flanquear_por_detras:
+		_angulo = _angulo_slot_trasero()
+	else:
+		var slots := maxi(definicion.slots_grupo, _n)
+		_angulo = wrapf(float(maxi(_indice, 0)) * TAU / float(slots), -PI, PI)
 	var cupo := clampi(definicion.max_atacantes, 0, _n)
 	if cupo <= 0 or cupo >= _n:
 		# Sin límite declarado no se bloquea a nadie; con cupo >= grupo, todos
@@ -303,6 +306,22 @@ static func _reservados_validos(clave: String) -> Array:
 
 
 ## ¿Puede optar al turno de ataque? Vivo, sin aturdir y sin huir.
+## Slots de manada: reparte a los miembros en el arco trasero del objetivo,
+## centrado en la dirección opuesta a su mirada. Así los que esperan turno se
+## colocan por detrás y, al recibir el token, intentan morder desde la espalda.
+func _angulo_slot_trasero() -> float:
+	var base := 0.0
+	if _objetivo != null:
+		var mov = _objetivo.get("movimiento")
+		if mov != null:
+			base = float(mov.mira)
+	var arco := clampf(definicion.arco_flanqueo, 0.2, TAU)
+	var n := maxi(_n, 1)
+	var paso := arco / float(n)
+	var offset := (float(maxi(_indice, 0)) + 0.5 - float(n) * 0.5) * paso
+	return wrapf(base + PI + offset, -PI, PI)
+
+
 func _disponible(nodo: Node) -> bool:
 	if _esta_muerto(nodo):
 		return false

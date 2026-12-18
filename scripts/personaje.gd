@@ -339,15 +339,37 @@ var _capas_definicion := false
 var _sobrescritas := {}
 ## Valores de instancia puestos por código con `sobrescribir()` (spawners, tests).
 var _sobrescritas_codigo := {}
+## Campos que ya venían cambiados respecto al default del script antes de
+## aplicar la definición (sets hechos por código antes de entrar al árbol).
+var _sobrescritas_inferidas := {}
+## Lo mismo para las dos propiedades exportadas del nodo hijo `Movimiento`.
+var _sobrescritas_movimiento_inferidas := {}
+var _sobrescritas_movimiento := {}
+var _capas_leidas := false
+## El nodo nació oculto en la escena (`visible = false` en él o en un ancestro):
+## queda inerte como si no existiera (sin IA, física, colisiones, grupos ni HUD).
+## Se puede consultar con `esta_oculto_inactivo()`.
+var _oculto_inactivo := false
 ## Caché de `SceneState` por ruta de escena (se comparte entre instancias).
 static var _estados_escena := {}
+const PROPIEDADES_SISTEMA := [
+	"script", "resource_path", "resource_name", "resource_local_to_scene",
+	"resource_scene_unique_id",
+]
 
 
 func _ready() -> void:
+	# Un personaje nacido oculto en la escena (visible = false en el nodo o en un
+	# ancestro) se queda como si no existiera: no monta cuerpo 3D, no entra en
+	# grupos, no colisiona, no ejecuta IA/física y no se le puede seleccionar ni
+	# golpear. Se conservan sus componentes por si alguna herramienta/tests leen
+	# sus datos, pero queda congelado e inerte.
+	_oculto_inactivo = not is_visible_in_tree()
 	_asegurar_componentes()
-	add_to_group("personajes")
+	if not _oculto_inactivo:
+		add_to_group("personajes")
 	_aplicar_definicion()
-	if definicion and definicion.grupo_propio != "":
+	if not _oculto_inactivo and definicion and definicion.grupo_propio != "":
 		add_to_group(definicion.grupo_propio)
 	_configurar_colisiones()
 	hurtbox.asegurar_zona()
@@ -357,11 +379,52 @@ func _ready() -> void:
 	estadisticas.danado.connect(func(c: float): danado.emit(c))
 	danado.connect(_al_recibir_dano)
 	_configurar_control()
-	animacion.montar()
+	if not _oculto_inactivo:
+		animacion.montar()
 	# Al empezar cualquier acción la mirada completa el giro al instante.
 	estados.accion_cambiada.connect(func(_anterior: String, nueva: String):
 		if nueva != "":
 			movimiento.encarar_deseada())
+	if _oculto_inactivo:
+		_aplicar_inactivo_oculto()
+
+
+## ¿Este personaje quedó inactivo por estar oculto en la escena?
+func esta_oculto_inactivo() -> bool:
+	return _oculto_inactivo
+
+
+## Deja al personaje completamente inerte por estar oculto en la escena: sin
+## proceso (IA, física, animación, marcas), sin colisiones, sin grupos de
+## objetivo/objetivos y sin HUD. Es idempotente: Enemigo lo vuelve a llamar tras
+## crear su cerebro para asegurar que tampoco entra en el reparto de IA.
+func _aplicar_inactivo_oculto() -> void:
+	_oculto_inactivo = true
+	process_mode = Node.PROCESS_MODE_DISABLED
+	set_process(false)
+	set_physics_process(false)
+	set_process_unhandled_input(false)
+	set_process_unhandled_key_input(false)
+	collision_layer = 0
+	collision_mask = 0
+	velocity = Vector2.ZERO
+	if animacion != null and is_instance_valid(animacion.cuerpo):
+		animacion.cuerpo.queue_free()
+		animacion.cuerpo = null
+	for shape in find_children("*", "CollisionShape2D", true, false):
+		if shape is CollisionShape2D:
+			(shape as CollisionShape2D).set_deferred("disabled", true)
+	if is_inside_tree():
+		for grupo in get_groups():
+			remove_from_group(grupo)
+	visible = false
+
+
+## Si el nodo se oculta en caliente tras arrancar, también deja de existir.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and is_node_ready() \
+			and not _oculto_inactivo and not is_visible_in_tree():
+		_aplicar_inactivo_oculto()
 
 
 ## Capas de colisión según el grupo (Capas) y pies a la medida del personaje:
@@ -443,60 +506,14 @@ func _aplicar_definicion() -> void:
 	if _capas_definicion:
 		_leer_sobrescritas()
 	if definicion.movimiento:
-		var m := definicion.movimiento
-		_def_valor(&"walk_speed", m.walk_speed, VELOCIDAD_BASE)
-		_def_valor(&"multiplicador_correr", m.multiplicador_correr, 1.9)
-		_def_valor(&"multiplicador_agachado", m.multiplicador_agachado, 0.45)
-		_def_valor(&"velocidad_anim_caminar", m.velocidad_anim_caminar, 1.0)
-		_def_valor(&"velocidad_anim_correr", m.velocidad_anim_correr, 1.0)
-		_def_valor(&"velocidad_anim_ataque", m.velocidad_anim_ataque, 1.0)
-		_def_valor(&"velocidad_anim_esquivar", m.velocidad_anim_esquivar, 1.0)
-		_def_valor(&"multiplicador_velocidad_ataque", m.multiplicador_velocidad_ataque, 1.0)
-		_def_valor(&"duracion_ataque", m.duracion_ataque, 1.0)
-		_def_valor(&"recuperacion_tras_combo", m.recuperacion_tras_combo, 1.0)
-		_def_valor(&"carga_primer_ataque", m.carga_primer_ataque, 0.5)
-		_def_valor(&"distancia_voltereta", m.distancia_voltereta, 90.0)
-		_def_valor(&"tiempo_aceleracion", m.tiempo_aceleracion, 0.1)
-		_def_valor(&"tiempo_frenado", m.tiempo_frenado, 0.07)
-		_def_valor(&"radio_pies", m.radio_pies, 7.0)
-		_def_siempre(&"invulnerable_rodando", m.invulnerable_rodando)
-		_def_valor(&"reduccion_bloqueo", m.reduccion_bloqueo, 0.8)
-		_def_valor(&"arco_bloqueo", m.arco_bloqueo, 180.0)
-		_def_valor(&"multiplicador_bloqueo", m.multiplicador_bloqueo, 0.45)
-		_def_valor(&"pose_bloqueo", m.pose_bloqueo, 0.35)
-		_def_valor(&"pose_lanzar", m.pose_lanzar, 0.55)
-		# Estos son específicos del bloqueo y los costes; la definición manda.
-		_def_siempre(&"retroceso_bloqueo", m.retroceso_bloqueo)
-		_def_siempre(&"duracion_retroceso", m.duracion_retroceso)
-		_def_siempre(&"coste_bloqueo", m.coste_bloqueo)
-		_def_siempre(&"coste_parry", m.coste_parry)
-		_def_siempre(&"coste_voltereta", m.coste_voltereta)
-		_def_valor(&"bloqueo_perfecto_rearme", m.bloqueo_perfecto_rearme, 0.18)
-		_def_valor(&"escala_heroe", m.escala_heroe, 1.0)
-		if _capas_definicion:
-			_def_siempre(&"usar_perspectiva", m.usar_perspectiva)
-		elif not usar_perspectiva:
-			usar_perspectiva = m.usar_perspectiva
-		_def_valor(&"escala_lejos", m.escala_lejos, 0.72)
-		_def_valor(&"escala_cerca", m.escala_cerca, 1.05)
-		_def_valor(&"banda_lejos", m.banda_lejos, 0.30)
-		_def_valor(&"banda_cerca", m.banda_cerca, 0.95)
-		_def_valor(&"suavizado", m.suavizado, 8.0)
+		# Todos los campos exportados de DefinicionMovimiento que existan en
+		# este nodo se copian solos: añadir un parámetro a la definición no
+		# exige tocar esta función.
+		_aplicar_capa(definicion.movimiento)
+		_aplicar_capa_movimiento(definicion.movimiento)
 	if definicion.cuerpo:
-		# El cuerpo es identidad del personaje: la definición siempre manda, para
-		# que una escena derivada no herede el modelo del artzai por accidente.
-		# Los diccionarios se fusionan con lo explícito de la escena.
 		var c := definicion.cuerpo
-		_def_siempre(&"modelo_3d", c.modelo_3d)
-		_def_diccionario(&"animaciones_3d", c.animaciones_3d)
-		_def_siempre(&"pose_reposo", c.pose_reposo)
-		_def_siempre(&"px_por_metro", c.px_por_metro)
-		_def_siempre(&"resolucion", c.resolucion)
-		_def_siempre(&"encuadre", c.encuadre)
-		_def_siempre(&"elevacion", c.elevacion)
-		_def_siempre(&"giro", c.giro)
-		_def_diccionario(&"mezclas_animacion", c.mezclas_animacion)
-		_def_siempre(&"ruta_sprites", c.ruta_sprites)
+		_aplicar_capa(c, {}, ["fases_golpe", "impactos_golpe"])
 		# Tramos y contactos de golpe por clip: base de DefinicionCuerpo para
 		# clips sin ataque, encima las marcas de los clips de todos los ataques
 		# del personaje y, por último, lo explícito de la escena (por clave).
@@ -506,17 +523,105 @@ func _aplicar_definicion() -> void:
 		var impactos: Dictionary = c.impactos_golpe.duplicate(true)
 		impactos.merge(definicion.impactos_golpe_desde_ataques(), true)
 		_def_diccionario(&"impactos_golpe", impactos)
-	# La zona del cuerpo es identidad de la definición: la definición es la
-	# fuente de verdad y un valor serializado en la escena no la pisa.
-	zona_cuerpo = definicion.zona_cuerpo
-	_def_valor(&"vida_max", definicion.vida_base, 100.0)
-	_def_valor(&"magia_max", definicion.magia_base, 100.0)
-	_def_valor(&"recarga_magia", definicion.recarga_magia, 8.0)
-	_def_valor(&"espera_recarga", definicion.espera_recarga, 1.2)
-	_def_valor(&"stamina_max", definicion.stamina_base, 100.0)
-	_def_valor(&"recarga_stamina", definicion.recarga_stamina, 25.0)
-	_def_valor(&"espera_stamina", definicion.espera_stamina, 0.8)
-	_def_valor(&"grupo_objetivos", definicion.grupo_objetivos, "enemigos")
+	# Datos propios de la ficha: estadísticas base (con sus alias), grupo de
+	# objetivos, sparring, etc. Todo campo exportado con el mismo nombre en
+	# Personaje/Enemigo/Jugador entra por la capa genérica.
+	_aplicar_capa(definicion, {
+		"vida_base": &"vida_max",
+		"magia_base": &"magia_max",
+		"stamina_base": &"stamina_max",
+	}, ["zona_cuerpo"])
+	# La zona del cuerpo es identidad de la definición salvo override explícito
+	# por código (`sobrescribir`); no está exportada en el nodo.
+	if not _sobrescritas.has(&"zona_cuerpo"):
+		set(&"zona_cuerpo", definicion.zona_cuerpo)
+
+
+## Copia todas las propiedades exportadas de `fuente` sobre las propiedades
+## exportadas de este nodo con el mismo nombre (o el alias indicado), salvo:
+## - las que la escena/instancia o `sobrescribir()` fijaron explícitamente;
+## - las de `PROPIEDADES_SISTEMA`;
+## - en `AjustesEnemigo`, los números a 0 (significan «no declarado»).
+## Los diccionarios se fusionan por claves en vez de sustituirse: la definición
+## aporta la base y las claves explícitas de la escena pisan solo las suyas.
+func _aplicar_capa(fuente: Object, alias: Dictionary = {}, omitir: Array = [],
+		cero_no_declara := false) -> void:
+	if fuente == null:
+		return
+	var s: Script = fuente.get_script()
+	if s == null:
+		return
+	var destinos := _nombres_exportados()
+	for p in s.get_script_property_list():
+		if (int(p.get("usage", 0)) & PROPERTY_USAGE_STORAGE) == 0:
+			continue
+		var nombre := String(p.get("name", ""))
+		if nombre == "" or nombre in PROPIEDADES_SISTEMA or omitir.has(nombre):
+			continue
+		var destino: StringName = alias.get(nombre, StringName(nombre))
+		if not destinos.has(destino):
+			continue
+		var valor = fuente.get(nombre)
+		if cero_no_declara and _es_cero(valor):
+			continue
+		if valor is Dictionary:
+			_def_diccionario(destino, valor)
+		else:
+			_def_siempre(destino, valor)
+
+
+func _aplicar_capa_movimiento(m: DefinicionMovimiento) -> void:
+	if movimiento == null or m == null:
+		return
+	if not _sobrescritas_movimiento.has(&"velocidad_uniforme_suelo"):
+		movimiento.set(&"velocidad_uniforme_suelo", m.velocidad_uniforme_suelo)
+	if not _sobrescritas_movimiento.has(&"voltereta_uniforme_suelo"):
+		movimiento.set(&"voltereta_uniforme_suelo", m.voltereta_uniforme_suelo)
+
+
+func _nombres_exportados() -> Dictionary:
+	var nombres := {}
+	var s: Script = get_script()
+	if s == null:
+		return nombres
+	for p in s.get_script_property_list():
+		if (int(p.get("usage", 0)) & PROPERTY_USAGE_STORAGE) != 0:
+			nombres[StringName(p.get("name", ""))] = true
+	for ignorada in [&"script", &"definicion"]:
+		nombres.erase(ignorada)
+	return nombres
+
+
+static func _es_cero(valor: Variant) -> bool:
+	if typeof(valor) != TYPE_INT and typeof(valor) != TYPE_FLOAT:
+		return false
+	return is_zero_approx(float(valor))
+
+
+static func _valores_iguales(a: Variant, b: Variant) -> bool:
+	if (typeof(a) == TYPE_INT or typeof(a) == TYPE_FLOAT) \
+			and (typeof(b) == TYPE_INT or typeof(b) == TYPE_FLOAT):
+		return is_equal_approx(float(a), float(b))
+	return a == b
+
+
+## Marca los campos que un nodo trae ya distintos de su default de script antes
+## de la primera aplicación de la definición. Cubre los `set(...)` hechos por
+## código (spawners, tests) antes de `add_child`, que no están en `SceneState`.
+func _inferir_sobrescritas_codigo(objeto: Object, destino: Dictionary) -> void:
+	var s: Script = objeto.get_script()
+	if s == null:
+		return
+	for p in s.get_script_property_list():
+		if (int(p.get("usage", 0)) & PROPERTY_USAGE_STORAGE) == 0:
+			continue
+		var nombre := StringName(p.get("name", ""))
+		if String(nombre) in PROPIEDADES_SISTEMA or nombre == &"definicion":
+			continue
+		var actual = objeto.get(nombre)
+		var defecto = s.get_property_default_value(nombre)
+		if not _valores_iguales(actual, defecto):
+			destino[nombre] = true
 
 
 ## ¿Este personaje usa el modo de capas (la definición manda salvo valores
@@ -582,18 +687,42 @@ func _def_diccionario(propiedad: StringName, base: Dictionary) -> void:
 
 ## Recoge los campos que la escena escribe explícitamente para este nodo: los
 ## de la raíz de su propia escena (`scene_file_path`, sin bajar a una escena
-## de la que herede) y los que le pone la escena que lo instancia (`owner`).
+## de la que herede) y los que le pone la escena que lo instancia (`owner`),
+## más los valores puestos por código antes de `_ready` y `sobrescribir()`.
 func _leer_sobrescritas() -> void:
+	if not _capas_leidas:
+		_capas_leidas = true
+		_inferir_sobrescritas_codigo(self, _sobrescritas_inferidas)
+		if movimiento != null:
+			_inferir_sobrescritas_codigo(movimiento,
+				_sobrescritas_movimiento_inferidas)
 	_sobrescritas.clear()
+	_sobrescritas.merge(_sobrescritas_inferidas)
 	_sobrescritas.merge(_sobrescritas_codigo)
 	# La escena propia solo cuenta si se hizo para este script (p. ej.
 	# `warrok.tscn` con `enemigo.gd`), no si es otra escena con el script cambiado.
-	if scene_file_path != "" and _escena_con_mi_script(scene_file_path):
-		_anotar_propiedades(scene_file_path, ".")
-	if owner != null and owner != self and owner.scene_file_path != "":
-		_anotar_propiedades(owner.scene_file_path, String(owner.get_path_to(self)))
+	var propia := scene_file_path != "" and _escena_con_mi_script(scene_file_path)
+	if propia:
+		_anotar_propiedades_en(scene_file_path, ".", _sobrescritas)
+	var instancia := owner != null and owner != self and owner.scene_file_path != ""
+	if instancia:
+		_anotar_propiedades_en(owner.scene_file_path,
+			String(owner.get_path_to(self)), _sobrescritas)
 	for ignorada in [&"script", &"definicion"]:
 		_sobrescritas.erase(ignorada)
+
+	# El componente Movimiento tiene sus propios exports (uniformidad de
+	# velocidad y de voltereta): misma precedencia escena/instancia > definición.
+	_sobrescritas_movimiento.clear()
+	_sobrescritas_movimiento.merge(_sobrescritas_movimiento_inferidas)
+	if movimiento != null:
+		if propia:
+			_anotar_propiedades_en(scene_file_path, "Movimiento",
+				_sobrescritas_movimiento)
+		if instancia:
+			_anotar_propiedades_en(owner.scene_file_path,
+				String(owner.get_path_to(self)).path_join("Movimiento"),
+				_sobrescritas_movimiento)
 
 
 func _escena_con_mi_script(ruta: String) -> bool:
@@ -606,7 +735,7 @@ func _escena_con_mi_script(ruta: String) -> bool:
 	return false
 
 
-func _anotar_propiedades(ruta: String, nodo: String) -> void:
+func _anotar_propiedades_en(ruta: String, nodo: String, destino: Dictionary) -> void:
 	var estado := _estado_escena(ruta)
 	if estado == null:
 		return
@@ -619,7 +748,7 @@ func _anotar_propiedades(ruta: String, nodo: String) -> void:
 		if ruta_nodo == "." and buscado != ".":
 			continue
 		for j in estado.get_node_property_count(i):
-			_sobrescritas[estado.get_node_property_name(i, j)] = true
+			destino[estado.get_node_property_name(i, j)] = true
 		return
 
 
@@ -1100,6 +1229,8 @@ func _revivir() -> void:
 func _desactivar_pies(desactivar: bool) -> void:
 	var pies := get_node_or_null("Pies")
 	if pies:
+		if _oculto_inactivo:
+			desactivar = true
 		pies.set_deferred("disabled", desactivar)
 
 

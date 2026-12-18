@@ -9,7 +9,7 @@ var fallos := 0
 
 
 func _initialize() -> void:
-	var escena: Node = load("res://scenes/arena.tscn").instantiate()
+	var escena: Node = EscenaPrueba.arena_con_warrok()
 	root.add_child(escena)
 	for i in 5:
 		await physics_frame

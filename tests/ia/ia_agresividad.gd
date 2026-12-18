@@ -4,8 +4,10 @@ extends SceneTree
 ##   veces y prioriza contraatacar;
 ## - la táctica usa el alcance real de los ataques (no un distancia_ataque
 ##   genérico mayor que la zona) para acercarse hasta donde puede golpear;
-## - con el héroe quieto, Warrok se acerca y ataca en vez de orbitar fuera de
-##   rango.
+## - con el héroe quieto, Warrok se acerca hasta su distancia de maniobra y
+##   ataca; si el héroe se le echa encima, retrocede para dejar espacio;
+## - tras atacar o encadenar un combo se queda en idle durante el cooldown,
+##   sin perseguir ni orbitar, para dejar respirar al héroe.
 
 var fallos := 0
 
@@ -28,21 +30,29 @@ func _initialize() -> void:
 	_check(d.reaccion_contraatacar >= 0.3 and d.reaccion_retroceder <= 0.1,
 		"prioriza contraatacar (%.2f) sobre retroceder (%.2f)" % [
 			d.reaccion_contraatacar, d.reaccion_retroceder])
-	_check(not d.retroceder_si_cerca, "no retrocede solo porque el héroe se acerque")
+	_check(d.retroceder_si_cerca,
+		"retrocede cuando el héroe se le acerca para dejar margen")
 	_check(is_zero_approx(d.reaccion_retroceder),
-		"nunca elige la reacción de retroceder")
-	_check(d.strafe and d.strafe_velocidad <= 0.1 and d.strafe_cambio >= 4.0,
-		"hace strafe muy muy poco (vel %.2f, cambio %.1f s)" % [
+		"la reacción al daño no añade retroceso extra")
+	_check(d.strafe and d.strafe_velocidad >= 0.25 and d.strafe_velocidad <= 0.6
+		and d.strafe_cambio >= 3.0 and d.strafe_cambio <= 5.0,
+		"orbita con margen suficiente (vel %.2f, cambio %.1f s)" % [
 			d.strafe_velocidad, d.strafe_cambio])
-	_check(d.distancia_preferida <= 60.0,
-		"se acerca para atacar con todo su arsenal (preferida %.0f px)" % d.distancia_preferida)
+	_check(d.distancia_preferida >= 55.0 and d.distancia_preferida <= 65.0
+		and d.banda_muerta <= 12.0 and d.distancia_retroceso >= 55.0,
+		"mantiene distancia de maniobra (preferida %.0f, banda %.0f, retroceso %.0f)" % [
+			d.distancia_preferida, d.banda_muerta, d.distancia_retroceso])
 	_check(d.puede_bloquear and d.bloqueo_probabilidad > 0.0
 		and d.bloqueo_probabilidad <= 0.1 and d.bloqueo_cooldown >= 8.0,
 		"bloquea muy poco (prob %.2f, cooldown %.1f s)" % [
 			d.bloqueo_probabilidad, d.bloqueo_cooldown])
-	_check(d.cooldown_min <= 1.2 and d.cooldown_max <= 2.2
-		and d.ataque_retardo_max <= 0.2,
-		"cadencia más corta y menos retardo para buscar ataques (%.1f-%.1f s)" % [
+	_check(not d.grupo_activo,
+		"no coordina flancos ni slots: ataca frontalmente y sin retirarse para cubrir slot")
+	_check(d.respiro_tras_ataque,
+		"tras atacar se queda en idle el cooldown restante (respiro)")
+	_check(d.cooldown_min >= 2.0 and d.cooldown_max <= 4.5
+		and d.cooldown_max >= d.cooldown_min and d.ataque_retardo_max <= 0.2,
+		"cooldown amplio para dejar respirar al héroe (%.1f-%.1f s)" % [
 			d.cooldown_min, d.cooldown_max])
 	_check(not d.correr_persecucion and not def_ia.movimiento.correr_patrulla,
 		"solo camina; nunca pide carrera")
@@ -99,8 +109,11 @@ func _initialize() -> void:
 	_check(alcance_real > 0.0 and alcance_real <= max_zona + 0.01,
 		"la táctica usa el alcance real de las zonas (%.0f px, zona máxima %.0f)"
 			% [alcance_real, max_zona])
+	_check(alcance_real <= 70.5,
+		"no intenta atacar desde lejos: solo entra cuando está cerca (%.0f px)"
+			% alcance_real)
 
-	# A 85 px (fuera de su alcance de 80) debe acercarse, no orbitar.
+	# A 85 px (fuera de su alcance de 70) debe acercarse, no orbitar.
 	var dist_fuera := alcance_real + 15.0
 	enemigo.global_position = heroe.global_position + Vector2(0, dist_fuera)
 	enemigo.movimiento.encarar(enemigo.movimiento.angulo_hacia(heroe.global_position))
@@ -111,17 +124,46 @@ func _initialize() -> void:
 		"fuera de alcance se acerca para atacar (modo=%s)"
 			% enemigo.cerebro.tactica.modo)
 
-	# ------------------------- Nunca retroceder, ni con el héroe encima ----
+	# -------------- Con el héroe encima retrocede y deja margen ----------
 	enemigo.global_position = heroe.global_position + Vector2(0, 25)
 	enemigo.movimiento.encarar(enemigo.movimiento.angulo_hacia(heroe.global_position))
 	enemigo.cerebro.tactica.fijar_alcance(alcance_real)
 	enemigo.cerebro.tactica.planear(0.1, heroe, true, heroe.global_position)
-	_check(enemigo.cerebro.tactica.modo != "retroceder",
-		"con el objetivo encima no retrocede (modo=%s)"
+	_check(enemigo.cerebro.tactica.modo == "retroceder",
+		"con el objetivo encima retrocede (modo=%s)"
 			% enemigo.cerebro.tactica.modo)
+	var lejos: Vector2 = (enemigo.global_position - heroe.global_position).normalized()
+	_check(enemigo.cerebro.tactica.direccion_final().dot(lejos) > 0.0,
+		"el retroceso apunta en sentido contrario al objetivo")
+
+	# A su distancia de maniobra (60 px) orbita de lado sin avanzar de frente.
+	enemigo.global_position = heroe.global_position + Vector2(0, 60)
+	enemigo.movimiento.encarar(enemigo.movimiento.angulo_hacia(heroe.global_position))
+	enemigo.cerebro.tactica.planear(0.1, heroe, true, heroe.global_position)
 	var hacia_heroe: Vector2 = (heroe.global_position - enemigo.global_position).normalized()
-	_check(enemigo.cerebro.tactica.direccion_final().dot(hacia_heroe) >= -0.001,
-		"su dirección nunca se aleja del objetivo")
+	_check(enemigo.cerebro.tactica.modo == "orbitar",
+		"a distancia de maniobra orbita (modo=%s)"
+			% enemigo.cerebro.tactica.modo)
+	_check(absf(enemigo.cerebro.tactica.direccion_final().dot(hacia_heroe)) <= 0.05,
+		"a distancia de maniobra no avanza de frente")
+
+	# --------------- Respiro: con cooldown pendiente se queda en idle ----
+	enemigo.global_position = heroe.global_position + Vector2(0, 60)
+	enemigo.movimiento.encarar(enemigo.movimiento.angulo_hacia(heroe.global_position))
+	enemigo.movimiento.velocidad = Vector2.ZERO
+	enemigo.estados.forzar("")
+	enemigo.set("_cooldown", 1.5)
+	enemigo.set("_retardo_ataque", -1.0)
+	enemigo.call("_limpiar_reacciones")
+	_cocer(enemigo, heroe)
+	var pos_respiro: Vector2 = enemigo.global_position
+	enemigo.call("_combatir", 0.1)
+	_check(enemigo.estados.accion == "" and enemigo.estados.locomocion == "idle",
+		"con cooldown pendiente tras atacar se queda en idle (%s, %s)" % [
+			enemigo.estados.locomocion, enemigo.estados.accion])
+	_check(enemigo.global_position.distance_to(pos_respiro) < 0.01
+		and enemigo.movimiento.velocidad.length() < 0.01,
+		"durante el respiro no se acerca, orbita ni retrocede")
 
 	# ------------------------------- Combate real: se acerca y ataca ----------
 	enemigo.global_position = heroe.global_position + Vector2(0, dist_fuera + 20.0)

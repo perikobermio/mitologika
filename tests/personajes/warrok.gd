@@ -100,9 +100,8 @@ func _comprobar_ficha(def: DefinicionPersonaje) -> void:
 			and combate.reaccion_esquiva >= 0.0 and combate.esquivar_tras_golpe > 0.0
 			and combate.invulnerabilidad_post_golpe > 0.0,
 			"usa esquiva reactiva ocasional para evitar algunos golpes")
-		_check(combate.grupo_activo and combate.max_atacantes >= 1
-			and combate.radio_anillo > 0.0 and combate.slots_grupo >= 2,
-			"declara coordinación de grupo")
+		_check(not combate.grupo_activo,
+			"no coordina slots ni flancos: ataca frontalmente y no se retira")
 
 
 func _comprobar_combo(def: DefinicionPersonaje) -> void:

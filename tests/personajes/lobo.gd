@@ -22,15 +22,28 @@ func _initialize() -> void:
 	_check(def.cuerpo != null and def.cuerpo.estela == DefinicionCuerpo.Estela.NINGUNA,
 		"sin arma no dibuja estela de viento")
 	var ia := def.ia
-	_check(ia != null and ia.id == "lobo", "declara su propia ficha de IA")
+	_check(ia != null and ia.id == "enemy/weak_fast_1",
+		"declara su propia ficha de IA enemy/weak_fast_1")
+	_check(ia != null and ia.resource_path == "res://definiciones/ia/enemy/weak_fast_1.tres",
+		"la IA vive en definiciones/ia/enemy/weak_fast_1.tres")
 	if ia:
 		_check(ia.combate != null and ia.combate.perfiles.size() == 1,
 			"la IA tiene un perfil de ataque: el mordisco")
 		_check(ia.movimiento != null and ia.movimiento.correr_patrulla == false,
 			"patrulla andando y persigue corriendo")
+		_check(ia.combate != null and ia.combate.correr_persecucion,
+			"persigue corriendo para acercarse rápido")
 		_check(ia.combate != null and not ia.combate.puede_bloquear
-			and is_zero_approx(ia.combate.probabilidad_esquiva),
+			and is_zero_approx(ia.combate.probabilidad_esquiva)
+			and is_zero_approx(ia.combate.bloqueo_probabilidad),
 			"bestia sin guardia ni esquiva reactiva")
+		_check(ia.combate != null and ia.combate.strafe
+			and ia.combate.strafe_duracion > 0.0 and ia.combate.strafe_pausa > 0.0
+			and ia.combate.strafe_rapidez <= 0.3,
+			"strafe intermitente y muy lento (%.2f de velocidad)" % ia.combate.strafe_rapidez)
+		_check(ia.combate != null and ia.combate.grupo_activo
+			and ia.combate.max_atacantes == 1 and ia.combate.flanquear_por_detras,
+			"manada coordinada: un atacante y flanqueo por detrás")
 		_check(ia.ajustes != null and ia.ajustes.escala > 0.0,
 			"la escala del arquetipo está declarada")
 	var combo := def.combo_por_defecto()

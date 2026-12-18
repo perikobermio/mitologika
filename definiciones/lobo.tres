@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://d35rrsenyopi6" path="res://scripts/definiciones/definicion_esquiva.gd" id="5_6pq3e"]
 [ext_resource type="Script" uid="uid://bdxpmpcx0kj4k" path="res://scripts/definiciones/definicion_movimiento.gd" id="5_movimiento"]
 [ext_resource type="Script" uid="uid://pmh7wqj2q50c" path="res://scripts/definiciones/definicion_personaje.gd" id="6_personaje"]
-[ext_resource type="Resource" uid="uid://b4om1fd1nxt82" path="res://definiciones/ia/lobo.tres" id="8_ia"]
+[ext_resource type="Resource" uid="uid://b4om1fd1nxt82" path="res://definiciones/ia/enemy/weak_fast_1.tres" id="8_ia"]
 [ext_resource type="Resource" path="res://definiciones/combos/lobo/mordisco_lobo.tres" id="9_combo"]
 
 [sub_resource type="Resource" id="cuerpo_lobo"]
@@ -53,7 +53,7 @@ usar_perspectiva = true
 
 [sub_resource type="Resource" id="zona_cuerpo"]
 script = ExtResource("2_zona")
-radio = 16.0
+radio = 32.0
 
 [resource]
 script = ExtResource("6_personaje")
@@ -61,7 +61,7 @@ nombre = "lobo"
 ia = ExtResource("8_ia")
 grupo_propio = "enemigos"
 grupo_objetivos = "heroe"
-vida_base = 90.0
+vida_base = 40.0
 magia_base = 0.0
 recarga_magia = 0.0
 movimiento = SubResource("movimiento_lobo")

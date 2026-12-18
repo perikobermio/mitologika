@@ -28,8 +28,9 @@ extends Resource
 ## exige casi el tope del stick para no rodar al corregir el movimiento.
 @export_range(0.1, 1.0, 0.01) var umbral_toque := 0.85
 ## Segundos máximos entre salir del reposo y volver a él para ser un toque.
-## Corta a propósito para que un desplazamiento rápido de corrección no cuente.
-@export_range(0.03, 0.6, 0.01) var ventana_toque := 0.10
+## Amplia a propósito para que el gesto resulte cómodo con mando y teclado;
+## mantener la dirección más de este tiempo sigue siendo movimiento normal.
+@export_range(0.03, 0.6, 0.01) var ventana_toque := 0.25
 ## ¿Sale sin enemigo fijado?
 @export var sin_fijado := false
 ## Con enemigo fijado: nunca, en todas las direcciones, solo hacia delante

@@ -1,0 +1,97 @@
+[gd_scene load_steps=8 format=3 uid="uid://crebuoswvfb2y"]
+
+[ext_resource type="Script" uid="uid://cqa1u72142ksn" path="res://scripts/valle_p1.gd" id="1_valle"]
+[ext_resource type="PackedScene" uid="uid://dikqeo8qqwyp7" path="res://assets/scenes/valle_p1/valle_p1.glb" id="2_mapa"]
+[ext_resource type="Script" path="res://scripts/heroe_valle.gd" id="3_heroe"]
+[ext_resource type="PackedScene" path="res://assets/characters/brute/brute.glb" id="4_modelo"]
+[ext_resource type="Script" path="res://scripts/camara_valle.gd" id="5_camara"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_heroe"]
+radius = 0.35
+height = 1.9
+
+[sub_resource type="Environment" id="Environment_valle"]
+background_mode = 1
+background_color = Color(0.055, 0.07, 0.085, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.48, 0.56, 0.66, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.3, 0.36, 0.41, 1)
+fog_light_energy = 0.8
+fog_density = 0.007
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_brightness = 0.95
+adjustment_contrast = 1.06
+adjustment_saturation = 0.82
+
+[node name="ValleP1" type="Node3D"]
+script = ExtResource("1_valle")
+
+[node name="Mundo" parent="." instance=ExtResource("2_mapa")]
+
+[node name="Entorno" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_valle")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -35, 0)
+light_color = Color(0.86, 0.9, 1, 1)
+light_energy = 1.05
+shadow_enabled = true
+
+[node name="LuzRellena" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-35, 140, 0)
+light_color = Color(0.55, 0.62, 0.72, 1)
+light_energy = 0.25
+
+[node name="Heroe" type="CharacterBody3D" parent="."]
+collision_layer = 2
+collision_mask = 1
+floor_snap_length = 0.6
+floor_max_angle = 0.802851
+script = ExtResource("3_heroe")
+
+[node name="Forma" type="CollisionShape3D" parent="Heroe"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("CapsuleShape3D_heroe")
+
+[node name="Modelo" parent="Heroe" instance=ExtResource("4_modelo")]
+
+[node name="Camara" type="Camera3D" parent="."]
+projection = 1
+current = true
+size = 26.0
+near = 0.1
+far = 200.0
+script = ExtResource("5_camara")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Ayuda" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 860.0
+offset_bottom = 40.0
+theme_override_colors/font_color = Color(0.86, 0.83, 0.72, 0.92)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 15
+text = "WASD / flechas o stick: moverse   ·   Shift / R2: correr   ·   R: volver al inicio"
+
+[node name="Zona" type="Label" parent="HUD"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -42.0
+offset_right = 620.0
+offset_bottom = -16.0
+theme_override_colors/font_color = Color(0.82, 0.7, 0.4, 0.95)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 16
+text = "Valle del baserri"

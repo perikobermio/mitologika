@@ -34,6 +34,10 @@ func _initialize() -> void:
 		e.cerebro.memoria.recordar(objetivo.global_position)
 
 	var d: DefinicionCombateIA = enemigos[0].cerebro.def_combate
+	_check(not d.grupo_activo,
+		"strong_slow no coordina grupo por defecto (ataque frontal y directo)")
+	# Este test valida el mecanismo genérico de grupo: se activa en memoria.
+	d.grupo_activo = true
 	_check(d.grupo_activo, "la ficha activa la coordinación de grupo")
 	_check(d.max_atacantes >= 1, "declara un cupo de atacantes")
 

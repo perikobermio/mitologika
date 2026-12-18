@@ -42,6 +42,8 @@ func _initialize() -> void:
 		return
 	var defensa = heroe.get("defensa")
 	var estados = heroe.get("estados")
+	_check(def.ventana_toque >= 0.2,
+		"la ventana de toque está ampliada (%.2f s)" % def.ventana_toque)
 
 	# --- Sin enemigo fijado el toque del stick no hace nada (rodar es el cuadrado).
 	await _toque_stick(Vector2.UP)
@@ -97,6 +99,48 @@ func _initialize() -> void:
 	await physics_frame
 	_check(estados.accion == "paso", "un toque corto de cursor lanza el paso")
 	await create_timer(def.duracion_total() + 0.1).timeout
+
+	# --- La ventana ampliada admite un toque más pausado (10 frames ≈ 0,17 s).
+	_rellenar_stamina()
+	heroe.global_position = Vector2(500, 420)
+	await _toque_stick(Vector2.UP, 10)
+	await physics_frame
+	_check(estados.accion == "paso",
+		"un toque de 10 frames (%.2f s) sigue lanzando el paso" % (10.0 / 60.0))
+	await create_timer(def.duracion_total() + 0.1).timeout
+
+	# --- Omnidireccional: las ocho direcciones lanzan el paso hacia esa dirección.
+	var direcciones := [
+		Vector2.UP, Vector2(1, -1).normalized(), Vector2.RIGHT,
+		Vector2(1, 1).normalized(), Vector2.DOWN, Vector2(-1, 1).normalized(),
+		Vector2.LEFT, Vector2(-1, -1).normalized(),
+	]
+	for dir in direcciones:
+		_rellenar_stamina()
+		heroe.global_position = Vector2(500, 420)
+		mov.encarar(PI * 0.5)
+		await physics_frame
+		var inicio_dir: Vector2 = heroe.global_position
+		await _toque_stick(dir)
+		await physics_frame
+		_check(estados.accion == "paso" and defensa.paso_def == def,
+			"el toque %s lanza el paso" % str(dir))
+		await create_timer(def.duracion_total() + 0.05).timeout
+		var rec_dir := ControladorMovimiento.pantalla_a_suelo(
+			heroe.global_position - inicio_dir)
+		var esperado_dir: Vector2 = dir.normalized()
+		var esperado_rec: float = def.distancia \
+			* float(heroe.get("animacion").factor_profundidad)
+		_check(rec_dir.length() > 0.0
+			and rec_dir.normalized().dot(esperado_dir) > 0.98,
+			"paso omnidireccional %s -> %s" % [str(dir), str(rec_dir.normalized())])
+		_check(absf(rec_dir.length() - esperado_rec) < esperado_rec * 0.15,
+			"recorre ~%.0f px en %s (%.0f)" % [esperado_rec, str(dir),
+				rec_dir.length()])
+	heroe.global_position = Vector2(500, 420)
+	mov.encarar(PI * 0.5)
+	_rellenar_stamina()
+	await create_timer(0.2).timeout
 
 	# --- Con fijado, el toque hacia el enemigo también da el paso.
 	_rellenar_stamina()
@@ -171,10 +215,10 @@ func _poner_stamina(v: float) -> void:
 		heroe.get("estadisticas").stamina = v
 
 
-## Toque corto del stick izquierdo: 3 frames desviado y vuelta al centro.
-func _toque_stick(dir: Vector2) -> void:
+## Toque corto del stick izquierdo: `frames` desviado y vuelta al centro.
+func _toque_stick(dir: Vector2, frames := 3) -> void:
 	_stick(dir)
-	for i in 3:
+	for i in frames:
 		await physics_frame
 	_stick(Vector2.ZERO)
 	await physics_frame

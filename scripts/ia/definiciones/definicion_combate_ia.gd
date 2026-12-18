@@ -27,6 +27,9 @@ extends Resource
 @export var retroceder_si_cerca := true
 ## Corre al acercarse si el modelo tiene clip de carrera; si no, anda.
 @export var correr_persecucion := true
+## Multiplicador de velocidad de los desplazamientos tácticos de acecho
+## (acercarse y persecución ciega). 1 = normal; 0.25 = avance lento.
+@export_range(0.05, 1.0, 0.05) var acecho_rapidez := 1.0
 
 @export_group("Strafe")
 ## Orbita alrededor del objetivo cuando está dentro de la banda muerta.
@@ -38,6 +41,22 @@ extends Resource
 ## Peso del movimiento tangencial frente a la corrección radial (0..1). Más
 ## bajo = mucho menos strafe.
 @export_range(0.0, 1.0, 0.05) var strafe_velocidad := 0.55
+## Multiplicador de la velocidad real de desplazamiento mientras strafea
+## (1 = velocidad normal de marcha; 0.25 = strafe muy lento).
+@export_range(0.05, 1.0, 0.05) var strafe_rapidez := 1.0
+## Duración de cada ráfaga de strafe (s). Si `strafe_duracion` o
+## `strafe_pausa` son mayores que 0 el strafe deja de ser continuo: alterna
+## una ráfaga de strafe con una pausa quieta en idle.
+@export_range(0.0, 5.0, 0.05) var strafe_duracion := 0.0
+## Pausa quieta entre ráfagas de strafe (s). 0 = sin pausa.
+@export_range(0.0, 10.0, 0.05) var strafe_pausa := 0.0
+## Duración de cada paso atrás táctico cuando el objetivo está demasiado cerca
+## (s). Con 0 el retroceso es continuo mientras siga dentro del umbral.
+@export_range(0.0, 5.0, 0.05) var retroceso_duracion := 0.0
+## Pausa quieta en idle entre pasos atrás (s). 0 = sin pausa.
+@export_range(0.0, 10.0, 0.05) var retroceso_pausa := 0.0
+## Multiplicador de velocidad real al retroceder (1 = normal; <1 lento).
+@export_range(0.05, 1.0, 0.05) var retroceso_rapidez := 1.0
 ## Distancia a la que los aliados se repelen (px). 0 desactiva la separación.
 @export var separacion_aliados := 44.0
 ## Fuerza de la separación frente al movimiento táctico.
@@ -56,6 +75,12 @@ extends Resource
 ## retardo. Rompe la cadencia sin alargar el cooldown declarado.
 @export var ataque_retardo_min := 0.0
 @export var ataque_retardo_max := 0.0
+
+@export_group("Respiro")
+## Tras terminar un ataque o combo, el enemigo permanece quieto en idle durante
+## el cooldown restante antes de volver a acercarse o atacar. Desactivado por
+## defecto para no cambiar el ritmo de los arquetipos existentes.
+@export var respiro_tras_ataque := false
 
 @export_group("Perfiles de ataque")
 ## Perfiles de utilidad (fase IA 8.3, paso 4). Si la lista está vacía se
@@ -126,6 +151,12 @@ extends Resource
 @export_range(2, 12, 1) var slots_grupo := 6
 ## Segundos entre relevos del token de ataque. 0 = siempre los primeros.
 @export var tiempo_token := 3.0
+## Con `true`, los slots de grupo se reparten por detrás del objetivo (según su
+## mirada) en vez de alrededor de todo el círculo. Lo usan las manadas para
+## intentar atacar por la espalda.
+@export var flanquear_por_detras := false
+## Apertura total del arco trasero donde se reparten los slots (radianes).
+@export_range(0.5, 6.2, 0.1) var arco_flanqueo := 2.6
 
 @export_group("Reacción al daño")
 ## Probabilidades (0..1) de cada reacción tras recibir un golpe que quita vida.

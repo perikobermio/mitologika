@@ -28,6 +28,7 @@ func _initialize() -> void:
 	heroe.set_physics_process(false)
 	CoordinacionGrupoIA.limpiar_reservas()
 	var d: DefinicionCombateIA = enemigos[0].cerebro.def_combate
+	d.grupo_activo = true
 	d.max_atacantes = 1
 	d.tiempo_token = 0.0
 	for e in enemigos:

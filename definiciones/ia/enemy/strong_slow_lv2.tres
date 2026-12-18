@@ -16,7 +16,7 @@ cooldown_ataque = 2.8
 
 [sub_resource type="Resource" id="Resource_perfil_1"]
 script = ExtResource("6_perfil")
-rango_max = 140.0
+rango_max = 70.0
 angulo_max = 45.0
 cooldown = 0.0
 cooldown_aleatorio = 0.0
@@ -24,7 +24,7 @@ cooldown_aleatorio = 0.0
 [sub_resource type="Resource" id="Resource_perfil_2"]
 script = ExtResource("6_perfil")
 indice = 2
-rango_max = 145.0
+rango_max = 70.0
 angulo_max = 45.0
 cooldown = 0.0
 cooldown_aleatorio = 0.0
@@ -32,7 +32,7 @@ cooldown_aleatorio = 0.0
 [sub_resource type="Resource" id="Resource_perfil_3"]
 script = ExtResource("6_perfil")
 indice = 3
-rango_max = 135.0
+rango_max = 70.0
 angulo_max = 30.0
 cooldown = 0.0
 cooldown_aleatorio = 0.0
@@ -40,7 +40,7 @@ cooldown_aleatorio = 0.0
 [sub_resource type="Resource" id="Resource_combo_12"]
 script = ExtResource("6_perfil")
 cadena = Array[int]([2])
-rango_max = 140.0
+rango_max = 70.0
 angulo_max = 45.0
 peso_base = 1.15
 cooldown = 0.0
@@ -52,7 +52,7 @@ condiciones_continuar = {
 [sub_resource type="Resource" id="Resource_combo_123"]
 script = ExtResource("6_perfil")
 cadena = Array[int]([2, 3])
-rango_max = 140.0
+rango_max = 70.0
 angulo_max = 45.0
 peso_base = 0.5
 cooldown = 0.0
@@ -71,7 +71,7 @@ condiciones_continuar = {
 script = ExtResource("6_perfil")
 indice = 2
 cadena = Array[int]([3])
-rango_max = 145.0
+rango_max = 70.0
 angulo_max = 45.0
 peso_base = 0.05
 cooldown = 0.0
@@ -80,17 +80,16 @@ es_emboscada = true
 
 [sub_resource type="Resource" id="Resource_combate"]
 script = ExtResource("4_comb")
-distancia_preferida = 55.0
-banda_muerta = 30.0
+distancia_preferida = 60.0
+banda_muerta = 10.0
 distancia_retroceso = 60.0
-retroceder_si_cerca = false
 correr_persecucion = false
-strafe = true
-strafe_cambio = 5.0
-strafe_velocidad = 0.08
-cooldown_min = 1.0
-cooldown_max = 2.0
+strafe_cambio = 4.0
+strafe_velocidad = 0.35
+cooldown_min = 2.5
+cooldown_max = 4.0
 ataque_retardo_max = 0.15
+respiro_tras_ataque = true
 perfiles = Array[ExtResource("6_perfil")]([SubResource("Resource_perfil_1"), SubResource("Resource_perfil_2"), SubResource("Resource_perfil_3"), SubResource("Resource_combo_12"), SubResource("Resource_combo_123"), SubResource("Resource_emboscada")])
 cooldown_global = 0.0
 stamina_minima_ataque = 0.0
@@ -104,9 +103,9 @@ cooldown_esquiva = 4.0
 reaccion_esquiva = 0.22
 esquivar_tras_golpe = 0.15
 invulnerabilidad_post_golpe = 0.3
+grupo_activo = false
 reaccion_contraatacar = 0.4
 reaccion_bloquear = 0.05
-reaccion_retroceder = 0.0
 huidas_max = 0
 pedir_refuerzos = true
 
@@ -115,7 +114,6 @@ script = ExtResource("3_mov")
 patrulla_radio = 70.0
 patrulla_pausa_min = 1.5
 patrulla_pausa_max = 4.0
-correr_patrulla = false
 leash_radio = 500.0
 leash_tiempo = 20.0
 

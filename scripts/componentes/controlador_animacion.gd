@@ -31,6 +31,8 @@ var _alto_mundo := 576.0
 ## Idle ambiental activo: el clip `idle_unarmed` se mantiene en bucle hasta
 ## que una entrada, acción, daño u otro cambio lo corte.
 var _ambiental := false
+## Mezclas base del cuerpo 3D para reaplicar solo los overrides de la ficha.
+var _mezclas_base_cuerpo := {}
 
 
 func configurar(p) -> void:
@@ -86,7 +88,13 @@ func poner(nombre: String, al_instante := false) -> void:
 	else:
 		if not nombre in ANIMS:
 			nombre = "walk" if nombre == "run" else "idle"
-		sprite.play(nombre + "_" + DIRS[mov.dir])
+		var clip := nombre + "_" + DIRS[mov.dir]
+		# Un personaje oculto en la escena no monta cuerpo 3D ni sprites; si
+		# alguna herramienta/tests le piden una animación, no hay nada que
+		# reproducir y no debe escupir errores de AnimationPlayer.
+		if sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(clip):
+			return
+		sprite.play(clip)
 
 
 ## Entra en el idle ambiental: reproduce `idle_unarmed` en bucle y lo mantiene
@@ -319,16 +327,13 @@ func _alto_del_mundo() -> float:
 	return float(ProjectSettings.get_setting("display/window/size/viewport_height", 756))
 
 
-## Cuerpo con el modelo 3D: sustituye al AnimatedSprite2D (que queda oculto).
-func _crear_cuerpo_3d() -> void:
+## Aplica al cuerpo 3D ya creado los parámetros dinámicos que pueden cambiar
+## en caliente (velocidades, fases, mezclas, carga, estela) sin recrear el
+## SubViewport ni el modelo.
+func _aplicar_parametros_cuerpo() -> void:
 	var p = personaje
-	if is_instance_valid(cuerpo):
-		cuerpo.queue_free()
-		cuerpo = null
-	cuerpo = CUERPO_3D.new()
-	cuerpo.name = "Cuerpo3D"
-	cuerpo.modelo = p.modelo_3d
-	cuerpo.animaciones = p.animaciones_3d
+	if cuerpo == null:
+		return
 	cuerpo.pose_reposo = p.pose_reposo
 	cuerpo.px_por_metro = p.px_por_metro
 	cuerpo.resolucion = p.resolucion
@@ -336,10 +341,12 @@ func _crear_cuerpo_3d() -> void:
 	cuerpo.elevacion = p.elevacion
 	cuerpo.giro = p.giro
 	cuerpo.giro_propio = false   # el giro lo lleva Movimiento
-	if not p.mezclas_animacion.is_empty():
-		cuerpo.mezclas = cuerpo.mezclas.duplicate()
-		for k in p.mezclas_animacion:
-			cuerpo.mezclas[k] = float(p.mezclas_animacion[k])
+	if not _mezclas_base_cuerpo.is_empty():
+		cuerpo.mezclas = _mezclas_base_cuerpo.duplicate(true)
+	else:
+		cuerpo.mezclas = cuerpo.mezclas.duplicate(true)
+	for k in p.mezclas_animacion:
+		cuerpo.mezclas[k] = float(p.mezclas_animacion[k])
 	cuerpo.duracion_ataque = p.duracion_ataque
 	cuerpo.fases_golpe = p.fases_golpe
 	cuerpo.impactos_golpe = p.impactos_golpe
@@ -453,6 +460,37 @@ func _crear_cuerpo_3d() -> void:
 		cuerpo.velocidades["attack2"] = p.velocidad_anim_ataque * 0.8 * p.multiplicador_velocidad_ataque
 		cuerpo.velocidades["attack3"] = p.velocidad_anim_ataque * 0.75 * p.multiplicador_velocidad_ataque
 	cuerpo.rangos_estela = rangos_estela
+
+
+## Recalcula los parámetros derivados del cuerpo o de los sprites sin
+## remontarlos (recarga en vivo de la definición).
+func refrescar_parametros() -> void:
+	var p = personaje
+	if cuerpo != null:
+		_aplicar_parametros_cuerpo()
+		cuerpo.material = sprite.material
+		var con_fases: bool = not p.is_in_group("enemigos") \
+			or (p.definicion and p.definicion.cuerpo and p.definicion.cuerpo.usar_fases_ataque)
+		cuerpo.usar_fases_ataque = con_fases
+	elif p.ruta_sprites != "":
+		_build_frames()
+	factor_profundidad = _escala_para(p.global_position.y) if p.usar_perspectiva else 1.0
+	factor_perspectiva = factor_profundidad * p.escala_heroe
+	visual.scale = Vector2.ONE * factor_perspectiva
+
+
+## Cuerpo con el modelo 3D: sustituye al AnimatedSprite2D (que queda oculto).
+func _crear_cuerpo_3d() -> void:
+	var p = personaje
+	if is_instance_valid(cuerpo):
+		cuerpo.queue_free()
+		cuerpo = null
+	cuerpo = CUERPO_3D.new()
+	cuerpo.name = "Cuerpo3D"
+	cuerpo.modelo = p.modelo_3d
+	cuerpo.animaciones = p.animaciones_3d
+	_mezclas_base_cuerpo = cuerpo.mezclas.duplicate(true)
+	_aplicar_parametros_cuerpo()
 	cuerpo.material = sprite.material
 	cuerpo.accion_terminada.connect(p._fin_accion)
 	# Las fases de ataque se deciden por datos, no por el flag de gameplay

@@ -40,6 +40,12 @@ extends Resource
 ## Hurtbox del cuerpo: dónde y con qué forma le entran los golpes.
 @export var zona_cuerpo: DefinicionZona
 
+@export_group("Sparring")
+## Al morir revive a los `tiempo_revivir` segundos (salvo que la escena lo
+## sobrescriba). Los enemigos permanentes lo dejan en false.
+@export var sparring := false
+@export var tiempo_revivir := 1.4
+
 @export_group("Habilidades")
 ## Repertorio de ataques sueltos (un .tres de DefinicionAtaque cada uno). Para
 ## añadir un ataque: crear su .tres con sus fases, animación y daño, meterlo

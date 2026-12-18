@@ -186,12 +186,14 @@ func _ready() -> void:
 	# cada arranque, pero sin acoplar los sorteos de movimiento y ataque.
 	_rng_combate.seed = semilla + 7919
 	_reiniciar_patrulla()
-	# La definición manda sobre los PS, salvo que la escena escriba `ps_max`
-	# explícitamente (para un enemigo más duro en un sitio concreto).
-	if definicion and not sobrescrito_en_escena(&"ps_max"):
-		ps_max = definicion.vida_base
-	vida_max = ps_max
-	vida = vida_max
+	# Si el enemigo nació oculto en la escena, se queda como si no existiera:
+	# sin HUD ni procesamiento, fuera de los grupos de objetivos y con el
+	# cerebro ya creado pero congelado (no se actualiza nunca).
+	if _oculto_inactivo:
+		_aplicar_inactivo_oculto()
+		return
+	# Los PS ya quedaron resueltos por `_aplicar_definicion()` (ficha o
+	# override explícito de la escena); aquí solo se conserva el tinte.
 	# Tinte rojizo para distinguirlo del héroe.
 	if animacion.cuerpo:
 		animacion.cuerpo.modulate = Color(1.0, 0.72, 0.72, 1.0)
@@ -209,6 +211,17 @@ func _ready() -> void:
 	vida_cambiada.connect(_al_cambiar_vida)
 
 
+## Un enemigo oculto tampoco conserva barra de vida ni destellos en pantalla.
+func _aplicar_inactivo_oculto() -> void:
+	super._aplicar_inactivo_oculto()
+	if _barra_mundo and is_instance_valid(_barra_mundo):
+		_barra_mundo.queue_free()
+		_barra_mundo = null
+	if _tw_flash and _tw_flash.is_valid():
+		_tw_flash.kill()
+		_tw_flash = null
+
+
 ## El enemigo no usa el teclado.
 func _configurar_control() -> void:
 	pass
@@ -222,10 +235,21 @@ func _usa_capas_definicion() -> bool:
 	return true
 
 
-## Definición de personaje y, encima, los ajustes de su ficha de IA. Todo
-## antes de montar el cuerpo y la colisión.
+## Definición de personaje, su ficha de IA y, encima, los ajustes del
+## arquetipo. Todo antes de montar el cuerpo y la colisión. La escena (o
+## `sobrescribir()`) gana siempre que haya escrito ese campo explícitamente.
 func _aplicar_definicion() -> void:
 	super._aplicar_definicion()
+	if definicion != null:
+		# Los PS del nodo `Enemigo` son `ps_max`; `vida_base` de la ficha es su
+		# fuente de verdad salvo override explícito.
+		if not sobrescrito_en_escena(&"ps_max"):
+			ps_max = definicion.vida_base
+		if not sobrescrito_en_escena(&"vida_max"):
+			vida_max = ps_max
+	if definicion != null and definicion.ia != null:
+		# Interruptores de conducta de la ficha de IA (atacar, estatico...).
+		_aplicar_capa(definicion.ia)
 	_aplicar_ajustes()
 
 
@@ -241,45 +265,14 @@ func _aplicar_ajustes() -> void:
 	var a: AjustesEnemigo = definicion.ia.ajustes
 	if a == null:
 		return
-	if a.escala > 0.0:
-		_def_siempre(&"escala_heroe", a.escala)
-	if a.radio_pies > 0.0:
-		_def_siempre(&"radio_pies", a.radio_pies)
-	if a.distancia_ataque > 0.0:
-		_def_siempre(&"distancia_ataque", a.distancia_ataque)
-	if a.distancia_persecucion > 0.0:
-		_def_siempre(&"distancia_persecucion", a.distancia_persecucion)
-	if a.cooldown_ataque > 0.0:
-		_def_siempre(&"cooldown_ataque", a.cooldown_ataque)
-	if a.parry_inicio > 0.0:
-		_def_siempre(&"parry_inicio", a.parry_inicio)
-	if a.parry_duracion > 0.0:
-		_def_siempre(&"parry_duracion", a.parry_duracion)
+	_aplicar_capa(a, {"escala": &"escala_heroe"}, [], true)
 
 
-## Aplica la ficha de ajustes **en caliente**: a diferencia de `_aplicar_ajustes`,
-## escribe los valores aunque la instancia ya no esté en su default. Se usa al
-## guardar la ficha de IA desde el panel mientras el juego corre.
+## Aplica la ficha en caliente respetando los overrides de instancia: antes
+## escribía a ciegas y pisaba lo que la escena había fijado. La usa el panel al
+## guardar la ficha de IA mientras el juego corre.
 func aplicar_ajustes_en_vivo() -> void:
-	if definicion == null or definicion.ia == null:
-		return
-	var a: AjustesEnemigo = definicion.ia.ajustes
-	if a == null:
-		return
-	if a.escala > 0.0:
-		escala_heroe = a.escala
-	if a.radio_pies > 0.0:
-		radio_pies = a.radio_pies
-	if a.distancia_ataque > 0.0:
-		distancia_ataque = a.distancia_ataque
-	if a.distancia_persecucion > 0.0:
-		distancia_persecucion = a.distancia_persecucion
-	if a.cooldown_ataque > 0.0:
-		cooldown_ataque = a.cooldown_ataque
-	if a.parry_inicio > 0.0:
-		parry_inicio = a.parry_inicio
-	if a.parry_duracion > 0.0:
-		parry_duracion = a.parry_duracion
+	_aplicar_definicion()
 	_configurar_colisiones()
 
 
@@ -487,6 +480,9 @@ func _combatir(delta: float) -> void:
 			_t_retroceso = maxf(_t_retroceso - delta, 0.0)
 			_retroceder(destino, delta)
 			return
+		if _debe_respirar():
+			_quieto()
+			return
 		# Sin token, se coloca en su slot angular alrededor del objetivo en
 		# lugar de amontonarse o atacar a la vez. Con un solo enemigo siempre
 		# hay token y no hay slot.
@@ -519,6 +515,9 @@ func _combatir(delta: float) -> void:
 		# estado `block` lo ejecuta `Personaje` con `ControladorDefensa`.
 		if _intentar_bloquear(dist):
 			return
+	if _debe_respirar():
+		_quieto()
+		return
 	if estatico:
 		_quieto()
 		return
@@ -545,7 +544,8 @@ func _combatir(delta: float) -> void:
 	# La separación puede aportar un vector menor que 1; se conserva como
 	# multiplicador para no desplazarse a velocidad completa por un empuje
 	# pequeño de un aliado.
-	var rapidez := clampf(dir.length(), 0.35, 1.0)
+	var rapidez := clampf(dir.length(), 0.35, 1.0) \
+		* clampf(cerebro.tactica.rapidez_escala, 0.05, 1.0)
 	dir = dir.normalized()
 	var correr: bool = cerebro.tactica.correr and animacion.puede("run")
 	movimiento.mover(dir, correr, rapidez)
@@ -602,6 +602,8 @@ func _lanzar_ataque(dist: float, objetivo: Node = null) -> bool:
 	_cooldown = _cooldown_aleatorio()
 	_retardo_ataque = -1.0
 	_ultimo_ataque = indice
+	if cerebro and cerebro.tactica:
+		cerebro.tactica.reiniciar_strafe()
 	if def != null and def.cooldown > 0.0:
 		_cooldowns_ataque[def.id] = def.cooldown
 	return true
@@ -650,6 +652,8 @@ func _lanzar_ataque_utilidad(dist: float, objetivo: Node) -> bool:
 	_cooldown = _cooldown_aleatorio()
 	_retardo_ataque = -1.0
 	_ultimo_ataque = indice
+	if cerebro.tactica:
+		cerebro.tactica.reiniciar_strafe()
 	if def.cooldown > 0.0:
 		_cooldowns_ataque[def.id] = def.cooldown
 	cerebro.selector.registrar_uso(perfil, def)
@@ -908,6 +912,15 @@ func _siguiente_indice_encadenado(por_defecto: int) -> int:
 func _usa_perfiles() -> bool:
 	return cerebro != null and cerebro.selector != null \
 		and cerebro.selector.tiene_perfiles()
+
+
+## ¿Toca quedarse en idle tras un ataque o combo? Lo activa la ficha de combate
+## (`respiro_tras_ataque`) y dura el cooldown restante. No se aplica a mitad de
+## un combo ni a ataques sueltos de arquetipos que no declaran respiro.
+func _debe_respirar() -> bool:
+	var d := _def_combate()
+	return d != null and d.respiro_tras_ataque and _cooldown > 0.0 \
+		and not _combo_activo()
 
 
 ## Marca el inicio de un encuentro al entrar en COMBATE: permite los ataques
@@ -1252,13 +1265,28 @@ func _flanquear(delta: float, centro: Vector2) -> void:
 		_quieto()
 		return
 	var slot := cerebro.coordinacion.posicion_slot(centro)
-	if global_position.distance_to(slot) > cerebro.def_movimiento.radio_llegada:
-		_mover_hacia(slot, false, delta)
-	else:
+	if global_position.distance_to(slot) <= cerebro.def_movimiento.radio_llegada:
 		_quieto()
-	# `_mover_hacia` mira al punto de destino; en cobertura hay que mirar al
-	# objetivo para que el golpe y el bloqueo sigan apuntando bien.
+		_mirar_hacia(centro)
+		return
+	# Rodeo lento en strafe: tangente al anillo del objetivo + corrección radial,
+	# a `strafe_rapidez` (muy por debajo de la marcha). Así la manada no sale
+	# disparada a la espalda y el héroe tiene tiempo de replegarse o girarse.
+	var dir := cerebro.tactica.direccion_flanqueo(centro, slot)
+	if cerebro.navegacion:
+		cerebro.navegacion.revisar_atasco(delta)
+		dir = cerebro.navegacion.evitar(dir)
+	dir += cerebro.tactica.empuje_separacion(delta)
+	if dir.length() < 0.01:
+		_quieto()
+		_mirar_hacia(centro)
+		return
+	dir = dir.normalized()
+	var rapidez := clampf(cerebro.def_combate.strafe_rapidez, 0.05, 1.0)
+	movimiento.mover(dir, false, rapidez)
 	_mirar_hacia(centro)
+	_entrada_animacion = dir
+	estados.poner_locomocion(movimiento.locomocion())
 
 
 ## Entra en `block` de forma comprometida. `Personaje` reproduce el clip (si el
@@ -1344,9 +1372,13 @@ func _control_estatico() -> void:
 	combate.empezar_ataque(1)
 
 
-## ¿Estamos en modo debug (F2) con este enemigo como sparring estático?
+## ¿Estamos en modo debug (F2)? Con el modo activo todos los enemigos visibles
+## entran en modo sparring estático: ignoran su IA, se quedan quietos mirando al
+## héroe y rotan sus ataques cada `intervalo_estatico`. Al salir del modo
+## recuperan su comportamiento normal sin que se les hayan cambiado los flags
+## `estatico`/`sparring` de la escena. Los ocultos siguen inertes.
 func _sparring_debug_activo() -> bool:
-	if not estatico or not sparring:
+	if _oculto_inactivo:
 		return false
 	var modo := get_node_or_null("/root/ModoDebug")
 	return modo != null and bool(modo.get("activo"))
@@ -1411,8 +1443,9 @@ func _lanzar_siguiente_ataque_sparring_debug() -> bool:
 	return false
 
 
-## Control del sparring estático en modo debug: quieto, mirando al héroe y
-## rotando todos sus ataques cada `intervalo_estatico` segundos.
+## Control del sparring estático en modo debug (lo usan todos los enemigos
+## visibles mientras dura el modo): quieto, mirando al héroe y rotando todos sus
+## ataques cada `intervalo_estatico` segundos.
 func _control_sparring_debug() -> void:
 	var heroe := _heroe()
 	if heroe != null and not heroe.get("_muerto"):

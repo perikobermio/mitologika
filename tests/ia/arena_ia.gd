@@ -11,7 +11,7 @@ var c: CerebroIA
 
 
 func _initialize() -> void:
-	escena = load("res://scenes/arena.tscn").instantiate()
+	escena = EscenaPrueba.arena_con_warrok()
 	root.add_child(escena)
 	await escena.ready
 	for i in 4:
