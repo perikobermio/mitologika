@@ -54,12 +54,16 @@ func _initialize() -> void:
 				anim.has_animation(nombre)
 				and anim.get_animation(nombre).loop_mode == Animation.LOOP_LINEAR)
 
-	# El HUD de combate 2D no debe tapar la escena 3D.
+	# El HUD global conserva los recursos compartidos y permanece visible.
 	var estado := root.get_node_or_null("Estado") as CanvasLayer
-	_comprobar("HUD 2D oculto durante el valle",
-		estado == null or not estado.visible)
+	_comprobar("HUD global visible durante el valle",
+		estado != null and estado.visible)
+	var objetivo: Node3D = escena.get_node_or_null("Objetivo3D") as Node3D
+	_comprobar("blanco Warrok 3D seleccionable presente",
+		objetivo != null and objetivo.is_in_group("enemigos_3d")
+		and objetivo.has_method("recibir_dano_3d"))
 
-	# --- Colisiones: las 15 mallas COL_* se vuelven StaticBody3D trimesh ocultos.
+	# --- Colisiones: las mallas COL_* se vuelven StaticBody3D trimesh ocultos.
 	var colisiones: Array = escena.get("colisiones") as Array
 	var origenes := {}
 	for c in colisiones:
@@ -80,8 +84,10 @@ func _initialize() -> void:
 		"COL_Baserri_Este", "COL_Baserri_Sur",
 		"COL_Puente_Principal_Deck", "COL_Puente_Principal_Barandal",
 		"COL_Puente_Secundario_Deck", "COL_Puente_Secundario_Barandal",
+		"COL_Muretes_Patio", "COL_Bosque_Terreno", "COL_Bosque_Arboles",
+		"COL_Limites_Bosque",
 	]
-	_comprobar("15 colisiones COL_* generadas", colisiones.size() == 15,
+	_comprobar("19 colisiones COL_* generadas", colisiones.size() == 19,
 		"encontradas=%d" % colisiones.size())
 	var faltan := []
 	for nombre in esperados:
@@ -91,8 +97,14 @@ func _initialize() -> void:
 
 	# --- Puntos de ruta de Blender.
 	var rutas: Dictionary = escena.get("puntos_ruta") as Dictionary
-	_comprobar("11 marcadores RUTA_* recogidos", rutas.size() == 11,
+	_comprobar("15 marcadores RUTA_* recogidos", rutas.size() == 15,
 		"encontrados=%d" % rutas.size())
+	for nombre in ["RUTA_Bosque_Entrada", "RUTA_Bosque_Bifurcacion",
+			"RUTA_Sendero_Norte", "RUTA_Claro_Bosque"]:
+		_comprobar("%s llega al bosque este" % nombre, rutas.has(nombre))
+	var claro: Vector3 = escena.call("punto_ruta", "RUTA_Claro_Bosque") as Vector3
+	_comprobar("la ampliación llega al este del mapa (x > 100)", claro.x > 100.0,
+		"x=%.2f" % claro.x)
 	var inicio: Vector3 = escena.call("punto_ruta", "RUTA_Inicio") as Vector3
 	_comprobar("RUTA_Inicio existe", inicio != Vector3.INF, str(inicio))
 	_comprobar("héroe arranca en RUTA_Inicio",
@@ -110,6 +122,64 @@ func _initialize() -> void:
 
 	var espacio: PhysicsDirectSpaceState3D = escena.get_world_3d().direct_space_state
 	var rid_heroe := heroe.get_rid()
+
+	# --- Rocas y afloramientos del bosque: cada pieza visible tiene COL_Rocas.
+	var rocas: Array[MeshInstance3D] = []
+	_buscar_mallas(mundo, "Roca_", rocas)
+	_buscar_mallas(mundo, "Afloramiento_", rocas)
+	_comprobar("58 rocas y afloramientos en el GLB", rocas.size() == 58,
+		"encontradas=%d" % rocas.size())
+	var rocas_sin_colision: Array[String] = []
+	for malla_inst in rocas:
+		var centro := _centro_vertices(malla_inst)
+		var impacto := _rayo_suelo(espacio, centro.x, centro.z, rid_heroe)
+		var origen := _origen(impacto.collider as Object) if not impacto.is_empty() else "sin impacto"
+		if origen != "COL_Rocas" and origen != "COL_Rocas_Laderas":
+			rocas_sin_colision.append("%s->%s" % [malla_inst.name, origen])
+	_comprobar("todas las rocas tienen colisión", rocas_sin_colision.is_empty(),
+		str(rocas_sin_colision))
+
+	# --- Muretes del patio: cada tramo tiene colisión (el del lateral ya la comparte con la valla).
+	var muretes: Array[MeshInstance3D] = []
+	_buscar_mallas(mundo, "Murete_Patio", muretes)
+	_comprobar("4 muretes del patio en el GLB", muretes.size() == 4,
+		"encontrados=%d" % muretes.size())
+	var muretes_sin_colision: Array[String] = []
+	for malla_inst in muretes:
+		var centro := _centro_vertices(malla_inst)
+		var impacto := _rayo_suelo(espacio, centro.x, centro.z, rid_heroe)
+		var origen := _origen(impacto.collider as Object) if not impacto.is_empty() else "sin impacto"
+		if origen != "COL_Muretes_Patio" and origen != "COL_Cercado_Valla":
+			muretes_sin_colision.append("%s->%s" % [malla_inst.name, origen])
+	_comprobar("todos los muretes tienen colisión", muretes_sin_colision.is_empty(),
+		str(muretes_sin_colision))
+
+	# --- Tableros de los puentes: la superficie de colisión coincide con la
+	# visible (antes estaban 0,22 m por debajo y los pies se hundían).
+	for par in [["Puente_Principal_Tablero", "COL_Puente_Principal_Deck"],
+			["Puente_Secundario_Tablero", "COL_Puente_Secundario_Deck"]]:
+		var tablero := _buscar_malla(mundo, par[0])
+		if tablero == null:
+			_comprobar("tablero %s presente" % par[0], false)
+			continue
+		var cima := -INF
+		var xc := 0.0
+		var zc := 0.0
+		var xf := tablero.global_transform
+		var caras := tablero.mesh.get_faces()
+		for i in range(0, caras.size(), 3):
+			var v: Vector3 = xf * caras[i]
+			if v.y > cima:
+				cima = v.y
+				xc = v.x
+				zc = v.z
+		var impacto := _rayo_suelo(espacio, xc, zc, rid_heroe)
+		var origen := _origen(impacto.collider as Object) if not impacto.is_empty() else "sin impacto"
+		var altura := (impacto.position as Vector3).y if not impacto.is_empty() else -INF
+		_comprobar("%s alineado con el tablero visible" % par[1],
+			origen == par[1] and absf(altura - cima) <= 0.03,
+			"%s y=%.3f visible=%.3f" % [origen, altura, cima])
+
 	for nombre_ruta in rutas:
 		var nodo: Node3D = rutas[nombre_ruta] as Node3D
 		var p := nodo.global_position
@@ -119,7 +189,7 @@ func _initialize() -> void:
 			continue
 		var suelo: Vector3 = hit.position as Vector3
 		var origen_suelo := _origen(hit.collider as Object)
-		var suelo_valido := origen_suelo == "COL_Terreno" or origen_suelo.begins_with("COL_Puente_") and origen_suelo.ends_with("_Deck")
+		var suelo_valido := origen_suelo == "COL_Terreno" or origen_suelo == "COL_Bosque_Terreno" or origen_suelo.begins_with("COL_Puente_") and origen_suelo.ends_with("_Deck")
 		_comprobar("RUTA %s sobre terreno o puente" % nombre_ruta, suelo_valido,
 			"%s y=%.2f" % [origen_suelo, suelo.y])
 		var obs := _obstaculos_esfera(espacio, suelo + Vector3(0.0, 0.9, 0.0), 0.30, rid_heroe)
@@ -127,12 +197,25 @@ func _initialize() -> void:
 		_comprobar("RUTA %s a ras de suelo" % nombre_ruta,
 			absf(p.y - suelo.y) <= 0.45, "ruta=%.2f suelo=%.2f" % [p.y, suelo.y])
 
+	# La única apertura nueva de COL_Limites conecta la salida existente con el
+	# primer tramo del Bosque Este; el terreno sigue pisable en la costura.
+	var costura := _rayo_suelo(espacio, 40.05, 2.2, rid_heroe)
+	if not costura.is_empty():
+		var piso_costura: Vector3 = costura.position as Vector3
+		var bloqueos_costura := _obstaculos_esfera(
+			espacio, piso_costura + Vector3(0.0, 0.75, 0.0), 0.35, rid_heroe)
+		_comprobar("paso entre la salida este y el bosque transitable",
+			bloqueos_costura.is_empty(), "%s" % str(bloqueos_costura))
+	else:
+		_comprobar("paso entre la salida este y el bosque transitable", false,
+			"sin suelo en la costura")
+
 	# --- Caminos: cada malla Camino_* tiene suelo debajo y la mayoría de sus
 	# muestras están libres de obstáculos (los bordes pueden rozar barandales,
 	# rocas o tapias, pero el trazado no está bloqueado).
 	var caminos: Array[MeshInstance3D] = []
 	_buscar_mallas(mundo, "Camino_", caminos)
-	_comprobar("12 mallas de camino en el GLB", caminos.size() == 12,
+	_comprobar("18 mallas de camino en el GLB", caminos.size() == 18,
 		"encontradas=%d" % caminos.size())
 	var total_muestras := 0
 	var libres := 0
@@ -208,10 +291,10 @@ func _initialize() -> void:
 		absf(cam_offset.x - 22.0) < 4.0 and absf(cam_offset.z - 22.0) < 4.0,
 		"offset=%s" % str(cam_offset))
 
-	# Al salir se restaura el HUD 2D.
+	# Al salir se restaura la visibilidad previa del HUD global.
 	escena.queue_free()
 	await process_frame
-	_comprobar("HUD 2D restaurado al salir del valle",
+	_comprobar("HUD global restaurado al salir del valle",
 		estado == null or estado.visible)
 
 	print("valle_p1: fallos=%d" % _fallos)
@@ -243,7 +326,7 @@ func _obstaculos_esfera(espacio: PhysicsDirectSpaceState3D, pos: Vector3, radio:
 	var obstaculos: Array[String] = []
 	for r in resultados:
 		var origen := _origen(r.collider as Object)
-		if origen == "COL_Terreno":
+		if origen == "COL_Terreno" or origen == "COL_Bosque_Terreno":
 			continue
 		if origen.begins_with("COL_Puente_") and origen.ends_with("_Deck"):
 			continue
@@ -268,3 +351,27 @@ func _buscar_mallas(nodo: Node, prefijo: String, salida: Array[MeshInstance3D]) 
 		salida.append(nodo as MeshInstance3D)
 	for hijo in nodo.get_children():
 		_buscar_mallas(hijo, prefijo, salida)
+
+
+func _buscar_malla(nodo: Node, nombre: String) -> MeshInstance3D:
+	if nodo is MeshInstance3D and String(nodo.name) == nombre:
+		return nodo as MeshInstance3D
+	for hijo in nodo.get_children():
+		var encontrada := _buscar_malla(hijo, nombre)
+		if encontrada != null:
+			return encontrada
+	return null
+
+
+## Media de los vértices en mundo: queda dentro del casco convexo de la malla.
+func _centro_vertices(malla_inst: MeshInstance3D) -> Vector3:
+	if malla_inst.mesh == null:
+		return malla_inst.global_position
+	var caras := malla_inst.mesh.get_faces()
+	if caras.is_empty():
+		return malla_inst.global_position
+	var suma := Vector3.ZERO
+	var xf := malla_inst.global_transform
+	for i in range(0, caras.size(), 3):
+		suma += xf * caras[i]
+	return suma / float(caras.size() / 3)

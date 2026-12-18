@@ -10,7 +10,10 @@ extends Node3D
 @onready var heroe: CharacterBody3D = $Heroe
 @onready var camara: Camera3D = $Camara
 @onready var _zona: Label = get_node_or_null("HUD/Zona")
+@onready var _objetivo: Node3D = get_node_or_null("Objetivo3D")
 
+const GUIA_DEBUG := preload("res://scripts/valle3d/guia_debug_3d.gd")
+const TEXTURAS_VALLE := preload("res://scripts/valle3d/texturas_valle.gd")
 const NOMBRES_RUTA := {
 	"RUTA_Inicio": "Inicio · camino del baserri",
 	"RUTA_Baserri_Principal": "Baserri principal",
@@ -23,6 +26,10 @@ const NOMBRES_RUTA := {
 	"RUTA_Puente_Secundario": "Puente secundario",
 	"RUTA_Salida_Este": "Salida este",
 	"RUTA_Salida_Sur": "Salida sur",
+	"RUTA_Bosque_Entrada": "Entrada al bosque umbrío",
+	"RUTA_Bosque_Bifurcacion": "Bifurcación del bosque",
+	"RUTA_Sendero_Norte": "Sendero norte · bosque",
+	"RUTA_Claro_Bosque": "Claro del bosque",
 }
 
 var puntos_ruta := {}
@@ -33,13 +40,25 @@ var _estado_hud_visible := true
 
 
 func _ready() -> void:
-	_ocultar_hud_2d()
+	_mostrar_hud_combate()
 	_recoger_rutas(mundo)
 	_preparar_colisiones(mundo)
+	TEXTURAS_VALLE.aplicar(mundo)
 	_colocar_heroe_en_inicio()
+	_colocar_objetivo()
 	if camara.has_method("seguir"):
 		camara.seguir(heroe)
 	_actualizar_zona()
+	# Guías del modo debug F2: hurtbox y zona del ataque en el plano del suelo.
+	var guiados: Array = [heroe]
+	for enemigo in get_tree().get_nodes_in_group("enemigos_3d"):
+		if enemigo is Node3D and not guiados.has(enemigo):
+			guiados.append(enemigo)
+	for nodo in guiados:
+		if nodo is Node3D:
+			var guia := GUIA_DEBUG.new()
+			guia.configurar(nodo as Node3D, true)
+			add_child(guia)
 
 
 func _exit_tree() -> void:
@@ -47,13 +66,22 @@ func _exit_tree() -> void:
 		_estado_hud.visible = _estado_hud_visible
 
 
-## El HUD de combate 2D (autoload Estado) no pinta nada en el valle 3D.
-func _ocultar_hud_2d() -> void:
+## El HUD global dibuja los recursos reales compartidos por Artzai.
+func _mostrar_hud_combate() -> void:
 	var nodo := get_node_or_null("/root/Estado")
 	if nodo is CanvasLayer:
 		_estado_hud = nodo as CanvasLayer
 		_estado_hud_visible = _estado_hud.visible
-		_estado_hud.visible = false
+		_estado_hud.visible = true
+
+
+func _colocar_objetivo() -> void:
+	if _objetivo == null:
+		return
+	var centro := punto_ruta("RUTA_Cercado_Centro")
+	if centro == Vector3.INF:
+		centro = punto_ruta("RUTA_Inicio") + Vector3(3.0, 0.0, 0.0)
+	_objetivo.global_position = centro + Vector3(0.0, 0.5, 2.2)
 
 
 func _process(delta: float) -> void:
